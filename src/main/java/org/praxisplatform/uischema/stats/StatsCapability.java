@@ -284,6 +284,54 @@ public record StatsCapability(
         );
     }
 
+    /**
+     * Projeta as capabilities estatisticas usando o contrato estruturado {@link StatsSupportConfig}.
+     */
+    public static StatsCapability from(
+            StatsFieldRegistry registry,
+            StatsSupportConfig config
+    ) {
+        return from(
+                registry,
+                config,
+                DEFAULT_MAX_DIMENSIONS,
+                DEFAULT_MAX_CELLS,
+                DEFAULT_MAX_TIME_SERIES_WINDOW_DAYS,
+                DEFAULT_MIN_BUCKET_COUNT,
+                DEFAULT_MAX_IN_MEMORY_SAMPLE_ROWS
+        );
+    }
+
+    /**
+     * Projeta as capabilities estatisticas com configuracao estruturada e limites operacionais explicitos.
+     */
+    public static StatsCapability from(
+            StatsFieldRegistry registry,
+            StatsSupportConfig config,
+            int maxDimensions,
+            int maxCells,
+            int maxTimeSeriesWindowDays,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows
+    ) {
+        StatsSupportConfig effective = config == null ? StatsSupportConfig.defaults() : config;
+        return from(
+                registry,
+                effective.groupBy(),
+                effective.timeSeries(),
+                effective.distribution(),
+                effective.inference(),
+                effective.anomaly(),
+                effective.simulation(),
+                effective.counterfactual(),
+                maxDimensions,
+                maxCells,
+                maxTimeSeriesWindowDays,
+                defaultMinBucketCount,
+                maxInMemorySampleRows
+        );
+    }
+
     public static StatsCapability from(
             StatsFieldRegistry registry,
             StatsSupportMode groupByStatsSupportMode,

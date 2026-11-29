@@ -12,6 +12,7 @@ import org.praxisplatform.uischema.exporting.CollectionExportScope;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.stats.StatsFieldCapability;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.praxisplatform.uischema.surface.SurfaceCatalogItem;
 import org.praxisplatform.uischema.surface.SurfaceCatalogNotFoundException;
@@ -1022,6 +1023,134 @@ class CapabilityServiceTest {
         assertFalse(emptyRegistrySnapshot.stats().inference());
         assertFalse(emptyRegistrySnapshot.stats().anomalies());
         assertTrue(emptyRegistrySnapshot.stats().fields().isEmpty());
+    }
+
+    @Test
+    void statsSupportConfigOverloadsMatchPositionalOverloadsAndPreserveLegacyImplementations() {
+        CapabilityService service = new DefaultCapabilityService(
+                new StaticCanonicalCapabilityResolver(Map.of(
+                        "statsGroupBy", true,
+                        "statsInference", true,
+                        "statsAnomalies", true,
+                        "statsSimulation", true,
+                        "statsCounterfactual", true
+                )),
+                emptySurfaceCatalogService(),
+                emptyActionCatalogService(),
+                new StaticOpenApiDocumentService("human-resources")
+        );
+
+        StatsFieldRegistry registry = StatsFieldRegistry.builder()
+                .categoricalGroupByBucket("department", "department")
+                .numericHistogramMeasureField("salary", "salary")
+                .build();
+
+        StatsSupportConfig config = StatsSupportConfig.builder()
+                .groupBy(StatsSupportMode.AUTO)
+                .timeSeries(StatsSupportMode.DISABLED)
+                .distribution(StatsSupportMode.DISABLED)
+                .comparison(StatsSupportMode.DISABLED)
+                .inference(StatsSupportMode.AUTO)
+                .anomaly(StatsSupportMode.AUTO)
+                .simulation(StatsSupportMode.AUTO)
+                .counterfactual(StatsSupportMode.AUTO)
+                .build();
+
+        CapabilitySnapshot positionalCollection = service.collectionCapabilities(
+                "human-resources.employees",
+                "/employees",
+                false,
+                null,
+                registry,
+                config.groupBy(),
+                config.timeSeries(),
+                config.distribution(),
+                config.comparison(),
+                config.inference(),
+                config.anomaly(),
+                config.simulation(),
+                config.counterfactual()
+        );
+        CapabilitySnapshot structuredCollection = service.collectionCapabilities(
+                "human-resources.employees",
+                "/employees",
+                false,
+                null,
+                registry,
+                config
+        );
+        assertEquals(positionalCollection, structuredCollection);
+        assertTrue(structuredCollection.canonicalOperations().get("statsSimulation"));
+        assertTrue(structuredCollection.canonicalOperations().get("statsCounterfactual"));
+        assertTrue(structuredCollection.stats().simulation());
+        assertTrue(structuredCollection.stats().counterfactual());
+
+        CapabilitySnapshot positionalItem = service.itemCapabilities(
+                "human-resources.employees",
+                "/employees",
+                42L,
+                registry,
+                config.groupBy(),
+                config.timeSeries(),
+                config.distribution(),
+                config.comparison(),
+                config.inference(),
+                config.anomaly(),
+                config.simulation(),
+                config.counterfactual()
+        );
+        CapabilitySnapshot structuredItem = service.itemCapabilities(
+                "human-resources.employees",
+                "/employees",
+                42L,
+                registry,
+                config
+        );
+        assertEquals(positionalItem, structuredItem);
+
+        List<String> invokedLegacy = new ArrayList<>();
+        CapabilityService legacyStub = new CapabilityService() {
+            @Override
+            public CapabilitySnapshot collectionCapabilities(String resourceKey, String resourcePath) {
+                throw new AssertionError("Should delegate to 13-arg overload");
+            }
+
+            @Override
+            public CapabilitySnapshot collectionCapabilities(
+                    String resourceKey, String resourcePath, boolean collectionExportSupported,
+                    CollectionExportCapability collectionExportCapability, StatsFieldRegistry statsFieldRegistry,
+                    StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
+                    StatsSupportMode distributionStatsSupportMode, StatsSupportMode comparisonStatsSupportMode,
+                    StatsSupportMode inferenceStatsSupportMode, StatsSupportMode anomalyStatsSupportMode,
+                    StatsSupportMode simulationStatsSupportMode, StatsSupportMode counterfactualStatsSupportMode
+            ) {
+                invokedLegacy.add("collection:" + simulationStatsSupportMode + ":" + counterfactualStatsSupportMode);
+                return positionalCollection;
+            }
+
+            @Override
+            public CapabilitySnapshot itemCapabilities(String resourceKey, String resourcePath, Object resourceId) {
+                throw new AssertionError("Should delegate to 12-arg overload");
+            }
+
+            @Override
+            public CapabilitySnapshot itemCapabilities(
+                    String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
+                    StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
+                    StatsSupportMode distributionStatsSupportMode, StatsSupportMode comparisonStatsSupportMode,
+                    StatsSupportMode inferenceStatsSupportMode, StatsSupportMode anomalyStatsSupportMode,
+                    StatsSupportMode simulationStatsSupportMode, StatsSupportMode counterfactualStatsSupportMode
+            ) {
+                invokedLegacy.add("item:" + inferenceStatsSupportMode + ":" + anomalyStatsSupportMode);
+                return positionalItem;
+            }
+        };
+
+        assertEquals(positionalCollection, legacyStub.collectionCapabilities(
+                "human-resources.employees", "/employees", false, null, registry, config));
+        assertEquals(positionalItem, legacyStub.itemCapabilities(
+                "human-resources.employees", "/employees", 42L, registry, config));
+        assertEquals(List.of("collection:AUTO:AUTO", "item:AUTO:AUTO"), invokedLegacy);
     }
 
     private SurfaceCatalogService emptySurfaceCatalogService() {
