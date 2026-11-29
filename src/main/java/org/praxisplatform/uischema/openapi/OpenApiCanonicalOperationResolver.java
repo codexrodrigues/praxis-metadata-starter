@@ -60,6 +60,7 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
     private final RequestMappingHandlerMapping handlerMapping;
     private final BulkResourceOperationBindings bulkOperationBindings;
     private final Supplier<List<String>> publishedOpenApiGroups;
+    private final BulkIdentityVerificationScope bulkIdentityVerificationScope;
     private final Object publishedOperationIndexMonitor = new Object();
     private CachedOperationIndexEntry primaryOperationIndex;
     private CachedOperationIndexEntry secondaryOperationIndex;
@@ -104,11 +105,29 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
             BulkResourceOperationBindings bulkOperationBindings,
             Supplier<List<String>> publishedOpenApiGroups
     ) {
+        this(openApiDocumentService, handlerMapping, bulkOperationBindings, publishedOpenApiGroups,
+                BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS);
+    }
+
+    public OpenApiCanonicalOperationResolver(
+            OpenApiDocumentService openApiDocumentService,
+            RequestMappingHandlerMapping handlerMapping,
+            BulkResourceOperationBindings bulkOperationBindings,
+            Supplier<List<String>> publishedOpenApiGroups,
+            BulkIdentityVerificationScope bulkIdentityVerificationScope
+    ) {
         this.openApiDocumentService = openApiDocumentService;
         this.handlerMapping = handlerMapping;
         this.bulkOperationBindings = bulkOperationBindings == null
                 ? BulkResourceOperationBindings.empty() : bulkOperationBindings;
         this.publishedOpenApiGroups = publishedOpenApiGroups == null ? List::of : publishedOpenApiGroups;
+        this.bulkIdentityVerificationScope = bulkIdentityVerificationScope == null
+                ? BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS : bulkIdentityVerificationScope;
+    }
+
+    private boolean shouldInspectAllPublishedGroups() {
+        return bulkIdentityVerificationScope == BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS
+                || openApiDocumentService.localPublishedBulkOpenApiPublicationToken() != null;
     }
 
     @Override
@@ -631,7 +650,7 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
 
     private void verifyPublishedBulkOperationsWithinFence(
             List<Map.Entry<String, Map.Entry<RequestMappingInfo, HandlerMethod>>> bulkEntries) {
-        List<String> currentPublishedGroups = publishedOpenApiGroups.get();
+        List<String> currentPublishedGroups = shouldInspectAllPublishedGroups() ? publishedOpenApiGroups.get() : null;
         Set<String> groups = new LinkedHashSet<>();
         if (currentPublishedGroups != null) {
             currentPublishedGroups.stream().filter(StringUtils::hasText).forEach(groups::add);
@@ -781,7 +800,7 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
 
     private void verifyPublishedBulkOperationWithinFence(String operationId, String path, String method) {
         String group = resolveGroup(path);
-        List<String> currentPublishedGroups = publishedOpenApiGroups.get();
+        List<String> currentPublishedGroups = shouldInspectAllPublishedGroups() ? publishedOpenApiGroups.get() : null;
         Set<String> groups = new LinkedHashSet<>();
         if (currentPublishedGroups != null) {
             currentPublishedGroups.stream().filter(StringUtils::hasText).forEach(groups::add);

@@ -702,11 +702,18 @@ public class OpenApiUiSchemaAutoConfiguration {
             @org.springframework.beans.factory.annotation.Autowired(required = false)
             RequestMappingHandlerMapping requestMappingHandlerMapping,
             BulkResourceOperationBindings bulkResourceOperationBindings,
-            ObjectProvider<GroupedOpenApi> groupedOpenApis
+            ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            @Value("${praxis.openapi.bulk-identity-verification-scope:ALL_PUBLISHED_GROUPS}")
+            String bulkIdentityVerificationScope
     ) {
-        return new OpenApiCanonicalOperationResolver(openApiDocumentService, requestMappingHandlerMapping,
-                bulkResourceOperationBindings, () -> groupedOpenApis.orderedStream()
-                        .map(GroupedOpenApi::getGroup).filter(StringUtils::hasText).toList());
+        return new OpenApiCanonicalOperationResolver(
+                openApiDocumentService,
+                requestMappingHandlerMapping,
+                bulkResourceOperationBindings,
+                () -> groupedOpenApis.orderedStream()
+                        .map(GroupedOpenApi::getGroup).filter(StringUtils::hasText).toList(),
+                org.praxisplatform.uischema.openapi.BulkIdentityVerificationScope
+                        .fromProperty(bulkIdentityVerificationScope));
     }
 
     /** Captures the class-declared bulk operation identities against real MVC handler mappings. */

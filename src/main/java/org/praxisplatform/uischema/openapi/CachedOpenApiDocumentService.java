@@ -169,13 +169,33 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             }
             CachedDocument cached = documentCache.computeIfAbsent(groupName, group -> {
                 try {
-                    JsonNode groupDoc = openApiDocsSupport.fetchOpenApiDocument(restTemplate, openApiBasePath, group, LOGGER);
-                    if (groupDoc != null) {
-                        if (LOGGER.isInfoEnabled()) {
-                            long sizeKB = estimateJsonSize(groupDoc) / 1024;
-                            LOGGER.info("Documento OpenAPI especifico cacheado para grupo '{}' (~{}KB)", group, sizeKB);
+                    boolean useExactProvenance = openApiDocsSupport.getClass() == OpenApiDocsSupport.class;
+                    if (useExactProvenance) {
+                        OpenApiDocsSupport.FetchedOpenApiDocument fetched =
+                                openApiDocsSupport.fetchOpenApiDocumentWithProvenance(
+                                        restTemplate, openApiBasePath, group, LOGGER);
+                        JsonNode groupDoc = fetched.document();
+                        if (groupDoc != null) {
+                            if (LOGGER.isInfoEnabled()) {
+                                long sizeKB = estimateJsonSize(groupDoc) / 1024;
+                                LOGGER.info("Documento OpenAPI {} cacheado para grupo '{}' (~{}KB)",
+                                        fetched.exactGroupDocument() ? "exato" : "especifico", group, sizeKB);
+                            }
+                            return new CachedDocument(
+                                    documentEntrySequence.incrementAndGet(),
+                                    groupDoc,
+                                    fetched.exactGroupDocument());
                         }
-                        return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, false);
+                    } else {
+                        JsonNode groupDoc = openApiDocsSupport.fetchOpenApiDocument(
+                                restTemplate, openApiBasePath, group, LOGGER);
+                        if (groupDoc != null) {
+                            if (LOGGER.isInfoEnabled()) {
+                                long sizeKB = estimateJsonSize(groupDoc) / 1024;
+                                LOGGER.info("Documento OpenAPI especifico cacheado para grupo '{}' (~{}KB)", group, sizeKB);
+                            }
+                            return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, false);
+                        }
                     }
                     throw new IllegalStateException("OpenAPI document helper returned null for group: " + group);
                 } catch (Exception e) {
