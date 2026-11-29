@@ -1,6 +1,6 @@
 # Operações em lote na base resource-oriented
 
-O candidato local da Onda 3 compõe o protocolo existente com
+O motor declarativo de operações em lote compõe o protocolo canônico com
 `AbstractBulkGovernedResourceController`, `JpaResourceBulkEngine` e
 `AbstractBaseResourceService.bulkDomainAdapter`. O host declara recursos, DTOs,
 políticas e infraestrutura; não precisa repetir o parser HTTP nem as nove rotas.
@@ -155,7 +155,7 @@ revalidação de confirmação usa o contexto de confirmação, e a evidência r
 por `validateUpdate` integra a fotografia protegida comparada antes da escrita.
 
 Falhas previsíveis bloqueiam o alvo. Violações de regras preservam códigos,
-mensagens e campos de correção do catálogo da Onda 2 na evidência protegida.
+mensagens e campos de correção do catálogo de regras governadas na evidência protegida.
 Somente mensagens explicitamente permitidas por `publicDiagnostics` entram na
 prévia pública; textos técnicos e causas de exceções não são publicados. O
 catálogo permitido pode ser maior que a prévia: somente os pares categoria/código
@@ -179,10 +179,10 @@ locks e validar o ETag antes dos efeitos de domínio. Pode reutilizar
 `executeVersionedMutation` do service. Regras, dependências e efeitos pertencem ao
 domínio; nenhum dispatcher de comandos é inferido de palavras ou caminhos.
 
-## Limites deste corte
+## Invariantes operacionais e limites
 
 Durante a avaliação, `bulkDomainAdapter.discardEvaluationState` limpa o contexto
-JPA se um candidato deixar alterações não persistidas, impedindo contaminação do
+JPA se uma avaliação deixar alterações não persistidas, impedindo contaminação do
 próximo item. A limpeza nunca faz flush. A projeção de UPDATE aceita custom fields
 read-only idênticos ao persistido, preservando o snapshot de PUT/bulk.
 
@@ -199,8 +199,7 @@ alvo. Ausência concorrente gera `TARGET_NOT_FOUND`; conflito de estado mantém
 `TARGET_STATE_CONFLICT`. Decisões técnicas/inconclusivas e indisponibilidade
 não viram validação. Erros do payload de campos usam
 `BulkFieldChangeValidationException`; uma `IllegalArgumentException` genérica de
-callback ou configuração não é presumida como erro de dados. Consulte as
-[correções R03–R05](../technical/P5-A-CORRECTIONS-2026-11-02.md).
+callback ou configuração não é presumida como erro de dados.
 
 O controller possui resolução default dos IDs de propostas e execuções por
 `BulkOperationStatusLookup`, auto-configurado apenas com infraestrutura bulk
@@ -215,7 +214,7 @@ filtra somente operações autorizadas. Sem grant, IDs conhecidos e ausentes tê
 o mesmo 403; autoridade ausente/indisponível falha com 503. Permissão parcial não
 permite correlacionar operações negadas. O reader ainda revalida o grant e a
 visibilidade do conjunto completo. Chamadas diretas ao lookup devem fornecer a
-política; a assinatura antiga sem autoridade foi removida no candidato beta.
+política; assinaturas sem política de autorização não são suportadas.
 
 Este guia descreve os contratos publicados do motor declarativo de operações em lote.
 Provisionamento de infraestrutura remota, publicação de pacotes Maven, execução assíncrona

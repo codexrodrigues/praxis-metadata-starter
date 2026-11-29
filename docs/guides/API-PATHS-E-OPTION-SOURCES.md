@@ -127,18 +127,13 @@ recebem prova por aproximação. O diagnóstico distingue falta de comprovação
 endpoint literal inválido. Nenhum desses limites autoriza dispensar o gate.
 O teste Java do host continua sendo necessário para comprovar os valores compilados.
 
-5. Atualize skills, exemplos executáveis e guias de criação/DTOs. Constantes
-   corretas sem adoção nos templates não evitam repetição em novos hosts.
+5. Atualize exemplos e testes de contrato do recurso. Constantes corretas
+   sem cobertura de teste no host não evitam regressões de roteamento em novos recursos.
 
-6. Ao alterar um exemplo Java, compile o bloco exato do documento contra o
-   artefato efetivamente consumido; conferir YAML ou hashes não valida construtores.
-   No repositório canônico `praxis-codex-skills`, execute
-   `python scripts/check-java-lookup-example.py --java-home <JDK> --classpath <starter.jar>`.
-   O gate extrai `ApiPaths` e `HrOptionSourcesConfig` de `resource-baseline.md`,
-   compila ambos e confere os descritores, endpoint runtime, dependências e surfaces.
-   Ele usa fixtures apenas para annotations Spring e a classe de domínio `Position`;
-   não prova consulta JPA, autorização, existência de surfaces ou integração HTTP.
-   Registre versão e SHA-256 do artefato; um snapshot privado não comprova a versão pública.
+6. Ao alterar ou adicionar fontes de opções no host, compile e teste os descritores
+   diretamente contra a coordenada do starter consumida no projeto, validando
+   que os `filterEndpoint` e `byIdsEndpoint` publicados em `/schemas/filtered`
+   correspondem exatamente às rotas expostas pelo controller.
 
 ## Fundamentos consultados em 28/10/2026
 

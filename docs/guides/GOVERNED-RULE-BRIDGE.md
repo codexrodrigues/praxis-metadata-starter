@@ -153,8 +153,7 @@ outros operandos e não autoriza ignorá-los. O starter dispensa a avaliação
 somente quando `getNullOperandPaths()` comprova que todos os
 operandos nulos responsáveis vieram da root `value`. Erros em `draft`, divisões
 por zero e origens locais de iteradores continuam técnicos. Origem não comprovada
-não autoriza suprimir a falha. Veja as
-[correções R01–R07](../technical/P5-A-CORRECTIONS-2026-11-02.md).
+não autoriza suprimir a falha.
 Zero é um valor presente e continua sendo validado. `var` vazio em predicados de iteradores
 refere-se ao item local e não exige a root `entity`.
 Campos obrigatórios e read-only continuam recusando entradas inválidas.

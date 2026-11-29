@@ -1,8 +1,8 @@
 # Campos customizados por tenant e fatos de domínio
 
-Status: candidato da [issue #303](https://github.com/codexrodrigues/praxis-metadata-starter/issues/303),
-sujeito a revisão arquitetural. Esta documentação descreve o código do candidato;
-não declara release publicada ou adoção no Quickstart, Angular ou Rules Studio.
+Esta especificação descreve o contrato de `@CustomFields` (propriedades dinâmicas por
+tenant em JSONB) e `@ResourceFact` (catálogo declarativo de fatos de domínio),
+além dos limites entre schema estrutural, validação e autorização.
 
 ## Fonte canônica e fronteiras
 
@@ -52,7 +52,7 @@ oficial. `__proto__` e outros nomes iniciados por `_` já são rejeitados pelo
 formato acima. O descriptor e a spec `x-ui-field.schema.json` aplicam a mesma
 política, sem aliases nem normalização silenciosa. Hosts com definições antigas
 nesses nomes precisam migrar explicitamente as chaves, os dados e suas referências
-antes de construir os descriptors deste candidato beta.
+antes de construir os descriptors.
 
 `controlType: AUTO` (também o default Java quando omitido) é uma sentinela de
 authoring, não um controle enviado ao Angular. A projeção usa a inferência básica
@@ -300,22 +300,17 @@ medição de qualidade do fato. Hosts devem declarar sua confiança explicitamen
 são serializados em ISO para o fingerprint do catálogo, sem executar cálculo de fatos. `deterministic` e `sourceKind` descrevem a
 natureza do fato; não certificam sua implementação, autorização ou resultado.
 
-## Validação e adoção
+## Validação e consumo
 
-Os testes candidatos incluem `CustomFieldsResourceE2ETest`,
+A suíte de conformidade inclui `CustomFieldsResourceE2ETest`,
 `ResourceFactAndCustomFieldDomainCatalogTest`, unitários de validação, projeção,
-criteria, tenant, exportação e conformidade. A regressão exigida inclui
+criteria, tenant, exportação e conformidade, além da regressão em
 `ApiDocsControllerTest`, `FilteredSchemaReferenceResolverTest`,
 `SemanticDomainCatalogServiceTest` e `CompositeIdResourceE2ETest`.
-O [registro de execução](../technical/ISSUE-303-EXECUTION.md) distingue os gates e
-as evidências executadas; a presença do teste não significa aprovação.
 
+### Recomendações para consumo multitenant no cliente
 
-### Gate de consumo Angular
-
-A auditoria do runtime atual encontrou caches e coalescência de requests que usam
-somente o `schemaId` neutro ao tenant, além de um retry após 304 sem repassar o
-header. Antes da adoção multitenant, o dono `@praxisui/core` deve separar cache e
-in-flight por contexto autorizado e preservar esse contexto em retries. Este PR
-do starter não certifica isolamento do cache do consumidor nem renderização
-recursiva do container. O gate permanece explícito para a revisão arquitetural.
+Quando um cliente multitenant (como `@praxisui/core`) armazena schemas em cache ou
+faz coalescência de requests sobre `/schemas/filtered`, a chave de cache deve
+considerar o contexto autenticado de tenant e preservar os headers correspondentes
+em eventuais retries após `304` ou revalidação condicional.

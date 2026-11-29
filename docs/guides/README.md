@@ -1,88 +1,76 @@
-# Guias de Implementacao
+# Guias de Implementação
 
-Esta pasta reune os guias operacionais do `praxis-metadata-starter` para uso
-por pessoas e por LLMs.
+Esta pasta reúne os guias operacionais do `praxis-metadata-starter` para uso por pessoas e por LLMs.
 
 ## Trilha principal para LLM
 
 Use os guias nesta ordem:
 
-0. [Guia 00 - Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
-1. [Guia 01 - Backend - Aplicacao Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
-2. [Guia 02 - Backend - Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
-3. [Guia 04 - Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
-4. [Guia 05 - Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
-5. [Guia 06 - Redacao Semantica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
+0. [Guia 00 — Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
+1. [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
+2. [Guia 02 — Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
+3. [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+4. [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
+5. [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 6. [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
-7. [Guia 03 - Frontend - Runtime Angular de Recursos Completo](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
-8. [Checklist de Validacao](CHECKLIST-VALIDACAO-IA.md)
+7. [Guia 03 — Frontend: Runtime Angular de Recursos Completo](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
+8. [Checklist de Validação](CHECKLIST-VALIDACAO-IA.md)
 
-Essa trilha foi organizada para que a LLM consiga percorrer os passos sem
-depender de app externo nem de conhecimento oral do time.
+Essa trilha foi organizada para que o desenvolvedor ou a LLM consiga percorrer todos os passos de forma autocontida.
 
-Se o objetivo for prova operacional repetivel, siga depois para
-`ai-proof/README.md`.
+Para prova operacional repetível em H2 ou Angular, consulte [Prova Operacional dos Guias](ai-proof/README.md).
 
 ## Quando usar cada guia
 
+### Guia 00
+
+Consulte o blueprint de referência dos 20 pilares canônicos divididos em três fases verticais de profundidade.
+
 ### Guia 01
 
-Use para criar uma nova aplicacao Spring Boot minima e correta sobre o starter.
+Use para criar uma nova aplicação Spring Boot mínima e correta sobre o starter.
 
 ### Guia 02
 
-Use para gerar um recurso metadata-driven no baseline canonico atual, com
-modelo resource-oriented, DTOs separados e semantica correta de contrato.
+Use para implementar um recurso metadata-driven no baseline canônico atual, com modelo *resource-oriented*, DTOs separados e semântica completa de contrato.
 
 ### Guia 04
 
-Use para decidir quando a modelagem deve ficar em `resource`, quando deve subir
-para `@UiSurface`, quando deve virar `@WorkflowAction` e quando o cliente deve
-consumir `capabilities`.
+Use para decidir quando a modelagem permanece em `resource`, quando deve receber `@UiSurface`, quando vira `@WorkflowAction` e quando o cliente consome `capabilities`.
 
 ### Guia 05
 
-Use quando for preciso explicar visualmente a diferenca entre uma leitura de cadastro
-simplificada e o contrato semantico canonico, e como `ResourceIntent`, `UiSurface`,
-`WorkflowAction` e `capabilities` se encaixam no mesmo contrato.
+Mostra visualmente como `@ResourceIntent`, `@UiSurface`, `@WorkflowAction` e `capabilities` ampliam o contrato de um recurso sobre endpoints reais.
 
 ### Guia 06
 
-Use quando a tarefa for preencher ou revisar textos publicos de annotations,
-como `@Operation`, `@ResourceIntent`, `@UiSurface`, `@WorkflowAction`,
-`@Schema`, `@UISchema`, `@UiAnalytics`, tags e descricoes consumidas por OpenAPI,
-`/schemas/catalog`, `/schemas/domain`, capabilities, RAG e assistentes.
+Use quando a tarefa for preencher ou revisar textos públicos de annotations, como `@Operation`, `@ResourceIntent`, `@UiSurface`, `@WorkflowAction`, `@Schema`, `@UISchema`, `@UiAnalytics`, tags e descrições consumidas por OpenAPI, `/schemas/catalog`, `/schemas/domain`, capabilities, RAG e assistentes.
 
 ### Enterprise Availability Adoption
 
-Use quando um recurso precisar de availability contextual corporativa em
-operacoes canonicas, actions ou surfaces. O guia define quando plugar
-`ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule`,
-`SurfaceAvailabilityRule` e `ResourceStateSnapshotProvider`, alem do shape
-seguro de metadata publica para Cockpit e IA.
+Use quando um recurso precisar de disponibilidade contextual corporativa em operações canônicas, actions ou surfaces, conectando `ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule`, `SurfaceAvailabilityRule` e `ResourceStateSnapshotProvider`.
 
 ### Guia 03
 
-Use apenas quando o backend ja publicar corretamente o contrato metadata-driven
-e a tarefa for gerar o host Angular canonico.
+Use após o backend publicar o contrato metadata-driven para gerar e integrar o host Angular canônico (`@praxisui/*`).
 
 ### Checklist
 
-Use depois da geracao para validar build, endpoints, schemas e consumo.
+Use após a implementação para validar build, endpoints, schemas, exportação e consumo ponta a ponta.
 
 ## Guias complementares
 
-- [Filtros e Paginacao](FILTROS-E-PAGINACAO.md)
-- [Ordenacao Padrao](ORDEM-PADRAO.md)
-- [Options (id/label)](OPTIONS-ENDPOINT.md)
+- [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
+- [Ordenação Padrão](ORDEM-PADRAO.md)
+- [Options e Option-Sources](OPTIONS-ENDPOINT.md)
 - [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)
-- [Exportacao de Colecoes](COLLECTION-EXPORT.md)
+- [Exportação de Coleções](COLLECTION-EXPORT.md)
 - [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
 - [Views / Somente Leitura](READ-ONLY-VIEWS.md)
 - [Receitas Analíticas Verificadas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md)
 - [Erros e Respostas](ERROS-E-RESPOSTAS.md)
 - [Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
-- [Redacao Semantica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
+- [Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 - [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md)
 - [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
 - [Core Resource Service](CORE-RESOURCE-SERVICE.md)
@@ -92,24 +80,9 @@ Use depois da geracao para validar build, endpoints, schemas e consumo.
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
 - [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](GOVERNED-RULE-BRIDGE.md)
 - [Ontologia e Catálogo Semântico de Domínio](DOMAIN-CATALOG-ONTOLOGY.md)
-- [Guia 03 - Adocao do Consumidor Piloto](GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.md)
+- [Guia 03 — Adoção do Consumidor Piloto](GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.md)
 - [Prova Operacional dos Guias de IA](ai-proof/README.md)
 
 ## Papel desta pasta
 
-- `docs/README.md` e o hub geral da documentacao
-- este arquivo organiza a trilha de leitura dos guias
-- `ai-proof/README.md` organiza apenas a trilha de prova
-- o Javadoc publico do starter e referencia tecnica complementar:
-  `https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/`
-
-## Criterio de qualidade
-
-Os guias desta pasta devem permanecer aderentes a:
-
-- codigo canonico do `praxis-metadata-starter`
-- contrato realmente consumido pelo runtime Angular oficial da plataforma
-- protocolo de prova documentado em `ai-proof/`
-
-Quando houver divergencia entre guia, codigo canonicamente publicado e prova
-operacional, o guia deve ser corrigido.
+- [`docs/README.md`](../README.md) é o hub geral da documentação.

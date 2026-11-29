@@ -10,19 +10,19 @@
 - x-ui de campo (por propriedade OpenAPI): `x-ui-field.schema.json`
 - x-ui em nivel de operacao (por path+operation do OpenAPI): `x-ui-operation.schema.json`
 - determinacoes backend reativas em formularios: `reactive-determinations.md`
+- campos customizados por tenant e fatos de dominio: `custom-fields-and-resource-facts.md`
+- presenca, omissao e `null` explicito em `PATCH` tipados: `PARTIAL-UPDATE-PRESENCE.md`
 - x-ui.resource no payload final consumido pela UI (`/schemas/filtered`): `x-ui-resource.schema.json`
 - x-ui.analytics como draft validavel: `x-ui-analytics.schema.json`
 - x-ui.chart como draft validavel: `x-ui-chart.schema.json`
 - checklist de publicacao do draft: `x-ui-chart-publication-checklist.md`
 - catalogo semantico de dominio: `domain-catalog.md`
 
-## Drafts canonicos em andamento
+## Especificações complementares e RFCs
 
-- Operações em lote metadata-driven: [lifecycle governado](BULK-OPERATION-LIFECYCLE.md) especifica provider, perfil efetivo, composição e publication/suspension duráveis do descriptor. Não expõe endpoints ou capability bulk; a adoção produtiva é um gate separado.
-
-- Capacity bulk: [ocupação e provas privadas](BULK-CAPACITY-OCCUPANCY.md), incluindo cópia física fria em dois clusters, contraprova de rollback da autoridade com UUID/epoch iguais e quarentena externa com recusa após reinícios. Esse corte não certifica HA, antirollback, custódia produtiva, C1b/C2 integral ou publicação de worker ASYNC.
-- Administração local C0-04: [contrato e roteiro candidato](BULK-CAPACITY-LOCAL-ADMINISTRATION.md), com INSPECT/FENCE independentes de D0. Fonte, provas e adoção ainda pendentes; não disponível na rc.154 nem certificado como comando instalado em container.
-
+- Operações em lote metadata-driven: [lifecycle governado](BULK-OPERATION-LIFECYCLE.md) especifica provider, perfil efetivo, composição e publication/suspension duráveis do descriptor.
+- Capacity bulk: [ocupação e provas operacionais](BULK-CAPACITY-OCCUPANCY.md) documenta instalação, isolamento de ocupação e limites de execução.
+- Administração local de capacidade: [contrato e roteiro operacional](BULK-CAPACITY-LOCAL-ADMINISTRATION.md), com `INSPECT` e `FENCE` explícitos.
 - Charts metadata-driven: `x-ui-chart-rfc.md`
   - define a direcao canonica de `x-ui.chart` como extensao governada da plataforma
   - complementado por `x-ui-chart.schema.json` como draft validavel inicial
@@ -32,10 +32,7 @@
   - usa `projections[]` para manter a neutralidade de `praxis.stats`
   - convive com `x-ui.chart`, que permanece como especializacao opcional
 - Option sources metadata-driven: `x-ui-option-source-rfc.md`
-  - define a direcao canonica para fontes de opcoes derivadas em filtros metadata-driven
-  - cobre a lacuna entre recursos CRUD com `/options/filter`, dimensoes categoricas derivadas e buckets governados
-  - prepara a publicacao futura de `x-ui.optionSource` em `/schemas/filtered`
-  - permanece em estado `draft`; a RFC nao implica implementacao automatica no starter ou no runtime Angular
+  - documenta a arquitetura de referência para fontes de opções derivadas (`x-ui.optionSource`), já publicada e consumida entre o starter e o runtime Angular (`OptionSourceRegistry` / `EntityLookupDescriptor`)
 - Domain catalog AI-operable: `domain-catalog.md`
   - define `/schemas/domain` como vocabulario semantico derivado de actions, surfaces, option sources e schemas
   - documenta `x-domain-governance` como materializacao OpenAPI de `@DomainGovernance`
