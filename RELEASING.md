@@ -32,7 +32,7 @@ Na preparação de uma release já integrada à `main`, comparar com `origin/mai
 
 Checklist mínima para mudança de contrato público:
 - usar nova tag/versão do starter ou instalar localmente o artefato alterado de forma controlada antes de validar consumidores;
-- validar consumidores aplicáveis (como `praxis-api-quickstart` e `praxis-ergon-showcase`) contra exatamente esse artefato;
+- validar consumidores aplicáveis (como `praxis-api-quickstart` e `praxis-workforce-showcase`) contra exatamente esse artefato;
 - revisar docs/examples que espelham o contrato público;
 - registrar comandos executados e qualquer escopo não validado;
 - garantir que `target/**`, `.flattened-pom.xml`, `.m2repo/` e artefatos gerados de release não entram no change set.
@@ -55,7 +55,7 @@ Checklist mínima para mudança de contrato público:
 ## Adoção pelos projetos hosts
 - **Confirmação de disponibilidade pública:** como o workflow encerra após o aceite (`VALIDATED`/`PUBLISHING`) no Central Portal, confirme primeiro que o POM, o JAR e os checksums `.sha512` já estão disponíveis em:
   `https://repo.maven.apache.org/maven2/io/github/codexrodrigues/praxis-metadata-starter/<versao>/`
-  antes de atualizar consumidores (`pom.xml` de `praxis-ergon-showcase`, `praxis-api-quickstart`, etc.). Não republique uma versão por demora de propagação do CDN.
+  antes de atualizar consumidores (`pom.xml` de `praxis-workforce-showcase`, `praxis-api-quickstart`, etc.). Não republique uma versão por demora de propagação do CDN.
 - **Responsabilidade de integração real:** testes de integração contra PostgreSQL gerenciado (Neon, RDS, Azure PostgreSQL, on-premise), latência de rede, perfil real de memória/heap e fluxos HTTP/E2E completos devem rodar nos projetos hosts consumidores da biblioteca.
 - **Imutabilidade de coordenada:** nunca reutilizar ou mover uma tag publicada ou em publicação; correções pós-tag avançam para a próxima coordenada (`vX.Y.Z-rc.(N+1)`).
 

@@ -43,7 +43,7 @@ class SemanticDomainCatalogControllerTest {
     private DomainCatalogResponse sampleResponse(String resourceKey) {
         return new DomainCatalogResponse(
                 "0.2",
-                new DomainCatalogResponse.DomainServiceInfo("ergon-showcase", "Ergon Showcase", "1.0.0"),
+                new DomainCatalogResponse.DomainServiceInfo("workforce-showcase", "Workforce Showcase", "1.0.0"),
                 new DomainCatalogResponse.DomainReleaseInfo("dev", "2026-11-27T00:00:00Z", "sha256:test"),
                 resourceKey,
                 List.of(),

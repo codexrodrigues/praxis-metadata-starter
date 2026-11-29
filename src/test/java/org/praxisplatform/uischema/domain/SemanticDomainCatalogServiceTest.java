@@ -1017,7 +1017,7 @@ class SemanticDomainCatalogServiceTest {
                 "1.8",
                 RuleExecutorRef.jsonLogic(expression),
                 RuleDecision.DENY,
-                "ERG-00650",
+                "WF-00650",
                 List.of("draft.diasParcela"),
                 List.of(
                         new RuleParameterDefinition(
@@ -1096,7 +1096,7 @@ class SemanticDomainCatalogServiceTest {
                                 1,
                                 true,
                                 RuleDecision.DENY,
-                                "ERG-00650",
+                                "WF-00650",
                                 List.of("draft.diasParcela"),
                                 null
                         ),
@@ -1224,7 +1224,7 @@ class SemanticDomainCatalogServiceTest {
                     "1.8",
                     RuleExecutorRef.jsonLogic(expression),
                     RuleDecision.DENY,
-                    "ERG-00651",
+                    "WF-00651",
                     List.of("draft.diasParcela"),
                     List.of(
                             new RuleParameterDefinition(
