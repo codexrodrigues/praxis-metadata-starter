@@ -96,28 +96,74 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
         return getDatasetVersion();
     }
 
-    StatsSupportMode getGroupByStatsSupportMode();
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()} para configurar os oito
+     * eixos estatisticos e analiticos em um contrato estruturado unico.
+     */
+    @Deprecated(forRemoval = false)
+    default StatsSupportMode getGroupByStatsSupportMode() {
+        return StatsSupportMode.DISABLED;
+    }
 
-    StatsSupportMode getTimeSeriesStatsSupportMode();
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
+    default StatsSupportMode getTimeSeriesStatsSupportMode() {
+        return StatsSupportMode.DISABLED;
+    }
 
-    StatsSupportMode getDistributionStatsSupportMode();
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
+    default StatsSupportMode getDistributionStatsSupportMode() {
+        return StatsSupportMode.DISABLED;
+    }
 
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
     default StatsSupportMode getInferenceStatsSupportMode() {
         return StatsSupportMode.DISABLED;
     }
 
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
     default StatsSupportMode getAnomalyStatsSupportMode() {
         return StatsSupportMode.DISABLED;
     }
 
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
     default StatsSupportMode getComparisonStatsSupportMode() {
         return StatsSupportMode.DISABLED;
     }
 
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
     default StatsSupportMode getSimulationStatsSupportMode() {
         return StatsSupportMode.DISABLED;
     }
 
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
     default StatsSupportMode getCounterfactualStatsSupportMode() {
         return StatsSupportMode.DISABLED;
     }
@@ -125,9 +171,12 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
     /**
      * Configuracao consolidada dos modos de suporte estatistico e analitico do recurso.
      *
-     * <p>Por padrao compoe os oito getters individuais para preservar compatibilidade integral
-     * com implementacoes existentes. Subclasses novas podem sobrescrever apenas este metodo.</p>
+     * <p>Subclasses novas devem sobrescrever exclusivamente este metodo usando
+     * {@link StatsSupportConfig#builder()} ou {@link StatsSupportConfig#disabledBuilder()}. Quando
+     * nao sobrescrito, o contrato padrao compoe os getters individuais legados para manter
+     * retrocompatibilidade integral.</p>
      */
+    @SuppressWarnings("deprecation")
     default StatsSupportConfig getStatsSupportConfig() {
         return new StatsSupportConfig(
                 getGroupByStatsSupportMode(),

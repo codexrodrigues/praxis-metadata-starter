@@ -2794,7 +2794,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
     public StatsSupportConfig resolveStatsSupportConfig() {
         BaseResourceQueryService<ResponseDTO, ID, FD> service = getService();
         StatsSupportConfig config = service != null ? service.getStatsSupportConfig() : null;
-        return config != null ? config : StatsSupportConfig.defaults();
+        return config != null ? config : StatsSupportConfig.disabled();
     }
 
     private VerifiedAnalyticalRecipeResolver effectiveRecipeResolver() {
