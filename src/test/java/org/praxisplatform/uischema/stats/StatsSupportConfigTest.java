@@ -160,6 +160,31 @@ class StatsSupportConfigTest {
         assertEquals(StatsSupportConfig.disabled(), nullConfigController.resolveStatsSupportConfig());
     }
 
+    @Test
+    @SuppressWarnings({"deprecation", "unchecked"})
+    void defaultGetStatsSupportConfigOnBaseServiceFailsClosedOnNullLegacyGetters() {
+        BaseResourceQueryService<SampleDto, Long, SampleFilter> serviceReturningNulls =
+                mock(BaseResourceQueryService.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+        when(serviceReturningNulls.getGroupByStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getTimeSeriesStatsSupportMode()).thenReturn(StatsSupportMode.AUTO);
+        when(serviceReturningNulls.getDistributionStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getComparisonStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getInferenceStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getAnomalyStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getSimulationStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getCounterfactualStatsSupportMode()).thenReturn(null);
+
+        StatsSupportConfig resolved = serviceReturningNulls.getStatsSupportConfig();
+        assertEquals(StatsSupportMode.DISABLED, resolved.groupBy());
+        assertEquals(StatsSupportMode.AUTO, resolved.timeSeries());
+        assertEquals(StatsSupportMode.DISABLED, resolved.distribution());
+        assertEquals(StatsSupportMode.DISABLED, resolved.comparison());
+        assertEquals(StatsSupportMode.DISABLED, resolved.inference());
+        assertEquals(StatsSupportMode.DISABLED, resolved.anomaly());
+        assertEquals(StatsSupportMode.DISABLED, resolved.simulation());
+        assertEquals(StatsSupportMode.DISABLED, resolved.counterfactual());
+    }
+
     private record SampleDto(Long id) { }
 
     private static final class SampleFilter implements GenericFilterDTO { }
