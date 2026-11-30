@@ -19,6 +19,7 @@ import org.praxisplatform.uischema.options.OptionSourceDescriptor;
 import org.praxisplatform.uischema.options.OptionSourceFilterRequest;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.praxisplatform.uischema.stats.dto.CounterfactualStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
@@ -119,6 +120,25 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
 
     default StatsSupportMode getCounterfactualStatsSupportMode() {
         return StatsSupportMode.DISABLED;
+    }
+
+    /**
+     * Configuracao consolidada dos modos de suporte estatistico e analitico do recurso.
+     *
+     * <p>Por padrao compoe os oito getters individuais para preservar compatibilidade integral
+     * com implementacoes existentes. Subclasses novas podem sobrescrever apenas este metodo.</p>
+     */
+    default StatsSupportConfig getStatsSupportConfig() {
+        return new StatsSupportConfig(
+                getGroupByStatsSupportMode(),
+                getTimeSeriesStatsSupportMode(),
+                getDistributionStatsSupportMode(),
+                getComparisonStatsSupportMode(),
+                getInferenceStatsSupportMode(),
+                getAnomalyStatsSupportMode(),
+                getSimulationStatsSupportMode(),
+                getCounterfactualStatsSupportMode()
+        );
     }
 
     StatsFieldRegistry getStatsFieldRegistry();

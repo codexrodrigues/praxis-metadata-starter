@@ -35,6 +35,7 @@ import org.praxisplatform.uischema.stats.StatsDimensionExtraction;
 import org.praxisplatform.uischema.stats.StatsFieldDescriptor;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
 import org.praxisplatform.uischema.stats.StatsProperties;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.praxisplatform.uischema.util.OpenApiUiUtils;
 import org.praxisplatform.uischema.stats.ComparisonPeriodMode;
@@ -162,19 +163,20 @@ public abstract class AbstractBaseQueryResourceService<
     public ResourceStructuralCapabilities getStructuralCapabilities() {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
         StatsFieldRegistry registry = resolveEffectiveStatsFieldRegistry();
+        StatsSupportConfig statsConfig = resolveStatsSupportConfig();
         boolean statsInfrastructure = properties.enabled() && statsQueryExecutor != null && statsEligibility != null;
         boolean groupBy = statsInfrastructure
-                && getGroupByStatsSupportMode() != StatsSupportMode.DISABLED
+                && statsConfig.groupBy() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(StatsFieldDescriptor::groupByEligible);
         boolean timeSeries = statsInfrastructure
-                && getTimeSeriesStatsSupportMode() != StatsSupportMode.DISABLED
+                && statsConfig.timeSeries() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(StatsFieldDescriptor::timeSeriesEligible);
         boolean distribution = statsInfrastructure
-                && getDistributionStatsSupportMode() != StatsSupportMode.DISABLED
+                && statsConfig.distribution() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(descriptor ->
                         descriptor.distributionTermsEligible() || descriptor.distributionHistogramEligible());
         boolean comparison = statsInfrastructure
-                && getComparisonStatsSupportMode() != StatsSupportMode.DISABLED
+                && statsConfig.comparison() != StatsSupportMode.DISABLED
                 && groupBy
                 && timeSeries;
         boolean optionSources = optionSourceQueryExecutor != null
@@ -186,29 +188,35 @@ public abstract class AbstractBaseQueryResourceService<
         boolean intelligenceInfrastructure = properties.enabled()
                 && statsEligibility != null
                 && intelligenceExecutor != null;
-        StatsSupportMode inferenceSupportMode = getInferenceStatsSupportMode();
-        StatsSupportMode anomalySupportMode = getAnomalyStatsSupportMode();
-        StatsSupportMode simulationSupportMode = getSimulationStatsSupportMode();
-        StatsSupportMode counterfactualSupportMode = getCounterfactualStatsSupportMode();
+        StatsSupportMode inferenceSupportMode = statsConfig.inference();
+        StatsSupportMode anomalySupportMode = statsConfig.anomaly();
+        StatsSupportMode simulationSupportMode = statsConfig.simulation();
+        StatsSupportMode counterfactualSupportMode = statsConfig.counterfactual();
         boolean inference = intelligenceInfrastructure
-                && inferenceSupportMode != null
                 && inferenceSupportMode != StatsSupportMode.DISABLED
                 && !registry.descriptors().isEmpty();
         boolean anomalies = intelligenceInfrastructure
-                && anomalySupportMode != null
                 && anomalySupportMode != StatsSupportMode.DISABLED
                 && !registry.descriptors().isEmpty();
         CounterfactualRuleValidator cfValidator = resolveCounterfactualRuleValidator();
         boolean simulation = properties.enabled()
-                && simulationSupportMode != null
                 && simulationSupportMode != StatsSupportMode.DISABLED
                 && (intelligenceExecutor != null || simOrchestrator != null);
         boolean counterfactual = properties.enabled()
-                && counterfactualSupportMode != null
                 && counterfactualSupportMode != StatsSupportMode.DISABLED
                 && ((cfOrchestrator != null && cfOrchestrator.isRuleValidatorReady(cfValidator))
                         || (intelligenceExecutor != null && cfValidator != null));
         boolean export = supportsCollectionExport();
+        StatsSupportConfig effectiveCapabilityConfig = new StatsSupportConfig(
+                groupBy ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
+                timeSeries ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
+                distribution ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
+                comparison ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
+                inference ? inferenceSupportMode : StatsSupportMode.DISABLED,
+                anomalies ? anomalySupportMode : StatsSupportMode.DISABLED,
+                simulation ? simulationSupportMode : StatsSupportMode.DISABLED,
+                counterfactual ? counterfactualSupportMode : StatsSupportMode.DISABLED
+        );
         return new ResourceStructuralCapabilities(
                 true,
                 optionSources,
@@ -226,13 +234,7 @@ public abstract class AbstractBaseQueryResourceService<
                 (statsInfrastructure || inference || anomalies || simulation || counterfactual)
                         ? StatsCapability.from(
                                 registry,
-                                groupBy ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
-                                timeSeries ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
-                                distribution ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
-                                inference ? (inferenceSupportMode == null ? StatsSupportMode.AUTO : inferenceSupportMode) : StatsSupportMode.DISABLED,
-                                anomalies ? (anomalySupportMode == null ? StatsSupportMode.AUTO : anomalySupportMode) : StatsSupportMode.DISABLED,
-                                simulation ? (simulationSupportMode == null ? StatsSupportMode.AUTO : simulationSupportMode) : StatsSupportMode.DISABLED,
-                                counterfactual ? (counterfactualSupportMode == null ? StatsSupportMode.AUTO : counterfactualSupportMode) : StatsSupportMode.DISABLED,
+                                effectiveCapabilityConfig,
                                 properties.maxDimensions(),
                                 properties.maxCells(),
                                 properties.maxTimeSeriesWindowDays(),
@@ -242,6 +244,11 @@ public abstract class AbstractBaseQueryResourceService<
                         : StatsCapability.empty(),
                 getCollectionExportCapability().orElse(null)
         );
+    }
+
+    private StatsSupportConfig resolveStatsSupportConfig() {
+        StatsSupportConfig config = getStatsSupportConfig();
+        return config != null ? config : StatsSupportConfig.defaults();
     }
 
     @PersistenceContext
@@ -1493,7 +1500,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Transactional(readOnly = true)
     public GroupByStatsResponse groupByStats(GroupByStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        if (!properties.enabled() || getGroupByStatsSupportMode() == StatsSupportMode.DISABLED
+        if (!properties.enabled() || resolveStatsSupportConfig().groupBy() == StatsSupportMode.DISABLED
                 || statsQueryExecutor == null || statsEligibility == null) {
             throw new UnsupportedOperationException("Group-by stats not implemented");
         }
@@ -1587,7 +1594,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Transactional(readOnly = true)
     public TimeSeriesStatsResponse timeSeriesStats(TimeSeriesStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        if (!properties.enabled() || getTimeSeriesStatsSupportMode() == StatsSupportMode.DISABLED
+        if (!properties.enabled() || resolveStatsSupportConfig().timeSeries() == StatsSupportMode.DISABLED
                 || statsQueryExecutor == null || statsEligibility == null) {
             throw new UnsupportedOperationException("Time-series stats not implemented");
         }
@@ -1645,7 +1652,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Transactional(readOnly = true)
     public DistributionStatsResponse distributionStats(DistributionStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        if (!properties.enabled() || getDistributionStatsSupportMode() == StatsSupportMode.DISABLED
+        if (!properties.enabled() || resolveStatsSupportConfig().distribution() == StatsSupportMode.DISABLED
                 || statsQueryExecutor == null || statsEligibility == null) {
             throw new UnsupportedOperationException("Distribution stats not implemented");
         }
@@ -1676,7 +1683,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public InferenceResponse inferenceStats(InferenceStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = getInferenceStatsSupportMode();
+        StatsSupportMode mode = resolveStatsSupportConfig().inference();
         if (!properties.enabled() || mode == null || mode == StatsSupportMode.DISABLED || statsEligibility == null) {
             throw new UnsupportedOperationException("Statistical inference not implemented");
         }
@@ -1712,7 +1719,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public AnomalyScanResponse anomalyScanStats(AnomalyScanStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = getAnomalyStatsSupportMode();
+        StatsSupportMode mode = resolveStatsSupportConfig().anomaly();
         if (!properties.enabled() || mode == null || mode == StatsSupportMode.DISABLED || statsEligibility == null) {
             throw new UnsupportedOperationException("Anomaly scan stats not implemented");
         }
@@ -1805,7 +1812,7 @@ public abstract class AbstractBaseQueryResourceService<
             StochasticSimulationStatsRequest<FilterDTO> request
     ) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = getSimulationStatsSupportMode();
+        StatsSupportMode mode = resolveStatsSupportConfig().simulation();
         if (!properties.enabled() || mode == null || mode == StatsSupportMode.DISABLED) {
             throw new UnsupportedOperationException("Stochastic simulation not implemented");
         }
@@ -1894,7 +1901,7 @@ public abstract class AbstractBaseQueryResourceService<
             StochasticSimulationStatsRequest<FilterDTO> request
     ) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = getSimulationStatsSupportMode();
+        StatsSupportMode mode = resolveStatsSupportConfig().simulation();
         if (!properties.enabled() || mode == null || mode == StatsSupportMode.DISABLED) {
             throw new UnsupportedOperationException("Asynchronous stochastic simulation not implemented");
         }
@@ -1954,7 +1961,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public CounterfactualResponse counterfactualStats(CounterfactualStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = getCounterfactualStatsSupportMode();
+        StatsSupportMode mode = resolveStatsSupportConfig().counterfactual();
         if (!properties.enabled() || mode == null || mode == StatsSupportMode.DISABLED) {
             throw new UnsupportedOperationException("Counterfactual search not implemented");
         }
@@ -2052,7 +2059,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public IntelligenceJobReceipt submitCounterfactualJob(CounterfactualStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = getCounterfactualStatsSupportMode();
+        StatsSupportMode mode = resolveStatsSupportConfig().counterfactual();
         if (!properties.enabled() || mode == null || mode == StatsSupportMode.DISABLED) {
             throw new UnsupportedOperationException("Asynchronous counterfactual search not implemented");
         }
@@ -2334,7 +2341,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Transactional(readOnly = true)
     public ComparisonStatsResponse comparisonStats(ComparisonStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        if (!properties.enabled() || getComparisonStatsSupportMode() == StatsSupportMode.DISABLED
+        if (!properties.enabled() || resolveStatsSupportConfig().comparison() == StatsSupportMode.DISABLED
                 || statsQueryExecutor == null || statsEligibility == null) {
             throw new UnsupportedOperationException("Comparison stats not implemented");
         }
