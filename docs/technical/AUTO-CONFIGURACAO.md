@@ -59,6 +59,7 @@ As propriedades abaixo estão documentadas em `META-INF/additional-spring-config
 | `praxis.openapi.http.connect-timeout` | `1s` | Timeout de conexão para leituras HTTP internas ao Springdoc. |
 | `praxis.openapi.http.read-timeout` | `10s` | Timeout de leitura para chamadas HTTP internas ao Springdoc. |
 | `praxis.openapi.bulk-composition-timeout` | `60s` | Orçamento máximo de admissão e aquisição de locks na composição OpenAPI de lifecycle bulk. |
+| `praxis.openapi.bulk-identity-verification-scope` | `ALL_PUBLISHED_GROUPS` | Escopo de grupos OpenAPI inspecionados na verificação de `operationId` bulk (`ALL_PUBLISHED_GROUPS` ou `TARGET_GROUP`; sempre inspeciona todos os grupos quando o lifecycle governado está instalado). |
 | `praxis.openapi.validation.api-resource-required` | `WARN` | Modo de validação no startup para controllers canônicos sem `@ApiResource` (`WARN`, `FAIL`, `IGNORE`). |
 | `praxis.domain-catalog.cache.max-entries` | `512` | Limite máximo de entradas LRU mantidas em memória no cache de `SemanticDomainCatalogService`. |
 | `praxis.query.by-ids.max` | `200` | Quantidade máxima de identificadores aceitos por requisição em `/{resource}/by-ids` e `options/by-ids`. |

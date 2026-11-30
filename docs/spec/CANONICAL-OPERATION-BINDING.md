@@ -31,8 +31,17 @@ callback ou webhook continua sendo conflito.
 `OpenApiCanonicalOperationResolver` implementa a extensão de SPI `BatchCanonicalOperationResolver`, permitindo resolver coleções de `operationId` em uma única passagem pelo `RequestMappingHandlerMapping` de forma transparente mesmo quando o bean está envolvido por proxies Spring AOP (CGLIB ou JDK Dynamic Proxy):
 
 - `resolveMvcOperationsByIds(Collection<String>)`: valida declarações bulk incompletas e rejeita mapeamentos MVC duplicados/conflitantes, mas **não** executa inspeção OpenAPI cross-group. Deve ser usado exclusivamente por fluxos de discovery não executável de formulários (como `ReactiveDeterminationCatalogSource`), que verificam o `operationId` apenas contra o documento OpenAPI do grupo local do formulário.
-- `resolveByOperationIdsForScope(Collection<String>, Predicate<CanonicalOperationRef>)`: aplica o filtro de escopo antes da inspeção OpenAPI e verifica qualquer operação `@BulkResourceOperation` incluída no escopo contra o índice de operações publicadas (paths, callbacks e webhooks de todos os grupos publicados) sob uma única leitura de lock de cache (`withSchemaCacheReadLock`).
+- `resolveByOperationIdsForScope(Collection<String>, Predicate<CanonicalOperationRef>)`: aplica o filtro de escopo antes da inspeção OpenAPI e verifica qualquer operação `@BulkResourceOperation` incluída no escopo contra o índice de operações publicadas (paths, callbacks e webhooks) sob uma única leitura de lock de cache (`withSchemaCacheReadLock`).
 - Consumers estruturais de leitura bulk (como `AbstractBulkGovernedResourceController` e `ReactiveDeterminationMetadataCompiler`) usam `instanceof BatchCanonicalOperationResolver` para agrupar resoluções de múltiplos links/determinações na mesma resposta sem degradar quando há interceptors AOP no bean.
+
+### Escopo de verificação OpenAPI (`praxis.openapi.bulk-identity-verification-scope`)
+
+Por padrão (`ALL_PUBLISHED_GROUPS`), `OpenApiCanonicalOperationResolver` inspeciona **todos** os grupos OpenAPI registrados em `verifyPublishedBulkOperation*` e `requireResourceOperations(...)`, garantindo unicidade cross-group mesmo quando customizers do host alteram `operationId` por grupo.
+
+Em hosts multi-grupo de grande porte (especialmente com grupos agregados `@ApiGroup` e sem `BulkOperationLifecycle` instalado), é possível optar por `praxis.openapi.bulk-identity-verification-scope=TARGET_GROUP`, restringindo a verificação documental ao grupo-alvo do recurso (mantendo a verificação global de unicidade MVC em memória sobre `RequestMappingHandlerMapping`).
+
+- **Fail-closed governado:** sempre que `OpenApiDocumentService.isGovernedBulkOpenApiLifecycleInstalled()` for `true` (incluindo estado suspenso/convergindo sob `BulkOpenApiGuardMode.BULK_SCOPED` ou dentro de `withFreshBulkLifecycleDocuments`), o resolver ignora `TARGET_GROUP` e continua inspecionando todos os grupos publicados. `publishedOpenApiGroups(...)` e `refreshPublishedOpenApiGroupsStrict(...)` continuam enumerando o domínio completo.
+- **Pré-condição de adoção:** hosts que habilitarem `TARGET_GROUP` não devem registrar `GroupedOpenApi` customizers por grupo que reescrevam `operationId` de forma divergente em grupos agregados `@ApiGroup`.
 
 ## Lookup existente e compatibilidade
 

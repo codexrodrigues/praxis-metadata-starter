@@ -665,6 +665,26 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring
+     * preservando a assinatura historica de 5 argumentos com guardiao {@code GLOBAL_STRICT}.
+     */
+    public OpenApiDocumentService openApiDocumentService(
+            RestTemplate restTemplate,
+            ObjectMapper objectMapper,
+            OpenApiDocsSupport openApiDocsSupport,
+            boolean springdocCacheDisabled,
+            String bulkCompositionTimeout
+    ) {
+        return openApiDocumentService(
+                restTemplate,
+                objectMapper,
+                openApiDocsSupport,
+                springdocCacheDisabled,
+                bulkCompositionTimeout,
+                BulkOpenApiGuardMode.GLOBAL_STRICT.name());
+    }
+
+    /**
      * Executor isolado para aquecimento opcional dos documentos OpenAPI. O host deve optar por
      * esse custo de bootstrap quando publica um cockpit ou catálogo de domínio de primeira tela.
      */
@@ -702,11 +722,36 @@ public class OpenApiUiSchemaAutoConfiguration {
             @org.springframework.beans.factory.annotation.Autowired(required = false)
             RequestMappingHandlerMapping requestMappingHandlerMapping,
             BulkResourceOperationBindings bulkResourceOperationBindings,
+            ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            @Value("${praxis.openapi.bulk-identity-verification-scope:ALL_PUBLISHED_GROUPS}")
+            String bulkIdentityVerificationScope
+    ) {
+        return new OpenApiCanonicalOperationResolver(
+                openApiDocumentService,
+                requestMappingHandlerMapping,
+                bulkResourceOperationBindings,
+                () -> groupedOpenApis.orderedStream()
+                        .map(GroupedOpenApi::getGroup).filter(StringUtils::hasText).toList(),
+                org.praxisplatform.uischema.openapi.BulkIdentityVerificationScope
+                        .fromProperty(bulkIdentityVerificationScope));
+    }
+
+    /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring
+     * preservando a assinatura historica de 4 argumentos com escopo {@code ALL_PUBLISHED_GROUPS}.
+     */
+    public CanonicalOperationResolver canonicalOperationResolver(
+            OpenApiDocumentService openApiDocumentService,
+            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            BulkResourceOperationBindings bulkResourceOperationBindings,
             ObjectProvider<GroupedOpenApi> groupedOpenApis
     ) {
-        return new OpenApiCanonicalOperationResolver(openApiDocumentService, requestMappingHandlerMapping,
-                bulkResourceOperationBindings, () -> groupedOpenApis.orderedStream()
-                        .map(GroupedOpenApi::getGroup).filter(StringUtils::hasText).toList());
+        return canonicalOperationResolver(
+                openApiDocumentService,
+                requestMappingHandlerMapping,
+                bulkResourceOperationBindings,
+                groupedOpenApis,
+                org.praxisplatform.uischema.openapi.BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS.name());
     }
 
     /** Captures the class-declared bulk operation identities against real MVC handler mappings. */

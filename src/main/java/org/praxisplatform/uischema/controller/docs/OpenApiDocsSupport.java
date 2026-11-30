@@ -116,6 +116,9 @@ public class OpenApiDocsSupport {
         }
     }
 
+    /** Documento OpenAPI obtido junto com a proveniencia exata do grupo ou fallback. */
+    public record FetchedOpenApiDocument(JsonNode document, boolean exactGroupDocument) { }
+
     /**
      * Busca o documento OpenAPI de um grupo especifico, com fallback para o documento base.
      *
@@ -132,6 +135,15 @@ public class OpenApiDocsSupport {
      * @return documento OpenAPI carregado como {@link JsonNode}
      */
     public JsonNode fetchOpenApiDocument(RestTemplate restTemplate, String openApiBasePath, String group, Logger logger) {
+        return fetchOpenApiDocumentWithProvenance(restTemplate, openApiBasePath, group, logger).document();
+    }
+
+    /**
+     * Busca o documento OpenAPI de um grupo especifico preservando se a resposta veio exatamente do
+     * endpoint do grupo solicitado (sem fallback para o documento base).
+     */
+    public FetchedOpenApiDocument fetchOpenApiDocumentWithProvenance(
+            RestTemplate restTemplate, String openApiBasePath, String group, Logger logger) {
         if ("application".equals(group) && !isApplicationGroupAvailable()) {
             throw new IllegalStateException(
                     "OpenAPI group 'application' is disabled (praxis.openapi.application-group.enabled=false); "
@@ -139,14 +151,16 @@ public class OpenApiDocsSupport {
         }
         String baseUrl = resolveOpenApiBaseUrl();
         String baseDocUrl = baseUrl + openApiBasePath;
-        String groupDocUrl = StringUtils.hasText(group)
+        boolean hasGroup = StringUtils.hasText(group);
+        boolean exactGroupCandidate = hasGroup && group.equals(group.strip());
+        String groupDocUrl = hasGroup
                 ? baseDocUrl + "/" + UriUtils.encodePathSegment(group, StandardCharsets.UTF_8)
                 : baseDocUrl;
 
         try {
             JsonNode groupDoc = restTemplate.getForObject(groupDocUrl, JsonNode.class);
             if (groupDoc != null) {
-                return groupDoc;
+                return new FetchedOpenApiDocument(groupDoc, exactGroupCandidate && groupDoc.isObject());
             }
             logger.warn("OpenAPI group document {} returned null; falling back to {}", groupDocUrl, baseDocUrl);
         } catch (HttpStatusCodeException ex) {
@@ -167,7 +181,7 @@ public class OpenApiDocsSupport {
         if (fallbackDoc == null) {
             throw new IllegalStateException("OpenAPI document is null for group " + group + " and fallback " + baseDocUrl);
         }
-        return fallbackDoc;
+        return new FetchedOpenApiDocument(fallbackDoc, false);
     }
 
     /**

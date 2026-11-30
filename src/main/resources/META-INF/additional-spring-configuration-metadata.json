@@ -31,6 +31,12 @@
       "defaultValue": "60s"
     },
     {
+      "name": "praxis.openapi.bulk-identity-verification-scope",
+      "type": "org.praxisplatform.uischema.openapi.BulkIdentityVerificationScope",
+      "description": "Controls which OpenAPI groups OpenApiCanonicalOperationResolver inspects when verifying declared bulk operation identities: ALL_PUBLISHED_GROUPS (default) inspects every registered group; TARGET_GROUP inspects only the resolved target resource group when no governed bulk OpenAPI lifecycle is installed (while remaining fail-closed across all groups whenever governed lifecycle enforcement is installed).",
+      "defaultValue": "ALL_PUBLISHED_GROUPS"
+    },
+    {
       "name": "praxis.bulk.lifecycle.enabled",
       "type": "java.lang.Boolean",
       "description": "Controls whether BulkOperationLifecycleAutoConfiguration activates governed bulk publication lifecycle enforcement.",
@@ -92,6 +98,19 @@
     }
   ],
   "hints": [
+    {
+      "name": "praxis.openapi.bulk-identity-verification-scope",
+      "values": [
+        {
+          "value": "ALL_PUBLISHED_GROUPS",
+          "description": "Inspects all registered OpenAPI groups to verify cross-group bulk operationId uniqueness even with per-group customizers."
+        },
+        {
+          "value": "TARGET_GROUP",
+          "description": "Inspects only the target resource group when no governed bulk OpenAPI lifecycle is installed, avoiding cold cascades across unrelated or aggregated @ApiGroup documents."
+        }
+      ]
+    },
     {
       "name": "praxis.bulk.lifecycle.openapi-guard-mode",
       "values": [
