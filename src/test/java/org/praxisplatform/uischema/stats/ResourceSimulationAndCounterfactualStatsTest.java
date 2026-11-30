@@ -691,6 +691,61 @@ class ResourceSimulationAndCounterfactualStatsTest {
         }
     }
 
+    @Test
+    void serviceSupportsStructuredStatsSupportConfigOverrideAndLegacyGetterComposition() {
+        BaseCrudRepository<SampleItem, Long> repo = mockRepository();
+        AtomicReference<StochasticSimulationRequest> capturedSim = new AtomicReference<>();
+
+        SampleSimulationService legacyService = new SampleSimulationService(repo);
+        legacyService.simulationMode = StatsSupportMode.AUTO;
+        StatsSupportConfig composedConfig = legacyService.getStatsSupportConfig();
+        assertEquals(StatsSupportMode.AUTO, composedConfig.simulation());
+        assertEquals(StatsSupportMode.DISABLED, composedConfig.counterfactual());
+
+        AbstractBaseQueryResourceService<SampleItem, SampleResponse, Long, SampleFilter> configDrivenService =
+                new AbstractBaseQueryResourceService<>(repo, SampleItem.class) {
+                    @Override
+                    protected String resolveResourceKey() {
+                        return "workforce.budgets";
+                    }
+
+                    @Override
+                    protected ResourceMapper<SampleItem, SampleResponse, Void, Void, Long> getResourceMapper() {
+                        return new ResourceMapper<>() {
+                            @Override public SampleResponse toResponse(SampleItem entity) { return new SampleResponse(entity.id); }
+                            @Override public SampleItem newEntity(Void dto) { throw new UnsupportedOperationException(); }
+                            @Override public void applyUpdate(SampleItem entity, Void dto) { throw new UnsupportedOperationException(); }
+                            @Override public Long extractId(SampleItem entity) { return entity.id; }
+                        };
+                    }
+
+                    @Override
+                    public StatsSupportConfig getStatsSupportConfig() {
+                        return StatsSupportConfig.builder()
+                                .simulation(StatsSupportMode.AUTO)
+                                .counterfactual(StatsSupportMode.AUTO)
+                                .build();
+                    }
+                };
+        ReflectionTestUtils.setField(configDrivenService, "statsProperties",
+                new StatsProperties(true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 5, 1000));
+        configDrivenService.setResourceIntelligenceExecutor(stubExecutor(
+                capturedSim,
+                req -> stubCounterfactualResponse(req, List.of())
+        ));
+        configDrivenService.setCounterfactualRuleValidator((req, cand) -> CounterfactualRuleVerdict.allow("Rule engine verified recourse candidate"));
+
+        ResourceStructuralCapabilities caps = configDrivenService.getStructuralCapabilities();
+        assertTrue(caps.statsSimulation());
+        assertTrue(caps.statsCounterfactual());
+        assertTrue(caps.stats().simulation());
+        assertTrue(caps.stats().counterfactual());
+
+        StochasticSimulationResponse simRes = configDrivenService.stochasticSimulationStats(validSimRequest());
+        assertEquals(500, simRes.scenarioCount());
+        assertEquals(0, configDrivenService.counterfactualStats(validCfRequest()).candidates().size());
+    }
+
     private static StochasticSimulationStatsRequest<SampleFilter> validSimRequest() {
         return new StochasticSimulationStatsRequest<>(
                 new SampleFilter(), "req-sim-1", null, 500, 6, 42L, null,

@@ -82,6 +82,7 @@ import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 import org.praxisplatform.uischema.service.base.VersionedCreateUpdateResourceService;
 import org.praxisplatform.uischema.stats.StatsCapability;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
 import org.praxisplatform.uischema.stats.dto.AnomalyScanStatsRequest;
@@ -2785,6 +2786,15 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
     public StatsFieldRegistry resolveStatsFieldRegistry() {
         BaseResourceQueryService<ResponseDTO, ID, FD> service = getService();
         return service != null ? service.getStatsFieldRegistry() : StatsFieldRegistry.empty();
+    }
+
+    /**
+     * Exposicao segura da {@link StatsSupportConfig} consolidada no service do recurso.
+     */
+    public StatsSupportConfig resolveStatsSupportConfig() {
+        BaseResourceQueryService<ResponseDTO, ID, FD> service = getService();
+        StatsSupportConfig config = service != null ? service.getStatsSupportConfig() : null;
+        return config != null ? config : StatsSupportConfig.defaults();
     }
 
     private VerifiedAnalyticalRecipeResolver effectiveRecipeResolver() {

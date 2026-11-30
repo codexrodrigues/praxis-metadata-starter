@@ -2,6 +2,7 @@ package org.praxisplatform.uischema.capability;
 
 import org.praxisplatform.uischema.exporting.CollectionExportCapability;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 
 /**
@@ -111,6 +112,37 @@ public interface CapabilityService {
     }
 
     /**
+     * Resolve o snapshot de capabilities no escopo da colecao utilizando {@link StatsSupportConfig}.
+     */
+    default CapabilitySnapshot collectionCapabilities(
+            String resourceKey,
+            String resourcePath,
+            boolean collectionExportSupported,
+            CollectionExportCapability collectionExportCapability,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig
+    ) {
+        StatsSupportConfig effective = statsSupportConfig == null
+                ? StatsSupportConfig.defaults()
+                : statsSupportConfig;
+        return collectionCapabilities(
+                resourceKey,
+                resourcePath,
+                collectionExportSupported,
+                collectionExportCapability,
+                statsFieldRegistry,
+                effective.groupBy(),
+                effective.timeSeries(),
+                effective.distribution(),
+                effective.comparison(),
+                effective.inference(),
+                effective.anomaly(),
+                effective.simulation(),
+                effective.counterfactual()
+        );
+    }
+
+    /**
      * Resolve o snapshot de capabilities no escopo de um item especifico do recurso.
      */
     CapabilitySnapshot itemCapabilities(String resourceKey, String resourcePath, Object resourceId);
@@ -167,6 +199,35 @@ public interface CapabilityService {
     ) {
         return itemCapabilities(resourceKey, resourcePath, resourceId, statsFieldRegistry,
                 groupByStatsSupportMode, timeSeriesStatsSupportMode, distributionStatsSupportMode);
+    }
+
+    /**
+     * Resolve o snapshot de capabilities de um item utilizando {@link StatsSupportConfig}.
+     */
+    default CapabilitySnapshot itemCapabilities(
+            String resourceKey,
+            String resourcePath,
+            Object resourceId,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig
+    ) {
+        StatsSupportConfig effective = statsSupportConfig == null
+                ? StatsSupportConfig.defaults()
+                : statsSupportConfig;
+        return itemCapabilities(
+                resourceKey,
+                resourcePath,
+                resourceId,
+                statsFieldRegistry,
+                effective.groupBy(),
+                effective.timeSeries(),
+                effective.distribution(),
+                effective.comparison(),
+                effective.inference(),
+                effective.anomaly(),
+                effective.simulation(),
+                effective.counterfactual()
+        );
     }
 
     /**

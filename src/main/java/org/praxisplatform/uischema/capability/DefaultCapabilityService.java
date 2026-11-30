@@ -11,6 +11,7 @@ import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.stats.StatsCapability;
 import org.praxisplatform.uischema.stats.StatsFieldDescriptor;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.praxisplatform.uischema.surface.SurfaceCatalogItem;
 import org.praxisplatform.uischema.surface.SurfaceCatalogNotFoundException;
@@ -241,11 +242,45 @@ public class DefaultCapabilityService implements CapabilityService {
             StatsSupportMode inferenceStatsSupportMode, StatsSupportMode anomalyStatsSupportMode,
             StatsSupportMode simulationStatsSupportMode, StatsSupportMode counterfactualStatsSupportMode
     ) {
+        return collectionCapabilities(
+                resourceKey,
+                resourcePath,
+                collectionExportSupported,
+                collectionExportCapability,
+                statsFieldRegistry,
+                new StatsSupportConfig(
+                        groupByStatsSupportMode,
+                        timeSeriesStatsSupportMode,
+                        distributionStatsSupportMode,
+                        comparisonStatsSupportMode,
+                        inferenceStatsSupportMode,
+                        anomalyStatsSupportMode,
+                        simulationStatsSupportMode,
+                        counterfactualStatsSupportMode
+                )
+        );
+    }
+
+    @Override
+    public CapabilitySnapshot collectionCapabilities(
+            String resourceKey,
+            String resourcePath,
+            boolean collectionExportSupported,
+            CollectionExportCapability collectionExportCapability,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig
+    ) {
+        StatsSupportConfig effectiveConfig = statsSupportConfig == null
+                ? StatsSupportConfig.defaults()
+                : statsSupportConfig;
         return projectBulkCapabilities(resourceKey, contracts -> buildCollectionCapabilities(
-                resourceKey, resourcePath, collectionExportSupported, collectionExportCapability, statsFieldRegistry,
-                groupByStatsSupportMode, timeSeriesStatsSupportMode, distributionStatsSupportMode,
-                comparisonStatsSupportMode, inferenceStatsSupportMode, anomalyStatsSupportMode,
-                simulationStatsSupportMode, counterfactualStatsSupportMode, contracts));
+                resourceKey,
+                resourcePath,
+                collectionExportSupported,
+                collectionExportCapability,
+                statsFieldRegistry,
+                effectiveConfig,
+                contracts));
     }
 
     private CapabilitySnapshot projectBulkCapabilities(
@@ -265,30 +300,34 @@ public class DefaultCapabilityService implements CapabilityService {
         return lifecycle.projectReadyCapabilities(resourceKey, builder);
     }
 
-    private CapabilitySnapshot buildCollectionCapabilities(String resourceKey, String resourcePath,
-            boolean collectionExportSupported, CollectionExportCapability collectionExportCapability,
-            StatsFieldRegistry statsFieldRegistry, StatsSupportMode groupByStatsSupportMode,
-            StatsSupportMode timeSeriesStatsSupportMode, StatsSupportMode distributionStatsSupportMode,
-            StatsSupportMode comparisonStatsSupportMode, StatsSupportMode inferenceStatsSupportMode,
-            StatsSupportMode anomalyStatsSupportMode, StatsSupportMode simulationStatsSupportMode,
-            StatsSupportMode counterfactualStatsSupportMode,
+    private CapabilitySnapshot buildCollectionCapabilities(
+            String resourceKey,
+            String resourcePath,
+            boolean collectionExportSupported,
+            CollectionExportCapability collectionExportCapability,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig,
             Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts) {
         return withCanonicalProjection(resourcePath, projection -> materializeCollectionCapabilities(
-                resourceKey, resourcePath, collectionExportSupported, collectionExportCapability,
-                statsFieldRegistry, groupByStatsSupportMode, timeSeriesStatsSupportMode,
-                distributionStatsSupportMode, comparisonStatsSupportMode, inferenceStatsSupportMode,
-                anomalyStatsSupportMode, simulationStatsSupportMode, counterfactualStatsSupportMode,
-                bulkContracts, projection));
+                resourceKey,
+                resourcePath,
+                collectionExportSupported,
+                collectionExportCapability,
+                statsFieldRegistry,
+                statsSupportConfig,
+                bulkContracts,
+                projection));
     }
 
-    private CapabilitySnapshot materializeCollectionCapabilities(String resourceKey, String resourcePath,
-            boolean collectionExportSupported, CollectionExportCapability collectionExportCapability,
-            StatsFieldRegistry statsFieldRegistry, StatsSupportMode groupByStatsSupportMode,
-            StatsSupportMode timeSeriesStatsSupportMode, StatsSupportMode distributionStatsSupportMode,
-            StatsSupportMode comparisonStatsSupportMode, StatsSupportMode inferenceStatsSupportMode,
-            StatsSupportMode anomalyStatsSupportMode, StatsSupportMode simulationStatsSupportMode,
-            StatsSupportMode counterfactualStatsSupportMode,
-            Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts, CanonicalProjection projection) {
+    private CapabilitySnapshot materializeCollectionCapabilities(
+            String resourceKey,
+            String resourcePath,
+            boolean collectionExportSupported,
+            CollectionExportCapability collectionExportCapability,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig,
+            Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts,
+            CanonicalProjection projection) {
         ResourceStructuralCapabilities structural = structuralCapabilities(resourcePath);
         if (structural != null) {
             collectionExportSupported = structural.export();
@@ -297,18 +336,7 @@ public class DefaultCapabilityService implements CapabilityService {
         Map<String, Boolean> canonicalOperations = new LinkedHashMap<>(projection.indicators());
         canonicalOperations.put("export", collectionExportSupported);
         if (structural == null) {
-            applyStatsSupport(
-                    canonicalOperations,
-                    statsFieldRegistry,
-                    groupByStatsSupportMode,
-                    timeSeriesStatsSupportMode,
-                    distributionStatsSupportMode,
-                    comparisonStatsSupportMode,
-                    inferenceStatsSupportMode,
-                    anomalyStatsSupportMode,
-                    simulationStatsSupportMode,
-                    counterfactualStatsSupportMode
-            );
+            applyStatsSupport(canonicalOperations, statsFieldRegistry, statsSupportConfig);
         }
         List<SurfaceCatalogItem> collectionSurfaces = collectionSurfaces(resourceKey);
         List<ActionCatalogItem> collectionActions = collectionActions(resourceKey);
@@ -332,13 +360,7 @@ public class DefaultCapabilityService implements CapabilityService {
                 collectionActions,
                 structural != null ? structural.stats() : StatsCapability.from(
                         statsFieldRegistry,
-                        groupByStatsSupportMode,
-                        timeSeriesStatsSupportMode,
-                        distributionStatsSupportMode,
-                        inferenceStatsSupportMode,
-                        anomalyStatsSupportMode,
-                        simulationStatsSupportMode,
-                        counterfactualStatsSupportMode,
+                        statsSupportConfig,
                         StatsCapability.DEFAULT_MAX_DIMENSIONS,
                         StatsCapability.DEFAULT_MAX_CELLS,
                         StatsCapability.DEFAULT_MAX_TIME_SERIES_WINDOW_DAYS,
@@ -419,40 +441,12 @@ public class DefaultCapabilityService implements CapabilityService {
             StatsSupportMode inferenceStatsSupportMode, StatsSupportMode anomalyStatsSupportMode,
             StatsSupportMode simulationStatsSupportMode, StatsSupportMode counterfactualStatsSupportMode
     ) {
-        return projectBulkCapabilities(resourceKey, contracts -> buildItemCapabilities(resourceKey,
-                resourcePath, resourceId, statsFieldRegistry, groupByStatsSupportMode, timeSeriesStatsSupportMode,
-                distributionStatsSupportMode, comparisonStatsSupportMode, inferenceStatsSupportMode,
-                anomalyStatsSupportMode, simulationStatsSupportMode, counterfactualStatsSupportMode, contracts));
-    }
-
-    private CapabilitySnapshot buildItemCapabilities(String resourceKey, String resourcePath, Object resourceId,
-            StatsFieldRegistry statsFieldRegistry, StatsSupportMode groupByStatsSupportMode,
-            StatsSupportMode timeSeriesStatsSupportMode, StatsSupportMode distributionStatsSupportMode,
-            StatsSupportMode comparisonStatsSupportMode, StatsSupportMode inferenceStatsSupportMode,
-            StatsSupportMode anomalyStatsSupportMode, StatsSupportMode simulationStatsSupportMode,
-            StatsSupportMode counterfactualStatsSupportMode,
-            Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts) {
-        return withCanonicalProjection(resourcePath, projection -> materializeItemCapabilities(
-                resourceKey, resourcePath, resourceId, statsFieldRegistry, groupByStatsSupportMode,
-                timeSeriesStatsSupportMode, distributionStatsSupportMode, comparisonStatsSupportMode,
-                inferenceStatsSupportMode, anomalyStatsSupportMode, simulationStatsSupportMode,
-                counterfactualStatsSupportMode, bulkContracts, projection));
-    }
-
-    private CapabilitySnapshot materializeItemCapabilities(String resourceKey, String resourcePath, Object resourceId,
-            StatsFieldRegistry statsFieldRegistry, StatsSupportMode groupByStatsSupportMode,
-            StatsSupportMode timeSeriesStatsSupportMode, StatsSupportMode distributionStatsSupportMode,
-            StatsSupportMode comparisonStatsSupportMode, StatsSupportMode inferenceStatsSupportMode,
-            StatsSupportMode anomalyStatsSupportMode, StatsSupportMode simulationStatsSupportMode,
-            StatsSupportMode counterfactualStatsSupportMode,
-            Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts, CanonicalProjection projection) {
-        try (var ignored = ResourceStateSnapshotScope.open()) {
-            ResourceStructuralCapabilities structural = structuralCapabilities(resourcePath);
-            Map<String, Boolean> canonicalOperations = new LinkedHashMap<>(projection.indicators());
-            if (structural == null) {
-                applyStatsSupport(
-                        canonicalOperations,
-                        statsFieldRegistry,
+        return itemCapabilities(
+                resourceKey,
+                resourcePath,
+                resourceId,
+                statsFieldRegistry,
+                new StatsSupportConfig(
                         groupByStatsSupportMode,
                         timeSeriesStatsSupportMode,
                         distributionStatsSupportMode,
@@ -461,7 +455,60 @@ public class DefaultCapabilityService implements CapabilityService {
                         anomalyStatsSupportMode,
                         simulationStatsSupportMode,
                         counterfactualStatsSupportMode
-                );
+                )
+        );
+    }
+
+    @Override
+    public CapabilitySnapshot itemCapabilities(
+            String resourceKey,
+            String resourcePath,
+            Object resourceId,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig
+    ) {
+        StatsSupportConfig effectiveConfig = statsSupportConfig == null
+                ? StatsSupportConfig.defaults()
+                : statsSupportConfig;
+        return projectBulkCapabilities(resourceKey, contracts -> buildItemCapabilities(
+                resourceKey,
+                resourcePath,
+                resourceId,
+                statsFieldRegistry,
+                effectiveConfig,
+                contracts));
+    }
+
+    private CapabilitySnapshot buildItemCapabilities(
+            String resourceKey,
+            String resourcePath,
+            Object resourceId,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig,
+            Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts) {
+        return withCanonicalProjection(resourcePath, projection -> materializeItemCapabilities(
+                resourceKey,
+                resourcePath,
+                resourceId,
+                statsFieldRegistry,
+                statsSupportConfig,
+                bulkContracts,
+                projection));
+    }
+
+    private CapabilitySnapshot materializeItemCapabilities(
+            String resourceKey,
+            String resourcePath,
+            Object resourceId,
+            StatsFieldRegistry statsFieldRegistry,
+            StatsSupportConfig statsSupportConfig,
+            Map<String, org.praxisplatform.uischema.bulk.BulkExecutionContract> bulkContracts,
+            CanonicalProjection projection) {
+        try (var ignored = ResourceStateSnapshotScope.open()) {
+            ResourceStructuralCapabilities structural = structuralCapabilities(resourcePath);
+            Map<String, Boolean> canonicalOperations = new LinkedHashMap<>(projection.indicators());
+            if (structural == null) {
+                applyStatsSupport(canonicalOperations, statsFieldRegistry, statsSupportConfig);
             }
             List<SurfaceCatalogItem> itemSurfaces = itemSurfaces(resourceKey, resourceId);
             List<ActionCatalogItem> itemActions = itemActions(resourceKey, resourceId);
@@ -486,13 +533,7 @@ public class DefaultCapabilityService implements CapabilityService {
                     itemActions,
                     structural != null ? structural.stats() : StatsCapability.from(
                             statsFieldRegistry,
-                            groupByStatsSupportMode,
-                            timeSeriesStatsSupportMode,
-                            distributionStatsSupportMode,
-                            inferenceStatsSupportMode,
-                            anomalyStatsSupportMode,
-                            simulationStatsSupportMode,
-                            counterfactualStatsSupportMode,
+                            statsSupportConfig,
                             StatsCapability.DEFAULT_MAX_DIMENSIONS,
                             StatsCapability.DEFAULT_MAX_CELLS,
                             StatsCapability.DEFAULT_MAX_TIME_SERIES_WINDOW_DAYS,
@@ -520,33 +561,26 @@ public class DefaultCapabilityService implements CapabilityService {
     private void applyStatsSupport(
             Map<String, Boolean> canonicalOperations,
             StatsFieldRegistry statsFieldRegistry,
-            StatsSupportMode groupByStatsSupportMode,
-            StatsSupportMode timeSeriesStatsSupportMode,
-            StatsSupportMode distributionStatsSupportMode,
-            StatsSupportMode comparisonStatsSupportMode,
-            StatsSupportMode inferenceStatsSupportMode,
-            StatsSupportMode anomalyStatsSupportMode,
-            StatsSupportMode simulationStatsSupportMode,
-            StatsSupportMode counterfactualStatsSupportMode
+            StatsSupportConfig statsSupportConfig
     ) {
+        StatsSupportConfig effective = statsSupportConfig == null
+                ? StatsSupportConfig.defaults()
+                : statsSupportConfig;
         StatsFieldRegistry registry = statsFieldRegistry == null ? StatsFieldRegistry.empty() : statsFieldRegistry;
-        boolean supportsGroupBy = groupByStatsSupportMode != StatsSupportMode.DISABLED
+        boolean supportsGroupBy = effective.groupBy() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(StatsFieldDescriptorPredicates::groupBy);
-        boolean supportsTimeSeries = timeSeriesStatsSupportMode != StatsSupportMode.DISABLED
+        boolean supportsTimeSeries = effective.timeSeries() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(StatsFieldDescriptorPredicates::timeSeries);
-        boolean supportsDistribution = distributionStatsSupportMode != StatsSupportMode.DISABLED
+        boolean supportsDistribution = effective.distribution() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(StatsFieldDescriptorPredicates::distribution);
-        boolean supportsComparison = comparisonStatsSupportMode != StatsSupportMode.DISABLED && supportsGroupBy && supportsTimeSeries;
+        boolean supportsComparison = effective.comparison() != StatsSupportMode.DISABLED
+                && supportsGroupBy && supportsTimeSeries;
         boolean supportsInference = !registry.isEmpty()
-                && inferenceStatsSupportMode != null
-                && inferenceStatsSupportMode != StatsSupportMode.DISABLED;
+                && effective.inference() != StatsSupportMode.DISABLED;
         boolean supportsAnomalies = !registry.isEmpty()
-                && anomalyStatsSupportMode != null
-                && anomalyStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean supportsSimulation = simulationStatsSupportMode != null
-                && simulationStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean supportsCounterfactual = counterfactualStatsSupportMode != null
-                && counterfactualStatsSupportMode != StatsSupportMode.DISABLED;
+                && effective.anomaly() != StatsSupportMode.DISABLED;
+        boolean supportsSimulation = effective.simulation() != StatsSupportMode.DISABLED;
+        boolean supportsCounterfactual = effective.counterfactual() != StatsSupportMode.DISABLED;
         canonicalOperations.computeIfPresent("statsGroupBy", (key, present) -> present && supportsGroupBy);
         canonicalOperations.computeIfPresent("statsTimeSeries", (key, present) -> present && supportsTimeSeries);
         canonicalOperations.computeIfPresent("statsDistribution", (key, present) -> present && supportsDistribution);
