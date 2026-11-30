@@ -1,8 +1,24 @@
 # Receitas Analíticas Verificadas e Endpoints de Inteligência Estatística
 
-Este guia descreve como declarar e operar **receitas analíticas verificadas** (`@VerifiedAnalyticalRecipe`) e os endpoints determinísticos de **inferência estatística** e **varredura de anomalias** sobre recursos metadata-driven baseados em `AbstractResourceQueryController`.
+Este guia descreve como declarar e operar **receitas analíticas verificadas** (`@VerifiedAnalyticalRecipe`) e os endpoints determinísticos e poliglotas da **Praxis Intelligence Platform (`praxis.intelligence/v1`)** sobre recursos metadata-driven baseados em `AbstractResourceQueryController`.
 
-> **Escopo:** Todos os exemplos deste guia usam recursos corporativos neutros (por exemplo `workforce.assignments` e `/api/workforce/assignments`) compatíveis com `StatsFieldRegistry`, `ResourceFilterAccessScope` e consumidores `@praxisui/charts` / `@praxisui/ai`.
+> **Escopo:** Todos os exemplos deste guia usam recursos corporativos neutros (por exemplo `workforce.assignments` e `/api/workforce/assignments`) compatíveis com `StatsFieldRegistry`, `ResourceFilterAccessScope` e consumidores `@praxisui/charts` / `@praxisui/ai`. Para a visão completa de todos os 7 planos da plataforma, consulte [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md).
+
+## Arquitetura da Extensão Poliglota (`praxis.intelligence/v1`)
+
+Os recursos expostos pelo **`praxis-metadata-starter`** integram três componentes dedicados quando a inteligência estatística *opt-in* é habilitada (`praxis.intelligence.enabled=true` e `StatsSupportMode.AUTO` / `ENABLED`):
+
+```mermaid
+flowchart LR
+    host["praxis-metadata-starter\nAbstractResourceQueryController (/stats/*)"] -->|"1. TabularFrameSource + Allowlist"| starter["praxis-intelligence-starter (JVM)\nHMAC-SHA256 + ndjson+gzip + SHA-256"]
+    starter <-->|"2. 11 JSON Schemas (praxis.intelligence/v1)"| python["praxis-intelligence-python (Stateless)\nPolars, NumPy, SciPy, Statsmodels, QMC"]
+    starter -->|"3. BigDecimal Anchor Revalidation"| anchors["TwoLayerStochasticSimulationService"]
+    starter -->|"4. Gate Contrafactual Fail-Closed"| rules["praxis-rules-engine + RuleValidatedCounterfactualService"]
+```
+
+- **Zero PII e Integridade (`praxis-intelligence-starter`):** pseudonimização efêmera `HMAC-SHA256` de 256 bits por requisição (chave descartada em memória no `finally`), streaming `ndjson+gzip` em memória constante apenas das colunas de allowlist, verificação estrita do `dataSnapshotSha256` e supressão idempotente por *k*-anonimato (`KAnonymitySuppressionGuard`).
+- **Taxonomia Epistêmica & Proveniência (`praxis-intelligence-contracts`):** todo resultado declara uma das 5 classes fechadas de `EpistemicKind` (`DETERMINISTIC_LAW`, `CALIBRATED_PROBABILITY`, `STOCHASTIC_SIMULATION`, `CAUSAL_HYPOTHESIS`, `OPTIMIZATION_RESULT`), `AnalyticalProvenance` (`dataSnapshotSha256`, `assumptionsSha256`, `dependencyLockSha256`, `seed`, `modelCardId`) e `ModelCardDescriptor`.
+- **Contrafactuais Somente com Aprovação por Regras (`praxis-rules-engine`):** candidatos emitidos pelo otimizador Python nascem como `CANDIDATE_UNVERIFIED` e só se tornam visíveis à UI ou ao assistente (`praxis-config-starter`) após aprovação determinística como `VALIDATED_BY_RULES_ENGINE`.
 
 ---
 
@@ -108,5 +124,5 @@ Por padrão *fail-closed*, `AbstractBaseQueryResourceService#getSimulationStatsS
 
 1. **`ResourceFilterAccessScope.Mode.DENIED` falha fechado com `403 Forbidden`** antes de derivar pontos ou iniciar orquestração.
 2. **Derivação no servidor (`resolveSimulationModelPoints` / `resolveCounterfactualRequest`):** executa dentro de transação curta somente leitura (`resolveReadOnlyStatsTransactionTemplate()`) antes de chamadas remotas. Quando `resolveSimulationModelPoints` retorna lista vazia não nula, o serviço lança `INSUFFICIENT_SAMPLE_SIZE` (`422`) e nunca aceita fallback para `modelPoints` do cliente.
-3. **Revalidação determinística (`0.02d` = 2%):** tanto na orquestração via `StochasticRevalidationPolicy` quanto na revalidação inline, qualquer célula suprimida por k-anonimato bloqueia revalidação exata (`K_ANONYMITY_SUPPRESSED`, `422`), âncoras não revalidadas são rejeitadas (`CONTRACT_VERSION_MISMATCH`, `502`/`422`), e `getFailOnAnchorDriftExceeded() == true` abre o circuito com `DRIFT_CIRCUIT_OPEN` (`409`).
+3. **Revalidação determinística (`0.02d` = 2%):** tanto na orquestração via `StochasticRevalidationPolicy` quanto na revalidação inline, qualquer célula suprimida por k-anonimato bloqueia revalidação exata (`K_ANONYMITY_SUPPRESSED`, `422`), âncoras não revalidadas são rejeitadas (`CONTRACT_VERSION_MISMATCH`, `503`), e `getFailOnAnchorDriftExceeded() == true` abre o circuito com `DRIFT_CIRCUIT_OPEN` (`409`).
 4. **Endpoints stateful de jobs vs CSRF:** rotas `/stats/simulation/jobs` e `/stats/counterfactual/jobs` criam estado e pertencem a `PraxisMetadataRequestMatchers.intelligenceJobPostPatterns(...)` (e `/api/praxis/intelligence/jobs/*` em `intelligenceJobPollAndCancelPatterns(...)`), nunca misturadas em `readOnlyPostPatterns()`.

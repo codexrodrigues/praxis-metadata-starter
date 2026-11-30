@@ -1,0 +1,53 @@
+# Praxis Platform — Praxis Metadata Starter
+
+> Public flagship showcase of the **Praxis Platform**: an AI-native, semantically oriented enterprise application platform on Java 21, Spring Boot 3.5, OpenAPI 3.0, JSON Logic, Angular (`@praxisui/*`), OPA Rego, MCP/A2UI, and polyglot Statistical Intelligence (`praxis.intelligence/v1`). `praxis-metadata-starter` provides the open self-describing resource foundation connecting all 7 platform planes (`resource`, `surface`, `action`, `capability`, `HATEOAS`, deterministic rules, zero-blueprint authorization, operational AI, and fail-closed quantitative analytics).
+
+- **Maven Central:** `io.github.codexrodrigues:praxis-metadata-starter:8.0.0-rc.207` (Java 21+, Spring Boot 3.5.15, Springdoc OpenAPI 3.0, Apache-2.0)
+- **Public GitHub Repository:** https://github.com/codexrodrigues/praxis-metadata-starter *(canonical public storefront of the Praxis Platform)*
+- **Official Site & Live Demo:** https://praxisui.dev/ · https://praxis-api-quickstart.onrender.com/praxis/cockpit
+- **Topics (EN / PT-BR):** Spring Boot self-describing REST APIs, `x-ui`, `/schemas/filtered`, `/schemas/domain`, `/capabilities`, Bulk SDK, deterministic JSON Logic rules, OPA Rego authorization, polyglot Java/Python statistical intelligence (`praxis.intelligence/v1`), `k`-anonymity, counterfactual recourse.
+
+## Ecosystem Overview & Platform Architecture
+
+- [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](https://codexrodrigues.github.io/praxis-metadata-starter/overview/PRAXIS-PLATFORM-ECOSYSTEM.html): Complete 7-plane architecture guide explaining semantic resource contracts, deterministic rules (`praxis-rules-engine`), zero-blueprint OPA authorization (`praxis-authz-*`), operational AI/MCP/A2UI control plane (`praxis-config-starter`), policy studio (`praxis-policy-studio`), 4-level Angular runtime (`@praxisui/*`), and the polyglot Java + Python **Praxis Intelligence Platform**.
+- [Visão Arquitetural](https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html): Canonical endpoints (`/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions`, `/{resource}/capabilities`, `/praxis/cockpit`), Spring Boot auto-configurations, and platform boundaries.
+- [Visão Geral Funcional](https://codexrodrigues.github.io/praxis-metadata-starter/overview/VISAO-GERAL.html): Executive summary of problem, self-describing API approach, and five canonical pillars.
+- [Mapa de Pacotes Java](https://codexrodrigues.github.io/praxis-metadata-starter/packages-overview.html): Java package map and extension points across the starter.
+
+## Polyglot Statistical Intelligence & Verified Analytics
+
+- [Receitas Analíticas Verificadas e Inteligência Estatística](https://codexrodrigues.github.io/praxis-metadata-starter/guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html): Operational guide to `@VerifiedAnalyticalRecipe`, calibrated inference (7 test families + BH FDR), robust anomaly detection (5 detectors including Kleinman Empirical Bayes shrinkage), 2-layer stochastic simulation (QMC Sobol + Iman-Conover in Python revalidated in `BigDecimal` on the JVM with `DRIFT_CIRCUIT_OPEN`), and rule-validated counterfactual recourse.
+- [RFC — Multidimensional Analytics & Cross-Tab](https://codexrodrigues.github.io/praxis-metadata-starter/technical/STATS-MULTIDIMENSIONAL-AND-TEMPORAL-EXTRACTION-RFC.html): Multidimensional `group-by` (`dimensions[]`), temporal extractions with IANA `timezone`, cycle densification, and `StatsFieldRegistry`.
+- [RFC — Period & Cohort Stats Comparison](https://codexrodrigues.github.io/praxis-metadata-starter/technical/STATS-COMPARISON-RFC.html): Period-over-period and cohort comparison (`POST /{resource}/stats/comparison`) over aligned dimensions and metrics.
+- [RFC (`PLAT-EVO-B`) — Statistical Intelligence SPI Context](https://codexrodrigues.github.io/praxis-metadata-starter/technical/STATS-SPI-REQUEST-CONTEXT-RFC.html): Contextual propagation across `/stats/inference`, `/stats/anomalies`, `/stats/simulation`, and `/stats/counterfactual`.
+- [RFC (`PLAT-EVO-C`) — Dynamic Thresholds & Quantile Calculation Trails](https://codexrodrigues.github.io/praxis-metadata-starter/technical/DYNAMIC-THRESHOLD-AND-DISTRIBUTION-TRAIL-RFC.html): Target-relative half-open `@Threshold` bands and `TrailKind.DISTRIBUTION_QUANTILES` in `@CalculationMemory`.
+- [RFC (`PLAT-EVO-D`) — Declarative Read-Only k-Anonymity](https://codexrodrigues.github.io/praxis-metadata-starter/technical/READ-ONLY-K-ANONYMITY-RFC.html): Primary and complementary suppression across read-only projection endpoints without breaking statistical priors.
+
+## Backend Modeling & Semantic Contracts
+
+- [Guia 00 — Blueprint Completo de um Recurso Praxis (20 Pilares)](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html): Full 20-pillar reference for corporate resource design.
+- [Guia 01 — Aplicação Nova com Core Canônico](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.html): Minimum viable Spring Boot host setup.
+- [Guia 02 — Recurso Semântico Metadata-Driven](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-02-AI-BACKEND-CRUD-METADATA.html): Resource-oriented DTO separation (`Response`, `Create`, `Update`, `Filter`).
+- [Guia 04 — Quando Usar Resource, Surface, Action e Capability](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html): Modeling boundaries across REST resources, `@ResourceIntent`, `@UiSurface`, `@WorkflowAction`, and capabilities.
+- [Guia 05 — Do Cadastro Básico ao Contrato Semântico](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html): Progressive semantic enrichment over real endpoints.
+- [Guia 06 — Redação Semântica de Annotations para IA](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html): Domain documentation standards for `@Schema`, `@UISchema`, and `/schemas/domain`.
+- [Ontologia e Catálogo Semântico de Domínio](https://codexrodrigues.github.io/praxis-metadata-starter/guides/DOMAIN-CATALOG-ONTOLOGY.html): `praxis.domain-catalog/v0.2` ontology, `@DomainGovernance`, `@DomainLineage`, `@ResourceFact`, and `?strict=true`.
+- [Quick View 360° e Curadoria Executiva Inteligente](https://codexrodrigues.github.io/praxis-metadata-starter/guides/QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html): `@ResourceIdentity`, `@ResourceReference`, executive curation, and master-detail surfaces.
+
+## Governance, Bulk SDK, Versioned Commands & Frontend Integration
+
+- [Motor Declarativo de Operações em Lote (Bulk SDK)](https://codexrodrigues.github.io/praxis-metadata-starter/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html): `UNIFORM_UPDATE`, `PER_ITEM_UPDATE`, and `DOMAIN_COMMAND` two-phase protocol.
+- [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GOVERNED-RULE-BRIDGE.html): Connecting `praxis-rules-engine` outcomes and HTTP `409`/`422` field provenance.
+- [Disponibilidade Contextual Corporativa](https://codexrodrigues.github.io/praxis-metadata-starter/guides/ENTERPRISE-AVAILABILITY-ADOPTION.html): `ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule`, `SurfaceAvailabilityRule`, and `ResourceStateSnapshotProvider`.
+- [Guia 03 — Runtime Angular de Recursos Completo](https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html): Progressive integration with `@praxisui/*`.
+- [RFC (`PLAT-EVO-A`) — IntelligenceException Preservation in Commands](https://codexrodrigues.github.io/praxis-metadata-starter/technical/INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.html): Preserving `409 DRIFT_CIRCUIT_OPEN`, `413`, `422`, `503`, and `504` across `GovernedResourceCommandExecutor`.
+- [RFC (`PLAT-EVO-E`) — VersionedAsyncCommandOrchestrator](https://codexrodrigues.github.io/praxis-metadata-starter/technical/VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.html): Atomic `If-Match` CAS claim, lease TTLs, out-of-transaction dispatch, and fenced reconciliation.
+- [RFC (`PLAT-EVO-F`) — Cross-OS Private File Custody](https://codexrodrigues.github.io/praxis-metadata-starter/technical/PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.html): Fail-closed cross-OS `PrivateFileCustody` helper supporting POSIX (`0600`/`0700`) and Windows NTFS ACL owner-only credentials without weakening Unix security guarantees.
+
+## Specifications & Java API
+
+- [Conformidade da Especificação (`CONFORMANCE`)](https://codexrodrigues.github.io/praxis-metadata-starter/spec/CONFORMANCE.html): Normative schema and runtime contract rules.
+- [Determinações Reativas de Formulário](https://codexrodrigues.github.io/praxis-metadata-starter/spec/reactive-determinations.html): Tenant-neutral `@ReactiveDetermination` bindings and cycle validation.
+- [Campos Customizados por Tenant e Fatos de Domínio](https://codexrodrigues.github.io/praxis-metadata-starter/spec/custom-fields-and-resource-facts.html): `@CustomFields` JSONB schema expansion and `@ResourceFact` contracts.
+- [Javadoc Público](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/index.html): Generated Java 21 API reference.
+- [Live Praxis Cockpit Demo](https://praxis-api-quickstart.onrender.com/praxis/cockpit): Interactive runtime contract explorer.

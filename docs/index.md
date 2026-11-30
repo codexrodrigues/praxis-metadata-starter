@@ -5,8 +5,28 @@ Bem-vindo à documentação pública do **`praxis-metadata-starter`**, a bibliot
 Em vez de construir IA ao lado da aplicação, o `praxis-metadata-starter` permite construir uma aplicação que, por definição, já nasce legível e operável por IA, publicando **contratos autodescritivos (*self-describing APIs*)**, enriquecimento OpenAPI com `x-ui`, descoberta semântica (`domain`, `surfaces`, `actions`, `capabilities`) e governança de metadados em tempo de execução.
 
 - **Demonstração ao vivo (Zero Install):** [Abrir o Praxis Cockpit](https://praxis-api-quickstart.onrender.com/praxis/cockpit)
+- **Visão do Ecossistema Completo:** [Ecossistema Praxis Platform & Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.html)
 - **Repositório no GitHub:** [codexrodrigues/praxis-metadata-starter](https://github.com/codexrodrigues/praxis-metadata-starter)
 - **Javadoc Público:** [Referência de API Java](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/)
+- **Índice para LLMs & Buscadores:** [`llms.txt`](llms.txt)
+
+---
+
+## A Extensão da Plataforma Praxis (Do Metadado à Inteligência Estatística e IA Governada)
+
+O `praxis-metadata-starter` é o repositório público central e ponto de entrada da **Praxis Platform**, conectando sete planos arquiteturais modulares e *opt-in*:
+
+| Plano | Escopo na Plataforma | O Que Entrega |
+| --- | --- | --- |
+| **1. Semântica de Recursos** (`praxis-metadata-starter`) | Contratos OpenAPI/`x-ui`, `/schemas/*`, discovery, Bulk SDK e `/praxis/cockpit` | Aplicação Spring Boot autodescritiva para humanos, `@praxisui/*` e agentes |
+| **2. Inteligência Estatística Poliglota** (`praxis.intelligence/v1`) | Inferência, anomalias, simulação QMC + `BigDecimal` e contrafactuais validados | Streaming `ndjson+gzip` zero-PII (`HMAC-SHA256`), controle BH FDR, Kleinman Empirical Bayes, revalidação exata de âncoras, taxonomia de 5 classes (`EpistemicKind`), *Model Cards* e *k*-anonimato |
+| **3. Motor de Regras** (`praxis-rules-engine`) | Regras de negócio determinísticas (`decisionKind = BUSINESS`) | Avaliação JSON Logic + DAG em 5 estados sobre dados reais não mascarados |
+| **4. Autorização & Privacidade** (`praxis-authz-*`) | Segurança *fail-closed* e LGPD (`decisionKind = AUTHORIZATION`) | PEP em 15 etapas, OPA Rego v1, pushdown RLS SQL, mascaramento em 7 estratégias e introspecção Zero-Blueprint |
+| **5. Controle & Agente Operacional** (`praxis-config-starter`) | Runtime UI, PAP 4-olhos e agentes LLM com MCP / A2UI | `ui_user_config`, `ai_registry`, `TurnScopedPiiVault`, `AgentSecurityGuard`, projeção `A2UI v1.0`, fachada MCP e propostas contrafactuais revisáveis |
+| **6. Estúdio de Políticas** (`praxis-policy-studio`) | Autoria e aprovação 4-olhos | Estúdio visual para regras de negócio e proteção de dados |
+| **7. Runtime Angular** (`@praxisui/*`) | UI declarativa em 4 níveis | Tabelas, formulários, gráficos, micro-visualizações, memória de cálculo, badges epistêmicos e assistente SSE |
+
+Explore a explicação didática completa em [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.html) e o guia operacional em [Receitas Analíticas Verificadas e Inteligência Estatística](guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html).
 
 ---
 
@@ -29,12 +49,14 @@ O baseline canônico atual da plataforma organiza cada recurso sobre cinco pilar
 
 ### 1. Quero entender a arquitetura e os conceitos da plataforma
 
+- [Ecossistema Completo da Praxis Platform e Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.html)
 - [Visão Geral Funcional](overview/VISAO-GERAL.html)
 - [Visão Arquitetural](architecture-overview.html)
 - [Mapa de Pacotes Java](packages-overview.html)
 - [Conceito de `@UISchema` e `x-ui`](concepts/ui-schema.html)
 - [Hub de Conceitos](concepts/index.html)
 - [Conformidade da Especificação (`CONFORMANCE`)](spec/CONFORMANCE.html)
+- [Índice Estruturado para Crawlers e LLMs (`llms.txt`)](llms.txt)
 
 ### 2. Quero criar uma aplicação nova ou modelar recursos no backend
 

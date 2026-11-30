@@ -265,24 +265,30 @@ Sobre a fundação JPA (`JpaResourceBulkEngine`, `@BulkEditable`, `@BulkResource
 
 ## 8. Fronteiras no Ecossistema Praxis e Princípios Arquiteturais
 
-O `praxis-metadata-starter` opera em composição modular com os demais componentes da plataforma:
+O `praxis-metadata-starter` opera em composição modular e *opt-in* com os sete planos arquiteturais da **Praxis Platform** (descritos de forma completa em [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.md)):
 
 | Responsabilidade / Domínio | Dono Canônico |
 | --- | --- |
-| Semântica de recursos backend, vocabulário `x-ui`, `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, discovery (`surfaces`/`actions`), `capabilities`, filtros, stats, exportação, bulk e `/praxis/cockpit` | **`praxis-metadata-starter`** (este repositório) |
-| Persistência de configuração de UI (`ui_user_config`), `ai_registry`, `api_metadata`, `/api/praxis/config/**`, `/api/praxis/runtime/**`, plano de controle de decisões e autoria assistida por IA | `praxis-config-starter` / `praxis-config-contracts` |
-| Motor determinístico de regras de negócio (JSON Logic de 5 estados, `RuleSet`, `DecisionBinding`, execução sobre estado não mascarado) | `praxis-rules-engine` |
-| Autorização, escopo relacional (`DATA_SCOPE`), bloqueio pré-hidratação (`FIELD_WRITE`/`FIELD_USE`), mascaramento (`MASK`), compilação OPA Rego v1 e introspecção de recursos anotados | `praxis-authz-contracts` · `praxis-authz-enforcement-core` · `praxis-authz-opa` · `praxis-authz-starter` |
-| Contratos neutros de inferência estatística, anomalias, simulação estocástica e busca contrafactual | `praxis-intelligence-contracts` |
-| Estação dedicada para autoria, simulação, revisão (*maker-checker*) e publicação de políticas e regras | `praxis-policy-studio` |
-| Runtime Angular em 4 níveis progressivos (CRUD/tabelas/formulários/gráficos padrão, jornadas compostas, pontes de formulário manual e componentes customizados) | `praxis-ui-angular` (`@praxisui/*`) |
+| Semântica de recursos backend, vocabulário `x-ui`, `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, discovery (`surfaces`/`actions`), `capabilities`, filtros, stats, exportação, bulk e `/praxis/cockpit` | **`praxis-metadata-starter`** *(este repositório público)* |
+| Persistência de configuração de UI (`ui_user_config`), `ai_registry`, `api_metadata`, `/api/praxis/config/**`, `/api/praxis/runtime/**`, plano de controle de decisões (`decisionKind = BUSINESS` e `decisionKind = AUTHORIZATION`), agente operacional com `TurnScopedPiiVault`, `AgentSecurityGuard`, projeção `A2UI v1.0` e fachada **MCP** | `praxis-config-starter` / `praxis-config-contracts` |
+| Motor determinístico de regras de negócio (JSON Logic de 5 estados, DAG, `RuleSet`, `DecisionBinding`, execução sobre estado não mascarado) | `praxis-rules-engine` |
+| Autorização, escopo relacional Kleene 3VL (`DATA_SCOPE`), bloqueio pré-hidratação (`FIELD_WRITE`/`FIELD_USE`), mascaramento LGPD em 7 estratégias (`MASK`), compilação OPA Rego v1 e introspecção Zero-Blueprint de recursos anotados | `praxis-authz-contracts` · `praxis-authz-enforcement-core` · `praxis-authz-opa` · `praxis-authz-starter` |
+| Inteligência estatística poliglota *fail-closed* (`praxis.intelligence/v1`): streaming `ndjson+gzip` zero-PII (`HMAC-SHA256`), inferência calibrada (7 testes + BH FDR), anomalias robustas (5 detectores + Kleinman Empirical Bayes), simulação QMC Sobol + Iman-Conover revalidada em `BigDecimal`, busca contrafactual validada por regras, taxonomia de 5 classes `EpistemicKind`, *Model Cards* e supressão *k*-anônima | `praxis-intelligence-contracts` · `praxis-intelligence-starter` · `praxis-intelligence-python` |
+| Estação dedicada para autoria, simulação pré-publicação, revisão (*maker-checker* 4-olhos) e publicação de regras de negócio e proteção de dados | `praxis-policy-studio` |
+| Runtime Angular em 4 níveis progressivos (CRUD/tabelas/formulários/gráficos padrão, jornadas compostas, pontes de formulário manual e componentes customizados, além de memória de cálculo e badges epistêmicos) | `praxis-ui-angular` (`@praxisui/*`) |
 | Host operacional de referência com PostgreSQL, segurança e provas HTTP ponta a ponta | `praxis-api-quickstart` |
+
+### Integração Poliglota Java ↔ Python da Extensão de Inteligência (`praxis.intelligence/v1`)
+
+1. **Fronteira Zero-PII na JVM:** `praxis-intelligence-starter` recebe dados do `TabularFrameSource` já filtrados por `ResourceFilterAccessScope`, serializa apenas a allowlist de colunas em streaming `ndjson+gzip` (sem Netty, WebFlux ou Apache Arrow), aplica pseudonimização efêmera `HMAC-SHA256` (zerando a chave no `finally`) e confere o digest `dataSnapshotSha256` devolvido pelo sidecar Python.
+2. **Estatística Científica Stateless em Python 3.12:** `praxis-intelligence-python` (`Polars` + `NumPy` + `SciPy` + `Statsmodels` sob `mypy --strict`) executa os 4 motores analíticos sob tetos anti-*compression-bomb* (`413`), bloqueio anti-`NaN`/`Infinity` (`422`) e conformidade com os 11 JSON Schemas Draft 2020-12 de `praxis-intelligence-contracts`.
+3. **Verificação Determinística Camada 2 & Regras:** `TwoLayerStochasticSimulationService` revalida cenários-âncora em `BigDecimal` exato (marcando âncoras como `REVALIDATED_DRIFT_EXCEEDED` acima da tolerância de `2%` e abrindo o disjuntor `409 DRIFT_CIRCUIT_OPEN` quando `fail-on-anchor-drift-exceeded=true`), e `RuleValidatedCounterfactualService` filtra candidatos `CANDIDATE_UNVERIFIED` pelo `praxis-rules-engine` antes de qualquer proposta humana.
 
 ### Princípios Arquiteturais do Contrato
 
 1. **Fonte estrutural única vs. descoberta semântica**: `/schemas/filtered` define o formato estrutural e os metadados `x-ui` de `request` e `response`; catálogos (`catalog`, `domain`), `surfaces`, `actions` e `capabilities` agregam contexto e links sem duplicar nem redefinir schemas inline.
 2. **Semântica declarada, enforcement delegado**: anotações de governança, acesso por autoridade e pontos de decisão publicam metadados auditáveis, enquanto o enforcement real de autorização e de regras de negócio permanece nos serviços do host, no `praxis-authz-starter` e no `praxis-rules-engine`.
-3. **Padrões abertos no fio**: todo o contrato HTTP e documental apoia-se em OpenAPI 3.0, JSON Schema, JSON Logic, semântica HTTP (`ETag`, `If-Match`, `Idempotency-Key`) e HATEOAS (`_links`), permitindo consumo por qualquer stack cliente ou agente.
+3. **Padrões abertos no fio**: todo o contrato HTTP e documental apoia-se em OpenAPI 3.0, JSON Schema Draft 2020-12, JSON Logic, semântica HTTP (`ETag`, `If-Match`, `Idempotency-Key`, RFC 7807) e HATEOAS (`_links`), permitindo consumo por qualquer stack cliente ou agente.
 4. **Fail-closed por padrão**: capacidades sensíveis ou opt-in (inteligência estatística, modo `?strict=true`, edição em lote governada e verificações de disponibilidade) recusam execução quando desabilitadas, incompletas ou sem autorização válida.
 
 ---
@@ -290,7 +296,9 @@ O `praxis-metadata-starter` opera em composição modular com os demais componen
 ## 9. Referências
 
 - [README do Repositório](../README.md)
+- [Ecossistema Completo da Praxis Platform e Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
 - [Índice da Documentação](README.md)
+- [Índice Estruturado para Crawlers e LLMs (`llms.txt`)](llms.txt)
 - [Visão Geral Funcional](overview/VISAO-GERAL.md)
 - [Mapa de Pacotes Java](packages-overview.md)
 - [Trilha de Guias de Implementação](guides/index.md)

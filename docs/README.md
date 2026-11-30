@@ -13,6 +13,8 @@ Este diretório reúne a documentação oficial do `praxis-metadata-starter` par
 
 ## Ponto de Entrada por Objetivo
 
+- **Ecossistema Completo & Inteligência Estatística (7 Planos):** [overview/PRAXIS-PLATFORM-ECOSYSTEM.md](overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- **Índice Estruturado para Crawlers e LLMs (`llms.txt`):** [llms.txt](llms.txt)
 - **Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases):** [guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md](guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
 - **Visão geral rápida:** [overview/VISAO-GERAL.md](overview/VISAO-GERAL.md)
 - **Arquitetura e fluxo de enriquecimento:** [architecture-overview.md](architecture-overview.md)

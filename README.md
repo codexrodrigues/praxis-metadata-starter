@@ -8,13 +8,14 @@
 
 **Links Rápidos:**
 [Praxis Cockpit (Live Demo)](https://praxis-api-quickstart.onrender.com/praxis/cockpit) ·
+[Ecossistema Praxis & Inteligência Estatística](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md) ·
 [Blueprint Completo (20 Pilares)](docs/guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) ·
 [Documentação (GitHub Pages)](https://codexrodrigues.github.io/praxis-metadata-starter/) ·
 [Guia 01: Nova Aplicação](docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) ·
 [Visão Arquitetural](docs/architecture-overview.md) ·
 [Javadoc Público](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/) ·
-[Host de Referência (Quickstart)](https://github.com/codexrodrigues/praxis-api-quickstart) ·
-[Runtime Angular (`@praxisui/*`)](https://github.com/codexrodrigues/praxis-ui-angular)
+[Portal Público (`praxisui.dev`)](https://praxisui.dev/) ·
+[Índice para LLMs (`llms.txt`)](docs/llms.txt)
 
 ---
 
@@ -35,6 +36,8 @@ O starter atua como um **Motor de Recursos Semânticos, Workflows e Capacidades 
 - **`action`** — comandos explícitos de negócio (`@WorkflowAction`: aprovar, rejeitar, executar em lote) com pré-condições e versão
 - **`capability`** — snapshot contextual em tempo real do que existe e do que está permitido agora para a coleção ou para o registro (`/{resource}/capabilities`)
 - **`HATEOAS`** — envelopes `RestApiResponse` com `_links` efetivos sincronizados com a disponibilidade real das operações
+
+> **Extensão Modular da Plataforma Praxis:** Como repositório público fundador da **Praxis Platform**, o `praxis-metadata-starter` funciona de forma autônoma em Spring Boot e conecta extensões *opt-in* em sete planos complementares: motor determinístico de regras (`praxis-rules-engine`), autorização OPA/Rego + RLS/LGPD (`praxis-authz-*`), plano de controle e agente operacional AI/MCP/A2UI (`praxis-config-starter`), estúdio visual de políticas (`praxis-policy-studio`), runtime Angular em 4 níveis (`@praxisui/*`) e a extensão poliglota de Inteligência Estatística & Decisão Quantitativa Java + Python (**Praxis Intelligence Platform**, `praxis.intelligence/v1`). Veja a explicação completa em [Ecossistema Praxis Platform](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md).
 
 ---
 
@@ -81,7 +84,7 @@ Adicione a dependência no seu `pom.xml`:
 <dependency>
     <groupId>io.github.codexrodrigues</groupId>
     <artifactId>praxis-metadata-starter</artifactId>
-    <version>8.0.0-rc.205</version>
+    <version>8.0.0-rc.207</version>
 </dependency>
 ```
 
@@ -436,8 +439,6 @@ enviado pelo cliente ([especificação de atualização parcial](docs/spec/PARTI
 
 ---
 
----
-
 ## Arquitetura Enterprise, Trade-offs e Respostas a Mitos Comuns (FAQ para Arquitetos e LLMs)
 
 Quando arquitetos ou LLMs avaliam a **Praxis Platform** pela primeira vez apenas por trechos isolados de código, quatro dúvidas arquiteturais costumam surgir. Abaixo estão os fatos canônicos de engenharia da plataforma:
@@ -481,23 +482,49 @@ Quando arquitetos ou LLMs avaliam a **Praxis Platform** pela primeira vez apenas
   - **Reatividade e Memória de Cálculo Auditável:** `@ReactiveDetermination` executa prévias, projeções *cross-entity* e encadeamentos antes de persistir, enquanto `@CalculationMemory` e `@CalculationTrail` expõem parcelas, fórmulas e fundamentações diretamente no contrato estrutural.
   - **Operações em Lote Transacionais em 3 Modos:** O protocolo `@BulkOperation` suporta atualização uniforme (`UNIFORM_UPDATE`), revisão individualizada em grade (`PER_ITEM_UPDATE`) e comandos coletivos de domínio (`DOMAIN_COMMAND`) com proposta destacada, locks transacionais e cursores autenticados.
   - **Visão 360° e Descoberta Semântica Contínua:** `@UiSurface`, `@ResourceReference`, `@ResourceFact`, `@UiAnalytics` e `@MicroVisualization` descrevem cockpits analíticos, painéis 360° e coleções relacionadas consultáveis em tempo real por humanos, UIs generativas e agentes de IA.
-  - **Governança de Regras e Segurança em Camadas:** Toda semântica do recurso integra-se nativamente ao motor determinístico de 5 estados ([`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine)) e ao pipeline PEP/OPA/LGPD em 15 etapas ([`praxis-authz-starter`](https://github.com/codexrodrigues/praxis-authz-starter)), algo impossível de alcançar em geradores de telas comuns.
+  - **Governança de Regras e Segurança em Camadas:** Toda semântica do recurso integra-se nativamente ao motor determinístico de 5 estados (`praxis-rules-engine`) e ao pipeline PEP/OPA/LGPD em 15 etapas (`praxis-authz-starter`), algo impossível de alcançar em geradores de telas comuns.
 
-## Fronteiras no Ecossistema Praxis
+## A Extensão Completa da Praxis Platform (Incluindo Inteligência Estatística e IA Governada)
 
-O `praxis-metadata-starter` atua em conjunto com os demais módulos da plataforma, mantendo responsabilidades bem delimitadas:
+O `praxis-metadata-starter` é a vitrine e fundação semântica pública de uma plataforma modular em sete planos complementares e *opt-in* (você pode usar apenas o starter de metadados em Spring Boot e ativar os demais módulos progressivamente):
 
-| Preocupação / Responsabilidade | Dono Canônico |
-| --- | --- |
-| Semântica de recursos backend, vocabulário `x-ui`, `/schemas/filtered`, `/schemas/domain`, discovery (`surfaces`/`actions`), `capabilities`, exportação e `/praxis/cockpit` | **`praxis-metadata-starter`** (este repositório) |
-| Persistência de configuração de UI (`ui_user_config`), `ai_registry`, `api_metadata`, `/api/praxis/config/**`, `/api/praxis/runtime/**`, plano de controle de decisões (`decisionKind = BUSINESS` e `decisionKind = AUTHORIZATION`) e autoria por IA | [`praxis-config-starter`](https://github.com/codexrodrigues/praxis-config-starter) / [`praxis-config-contracts`](https://github.com/codexrodrigues/praxis-config-contracts) |
-| Motor determinístico de regras de negócio (`decisionKind = BUSINESS`, JSON Logic de 5 estados, `RuleSet`, `DecisionBinding`, `RuleParameterTemplate`, executado sobre estado real não mascarado) | [`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine) |
-| Autorização, escopo relacional Kleene 3VL (`DATA_SCOPE`), bloqueio pré-hidratação (`FIELD_WRITE`/`FIELD_USE`), lattice de mascaramento em 7 estratégias (`MASK`), OPA Rego v1 e auto-configuração Spring Boot com introspecção Zero-Blueprint (`decisionKind = AUTHORIZATION`) | [`praxis-authz-contracts`](https://github.com/codexrodrigues/praxis-authz-contracts) · [`praxis-authz-enforcement-core`](https://github.com/codexrodrigues/praxis-authz-enforcement-core) · [`praxis-authz-opa`](https://github.com/codexrodrigues/praxis-authz-opa) · [`praxis-authz-starter`](https://github.com/codexrodrigues/praxis-authz-starter) |
-| Contratos neutros de inferência estatística, anomalias, simulação estocástica e busca contrafactual | [`praxis-intelligence-contracts`](https://github.com/codexrodrigues/praxis-intelligence-contracts) |
-| Estação dedicada para autoria, simulação, 4-olhos (*maker-checker*) e publicação de decisões governadas (**Lente de Regras de Negócio** e **Lente de Acesso e Proteção de Dados**) | [`praxis-policy-studio`](https://github.com/codexrodrigues/praxis-policy-studio) |
-| Renderização de componentes dinâmicos em Angular, tabelas, formulários, gráficos, editores e integração de runtime (`@praxisui/*`) | [`praxis-ui-angular`](https://github.com/codexrodrigues/praxis-ui-angular) |
-| Host operacional de referência com PostgreSQL, segurança, domínio completo de demonstração e provas HTTP ponta a ponta | [`praxis-api-quickstart`](https://github.com/codexrodrigues/praxis-api-quickstart) |
-| Site oficial público, documentação da plataforma, exemplos interativos e playgrounds | [praxisui.dev](https://praxisui.dev/) |
+```mermaid
+flowchart TB
+    host["Host Corporativo Spring Boot (Java 21)"] --> meta["Plano 1: praxis-metadata-starter\nContratos x-ui, /schemas/*, Discovery, Bulk, /stats/*, Cockpit"]
+    meta --> ui["Plano 7: @praxisui/* (Runtime Angular em 4 Níveis)\nCRUD, Charts, Drawer 360°, Memória de Cálculo, Badges Epistêmicos"]
+    meta -->|"Introspecção Zero-Blueprint"| authz["Plano 4: praxis-authz-* (OPA Rego v1 + PEP 15 Etapas)\nRLS SQL, FIELD_WRITE, Mascaramento LGPD em 7 Estratégias"]
+    meta --> rules["Plano 3: praxis-rules-engine\nMotor Determinístico de 5 Estados (JSON Logic + DAG)"]
+    meta --> cfg["Plano 5: praxis-config-starter & praxis-config-contracts\nPAP 4-Olhos, Agente IA, PII Vault, Model Armor, A2UI v1.0, MCP"]
+    cfg --> studio["Plano 6: praxis-policy-studio\nEstúdio Visual de Regras de Negócio e Proteção de Dados"]
+    meta -->|"Streaming tabular allowlist + HMAC-SHA256"| intel["Plano 2: Praxis Intelligence Platform (praxis.intelligence/v1)\npraxis-intelligence-contracts + starter JVM + sidecar Python 3.12"]
+    intel -->|"Validação fail-closed de contrafactuais"| rules
+    intel -->|"Propostas revisáveis em 4 olhos"| cfg
+```
+
+| Plano Arquitetural / Responsabilidade | Módulos Canônicos | Papel no Ecossistema |
+| --- | --- | --- |
+| **Plano 1 — Semântica de Recursos & Descoberta** | **`praxis-metadata-starter`** *(este repositório)* | Vocabulário `x-ui`, `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, discovery (`surfaces`/`actions`), `capabilities`, filtros, exportação, Bulk SDK e `/praxis/cockpit` |
+| **Plano 2 — Inteligência Estatística & Decisão Quantitativa Poliglota** | `praxis-intelligence-contracts` · `praxis-intelligence-starter` · `praxis-intelligence-python` | Inferência estatística calibrada (7 testes + BH FDR), anomalias robustas (5 detectores + Empirical Bayes), simulação QMC Sobol + Iman-Conover revalidada em `BigDecimal` na JVM e busca contrafactual validada por regras (`praxis.intelligence/v1`) |
+| **Plano 3 — Motor Determinístico de Regras de Negócio** | `praxis-rules-engine` | Avaliação determinística em 5 estados (`decisionKind = BUSINESS`, JSON Logic + DAG, `RuleSet`, `DecisionBinding`, `RuleParameterTemplate`) executada sobre estado real não mascarado |
+| **Plano 4 — Autorização, RLS SQL e Proteção LGPD** | `praxis-authz-contracts` · `praxis-authz-enforcement-core` · `praxis-authz-opa` · `praxis-authz-starter` | Pipeline PEP em 15 etapas, escopo relacional Kleene 3VL (`DATA_SCOPE`), bloqueio pré-hidratação (`FIELD_WRITE`/`FIELD_USE`), mascaramento em 7 estratégias (`MASK`), OPA Rego v1 e introspecção Zero-Blueprint (`decisionKind = AUTHORIZATION`) |
+| **Plano 5 — Plano de Controle (PAP) & Agente Operacional de IA** | `praxis-config-contracts` · `praxis-config-starter` | Persistência `ui_user_config`, `ai_registry`, `api_metadata`, plano de controle 4-olhos, orquestrador multi-provedor soberano (Gemini context cache, OpenAI-compatible), `TurnScopedPiiVault`, `AgentSecurityGuard`, projeção `A2UI v1.0` e fachada **MCP (Model Context Protocol)** |
+| **Plano 6 — Estação de Autoria e Governança** | `praxis-policy-studio` | Estúdio dedicado para autoria visual, simulação pré-publicação, aprovação 4-olhos (*maker-checker*) e publicação com **Lente de Regras de Negócio** e **Lente de Acesso e Proteção de Dados** |
+| **Plano 7 — Frontend Metadata-Driven (4 Níveis)** | `praxis-ui-angular` (`@praxisui/*`) | Renderização de tabelas, formulários, gráficos, editores visuais, gaveta analítica, memória de cálculo, badges epistêmicos e assistente SSE |
+| **Host de Referência & Portal Público** | `praxis-api-quickstart` · [praxisui.dev](https://praxisui.dev/) | Aplicação Spring Boot operacional completa com PostgreSQL, segurança e provas HTTP ponta a ponta + site oficial público |
+
+### Extensão de Inteligência Estatística e Decisão Quantitativa (`praxis.intelligence/v1`)
+
+Em vez de pedir que um LLM "calcule" estatísticas ou invente cenários financeiros, a plataforma acopla (de modo **estritamente *opt-in*** e desabilitado por padrão) uma arquitetura poliglota **Java 21 ↔ Python 3.12 (`Polars` + `NumPy` + `SciPy` + `Statsmodels`)** ancorada em contratos JSON Schema Draft 2020-12:
+
+- **Zero PII no Fio e Integridade Criptográfica:** A JVM filtra o acesso por tenant/escopo (`ResourceFilterAccessScope`), transmite apenas colunas de *allowlist* via streaming `ndjson+gzip` em memória constante (sem Netty/WebFlux/Apache Arrow), aplica pseudonimização efêmera **`HMAC-SHA256` de 256 bits** (chave zerada no `finally`) e valida o digest `dataSnapshotSha256` devolvido pelo runtime Python.
+- **4 Motores Especializados sob `POST /{resource}/stats/*`:**
+  1. **Inferência Estatística (`/stats/inference`):** 7 famílias de testes (`WILCOXON_SIGNED_RANK`, `MANN_WHITNEY_U`, `KOLMOGOROV_SMIRNOV_2SAMP`, `WELCH_T` com correção *Hedges' g*, `ONE_WAY_ANOVA`, `CHI_SQUARE_INDEPENDENCE`, `BENFORD_NIGRINI_MAD`) com ajuste de multiplicidade **Benjamini-Hochberg FDR (`qValueFdr`)** por família.
+  2. **Detecção Robusta de Anomalias (`/stats/anomalies`):** 5 detectores (`PAIRED_RESIDUAL_SHIFT`, `ROBUST_MAD_ZSCORE` com fallback contra `MAD = 0`, `GRUBBS_ESD` de Rosner, `NIGRINI_BENFORD` e `EMPIRICAL_BAYES_SHRINKAGE` de Kleinman protegendo coortes pequenas) + passos explicáveis (`AnomalyDecompositionStep`).
+  3. **Simulação Estocástica em 2 Camadas — Praxis Compass (`/stats/simulation` e `/stats/simulation/jobs`):** Camada 1 vetorial com QMC Sobol (*Owen scrambling*) ou PCG64 + cópula Gaussiana Iman-Conover (*fan charts* `P05`–`P95`, `CVaR95`, Wilson 95%, drivers Tornado); Camada 2 determinística na JVM (`AnchorScenarioRevalidator`) recalcula âncoras em **`BigDecimal` exato**, marca desvios acima da tolerância relativa padrão (`0.02` = `2%`) como `REVALIDATED_DRIFT_EXCEEDED` e abre o disjuntor *fail-closed* (`409 DRIFT_CIRCUIT_OPEN`) quando `praxis.intelligence.fail-on-anchor-drift-exceeded=true` (*opt-in*) ou via `StochasticRevalidationPolicy`.
+  4. **Busca Contrafactual Validada por Regras (`/stats/counterfactual` e `/stats/counterfactual/jobs`):** Otimizador esparso emite apenas `CANDIDATE_UNVERIFIED`, sendo obrigatoriamente filtrado pelo `praxis-rules-engine` na JVM (`RuleValidatedCounterfactualService`) antes de originar propostas humanas revisáveis em 4 olhos.
+- **Taxonomia Epistêmica & *k*-Anonimato *Fail-Closed*:** Todo resultado declara `EpistemicKind` (`DETERMINISTIC_LAW`, `CALIBRATED_PROBABILITY`, `STOCHASTIC_SIMULATION`, `CAUSAL_HYPOTHESIS`, `OPTIMIZATION_RESULT`), `ModelCardDescriptor`, `AnalyticalProvenance` e supressão primária/secundária *k*-anônima (`SuppressionStatus`).
+
+> **Leitura completa e didática:** [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md).
 
 ### Fechando o Ciclo: Dos Metadados à Blindagem Authz (Introspecção Zero-Blueprint)
 
@@ -505,19 +532,21 @@ Em arquiteturas convencionais, mesmo quando uma equipe constrói ou gera rapidam
 
 Ao parear o `praxis-metadata-starter` com a família **`praxis-authz-*`**, a mesma semântica já declarada no recurso (`@ApiResource`, `@Filterable`, `@DomainGovernance`, `@DomainLineage`, `@WorkflowAction`, `@UiSurface`) passa a alimentar automaticamente o runtime de segurança via **Introspecção Zero-Blueprint**:
 
-- **Zero Duplicação de Segurança por Entidade:** `AuthzResourceGovernanceSpec.fromAnnotatedResource(...)` no [`praxis-authz-starter`](https://github.com/codexrodrigues/praxis-authz-starter) transforma o recurso em ~10 linhas de configuração governada (em vez de centenas de linhas de mapeamento repetitivo), protegendo ciclo de vida do recurso, estatísticas, exportação, *option sources*, lote e tools de IA sob o mesmo PEP de 15 etapas;
-- **Economia Máxima de Tokens e Qualidade Determinística:** Para times e agentes de IA em grandes sistemas corporativos, toda a semântica de UI, domínio, regras de negócio ([`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine)) e proteção de dados (`praxis-authz-*`) nasce co-localizada e é verificada automaticamente por [`AuthzHostReadinessReviewer`](https://github.com/codexrodrigues/praxis-authz-starter).
+- **Zero Duplicação de Segurança por Entidade:** `AuthzResourceGovernanceSpec.fromAnnotatedResource(...)` no `praxis-authz-starter` transforma o recurso em ~10 linhas de configuração governada (em vez de centenas de linhas de mapeamento repetitivo), protegendo ciclo de vida do recurso, estatísticas, exportação, *option sources*, lote e tools de IA sob o mesmo PEP de 15 etapas;
+- **Economia Máxima de Tokens e Qualidade Determinística:** Para times e agentes de IA em grandes sistemas corporativos, toda a semântica de UI, domínio, regras de negócio (`praxis-rules-engine`) e proteção de dados (`praxis-authz-*`) nasce co-localizada e é verificada automaticamente por `AuthzHostReadinessReviewer`.
 
 ---
 
 ## Mapa da Documentação (Comece por Objetivo)
 
 ### Quero entender a arquitetura e os conceitos
+- [Ecossistema Completo da Praxis Platform e Inteligência Estatística (`docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md`)](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
 - [Home da Documentação (`docs/index.md`)](docs/index.md)
 - [Visão Geral Funcional (`docs/overview/VISAO-GERAL.md`)](docs/overview/VISAO-GERAL.md)
 - [Visão Arquitetural (`docs/architecture-overview.md`)](docs/architecture-overview.md)
 - [Mapa de Pacotes Java (`docs/packages-overview.md`)](docs/packages-overview.md)
 - [Conceito de `@UISchema` e `x-ui` (`docs/concepts/ui-schema.md`)](docs/concepts/ui-schema.md)
+- [Índice Estruturado para Crawlers e LLMs (`docs/llms.txt`)](docs/llms.txt)
 
 ### Quero criar ou evoluir um backend Spring Boot
 0. [Guia 00 — Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)](docs/guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)

@@ -85,4 +85,5 @@ Use após a implementação para validar build, endpoints, schemas, exportação
 
 ## Papel desta pasta
 
+- [Ecossistema Praxis Platform e Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md) apresenta os sete planos da plataforma e a extensão poliglota `praxis.intelligence/v1`.
 - [`docs/README.md`](../README.md) é o hub geral da documentação.

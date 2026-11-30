@@ -50,6 +50,7 @@ O contrato combina cinco pilares (**`resource` + `surface` + `action` + `capabil
 
 ## Leitura recomendada
 
+- [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](PRAXIS-PLATFORM-ECOSYSTEM.md)
 - [Visão Arquitetural](../architecture-overview.md)
 - [Mapa de Pacotes Java](../packages-overview.md)
 - [Hub dos Guias](../guides/README.md)
