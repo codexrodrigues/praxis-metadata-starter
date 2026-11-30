@@ -345,17 +345,60 @@ id="receitas-analíticas-verificadas-e-endpoints-de-inteligência-estatística">
 Analíticas Verificadas e Endpoints de Inteligência Estatística</h1>
 <p>Este guia descreve como declarar e operar <strong>receitas analíticas
 verificadas</strong> (<code>@VerifiedAnalyticalRecipe</code>) e os
-endpoints determinísticos de <strong>inferência estatística</strong> e
-<strong>varredura de anomalias</strong> sobre recursos metadata-driven
-baseados em <code>AbstractResourceQueryController</code>.</p>
+endpoints determinísticos e poliglotas da <strong>Praxis Intelligence
+Platform (<code>praxis.intelligence/v1</code>)</strong> sobre recursos
+metadata-driven baseados em
+<code>AbstractResourceQueryController</code>.</p>
 <blockquote>
 <p><strong>Escopo:</strong> Todos os exemplos deste guia usam recursos
 corporativos neutros (por exemplo <code>workforce.assignments</code> e
 <code>/api/workforce/assignments</code>) compatíveis com
 <code>StatsFieldRegistry</code>, <code>ResourceFilterAccessScope</code>
 e consumidores <code>@praxisui/charts</code> /
-<code>@praxisui/ai</code>.</p>
+<code>@praxisui/ai</code>. Para a visão completa de todos os 7 planos da
+plataforma, consulte <a
+href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.md">Ecossistema Praxis
+Platform — Arquitetura Completa e Extensão de Inteligência
+Estatística</a>.</p>
 </blockquote>
+<h2
+id="arquitetura-da-extensão-poliglota-praxis.intelligencev1">Arquitetura
+da Extensão Poliglota (<code>praxis.intelligence/v1</code>)</h2>
+<p>Os recursos expostos pelo
+<strong><code>praxis-metadata-starter</code></strong> integram três
+componentes dedicados quando a inteligência estatística <em>opt-in</em>
+é habilitada (<code>praxis.intelligence.enabled=true</code> e
+<code>StatsSupportMode.AUTO</code> / <code>ENABLED</code>):</p>
+<pre class="mermaid"><code>flowchart LR
+    host[&quot;praxis-metadata-starter\nAbstractResourceQueryController (/stats/*)&quot;] --&gt;|&quot;1. TabularFrameSource + Allowlist&quot;| starter[&quot;praxis-intelligence-starter (JVM)\nHMAC-SHA256 + ndjson+gzip + SHA-256&quot;]
+    starter &lt;--&gt;|&quot;2. 11 JSON Schemas (praxis.intelligence/v1)&quot;| python[&quot;praxis-intelligence-python (Stateless)\nPolars, NumPy, SciPy, Statsmodels, QMC&quot;]
+    starter --&gt;|&quot;3. BigDecimal Anchor Revalidation&quot;| anchors[&quot;TwoLayerStochasticSimulationService&quot;]
+    starter --&gt;|&quot;4. Gate Contrafactual Fail-Closed&quot;| rules[&quot;praxis-rules-engine + RuleValidatedCounterfactualService&quot;]</code></pre>
+<ul>
+<li><strong>Zero PII e Integridade
+(<code>praxis-intelligence-starter</code>):</strong> pseudonimização
+efêmera <code>HMAC-SHA256</code> de 256 bits por requisição (chave
+descartada em memória no <code>finally</code>), streaming
+<code>ndjson+gzip</code> em memória constante apenas das colunas de
+allowlist, verificação estrita do <code>dataSnapshotSha256</code> e
+supressão idempotente por <em>k</em>-anonimato
+(<code>KAnonymitySuppressionGuard</code>).</li>
+<li><strong>Taxonomia Epistêmica &amp; Proveniência
+(<code>praxis-intelligence-contracts</code>):</strong> todo resultado
+declara uma das 5 classes fechadas de <code>EpistemicKind</code>
+(<code>DETERMINISTIC_LAW</code>, <code>CALIBRATED_PROBABILITY</code>,
+<code>STOCHASTIC_SIMULATION</code>, <code>CAUSAL_HYPOTHESIS</code>,
+<code>OPTIMIZATION_RESULT</code>), <code>AnalyticalProvenance</code>
+(<code>dataSnapshotSha256</code>, <code>assumptionsSha256</code>,
+<code>dependencyLockSha256</code>, <code>seed</code>,
+<code>modelCardId</code>) e <code>ModelCardDescriptor</code>.</li>
+<li><strong>Contrafactuais Somente com Aprovação por Regras
+(<code>praxis-rules-engine</code>):</strong> candidatos emitidos pelo
+otimizador Python nascem como <code>CANDIDATE_UNVERIFIED</code> e só se
+tornam visíveis à UI ou ao assistente
+(<code>praxis-config-starter</code>) após aprovação determinística como
+<code>VALIDATED_BY_RULES_ENGINE</code>.</li>
+</ul>
 <hr />
 <h2 id="receitas-analíticas-verificadas-verifiedanalyticalrecipe">1.
 Receitas Analíticas Verificadas
@@ -427,33 +470,33 @@ determinístico.</td>
 </tbody>
 </table>
 <p>Exemplo neutro de declaração em controller:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@VerifiedAnalyticalRecipe</span><span class="op">(</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;active-headcount-by-department&quot;</span><span class="op">,</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Quadro Ativo por Unidade&quot;</span><span class="op">,</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Distribui o efetivo ativo por unidade organizacional com filtro travado para status ACTIVE.&quot;</span><span class="op">,</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    intent <span class="op">=</span> <span class="st">&quot;headcount ativo por departamento&quot;</span><span class="op">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    operation <span class="op">=</span> AnalyticsOperation<span class="op">.</span><span class="fu">GROUP_BY</span><span class="op">,</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    field <span class="op">=</span> <span class="st">&quot;departmentName&quot;</span><span class="op">,</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    metric <span class="op">=</span> StatsMetric<span class="op">.</span><span class="fu">COUNT</span><span class="op">,</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    orderBy <span class="op">=</span> StatsBucketOrder<span class="op">.</span><span class="fu">VALUE_DESC</span><span class="op">,</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    limit <span class="op">=</span> <span class="dv">12</span><span class="op">,</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    governanceTier <span class="op">=</span> AnalyticalRecipeGovernanceTier<span class="op">.</span><span class="fu">CERTIFIED</span><span class="op">,</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    lockedCriteria <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="op">{</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="op">})</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">},</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    adjustableParams <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">@AnalyticalRecipeParameter</span><span class="op">(</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>            name <span class="op">=</span> <span class="st">&quot;limit&quot;</span><span class="op">,</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>            dataType <span class="op">=</span> <span class="st">&quot;integer&quot;</span><span class="op">,</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>            defaultValue <span class="op">=</span> <span class="st">&quot;12&quot;</span><span class="op">,</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>            minValue <span class="op">=</span> <span class="st">&quot;1&quot;</span><span class="op">,</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>            maxValue <span class="op">=</span> <span class="st">&quot;50&quot;</span><span class="op">,</span></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Quantidade máxima de unidades exibidas.&quot;</span></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">},</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    version <span class="op">=</span> <span class="st">&quot;1.0.0&quot;</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@VerifiedAnalyticalRecipe</span><span class="op">(</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;active-headcount-by-department&quot;</span><span class="op">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Quadro Ativo por Unidade&quot;</span><span class="op">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Distribui o efetivo ativo por unidade organizacional com filtro travado para status ACTIVE.&quot;</span><span class="op">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    intent <span class="op">=</span> <span class="st">&quot;headcount ativo por departamento&quot;</span><span class="op">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    operation <span class="op">=</span> AnalyticsOperation<span class="op">.</span><span class="fu">GROUP_BY</span><span class="op">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    field <span class="op">=</span> <span class="st">&quot;departmentName&quot;</span><span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    metric <span class="op">=</span> StatsMetric<span class="op">.</span><span class="fu">COUNT</span><span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    orderBy <span class="op">=</span> StatsBucketOrder<span class="op">.</span><span class="fu">VALUE_DESC</span><span class="op">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    limit <span class="op">=</span> <span class="dv">12</span><span class="op">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    governanceTier <span class="op">=</span> AnalyticalRecipeGovernanceTier<span class="op">.</span><span class="fu">CERTIFIED</span><span class="op">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    lockedCriteria <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="op">{</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="op">})</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">},</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    adjustableParams <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">@AnalyticalRecipeParameter</span><span class="op">(</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>            name <span class="op">=</span> <span class="st">&quot;limit&quot;</span><span class="op">,</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>            dataType <span class="op">=</span> <span class="st">&quot;integer&quot;</span><span class="op">,</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>            defaultValue <span class="op">=</span> <span class="st">&quot;12&quot;</span><span class="op">,</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>            minValue <span class="op">=</span> <span class="st">&quot;1&quot;</span><span class="op">,</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>            maxValue <span class="op">=</span> <span class="st">&quot;50&quot;</span><span class="op">,</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Quantidade máxima de unidades exibidas.&quot;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">},</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    version <span class="op">=</span> <span class="st">&quot;1.0.0&quot;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
 <p>Para receitas geradas programaticamente fora do controller (por
 exemplo a partir de catálogos configuráveis do host), registre um bean
 que implemente <code>VerifiedAnalyticalRecipeProvider</code>.</p>
@@ -510,15 +553,20 @@ id="inferência-estatística-e-varredura-de-anomalias-statsinference-e-statsanom
 Inferência Estatística e Varredura de Anomalias
 (<code>/stats/inference</code> e <code>/stats/anomalies</code>)</h2>
 <p>Por padrão <em>fail-closed</em>,
-<code>AbstractBaseQueryResourceService#getInferenceStatsSupportMode()</code>
-e <code>#getAnomalyStatsSupportMode()</code> retornam
+<code>AbstractBaseQueryResourceService</code> publica
+<code>inference</code> e <code>anomaly</code> como
 <strong><code>StatsSupportMode.DISABLED</code></strong>
 (<code>501 Not Implemented</code> quando invocados). Para habilitar os
 endpoints em um recurso que já publica <code>StatsFieldRegistry</code>
 (e com <code>ResourceIntelligenceExecutor</code> configurado no host), o
-service deve sobrescrever explicitamente esses métodos retornando
-<code>StatsSupportMode.AUTO</code> ou
-<code>StatsSupportMode.ENABLED</code>.</p>
+service deve sobrescrever canonicamente
+<code>getStatsSupportConfig()</code> (usando
+<code>StatsSupportConfig.builder()</code> com
+<code>.inference(StatsSupportMode.AUTO)</code> /
+<code>.anomaly(StatsSupportMode.AUTO)</code>, ou
+<code>StatsSupportConfig.disabledBuilder()</code> para opt-in granular
+por eixo — os getters legados individuais permanecem apenas por
+compatibilidade).</p>
 <h3 id="endpoints-e-contratos">Endpoints e contratos</h3>
 <table>
 <colgroup>
@@ -613,12 +661,13 @@ Simulação Estocástica em Duas Camadas e Busca Contrafactual
 (<code>/stats/simulation</code> e
 <code>/stats/counterfactual</code>)</h2>
 <p>Por padrão <em>fail-closed</em>,
-<code>AbstractBaseQueryResourceService#getSimulationStatsSupportMode()</code>
-e <code>#getCounterfactualStatsSupportMode()</code> retornam
+<code>AbstractBaseQueryResourceService</code> também mantém
+<code>simulation</code> e <code>counterfactual</code> como
 <strong><code>StatsSupportMode.DISABLED</code></strong>. Recursos
 neutros (ex.: <code>workforce.budgets</code>) habilitam os fluxos
-síncrono e assíncrono via <code>StatsSupportMode.AUTO</code> /
-<code>ENABLED</code> com os seguintes contratos:</p>
+síncrono e assíncrono via <code>getStatsSupportConfig()</code>
+(<code>StatsSupportConfig.builder().simulation(StatsSupportMode.AUTO).counterfactual(StatsSupportMode.AUTO).build()</code>)
+com os seguintes contratos:</p>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -688,9 +737,9 @@ fallback para <code>modelPoints</code> do cliente.</li>
 qualquer célula suprimida por k-anonimato bloqueia revalidação exata
 (<code>K_ANONYMITY_SUPPRESSED</code>, <code>422</code>), âncoras não
 revalidadas são rejeitadas (<code>CONTRACT_VERSION_MISMATCH</code>,
-<code>502</code>/<code>422</code>), e
-<code>getFailOnAnchorDriftExceeded() == true</code> abre o circuito com
-<code>DRIFT_CIRCUIT_OPEN</code> (<code>409</code>).</li>
+<code>503</code>), e <code>getFailOnAnchorDriftExceeded() == true</code>
+abre o circuito com <code>DRIFT_CIRCUIT_OPEN</code>
+(<code>409</code>).</li>
 <li><strong>Endpoints stateful de jobs vs CSRF:</strong> rotas
 <code>/stats/simulation/jobs</code> e
 <code>/stats/counterfactual/jobs</code> criam estado e pertencem a

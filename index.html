@@ -296,12 +296,103 @@ metadados em tempo de execução.</p>
 <li><strong>Demonstração ao vivo (Zero Install):</strong> <a
 href="https://praxis-api-quickstart.onrender.com/praxis/cockpit">Abrir o
 Praxis Cockpit</a></li>
+<li><strong>Visão do Ecossistema Completo:</strong> <a
+href="overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis
+Platform &amp; Inteligência Estatística</a></li>
 <li><strong>Repositório no GitHub:</strong> <a
 href="https://github.com/codexrodrigues/praxis-metadata-starter">codexrodrigues/praxis-metadata-starter</a></li>
 <li><strong>Javadoc Público:</strong> <a
 href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Referência
 de API Java</a></li>
+<li><strong>Índice para LLMs &amp; Buscadores:</strong> <a
+href="llms.txt"><code>llms.txt</code></a></li>
 </ul>
+<hr />
+<h2
+id="a-extensão-da-plataforma-praxis-do-metadado-à-inteligência-estatística-e-ia-governada">A
+Extensão da Plataforma Praxis (Do Metadado à Inteligência Estatística e
+IA Governada)</h2>
+<p>O <code>praxis-metadata-starter</code> é o repositório público
+central e ponto de entrada da <strong>Praxis Platform</strong>,
+conectando sete planos arquiteturais modulares e <em>opt-in</em>:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Plano</th>
+<th>Escopo na Plataforma</th>
+<th>O Que Entrega</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Semântica de Recursos</strong>
+(<code>praxis-metadata-starter</code>)</td>
+<td>Contratos OpenAPI/<code>x-ui</code>, <code>/schemas/*</code>,
+discovery, Bulk SDK e <code>/praxis/cockpit</code></td>
+<td>Aplicação Spring Boot autodescritiva para humanos,
+<code>@praxisui/*</code> e agentes</td>
+</tr>
+<tr>
+<td><strong>2. Inteligência Estatística Poliglota</strong>
+(<code>praxis.intelligence/v1</code>)</td>
+<td>Inferência, anomalias, simulação QMC + <code>BigDecimal</code> e
+contrafactuais validados</td>
+<td>Streaming <code>ndjson+gzip</code> zero-PII
+(<code>HMAC-SHA256</code>), controle BH FDR, Kleinman Empirical Bayes,
+revalidação exata de âncoras, taxonomia de 5 classes
+(<code>EpistemicKind</code>), <em>Model Cards</em> e
+<em>k</em>-anonimato</td>
+</tr>
+<tr>
+<td><strong>3. Motor de Regras</strong>
+(<code>praxis-rules-engine</code>)</td>
+<td>Regras de negócio determinísticas
+(<code>decisionKind = BUSINESS</code>)</td>
+<td>Avaliação JSON Logic + DAG em 5 estados sobre dados reais não
+mascarados</td>
+</tr>
+<tr>
+<td><strong>4. Autorização &amp; Privacidade</strong>
+(<code>praxis-authz-*</code>)</td>
+<td>Segurança <em>fail-closed</em> e LGPD
+(<code>decisionKind = AUTHORIZATION</code>)</td>
+<td>PEP em 15 etapas, OPA Rego v1, pushdown RLS SQL, mascaramento em 7
+estratégias e introspecção Zero-Blueprint</td>
+</tr>
+<tr>
+<td><strong>5. Controle &amp; Agente Operacional</strong>
+(<code>praxis-config-starter</code>)</td>
+<td>Runtime UI, PAP 4-olhos e agentes LLM com MCP / A2UI</td>
+<td><code>ui_user_config</code>, <code>ai_registry</code>,
+<code>TurnScopedPiiVault</code>, <code>AgentSecurityGuard</code>,
+projeção <code>A2UI v1.0</code>, fachada MCP e propostas contrafactuais
+revisáveis</td>
+</tr>
+<tr>
+<td><strong>6. Estúdio de Políticas</strong>
+(<code>praxis-policy-studio</code>)</td>
+<td>Autoria e aprovação 4-olhos</td>
+<td>Estúdio visual para regras de negócio e proteção de dados</td>
+</tr>
+<tr>
+<td><strong>7. Runtime Angular</strong> (<code>@praxisui/*</code>)</td>
+<td>UI declarativa em 4 níveis</td>
+<td>Tabelas, formulários, gráficos, micro-visualizações, memória de
+cálculo, badges epistêmicos e assistente SSE</td>
+</tr>
+</tbody>
+</table>
+<p>Explore a explicação didática completa em <a
+href="overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis
+Platform — Arquitetura Completa e Extensão de Inteligência
+Estatística</a> e o guia operacional em <a
+href="guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
+Analíticas Verificadas e Inteligência Estatística</a>.</p>
 <hr />
 <h2 id="o-que-este-starter-publica">O que este starter publica</h2>
 <p>O baseline canônico atual da plataforma organiza cada recurso sobre
@@ -355,6 +446,8 @@ domínio e auditoria dos contratos publicados</li>
 <h3 id="quero-entender-a-arquitetura-e-os-conceitos-da-plataforma">1.
 Quero entender a arquitetura e os conceitos da plataforma</h3>
 <ul>
+<li><a href="overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema
+Completo da Praxis Platform e Inteligência Estatística</a></li>
 <li><a href="overview/VISAO-GERAL.html">Visão Geral Funcional</a></li>
 <li><a href="architecture-overview.html">Visão Arquitetural</a></li>
 <li><a href="packages-overview.html">Mapa de Pacotes Java</a></li>
@@ -363,6 +456,8 @@ e <code>x-ui</code></a></li>
 <li><a href="concepts/index.html">Hub de Conceitos</a></li>
 <li><a href="spec/CONFORMANCE.html">Conformidade da Especificação
 (<code>CONFORMANCE</code>)</a></li>
+<li><a href="llms.txt">Índice Estruturado para Crawlers e LLMs
+(<code>llms.txt</code>)</a></li>
 </ul>
 <h3
 id="quero-criar-uma-aplicação-nova-ou-modelar-recursos-no-backend">2.

@@ -701,25 +701,15 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="
 <span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportMode <span class="fu">getGroupByStatsSupportMode</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportMode <span class="fu">getTimeSeriesStatsSupportMode</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportConfig <span class="fu">getStatsSupportConfig</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportConfig<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">groupBy</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">timeSeries</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">distribution</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">comparison</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
 <span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportMode <span class="fu">getDistributionStatsSupportMode</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
-<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportMode <span class="fu">getComparisonStatsSupportMode</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
-<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Para read-only:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
@@ -1038,7 +1028,7 @@ Gere, nesta ordem:
 1. DTOs (ResponseDTO, CreateDTO, UpdateDTO, FilterDTO com @Schema de negocio em PT-BR, @UISchema com grupos/icones em snake_case minusculo/presets/@UiOption ou optionEnum sem options JSON legado, @DomainGovernance e @Filterable rico)
 2. repository (extends BaseResourceRepository&lt;E, ID&gt;)
 3. mapper (implements ResourceMapper&lt;E, ResponseDTO, CreateDTO, UpdateDTO, ID&gt;)
-4. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e modos StatsSupportMode.AUTO)
+4. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig())
 5. controller (com getService() e getResponseId())
 
 Regras:
@@ -1046,7 +1036,7 @@ Regras:
 - nao derive DTO publico mecanicamente da entidade JPA; use a entidade apenas como grounding
 - FilterDTO deve implementar GenericFilterDTO e usar @Filterable (LIKE, EQUAL, IN, BETWEEN, IN_LAST_DAYS) + @UISchema
 - mapper deve implementar toResponse, newEntity, applyUpdate(E entity, UpdateDTO dto) (sem sobrescrever id) e extractId
-- service deve sobrescrever getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e StatsSupportMode.AUTO
+- service deve sobrescrever getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig() com StatsSupportMode.AUTO
 - controller deve sobrescrever getService() e getResponseId()
 - nao gere classes fora do baseline resource-oriented atual
 - entregue codigo compilavel na primeira tentativa, sem stubs</code></pre>

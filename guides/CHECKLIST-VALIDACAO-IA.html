@@ -345,11 +345,10 @@ limites</li>
 (<code>/stats/*</code>)</h2>
 <ul>
 <li><code>Service</code> declara <code>StatsFieldRegistry</code> e
-sobrescreve <code>getGroupByStatsSupportMode()</code>,
-<code>getTimeSeriesStatsSupportMode()</code>,
-<code>getDistributionStatsSupportMode()</code> e
-<code>getComparisonStatsSupportMode()</code> retornando
-<code>StatsSupportMode.AUTO</code></li>
+sobrescreve <code>getStatsSupportConfig()</code> retornando
+<code>StatsSupportConfig.builder().groupBy(StatsSupportMode.AUTO).timeSeries(StatsSupportMode.AUTO).distribution(StatsSupportMode.AUTO).comparison(StatsSupportMode.AUTO).build()</code>
+(ou apenas <code>StatsSupportConfig.builder().build()</code>, pois os 4
+eixos descritivos já iniciam em <code>AUTO</code>)</li>
 <li><code>POST /{resource}/stats/group-by</code>,
 <code>/stats/timeseries</code>, <code>/stats/distribution</code> e
 <code>/stats/comparison</code> respondem <code>200</code> com

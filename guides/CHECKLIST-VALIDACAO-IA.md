@@ -43,7 +43,7 @@ metadata-driven no baseline atual ou um frontend Angular.
 
 ## 6. Estatisticas Analiticas (`/stats/*`)
 
-- `Service` declara `StatsFieldRegistry` e sobrescreve `getGroupByStatsSupportMode()`, `getTimeSeriesStatsSupportMode()`, `getDistributionStatsSupportMode()` e `getComparisonStatsSupportMode()` retornando `StatsSupportMode.AUTO`
+- `Service` declara `StatsFieldRegistry` e sobrescreve `getStatsSupportConfig()` retornando `StatsSupportConfig.builder().groupBy(StatsSupportMode.AUTO).timeSeries(StatsSupportMode.AUTO).distribution(StatsSupportMode.AUTO).comparison(StatsSupportMode.AUTO).build()` (ou apenas `StatsSupportConfig.builder().build()`, pois os 4 eixos descritivos já iniciam em `AUTO`)
 - `POST /{resource}/stats/group-by`, `/stats/timeseries`, `/stats/distribution` e `/stats/comparison` respondem `200` com `RestApiResponse`
 - `GET /{resource}/capabilities` publica suporte a `stats`
 

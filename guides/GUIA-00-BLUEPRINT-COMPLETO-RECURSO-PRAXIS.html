@@ -921,14 +921,17 @@ canônicos (e constantes <code>WIRE_*</code>) de
 <code>@AnalyticsProjection</code>)</strong></td>
 <td style="text-align: left;">Sobrescrever
 <code>getStatsFieldRegistry()</code> e
-<code>StatsSupportMode.AUTO</code> no <code>Service</code> (habilitando
-<code>/stats/group-by</code>, <code>/stats/timeseries</code>,
-<code>/stats/distribution</code> e <code>/stats/comparison</code>,
-incluindo métricas <code>COUNT</code>, <code>DISTINCT_COUNT</code>,
-<code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>,
-<code>PERCENTILE_25</code>, <code>MEDIAN</code>,
-<code>PERCENTILE_75</code>, <code>PERCENTILE_90</code>,
-<code>PERCENTILE_95</code> e <code>AVG_PER_CYCLE_OCCURRENCE</code> em
+<code>getStatsSupportConfig()</code>
+(<code>StatsSupportConfig.builder()</code> /
+<code>disabledBuilder()</code>, com <code>StatsSupportMode.AUTO</code>
+nos eixos descritivos habilitando <code>/stats/group-by</code>,
+<code>/stats/timeseries</code>, <code>/stats/distribution</code> e
+<code>/stats/comparison</code>, incluindo métricas <code>COUNT</code>,
+<code>DISTINCT_COUNT</code>, <code>SUM</code>, <code>AVG</code>,
+<code>MIN</code>, <code>MAX</code>, <code>PERCENTILE_25</code>,
+<code>MEDIAN</code>, <code>PERCENTILE_75</code>,
+<code>PERCENTILE_90</code>, <code>PERCENTILE_95</code> e
+<code>AVG_PER_CYCLE_OCCURRENCE</code> em
 <code>numericMeasureField</code>/<code>numericHistogramMeasureField</code>,
 intervalos ativos via <code>temporalIntervalTimeSeriesField</code>, e
 supressão LGPD via <code>minBucketCount</code>) e anotar o Controller
@@ -1783,12 +1786,12 @@ cargo/unidade, radar de prescrição de férias e licença especial, radar
 de cobertura de chefias e substituições, radar de variação remuneratória
 vs. movimentação funcional). Todo endpoint <code>Radar*</code>
 <strong>deve</strong> publicar <code>@ResourceFact</code>s,
-<code>StatsFieldRegistry</code> (<code>StatsSupportMode.AUTO</code>) e
-<code>@UiAnalytics</code> (<code>COMPOSITION</code>,
-<code>RANKING</code> com <code>recordOpen</code>,
-<code>TIMESERIES</code>, <code>DISTRIBUTION</code>,
-<code>COMPARISON</code>). 2. <strong>Superfícies Master-Detail 360°
-(<code>@UiSurface</code> +
+<code>StatsFieldRegistry</code> (<code>getStatsSupportConfig()</code>
+com <code>StatsSupportMode.AUTO</code>) e <code>@UiAnalytics</code>
+(<code>COMPOSITION</code>, <code>RANKING</code> com
+<code>recordOpen</code>, <code>TIMESERIES</code>,
+<code>DISTRIBUTION</code>, <code>COMPARISON</code>). 2.
+<strong>Superfícies Master-Detail 360° (<code>@UiSurface</code> +
 <code>relatedChildResourceKey</code>):</strong> expor todas as coleções
 filhas <code>1:N</code> relevantes como superfícies navegáveis no Quick
 View 360° e nas fichas de detalhe. 3. <strong>Intents Especializadas por

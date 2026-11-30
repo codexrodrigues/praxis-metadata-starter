@@ -962,8 +962,9 @@ id="analytics-receitas-verificadas-inteligência-estatística-e-exportação">An
 Receitas Verificadas, Inteligência Estatística e Exportação</h3>
 <ul>
 <li><strong>Agregações analíticas (<code>stats</code>)</strong>:
-<code>StatsFieldRegistry</code>, <code>StatsSupportMode</code> e
-<code>JpaStatsQueryExecutor</code> executam
+<code>StatsFieldRegistry</code>, <code>StatsSupportConfig</code>,
+<code>StatsSupportMode</code> e <code>JpaStatsQueryExecutor</code>
+executam
 <code>POST /{resource}/stats/{group-by,timeseries,distribution,comparison}</code>
 com <em>pushdown</em> SQL, distinção entre <code>key</code> e
 <code>label</code> de bucket, limites de proteção em
@@ -1115,8 +1116,11 @@ semântico.</li>
 <hr />
 <h2 id="fronteiras-no-ecossistema-praxis-e-princípios-arquiteturais">8.
 Fronteiras no Ecossistema Praxis e Princípios Arquiteturais</h2>
-<p>O <code>praxis-metadata-starter</code> opera em composição modular
-com os demais componentes da plataforma:</p>
+<p>O <code>praxis-metadata-starter</code> opera em composição modular e
+<em>opt-in</em> com os sete planos arquiteturais da <strong>Praxis
+Platform</strong> (descritos de forma completa em <a
+href="overview/PRAXIS-PLATFORM-ECOSYSTEM.md">Ecossistema Praxis Platform
+— Arquitetura Completa e Extensão de Inteligência Estatística</a>):</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -1135,46 +1139,60 @@ com os demais componentes da plataforma:</p>
 <code>/schemas/domain</code>, discovery
 (<code>surfaces</code>/<code>actions</code>), <code>capabilities</code>,
 filtros, stats, exportação, bulk e <code>/praxis/cockpit</code></td>
-<td><strong><code>praxis-metadata-starter</code></strong> (este
-repositório)</td>
+<td><strong><code>praxis-metadata-starter</code></strong> <em>(este
+repositório público)</em></td>
 </tr>
 <tr>
 <td>Persistência de configuração de UI (<code>ui_user_config</code>),
 <code>ai_registry</code>, <code>api_metadata</code>,
 <code>/api/praxis/config/**</code>, <code>/api/praxis/runtime/**</code>,
-plano de controle de decisões e autoria assistida por IA</td>
+plano de controle de decisões (<code>decisionKind = BUSINESS</code> e
+<code>decisionKind = AUTHORIZATION</code>), agente operacional com
+<code>TurnScopedPiiVault</code>, <code>AgentSecurityGuard</code>,
+projeção <code>A2UI v1.0</code> e fachada <strong>MCP</strong></td>
 <td><code>praxis-config-starter</code> /
 <code>praxis-config-contracts</code></td>
 </tr>
 <tr>
 <td>Motor determinístico de regras de negócio (JSON Logic de 5 estados,
-<code>RuleSet</code>, <code>DecisionBinding</code>, execução sobre
+DAG, <code>RuleSet</code>, <code>DecisionBinding</code>, execução sobre
 estado não mascarado)</td>
 <td><code>praxis-rules-engine</code></td>
 </tr>
 <tr>
-<td>Autorização, escopo relacional (<code>DATA_SCOPE</code>), bloqueio
-pré-hidratação (<code>FIELD_WRITE</code>/<code>FIELD_USE</code>),
-mascaramento (<code>MASK</code>), compilação OPA Rego v1 e introspecção
-de recursos anotados</td>
+<td>Autorização, escopo relacional Kleene 3VL (<code>DATA_SCOPE</code>),
+bloqueio pré-hidratação
+(<code>FIELD_WRITE</code>/<code>FIELD_USE</code>), mascaramento LGPD em
+7 estratégias (<code>MASK</code>), compilação OPA Rego v1 e introspecção
+Zero-Blueprint de recursos anotados</td>
 <td><code>praxis-authz-contracts</code> ·
 <code>praxis-authz-enforcement-core</code> ·
 <code>praxis-authz-opa</code> · <code>praxis-authz-starter</code></td>
 </tr>
 <tr>
-<td>Contratos neutros de inferência estatística, anomalias, simulação
-estocástica e busca contrafactual</td>
-<td><code>praxis-intelligence-contracts</code></td>
+<td>Inteligência estatística poliglota <em>fail-closed</em>
+(<code>praxis.intelligence/v1</code>): streaming
+<code>ndjson+gzip</code> zero-PII (<code>HMAC-SHA256</code>), inferência
+calibrada (7 testes + BH FDR), anomalias robustas (5 detectores +
+Kleinman Empirical Bayes), simulação QMC Sobol + Iman-Conover revalidada
+em <code>BigDecimal</code>, busca contrafactual validada por regras,
+taxonomia de 5 classes <code>EpistemicKind</code>, <em>Model Cards</em>
+e supressão <em>k</em>-anônima</td>
+<td><code>praxis-intelligence-contracts</code> ·
+<code>praxis-intelligence-starter</code> ·
+<code>praxis-intelligence-python</code></td>
 </tr>
 <tr>
-<td>Estação dedicada para autoria, simulação, revisão
-(<em>maker-checker</em>) e publicação de políticas e regras</td>
+<td>Estação dedicada para autoria, simulação pré-publicação, revisão
+(<em>maker-checker</em> 4-olhos) e publicação de regras de negócio e
+proteção de dados</td>
 <td><code>praxis-policy-studio</code></td>
 </tr>
 <tr>
 <td>Runtime Angular em 4 níveis progressivos
 (CRUD/tabelas/formulários/gráficos padrão, jornadas compostas, pontes de
-formulário manual e componentes customizados)</td>
+formulário manual e componentes customizados, além de memória de cálculo
+e badges epistêmicos)</td>
 <td><code>praxis-ui-angular</code> (<code>@praxisui/*</code>)</td>
 </tr>
 <tr>
@@ -1184,6 +1202,38 @@ HTTP ponta a ponta</td>
 </tr>
 </tbody>
 </table>
+<h3
+id="integração-poliglota-java-python-da-extensão-de-inteligência-praxis.intelligencev1">Integração
+Poliglota Java ↔︎ Python da Extensão de Inteligência
+(<code>praxis.intelligence/v1</code>)</h3>
+<ol type="1">
+<li><strong>Fronteira Zero-PII na JVM:</strong>
+<code>praxis-intelligence-starter</code> recebe dados do
+<code>TabularFrameSource</code> já filtrados por
+<code>ResourceFilterAccessScope</code>, serializa apenas a allowlist de
+colunas em streaming <code>ndjson+gzip</code> (sem Netty, WebFlux ou
+Apache Arrow), aplica pseudonimização efêmera <code>HMAC-SHA256</code>
+(zerando a chave no <code>finally</code>) e confere o digest
+<code>dataSnapshotSha256</code> devolvido pelo sidecar Python.</li>
+<li><strong>Estatística Científica Stateless em Python 3.12:</strong>
+<code>praxis-intelligence-python</code> (<code>Polars</code> +
+<code>NumPy</code> + <code>SciPy</code> + <code>Statsmodels</code> sob
+<code>mypy --strict</code>) executa os 4 motores analíticos sob tetos
+anti-<em>compression-bomb</em> (<code>413</code>), bloqueio
+anti-<code>NaN</code>/<code>Infinity</code> (<code>422</code>) e
+conformidade com os 11 JSON Schemas Draft 2020-12 de
+<code>praxis-intelligence-contracts</code>.</li>
+<li><strong>Verificação Determinística Camada 2 &amp; Regras:</strong>
+<code>TwoLayerStochasticSimulationService</code> revalida
+cenários-âncora em <code>BigDecimal</code> exato (marcando âncoras como
+<code>REVALIDATED_DRIFT_EXCEEDED</code> acima da tolerância de
+<code>2%</code> e abrindo o disjuntor
+<code>409 DRIFT_CIRCUIT_OPEN</code> quando
+<code>fail-on-anchor-drift-exceeded=true</code>), e
+<code>RuleValidatedCounterfactualService</code> filtra candidatos
+<code>CANDIDATE_UNVERIFIED</code> pelo <code>praxis-rules-engine</code>
+antes de qualquer proposta humana.</li>
+</ol>
 <h3 id="princípios-arquiteturais-do-contrato">Princípios Arquiteturais
 do Contrato</h3>
 <ol type="1">
@@ -1201,9 +1251,9 @@ autorização e de regras de negócio permanece nos serviços do host, no
 <code>praxis-authz-starter</code> e no
 <code>praxis-rules-engine</code>.</li>
 <li><strong>Padrões abertos no fio</strong>: todo o contrato HTTP e
-documental apoia-se em OpenAPI 3.0, JSON Schema, JSON Logic, semântica
-HTTP (<code>ETag</code>, <code>If-Match</code>,
-<code>Idempotency-Key</code>) e HATEOAS (<code>_links</code>),
+documental apoia-se em OpenAPI 3.0, JSON Schema Draft 2020-12, JSON
+Logic, semântica HTTP (<code>ETag</code>, <code>If-Match</code>,
+<code>Idempotency-Key</code>, RFC 7807) e HATEOAS (<code>_links</code>),
 permitindo consumo por qualquer stack cliente ou agente.</li>
 <li><strong>Fail-closed por padrão</strong>: capacidades sensíveis ou
 opt-in (inteligência estatística, modo <code>?strict=true</code>, edição
@@ -1214,7 +1264,11 @@ quando desabilitadas, incompletas ou sem autorização válida.</li>
 <h2 id="referências">9. Referências</h2>
 <ul>
 <li><a href="../README.md">README do Repositório</a></li>
+<li><a href="overview/PRAXIS-PLATFORM-ECOSYSTEM.md">Ecossistema Completo
+da Praxis Platform e Inteligência Estatística</a></li>
 <li><a href="README.md">Índice da Documentação</a></li>
+<li><a href="llms.txt">Índice Estruturado para Crawlers e LLMs
+(<code>llms.txt</code>)</a></li>
 <li><a href="overview/VISAO-GERAL.md">Visão Geral Funcional</a></li>
 <li><a href="packages-overview.md">Mapa de Pacotes Java</a></li>
 <li><a href="guides/index.md">Trilha de Guias de Implementação</a></li>
