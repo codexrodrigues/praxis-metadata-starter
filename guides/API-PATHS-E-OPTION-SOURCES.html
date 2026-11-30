@@ -507,21 +507,14 @@ literal inválido. Nenhum desses limites autoriza dispensar o gate. O
 teste Java do host continua sendo necessário para comprovar os valores
 compilados.</p>
 <ol start="5" type="1">
-<li><p>Atualize skills, exemplos executáveis e guias de criação/DTOs.
-Constantes corretas sem adoção nos templates não evitam repetição em
-novos hosts.</p></li>
-<li><p>Ao alterar um exemplo Java, compile o bloco exato do documento
-contra o artefato efetivamente consumido; conferir YAML ou hashes não
-valida construtores. No repositório canônico
-<code>praxis-codex-skills</code>, execute
-<code>python scripts/check-java-lookup-example.py --java-home &lt;JDK&gt; --classpath &lt;starter.jar&gt;</code>.
-O gate extrai <code>ApiPaths</code> e <code>HrOptionSourcesConfig</code>
-de <code>resource-baseline.md</code>, compila ambos e confere os
-descritores, endpoint runtime, dependências e surfaces. Ele usa fixtures
-apenas para annotations Spring e a classe de domínio
-<code>Position</code>; não prova consulta JPA, autorização, existência
-de surfaces ou integração HTTP. Registre versão e SHA-256 do artefato;
-um snapshot privado não comprova a versão pública.</p></li>
+<li><p>Atualize exemplos e testes de contrato do recurso. Constantes
+corretas sem cobertura de teste no host não evitam regressões de
+roteamento em novos recursos.</p></li>
+<li><p>Ao alterar ou adicionar fontes de opções no host, compile e teste
+os descritores diretamente contra a coordenada do starter consumida no
+projeto, validando que os <code>filterEndpoint</code> e
+<code>byIdsEndpoint</code> publicados em <code>/schemas/filtered</code>
+correspondem exatamente às rotas expostas pelo controller.</p></li>
 </ol>
 <h2 id="fundamentos-consultados-em-28102026">Fundamentos consultados em
 28/10/2026</h2>

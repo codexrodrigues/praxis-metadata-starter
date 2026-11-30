@@ -1,8 +1,6 @@
 # Praxis Metadata Starter — Documentação Oficial
 
-- [Ontologia do catálogo de domínio](guides/DOMAIN-CATALOG-ONTOLOGY.md): adoção de bindings por operação, determinações compiladas e fronteiras do G2.
-
-Bem-vindo à documentação pública do **`praxis-metadata-starter`**, a biblioteca Spring Boot canônica da **Praxis Platform** — uma **plataforma semanticamente orientada para aplicações corporativas AI-native**, em que recursos, regras, ações, dados e políticas são descritos uma vez e podem ser operados por **interfaces tradicionais, interfaces generativas, agentes de IA e integrações**.
+Bem-vindo à documentação pública do **`praxis-metadata-starter`**, a biblioteca Spring Boot canônica da **Praxis Platform** — uma **plataforma semanticamente orientada para aplicações corporativas *AI-native***, em que recursos, regras, ações, dados e políticas são descritos uma vez e podem ser operados por **interfaces tradicionais, interfaces generativas, agentes de IA e integrações**.
 
 Em vez de construir IA ao lado da aplicação, o `praxis-metadata-starter` permite construir uma aplicação que, por definição, já nasce legível e operável por IA, publicando **contratos autodescritivos (*self-describing APIs*)**, enriquecimento OpenAPI com `x-ui`, descoberta semântica (`domain`, `surfaces`, `actions`, `capabilities`) e governança de metadados em tempo de execução.
 
@@ -16,11 +14,12 @@ Em vez de construir IA ao lado da aplicação, o `praxis-metadata-starter` permi
 
 O baseline canônico atual da plataforma organiza cada recurso sobre cinco pilares (**`resource` + `surface` + `action` + `capability` + `HATEOAS`**):
 
-- **`/schemas/filtered`** — contrato estrutural canônico consumido pelos runtimes para renderização de formulários, filtros e tabelas, com `properties.*.x-ui`, `idField`, `ETag` e `X-Schema-Hash`
+- **`/schemas/filtered`** — contrato estrutural canônico consumido pelos runtimes para renderização de formulários, filtros, `@CustomFields`, `@FormLayout` e tabelas, com `properties.*.x-ui`, `idField`, `ETag` e `X-Schema-Hash`
 - **`/schemas/catalog`** — catálogo documental com resumos, identidade visual, exemplos e links canônicos para os schemas estruturais
-- **`/schemas/domain`** — catálogo semântico *AI-operable* com vocabulário de domínio, aliases, evidências, governança (`@DomainGovernance`) e `optionSources` registry-wide
+- **`/schemas/domain`** — catálogo semântico *AI-operable* (`praxis.domain-catalog/v0.2`) com ontologia de conceitos, `@ResourceFact`, determinações, regras, governança (`@DomainGovernance`, `@DomainLineage`) e `optionSources`
 - **`/schemas/surfaces` e `/schemas/actions`** — descoberta semântica de experiências de UI (`@UiSurface`) e comandos explícitos de negócio (`@WorkflowAction`)
 - **`/{resource}/capabilities` e `/{resource}/{id}/capabilities`** — snapshot agregado contextual que combina suporte estrutural (`canonicalOperations`) com disponibilidade real (`operations`, `surfaces`, `actions` e `stats.fields`)
+- **`POST /{resource}/stats/*` e `GET /{resource}/stats/recipes`** — agregações analíticas governadas (`group-by`, `timeseries`, `distribution`, `comparison`), receitas analíticas verificadas (`@VerifiedAnalyticalRecipe`) e inteligência estatística opt-in *fail-closed* (`/stats/inference`, `/stats/anomalies`, `/stats/simulation`, `/stats/counterfactual`)
 - **`POST /{resource}/export`** — operação canônica de exportação de coleção (CSV, JSON, XLSX inline com headers `X-Export-*` ou assíncrono `202 Accepted` com `status=deferred`, `downloadUrl` e `jobId`)
 - **`GET /praxis/cockpit`** — cockpit automático empacotado pelo próprio starter para inspeção visual do domínio e auditoria dos contratos publicados
 
@@ -39,21 +38,31 @@ O baseline canônico atual da plataforma organiza cada recurso sobre cinco pilar
 
 ### 2. Quero criar uma aplicação nova ou modelar recursos no backend
 
+0. [Guia 00 — Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)](guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html)
 1. [Guia 01 — Backend: Aplicação Nova com Core Canônico](guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.html)
 2. [Guia 02 — Backend: Recurso Metadata-Driven](guides/GUIA-02-AI-BACKEND-CRUD-METADATA.html)
 3. [Guia 04 — Quando usar Resource, Surface, Action e Capability](guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html)
 4. [Guia 05 — Do Cadastro Básico ao Contrato Semântico](guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html)
 5. [Guia 06 — Redação Semântica de Annotations para IA](guides/GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html)
 6. [Authoring Semântico de Metadata (`@UISchema` Presets e `@MicroVisualization`)](guides/SEMANTIC-METADATA-AUTHORING.html)
-7. [Hub Completo de Guias](guides/index.html)
+7. [Quick View 360° e Curadoria Executiva Inteligente](guides/QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html)
+8. [Ontologia e Catálogo Semântico de Domínio](guides/DOMAIN-CATALOG-ONTOLOGY.html)
+9. [Hub Completo de Guias](guides/index.html)
 
-### 3. Quero adotar capacidades avançadas (Lookups, Exportação, Disponibilidade, Reatividade)
+### 3. Quero adotar capacidades avançadas (Lookups, Exportação, Analytics, Bulk, Regras)
 
+- [Core Resource Service, Exportação e Comandos Versionados](guides/CORE-RESOURCE-SERVICE.html)
 - [Options e Option-Sources Governadas](guides/OPTIONS-ENDPOINT.html) · [RFC `x-ui.optionSource`](spec/x-ui-option-source-rfc.html)
 - [Exportação Canônica de Coleções](guides/COLLECTION-EXPORT.html)
-- [Campos customizados por tenant e fatos de domínio — candidato #303](spec/custom-fields-and-resource-facts.html)
+- [Receitas Analíticas Verificadas e Inteligência Estatística](guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html)
+- [Campos Customizados por Tenant e Fatos de Domínio](spec/custom-fields-and-resource-facts.html)
 - [Disponibilidade Contextual Corporativa (Enterprise Availability)](guides/ENTERPRISE-AVAILABILITY-ADOPTION.html)
+- [Adoção de Preparo de Rascunho (`duplicate-draft`)](guides/DUPLICATE-DRAFT-ADOPTION.html)
+- [Admissão Contextual de Mutações de Recurso](guides/RESOURCE-MUTATION-ADMISSION.html)
+- [Motor Declarativo de Operações em Lote (Bulk)](guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html)
+- [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](guides/GOVERNED-RULE-BRIDGE.html)
 - [Determinações Reativas de Formulário](spec/reactive-determinations.html)
+- [Presença, Omissão e Null Explícito em PATCH Tipado](spec/PARTIAL-UPDATE-PRESENCE.html)
 - [Filtros e Paginação](guides/FILTROS-E-PAGINACAO.html) · [Views Somente Leitura](guides/READ-ONLY-VIEWS.html) · [Erros e Respostas](guides/ERROS-E-RESPOSTAS.html)
 - [RFC — GraphQL Support](technical/GRAPHQL-SUPPORT-RFC.html)
 
@@ -66,12 +75,11 @@ O baseline canônico atual da plataforma organiza cada recurso sobre cinco pilar
 
 - [Javadoc Público](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/) · [Índice Humano do Javadoc](api/index.html)
 - [Hub de Documentação Técnica](technical/index.html)
-- [Status Consolidado do SDK Bulk e Candidatos de Release](technical/BULK-AND-RELEASE-CANDIDATES-STATUS.html)
+- [Auto-Configuração Spring Boot](technical/AUTO-CONFIGURACAO.html)
+- [Status Consolidado do SDK Bulk e Histórico de Releases](technical/BULK-AND-RELEASE-CANDIDATES-STATUS.html)
 - [Guia de Composição de Lote (`BULK-COMPOSITION-GUIDE`)](technical/BULK-COMPOSITION-GUIDE.html)
 
 #### Especificações Técnicas do Protocolo de Lote (Bulk SDK) e Lifecycle Governado
-
-- [Admissão contextual de mutações e migração dos adapters](guides/RESOURCE-MUTATION-ADMISSION.html)
 
 - **Protocolo, Binding e Contratos de Operações em Lote (Bulk)**:
   - [Entrada do protocolo de operações em lote](spec/BULK-PROTOCOL-INPUT.html)
@@ -81,42 +89,28 @@ O baseline canônico atual da plataforma organiza cada recurso sobre cinco pilar
   - [Campos editáveis em lote (`@BulkEditable`)](spec/BULK-EDITABLE-FIELDS.html)
   - [Composição estrutural de alterações em lote](spec/BULK-CRUD-STRUCTURE.html)
   - [Composição operacional em lote (`UNIFORM_UPDATE` / `PER_ITEM_UPDATE`)](spec/BULK-CRUD-OPERATIONS.html)
-  - [Projeção P1 de action bulk (`execution.bulk`)](spec/BULK-ACTION-PROJECTION.html)
+  - [Projeção de action bulk (`execution.bulk`)](spec/BULK-ACTION-PROJECTION.html)
 - **Persistência, Execução Durável, Read Model e Lifecycle OpenAPI**:
   - [Infraestrutura transacional de lote](spec/BULK-EXECUTION-INFRASTRUCTURE.html)
   - [Persistência protegida de propostas (`EXPLICIT` e `QUERY`)](spec/BULK-PROPOSAL-STORAGE.html)
   - [Evidência protegida da avaliação](spec/BULK-EVALUATION-EVIDENCE.html)
   - [Núcleo durável de execução](spec/BULK-DURABLE-EXECUTION.html)
-  - [Decisão H1b de leitura (`RS1–RS4`, cursores AEAD)](spec/BULK-H1B-READ-MODEL.html)
+  - [Read model protegido de leitura e cursores autenticados AEAD](spec/BULK-H1B-READ-MODEL.html)
   - [Lifecycle governado de publicação OpenAPI](spec/BULK-OPERATION-LIFECYCLE.html)
 - **Capacidade, Administração Local, Workers e Owner Gerenciado**:
-  - [Autoridade de capacidade candidata B5b.1a](spec/BULK-CAPACITY-AUTHORITY.html)
-  - [Instalação local candidata B5b.1b.A](spec/BULK-CAPACITY-INSTALLATION.html)
-  - [Ocupação local protegida B5b.1b.B e caracterização de clone C1a](spec/BULK-CAPACITY-OCCUPANCY.html)
-  - [Administração local de capacidade (candidato C0-04)](spec/BULK-CAPACITY-LOCAL-ADMINISTRATION.html)
-  - [Estado do worker durável B5b.2](technical/BULK-DURABLE-WORKER-B5B2-STATUS.html) · [Migração owner e cutover B5b.2](technical/BULK-DURABLE-WORKER-OWNER-UPGRADE.html)
-  - [Composição explícita do worker — candidato B5b.3](technical/BULK-WORKER-EXPLICIT-COMPOSITION.html)
+  - [Autoridade de capacidade de execução em lote](spec/BULK-CAPACITY-AUTHORITY.html)
+  - [Instalação local de capacidade](spec/BULK-CAPACITY-INSTALLATION.html)
+  - [Ocupação local protegida e caracterização de clone](spec/BULK-CAPACITY-OCCUPANCY.html)
+  - [Administração local de capacidade (`INSPECT` / `FENCE`)](spec/BULK-CAPACITY-LOCAL-ADMINISTRATION.html)
+  - [Estado do worker durável de lote](technical/BULK-DURABLE-WORKER-B5B2-STATUS.html) · [Migração de owner e cutover do worker](technical/BULK-DURABLE-WORKER-OWNER-UPGRADE.html)
+  - [Composição explícita do worker durável](technical/BULK-WORKER-EXPLICIT-COMPOSITION.html)
   - [Adoção de operações em lote por owner gerenciado (PostgreSQL 17+)](spec/BULK-MANAGED-OWNER-ADOPTION-PLAN.html)
 
 ---
 
 ## Regra de Leitura
 
-Para DTOs PATCH tipados, consulte [presença, omissão e null explícito](spec/PARTIAL-UPDATE-PRESENCE.html).
-
 Quando houver dúvida sobre a superfície publicada:
-1. Priorize os guias principais desta home (`Guia 01` a `Guia 06`) e a [Visão Arquitetural](architecture-overview.html).
+1. Priorize os guias principais desta home (`Guia 00` a `Guia 06`) e a [Visão Arquitetural](architecture-overview.html).
 2. Trate `/schemas/filtered` como a única fonte estrutural de request/response e `/capabilities` como o snapshot agregado de disponibilidade.
-3. Consulte o [Status Consolidado do SDK Bulk e Candidatos de Release](technical/BULK-AND-RELEASE-CANDIDATES-STATUS.html) para distinguir capacidades já publicadas no Maven Central de candidatos internos em validação.
-
-## Core resource service
-
-Consulte a [ponte governada de regras](guides/GOVERNED-RULE-BRIDGE.md) para rejeições
-estruturadas e validação JSON Logic de campos customizados.
-
-Consulte o [guia de consultas, exportação e comandos versionados](guides/CORE-RESOURCE-SERVICE.md) para adotar os hooks e templates canônicos.
-Os limites e cenários de adoção corporativa estão na [revisão do core resource service](technical/CORE-RESOURCE-P1-REVIEW.md).
-
-## Bulk declarativo no core resource-oriented
-
-Consulte o [guia de operações em lote](guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md) para adotar a base de controller, o adapter JPA e a composição explícita de políticas e infraestrutura.
+3. Consulte o [Status Consolidado do SDK Bulk e Histórico de Releases](technical/BULK-AND-RELEASE-CANDIDATES-STATUS.html) para o histórico detalhado dos marcos técnicos do SDK Bulk.

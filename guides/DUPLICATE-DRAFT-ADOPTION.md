@@ -5,9 +5,9 @@
 `AbstractDuplicateDraftResourceController<ResponseDTO, ID, FilterDTO, CreateDTO,
 UpdateDTO, DraftDTO>` estende a hierarquia resource-oriented. Seu serviço
 `DuplicateDraftResourceService<ResponseDTO, ID, FilterDTO, CreateDTO, UpdateDTO,
-DraftDTO>` agrega `DuplicateDraftResourceCommandService<ID, DraftDTO>`; o serviço
-pode usar JPA ou um adapter privado. Não usar as antigas bases públicas
-`LegacyBacked*` como orientação para recursos novos ou migrados.
+DraftDTO>` agrega `DuplicateDraftResourceCommandService<ID, DraftDTO>`. O serviço
+pode usar JPA ou um adaptador próprio implementando `DuplicateDraftResourceService`
+diretamente.
 
 O `POST /{resource}/{id}/duplicate-draft` é uma preparação ITEM não persistente
 e não mutante. Retorna `RestApiResponse<DraftDTO>`; não cria registro, reserva
@@ -66,7 +66,7 @@ público: referências e escolhas devem publicar controles, fontes e tipos
 deliberados. Compare o schema materializado com o CREATE para detectar inferências
 incorretas, preservando a diferença de nulabilidade. O consumidor continua usando
 o schema de request do CREATE com os valores do draft; não crie outro formulário
-a partir do schema de resposta para corrigir essa divergência editorial.
+a partir do schema de resposta para contornar diferenças de nulabilidade ou apresentação.
 
 Availability, actions e `_links` devem concordar com as guardas efetivas do serviço,
 incluindo origem, estado e escopo. Valide o contexto de entrada na fronteira HTTP
@@ -96,20 +96,6 @@ negócio. A composição canônica de availability continua falhando fechada.
   de persistência; uma consulta prévia de existência não elimina corrida nem
   impede um merge. Combine regressão determinística dessa classificação com
   concorrência HTTP, conflito estruturado e leitura posterior sem overwrite.
-- Registre fonte, commit/delta, coordenada, hashes do artefato e comandos/resultados.
-  Um override privado não comprova consumo da dependência publicada no POM.
-- Depois de reconciliar worktrees, teste o estado efetivamente adotado. Preserve
-  diferenças locais legítimas e vincule o recibo ao código final. Não transfira
-  automaticamente o resultado de uma árvore isolada para outro checkout.
-
-Um inventário deve declarar o gate que sustenta o status de implementação:
-decisão atribuída, código adotado no checkout e provas revisadas. Um aceite
-estático/local autorizado pode registrar implementação local, mantendo o gate
-de runtime separado e pendente; não significa integração executada. O hash do parecer comprova
-sua integridade; não certifica runtime. Preserve decisões históricas e mantenha
-separados aceite backend, runtime Angular/browser e publicação. Não classifique
-como não aplicável uma jornada aplicável apenas para obter um gate verde.
-Preserve campanhas reprovadas como evidências próprias. Uma falha fechada por
-indisponibilidade não prova o comportamento funcional esperado, e uma repetição
-bem-sucedida não demonstra que sua causa foi corrigida. Não amplie os status
-aceitos pelo teste nem repita execuções até obter verde para encerrar a adoção.
+- Verifique que `capabilities`, `_links['duplicate-draft']` e as guardas efetivas
+  do serviço concordam no contexto autenticado, sem depender de testes que
+  afrouxem validação ou catalogação para satisfazer dados de exemplo.

@@ -1,20 +1,22 @@
 # Visão Geral — Praxis Metadata Starter
 
-A **Praxis** é uma **plataforma semanticamente orientada para aplicações corporativas *AI-native***, em que **recursos, regras, ações, dados e políticas são descritos uma vez** e podem ser operados por **interfaces tradicionais, interfaces generativas, agentes e integrações** — construindo aplicações que, por definição, já nascem legíveis e operáveis por IA em vez de acoplar IA ao lado de código opaco.
+A **Praxis** é uma **plataforma semanticamente orientada para aplicações corporativas *AI-native***, em que **recursos, regras, ações, dados e políticas são descritos uma única vez** e podem ser operados por **interfaces tradicionais, interfaces generativas, agentes e integrações** — construindo aplicações que, por definição, já nascem legíveis e operáveis por IA em vez de acoplar IA ao lado de código opaco.
 
-Dentro dessa arquitetura, o `praxis-metadata-starter` publica o contrato canônico de recursos, esquemas, superfícies, ações, capacidades e governança de domínio do backend Praxis para aplicações Spring Boot.
+Dentro dessa arquitetura, o `praxis-metadata-starter` publica o contrato canônico de recursos, esquemas, superfícies, ações, capacidades e governança de domínio do backend Praxis para aplicações Spring Boot (Java 21, Spring Boot 3.5 e Springdoc OpenAPI 3.0).
 
-Hoje esse contrato vai muito além de um cadastro básico orientado a DTO. O baseline atual da plataforma combina cinco pilares (`resource + surface + action + capability + HATEOAS`) e expõe:
+O contrato combina cinco pilares (**`resource` + `surface` + `action` + `capability` + `HATEOAS`**) e entrega:
 
-- **OpenAPI enriquecido com `x-ui`** resolvido por grupo e path
-- **`/schemas/filtered`** como contrato estrutural canônico consumido pelo runtime de UI
+- **OpenAPI enriquecido com `x-ui` e `x-domain-governance`** resolvido por grupo e path
+- **`/schemas/filtered`** como contrato estrutural canônico consumido pelo runtime de UI (incluindo `@FormLayout`, `@CalculationMemory`, `@ReactiveDetermination` e `@CustomFields`)
 - **`/schemas/catalog`** como superfície documental, de exemplos e discovery
-- **`/schemas/domain`** como catálogo semântico *AI-operable* (vocabulário, conceitos, evidências e `@DomainGovernance`)
-- **`/schemas/surfaces` e `/schemas/actions`** como discovery semântico de experiências (`@UiSurface`) e comandos de negócio (`@WorkflowAction`)
-- **`GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities`** como snapshot contextual agregado (incluindo `operations`, `stats.fields` e `export`)
+- **`/schemas/domain`** como catálogo semântico *AI-operable* (`praxis.domain-catalog/v0.2` com ontologia de conceitos, `@ResourceFact`, determinações, regras, governança e `optionSources`)
+- **`/schemas/surfaces` e `/schemas/actions`** como discovery semântico de experiências (`@UiSurface`) e comandos explícitos de negócio (`@WorkflowAction`)
+- **`GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities`** como snapshot contextual agregado (incluindo `operations`, `surfaces`, `actions`, `stats.fields` e `export`)
+- **`POST /{resource}/stats/*` e `GET /{resource}/stats/recipes`** para agregações analíticas, receitas verificadas (`@VerifiedAnalyticalRecipe`) e inteligência estatística opt-in *fail-closed*
+- **Operações em lote governadas (Bulk SDK)** nos modos `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`
 - **`POST /{resource}/export`** como operação canônica de exportação de coleções (CSV, JSON, XLSX e modo assíncrono)
 - **`GET /praxis/cockpit`** como cockpit visual automático empacotado pelo próprio starter
-- **`RestApiResponse`** com suporte efetivo a Spring HATEOAS (`_links`)
+- **`RestApiResponse`** com suporte efetivo a Spring HATEOAS (`_links`) e validadores estáticos de build (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor`)
 
 ## Problema que resolvemos
 
@@ -51,5 +53,7 @@ Hoje esse contrato vai muito além de um cadastro básico orientado a DTO. O bas
 - [Visão Arquitetural](../architecture-overview.md)
 - [Mapa de Pacotes Java](../packages-overview.md)
 - [Hub dos Guias](../guides/README.md)
+- [Ontologia e Catálogo Semântico de Domínio](../guides/DOMAIN-CATALOG-ONTOLOGY.md)
+- [Receitas Analíticas Verificadas e Inteligência Estatística](../guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md)
 - [Guia 04 — Quando usar Resource, Surface, Action e Capability](../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Guia 05 — Do Cadastro Básico ao Contrato Semântico](../guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)

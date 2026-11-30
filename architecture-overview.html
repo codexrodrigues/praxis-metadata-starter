@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Praxis Metadata Starter - Visao Arquitetural</title>
+  <title>Praxis Metadata Starter — Visão Arquitetural</title>
   <style>
     html {
       color: #1a1a1a;
@@ -272,251 +272,985 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Praxis Metadata Starter - Visao Arquitetural</h1>
+<h1 class="title">Praxis Metadata Starter — Visão Arquitetural</h1>
 </header>
-<h1 id="praxis-metadata-starter---visao-arquitetural">Praxis Metadata
-Starter - Visao Arquitetural</h1>
-<p>A <strong>Praxis Platform</strong> e uma plataforma semanticamente
-orientada para aplicacoes corporativas AI-native, em que recursos,
-regras, acoes, dados e politicas sao descritos uma vez e operados por
-interfaces tradicionais, interfaces generativas, agentes de IA e
-integracoes — construindo aplicacoes que, por definicao, ja sao legiveis
-e operaveis por IA.</p>
-<p>Dentro dessa arquitetura, o <code>praxis-metadata-starter</code> nao
-deve mais ser explicado como um gerador de telas basicas. Ele e o owner
-canonico da semantica de recursos, dados, superficies, acoes e
-governanca de campo no backend Java/Spring Boot, publicando:</p>
+<h1 id="praxis-metadata-starter-visão-arquitetural">Praxis Metadata
+Starter — Visão Arquitetural</h1>
+<p>A <strong>Praxis Platform</strong> é uma <strong>plataforma
+semanticamente orientada para aplicações corporativas
+<em>AI-native</em></strong>, na qual recursos, regras, ações, dados e
+políticas são descritos uma única vez e operados por <strong>interfaces
+tradicionais, interfaces generativas, agentes de IA e
+integrações</strong> — construindo aplicações que, por definição, já
+nascem legíveis e operáveis por IA dentro de limites determinísticos e
+<em>fail-closed</em>.</p>
+<p>Dentro dessa arquitetura, o
+<strong><code>praxis-metadata-starter</code></strong> é o módulo Spring
+Boot canônico (Java 21, Spring Boot 3.5 e Springdoc OpenAPI 3.0)
+responsável pela semântica de recursos, contratos estruturais,
+descoberta contextual e governança de domínio no backend. Ele transforma
+recursos REST em <strong>contratos autodescritivos (<em>self-describing
+APIs</em>)</strong> organizados sobre cinco pilares
+(<strong><code>resource</code> + <code>surface</code> +
+<code>action</code> + <code>capability</code> +
+<code>HATEOAS</code></strong>), publicando:</p>
 <ul>
-<li>OpenAPI enriquecido com <code>x-ui</code></li>
-<li><code>/schemas/filtered</code> como contrato estrutural</li>
+<li>OpenAPI 3.0 enriquecido com extensões <code>x-ui</code> e
+<code>x-domain-governance</code></li>
+<li><code>/schemas/filtered</code> como fonte estrutural única da
+verdade (<code>request</code> e <code>response</code>)</li>
 <li><code>/schemas/catalog</code> e <code>/schemas/domain</code> como
-catalogo documental, semantico e de governanca</li>
+superfícies documental, ontológica e de governança</li>
 <li><code>/schemas/surfaces</code> e <code>/schemas/actions</code> como
-discovery semantico</li>
+descoberta semântica de experiências e comandos de negócio</li>
 <li><code>/{resource}/capabilities</code> e
-<code>/{resource}/{id}/capabilities</code> como snapshot agregado</li>
-<li><code>RestApiResponse</code> com Spring HATEOAS efetivo</li>
+<code>/{resource}/{id}/capabilities</code> como snapshot agregado
+contextual</li>
+<li><code>POST /{resource}/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code>, <code>/options/filter</code>,
+<code>/option-sources/{sourceKey}/options/*</code>, <code>/export</code>
+e <code>/stats/*</code></li>
+<li><code>RestApiResponse</code> com Spring HATEOAS efetivo
+(<code>_links</code>) e <code>/praxis/cockpit</code> embarcado para
+inspeção visual do serviço</li>
 </ul>
-<h2 id="o-que-e-canonicamente-publicado">1. O Que E Canonicamente
-Publicado</h2>
+<hr />
+<h2 id="superfícies-canônicas-publicadas">1. Superfícies Canônicas
+Publicadas</h2>
 <pre class="mermaid"><code>flowchart LR
-    host[&quot;Spring Boot host&quot;] --&gt; auto[&quot;PraxisMetadataAutoConfiguration&quot;]
-    auto --&gt; openapi[&quot;OpenAPI enriched with x-ui&quot;]
+    host[&quot;Host Spring Boot (@ApiResource, DTOs, Services, Registries)&quot;] --&gt; enrich[&quot;Auto-configuração e Enriquecimento OpenAPI (x-ui / x-domain-governance)&quot;]
+    enrich --&gt; openapi[&quot;OpenAPI 3.0 por Grupo&quot;]
     openapi --&gt; filtered[&quot;/schemas/filtered&quot;]
-    openapi --&gt; catalog[&quot;/schemas/catalog + /schemas/domain&quot;]
+    openapi --&gt; catalog[&quot;/schemas/catalog e /schemas/domain&quot;]
     openapi --&gt; surfaces[&quot;/schemas/surfaces&quot;]
     openapi --&gt; actions[&quot;/schemas/actions&quot;]
-    surfaces --&gt; caps[&quot;/{resource}/capabilities&quot;]
+    surfaces --&gt; caps[&quot;/{resource}/capabilities e /{resource}/{id}/capabilities&quot;]
     actions --&gt; caps
+    openapi --&gt; caps
     filtered --&gt; uiTrad[&quot;Interfaces Tradicionais (@praxisui/*)&quot;]
     filtered --&gt; uiGen[&quot;Interfaces Generativas / Compostas&quot;]
-    catalog --&gt; agents[&quot;Agentes de IA Governados + RAG&quot;]
+    catalog --&gt; agents[&quot;Agentes de IA Governados e RAG&quot;]
     caps --&gt; uiTrad
     caps --&gt; uiGen
     caps --&gt; agents
-    caps --&gt; http[&quot;Integracoes HTTP / Clientes de API&quot;]</code></pre>
-<p>O contrato estrutural e o discovery semantico tem papeis
-complementares para os quatro canais operacionais:</p>
+    caps --&gt; http[&quot;Integrações HTTP / Clientes de API&quot;]
+    caps --&gt; cockpit[&quot;Praxis Cockpit (/praxis/cockpit)&quot;]</code></pre>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Superfície / Endpoint</th>
+<th>Controller Responsável</th>
+<th>Papel Arquitetural</th>
+<th>Consumidores Principais</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v3/api-docs/{group}</code></td>
+<td>Springdoc + customizers do starter</td>
+<td>Documento OpenAPI 3.0 enriquecido com <code>x-ui</code> e
+<code>x-domain-governance</code>, isolado por grupo</td>
+<td>Springdoc, Swagger UI e resolvedores internos</td>
+</tr>
+<tr>
+<td><code>GET /schemas/filtered</code></td>
+<td><code>ApiDocsController</code></td>
+<td><strong>Contrato estrutural canônico</strong>
+(<code>request</code>/<code>response</code>),
+<code>properties.*.x-ui</code>, <code>x-ui.resource</code>,
+<code>ETag</code> e <code>X-Schema-Hash</code></td>
+<td>Runtime Angular (<code>@praxisui/*</code>) e renderizadores
+dinâmicos</td>
+</tr>
+<tr>
+<td><code>GET /schemas/catalog</code></td>
+<td><code>DomainCatalogController</code></td>
+<td>Catálogo documental resumido com operações, parâmetros, exemplos,
+<code>resourceVisual</code>, <code>resourceCapabilities</code> e
+<code>schemaLinks</code></td>
+<td>Portais documentais, descoberta de recursos e ingestão RAG</td>
+</tr>
+<tr>
+<td><code>GET /schemas/domain</code></td>
+<td><code>SemanticDomainCatalogController</code></td>
+<td>Catálogo semântico <em>AI-operable</em>
+(<code>praxis.domain-catalog/v0.2</code>) com ontologia de conceitos,
+governança, linhagem, fatos, determinações, regras e
+<code>optionSources</code> (<code>?strict=true</code>
+<em>fail-closed</em>)</td>
+<td>Agentes de IA, <code>praxis-config-starter</code> e auditoria
+semântica</td>
+</tr>
+<tr>
+<td><code>GET /schemas/surfaces</code> e
+<code>GET /{resource}/{id}/surfaces</code></td>
+<td><code>SurfaceCatalogController</code> /
+<code>AbstractResourceQueryController</code></td>
+<td>Descoberta semântica de experiências (<code>@UiSurface</code>:
+projeções 360°, formulários parciais, visões analíticas e sub-coleções
+<code>relatedResource</code>)</td>
+<td>Interfaces compostas, Cockpit e assistentes semânticos</td>
+</tr>
+<tr>
+<td><code>GET /schemas/actions</code> e
+<code>GET /{resource}/{id}/actions</code></td>
+<td><code>ActionCatalogController</code> /
+<code>AbstractResourceQueryController</code></td>
+<td>Descoberta de comandos explícitos de negócio
+(<code>@WorkflowAction</code>) com protocolo <code>execution</code>,
+risco, pré-condições (<code>If-Match</code>,
+<code>Idempotency-Key</code>) e projeção bulk</td>
+<td>Runtime de UI, Cockpit e orquestradores</td>
+</tr>
+<tr>
+<td><code>GET /{resource}/capabilities</code> e
+<code>GET /{resource}/{id}/capabilities</code></td>
+<td><code>AbstractResourceQueryController</code>
+(<code>CapabilityService</code>)</td>
+<td>Snapshot agregado contextual combinando suporte estrutural
+(<code>canonicalOperations</code>) e disponibilidade efetiva
+(<code>operations</code>, <code>surfaces</code>, <code>actions</code>,
+<code>stats</code>)</td>
+<td>Frontend oficial, Cockpit, agentes e clientes HTTP</td>
+</tr>
+<tr>
+<td><code>GET /praxis/cockpit</code></td>
+<td><code>PraxisCockpitController</code></td>
+<td>Cockpit visual automático empacotado em
+<code>META-INF/resources/praxis/cockpit</code> para inspeção de
+recursos, fluxos e contratos</td>
+<td>Desenvolvedores, arquitetos, QA e produto</td>
+</tr>
+</tbody>
+</table>
+<h3 id="resourcepath-vs.-resourcekey"><code>resourcePath</code>
+vs. <code>resourceKey</code></h3>
+<p>O starter separa explicitamente o endereço HTTP da identidade lógica
+do recurso:</p>
 <ul>
-<li><code>/schemas/filtered</code> e a superficie estrutural lida por
-interfaces tradicionais e generativas para materializacao em
-runtime</li>
-<li><code>/schemas/catalog</code> e <code>/schemas/domain</code>
-organizam semantica de dominio, relacionamentos, exemplos e governanca
-(<code>@DomainGovernance</code>, <code>@AiUsagePolicy</code>) para
-exploracao humana e grounding de agentes de IA</li>
-<li><code>/schemas/surfaces</code> e <code>/schemas/actions</code>
-publicam catalogos semanticos de projecoes e comandos de negocio</li>
-<li><code>/{resource}/capabilities</code> agrega o que pode ser feito
-agora por humanos, agentes e integracoes sem virar um schema
-alternativo</li>
+<li><strong><code>path</code> / <code>resourcePath</code></strong>
+define onde o recurso responde no transporte HTTP (por exemplo,
+<code>/api/workforce/employees</code>).</li>
+<li><strong><code>resourceKey</code></strong> define a identidade
+semântica estável do recurso na plataforma (por exemplo,
+<code>workforce.employees</code>).</li>
 </ul>
-<h2 id="baseline-de-modelagem">2. Baseline De Modelagem</h2>
-<p>Para aplicacoes novas, o baseline correto e:</p>
+<p>Reorganizações de rota, versionamento de API ou proxies podem alterar
+o <code>path</code>, mas o <code>resourceKey</code> permanece estável
+para conectar <code>/schemas/domain</code>,
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
+<code>/capabilities</code> e referências cruzadas
+(<code>@ResourceReference</code>).</p>
+<hr />
+<h2 id="modelo-de-recursos-e-hierarquia-de-classes-base">2. Modelo de
+Recursos e Hierarquia de Classes Base</h2>
+<p>No modelo <em>resource-oriented</em> do starter, um recurso não
+combina leitura, escrita e filtro em uma única estrutura genérica. O
+contrato público separa DTOs especializados por intenção
+operacional:</p>
 <ul>
-<li><code>AbstractResourceController</code></li>
-<li><code>AbstractUnitDeleteResourceController</code>, quando o recurso
-precisar de delete unitario sem delete em lote</li>
-<li><code>AbstractReadOnlyResourceController</code></li>
-<li><code>AbstractBaseResourceService</code></li>
-<li><code>AbstractReadOnlyResourceService</code></li>
-<li><code>ResourceMapper</code></li>
-<li><code>@ApiResource(value = ..., resourceKey = ...)</code></li>
+<li><strong><code>ResponseDTO</code></strong> — projeção de leitura,
+apresentação tabular (<code>@TableView</code>), micro-visualizações
+(<code>@MicroVisualization</code>), memória de cálculo
+(<code>@CalculationMemory</code>), governança
+(<code>@DomainGovernance</code>) e identidade
+(<code>@ResourceIdentity</code>)</li>
+<li><strong><code>CreateDTO</code></strong> — payload de criação com
+regras de obrigatoriedade, validações Jakarta e agrupamento visual
+(<code>@UISchema</code>, <code>@FormLayout</code>)</li>
+<li><strong><code>UpdateDTO</code></strong> — payload de atualização
+total ou parcial controlada, podendo utilizar
+<code>PartialUpdateInput</code> em <code>PATCH</code> tipados para
+distinguir omissão de <code>null</code> explícito</li>
+<li><strong><code>FilterDTO</code></strong> — critérios declarativos
+implementando <code>GenericFilterDTO</code> e anotados com
+<code>@Filterable</code></li>
+<li><strong>DTOs especializados</strong> — <code>DraftDTO</code> para
+duplicação assistida (<code>duplicate-draft</code>) e DTOs próprios para
+comandos de <code>@WorkflowAction</code> ou manutenções parciais de
+<code>@ResourceIntent</code></li>
 </ul>
-<p>O modelo esperado separa:</p>
+<h3 id="dtos-como-contrato-público">DTOs como Contrato Público</h3>
+<p>A entidade JPA fundamenta persistência, integridade relacional e
+consultas de infraestrutura, enquanto os DTOs expressam decisões
+explícitas de contrato: o que é lido, escrito, filtrado, mascarado,
+validado, explicado via <code>@UISchema</code> e exposto em
+<code>surfaces</code> e <code>capabilities</code>.
+<code>ResourceMapper</code> (tipicamente implementado com MapStruct)
+materializa a fronteira entre entidade e DTO sem expor o modelo de
+persistência diretamente na API HTTP.</p>
+<h3 id="hierarquia-canônica-de-controllers-e-services">Hierarquia
+Canônica de Controllers e Services</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Perfil do Recurso</th>
+<th>Controller Base (<code>controller.base</code>)</th>
+<th>Service Base / Contrato (<code>service.base</code>)</th>
+<th>Semântica e Comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Base comum de consulta e discovery</strong></td>
+<td><code>AbstractResourceQueryController</code></td>
+<td><code>AbstractBaseQueryResourceService</code> /
+<code>BaseResourceQueryService</code></td>
+<td>Consulta por ID, listagem, <code>/filter</code>,
+<code>/filter/cursor</code>, <code>/locate</code>,
+<code>/options/filter</code>,
+<code>/option-sources/{sourceKey}/options/{filter,by-ids}</code>,
+<code>/export</code>, <code>/stats/*</code>, <code>/surfaces</code>,
+<code>/actions</code>, <code>/capabilities</code> e helpers
+(<code>filterRelatedChildResource</code>,
+<code>executeVersionedItemPatch</code>,
+<code>executeVersionedItemCommand</code>)</td>
+</tr>
+<tr>
+<td><strong>Somente leitura (Views / Radares)</strong></td>
+<td><code>AbstractReadOnlyResourceController</code></td>
+<td><code>AbstractReadOnlyResourceService</code></td>
+<td>Marca <code>x-ui.resource.readOnly = true</code> mantendo filtros,
+analytics, exportação, HATEOAS e discovery coerentes</td>
+</tr>
+<tr>
+<td><strong>Somente criação</strong></td>
+<td><code>AbstractCreateResourceController</code></td>
+<td><code>BaseCreateResourceService</code></td>
+<td>Expõe criação (<code>POST</code>) sobre a base de consulta, sem
+endpoints de atualização ou exclusão</td>
+</tr>
+<tr>
+<td><strong>Criação e atualização</strong></td>
+<td><code>AbstractCreateUpdateResourceController</code></td>
+<td><code>BaseCreateUpdateResourceService</code></td>
+<td>Expõe criação (<code>POST</code>) e atualização (<code>PUT</code>)
+com controle de versão, sem exclusão</td>
+</tr>
+<tr>
+<td><strong>Delete unitário (sem lote)</strong></td>
+<td><code>AbstractUnitDeleteResourceController</code></td>
+<td><code>BaseUnitDeleteResourceService</code></td>
+<td>Publica <code>DELETE /{id}</code> sem expor
+<code>DELETE /batch</code></td>
+</tr>
+<tr>
+<td><strong>Ciclo de vida mutável completo</strong></td>
+<td><code>AbstractResourceController</code></td>
+<td><code>AbstractBaseResourceService</code> (ou
+<code>BaseResourceService</code>)</td>
+<td>CRUD completo com hooks transacionais (<code>create</code>,
+<code>update</code>, <code>delete</code>, lote) e suporte opcional a
+serviços não-JPA</td>
+</tr>
+<tr>
+<td><strong>Rascunho duplicável (opt-in)</strong></td>
+<td><code>AbstractDuplicateDraftResourceController</code></td>
+<td><code>DuplicateDraftResourceService</code> /
+<code>DuplicateDraftResourceCommandService</code></td>
+<td>Expõe <code>POST /{resource}/{id}/duplicate-draft</code> não
+persistente devolvendo <code>RestApiResponse&lt;DraftDTO&gt;</code> (com
+<code>@DraftCleared</code>)</td>
+</tr>
+<tr>
+<td><strong>Operações em lote governadas</strong></td>
+<td><code>AbstractBulkGovernedResourceController</code> /
+<code>AbstractBulkGovernedDuplicateDraftResourceController</code></td>
+<td><code>BulkDomainResourceAdapter</code> +
+<code>JpaResourceBulkEngine</code></td>
+<td>Expõe as nove rotas canônicas do protocolo declarativo de lote
+(<code>evaluation</code>, <code>proposal</code>, <code>confirm</code>,
+<code>execution</code>, <code>results</code>, <code>cancel</code>)</td>
+</tr>
+<tr>
+<td><strong>Comandos de coleção</strong></td>
+<td><code>AbstractCollectionCommandResourceController</code></td>
+<td>Contrato específico do host</td>
+<td>Recursos voltados a comandos explícitos em nível de coleção sem
+ciclo CRUD tradicional</td>
+</tr>
+</tbody>
+</table>
+<h3 id="infraestrutura-de-domínio-e-persistência">Infraestrutura de
+Domínio e Persistência</h3>
+<p>Além dos controllers e services base, o núcleo de recurso fornece
+blocos reutilizáveis para integridade transacional e isolamento:</p>
 <ul>
-<li><code>ResponseDTO</code></li>
-<li><code>CreateDTO</code></li>
-<li><code>UpdateDTO</code></li>
-<li><code>FilterDTO</code></li>
+<li><strong><code>BaseResourceRepository&lt;E, ID&gt;</code></strong>:
+repositório Spring Data JPA base com suporte a
+<code>JpaSpecificationExecutor</code>.</li>
+<li><strong><code>ResourceRepresentationMaterializer</code>
+(<code>AnnotationDrivenResourceRepresentationMaterializer</code>)</strong>:
+preserva <code>_links</code>, actions e capabilities ao materializar
+representações filhas em <code>RestApiResource&lt;ChildDto&gt;</code>
+dentro de surfaces de outro recurso.</li>
+<li><strong><code>CompositeResourceId</code>
+(<code>CompositeIdConverter</code>,
+<code>CompositeIdJacksonModule</code>)</strong>: serialização e
+conversão HTTP/JPA determinísticas para chaves primárias compostas.</li>
+<li><strong><code>ResourceFilterAccessScope</code>,
+<code>assertEntityAccessAllowed</code> e
+<code>assertEntitiesAccessAllowed</code></strong>: isolamento
+multi-tenant e <em>row-scope</em> no servidor aplicado antes de
+paginação, <code>locate</code>, <code>includeIds</code>,
+<code>stats</code> e <code>export</code>.</li>
+<li><strong><code>EffectiveDatedResourceSupport</code></strong>: suporte
+determinístico a intervalos de vigência inclusivos
+(<code>effectiveFrom</code>, <code>effectiveTo</code>) com detecção de
+sobreposição, encerramento automático de vigência aberta e
+especificações <code>effectiveOn</code> / <code>asOfDate</code>.</li>
+<li><strong><code>ResourceMutationContext</code> e
+<code>VersionedCreateUpdateResourceService</code></strong>: propagação
+da origem de admissão da mutação (direta, avaliação ou confirmação em
+lote) e controle de versão otimista com <code>ETag</code> /
+<code>If-Match</code>.</li>
 </ul>
-<p><code>@UISchema</code> continua relevante para metadados de campo,
-mas ele ja nao descreve sozinho a arquitetura publica do starter.</p>
-<h3 id="dtos-nao-sao-gerados-mecanicamente-da-entidade">DTOs Nao Sao
-Gerados Mecanicamente Da Entidade</h3>
-<p>A entidade JPA e uma fonte de grounding operacional importante, mas
-nao e a fonte primaria do contrato publico. Em um recurso Praxis, os
-DTOs representam decisoes de contrato: quais campos sao lidos, escritos,
-filtrados, validados, explicados por <code>@UISchema</code> e publicados
-em surfaces/capabilities.</p>
-<p>Ferramentas de scaffolding ou IA podem acelerar o primeiro desenho
-lendo a entidade, mas somente depois de resolvido o escopo semantico do
-recurso. Elas nao devem inferir, sozinhas, regras de negocio,
-visibilidade, obrigatoriedade, filtros, escrita parcial ou exposicao
-publica a partir dos atributos de persistencia.</p>
-<p><code>ResourceMapper</code> e MapStruct materializam a fronteira
-entre entidade e DTO depois que o contrato foi modelado. Eles nao
-substituem a decisao canonica de contrato.</p>
-<h2 id="camadas-principais">3. Camadas Principais</h2>
-<h3 id="auto-configuracao">Auto-configuracao</h3>
+<hr />
+<h2 id="camadas-internas-e-auto-configuração">3. Camadas Internas e
+Auto-Configuração</h2>
+<h3 id="auto-configuração-spring-boot">Auto-Configuração Spring
+Boot</h3>
+<p>As classes abaixo são registradas em
+<code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>:</p>
+<ol type="1">
+<li><strong><code>PraxisMetadataAutoConfiguration</code></strong>
+(<code>before = SpringDocConfiguration.class</code>): registra o
+component scan base, <code>DynamicSwaggerConfig</code> (grupos
+automáticos por <code>@ApiResource</code> e <code>@ApiGroup</code>), o
+grupo fallback <code>application</code> (configurável por
+<code>praxis.openapi.application-group.enabled</code>),
+<code>ResourceVersionEtagService</code> (quando
+<code>praxis.resource-version.etag.secret</code> está definido) e
+<code>ResourceVersionScopeProvider</code>.</li>
+<li><strong><code>OpenApiUiSchemaAutoConfiguration</code></strong>:
+instancia o pipeline OpenAPI/<code>x-ui</code>,
+<code>ApiDocsController</code>, <code>DomainCatalogController</code>,
+<code>SemanticDomainCatalogController</code>,
+<code>SurfaceCatalogController</code>,
+<code>ActionCatalogController</code>, <code>CapabilityService</code>,
+<code>OptionSourceRegistry</code> e executores,
+<code>CollectionExportExecutor</code>,
+<code>ReactiveDeterminationDefinitionRegistry</code>,
+<code>CustomFieldSchemaEnricher</code>,
+<code>ResourceFactCatalogProvider</code>,
+<code>UiAnalyticsOpenApiCustomizer</code> e validadores estáticos.</li>
+<li><strong><code>OpenApiResponseGenerationAutoConfiguration</code></strong>:
+instala <code>GenerationScopedGenericResponseService</code> antes da
+configuração MVC padrão do Springdoc, isolando a geração de respostas
+por grupo sem vazar componentes entre grupos OpenAPI.</li>
+<li><strong><code>OpenApiWriterAutoConfiguration</code></strong>: ativa
+<code>OrderedOpenApiJsonResponse</code> quando
+<code>springdoc.writer-with-order-by-keys=true</code> para serialização
+ordenada de documentos OpenAPI.</li>
+<li><strong><code>PraxisBulkWebAutoConfiguration</code></strong>:
+registra <code>PraxisBulkProtocolHttpMessageConverter</code>,
+<code>BulkOperationIdentityDiscovery</code>,
+<code>BulkOperationStatusLookup</code> e a síntese dos schemas de
+avaliação bulk no OpenAPI, mantendo apenas a composição de protocolo
+HTTP sem executar migrações de banco nem iniciar workers
+automaticamente.</li>
+<li><strong><code>BulkOperationLifecycleAutoConfiguration</code></strong>:
+ativação condicional opt-in (controlada por
+<code>praxis.bulk.lifecycle.enabled</code>) quando
+<code>BulkControlPlaneInfrastructure</code> e
+<code>BulkExecutionInfrastructure</code> estão presentes no contexto,
+habilitando <code>GovernedOpenApiPublicationFilter</code> (com
+<code>BulkOpenApiGuardMode</code> <code>GLOBAL_STRICT</code> ou
+<code>BULK_SCOPED</code> via
+<code>praxis.bulk.lifecycle.openapi-guard-mode</code>), fotografia
+imutável de OpenAPI, <code>BulkPublicationAdminController</code> e
+<code>BulkPublicationJobService</code> (incluindo convergência via
+<code>praxis.bulk.lifecycle.startup-convergence</code>).</li>
+</ol>
+<h3
+id="enriquecimento-e-resolução-de-contrato-openapi-e-schema">Enriquecimento
+e Resolução de Contrato OpenAPI e Schema</h3>
 <ul>
-<li><code>PraxisMetadataAutoConfiguration</code></li>
-<li><code>OpenApiUiSchemaAutoConfiguration</code></li>
-<li><code>DynamicSwaggerConfig</code></li>
-</ul>
-<p>Essas pecas registram controllers, resolvers, grouped OpenAPI e o
-suporte de docs/discovery.</p>
-<h3 id="resolucao-de-contrato">Resolucao de contrato</h3>
+<li><strong>Enriquecimento OpenAPI (<code>extension</code>,
+<code>analytics</code>, <code>openapi</code>,
+<code>validation</code>)</strong>:
 <ul>
-<li><code>CustomOpenApiResolver</code></li>
-<li><code>OpenApiGroupResolver</code></li>
-<li><code>OpenApiDocsSupport</code></li>
-</ul>
-<p>Aqui o starter transforma DTOs, Bean Validation e metadata de recurso
-em OpenAPI enriquecido e grupos canonicamente resolvidos por
-<code>path</code>.</p>
-<h3 id="publicacao-de-docs-e-discovery">Publicacao de docs e
-discovery</h3>
+<li><code>CustomOpenApiResolver</code> traduz <code>@UISchema</code>,
+<code>UISchemaPreset</code>, <code>@UiOption</code>,
+<code>@MicroVisualization</code>, <code>@DomainGovernance</code>,
+<code>@DomainLineage</code>, <code>@Filterable</code>,
+<code>@CustomFields</code>, <code>@BulkEditable</code> e Bean Validation
+em <code>x-ui</code> e <code>x-domain-governance</code>.</li>
+<li><code>UiAnalyticsOpenApiCustomizer</code>,
+<code>RelatedResourceResponseSchemaCustomizer</code>,
+<code>BulkResourceOperationIdCustomizer</code> e
+<code>PraxisExpressionValidationOpenApiCustomizer</code> completam o
+documento com projeções analíticas, sub-coleções, IDs de lote e
+validação estática de expressões.</li>
+</ul></li>
+<li><strong>Leitura, Cache e Prewarm (<code>openapi</code>,
+<code>util</code>)</strong>:
 <ul>
-<li><code>ApiDocsController</code></li>
-<li><code>DomainCatalogController</code></li>
-<li><code>SurfaceCatalogController</code></li>
-<li><code>ActionCatalogController</code></li>
-</ul>
-<p>Esses controllers nao sao equivalentes entre si:</p>
+<li><code>OpenApiDocumentService</code>
+(<code>CachedOpenApiDocumentService</code>) e
+<code>OpenApiDocumentReaders</code> realizam leituras <em>zero-copy</em>
+com tokens leves por grupo e época de publicação, preservando isolamento
+sob concorrência.</li>
+<li><code>OpenApiGroupResolver</code> aplica estratégia de <em>best
+match</em> para mapear um <code>path</code> HTTP ao grupo OpenAPI mais
+específico.</li>
+<li><code>OpenApiDocumentWarmup</code> permite prewarm assíncrono após
+<code>ApplicationReadyEvent</code>
+(<code>praxis.openapi.prewarm.enabled=true</code> em conjunto com
+<code>app.openapi.internal-base-url</code>).</li>
+<li>Em hosts multi-grupo de grande porte,
+<code>praxis.openapi.application-group.enabled=false</code> desabilita o
+grupo catch-all <code>application</code>; nesse modo,
+<code>GET /schemas/catalog</code> passa a exigir <code>group</code> ou
+<code>path</code> explícito caso não exista um bean customizado
+<code>praxisMetadataApplicationOpenApi</code>.</li>
+</ul></li>
+<li><strong>Resolução de Operações e Projeções Estruturais
+(<code>openapi</code>, <code>schema</code>)</strong>:
 <ul>
-<li><code>ApiDocsController</code> publica o payload estrutural</li>
-<li><code>DomainCatalogController</code> publica o catalogo
-documental</li>
-<li><code>SurfaceCatalogController</code> publica surfaces canonicas do
-recurso</li>
-<li><code>ActionCatalogController</code> publica workflow actions
-canonicamente anotadas</li>
+<li><code>CanonicalOperationResolver</code>
+(<code>OpenApiCanonicalOperationResolver</code>) e
+<code>BatchCanonicalOperationResolver</code> (compatível com proxies
+Spring AOP) resolvem <code>operationId</code>, <code>path</code> e
+método HTTP sem heurísticas de prefixo.</li>
+<li><code>SchemaReferenceResolver</code>
+(<code>FilteredSchemaReferenceResolver</code>) e
+<code>FilteredSchemaProjection</code> produzem referências estáveis para
+<code>/schemas/filtered</code>.</li>
+<li><code>ApiResourceIdentityResolver</code>,
+<code>ApiResourceQuickFilterResolver</code>,
+<code>FormLayoutMetadataResolver</code>,
+<code>CalculationMemoryMetadataResolver</code>,
+<code>DomainLineageResolver</code> e <code>DomainSchemaGovernance</code>
+extraem identidade, filtros rápidos, layout, memória de cálculo,
+linhagem e governança diretamente do contrato tipado.</li>
+</ul></li>
 </ul>
-<h3 id="semantica-de-recurso">Semantica de recurso</h3>
+<h3 id="publicação-de-docs-discovery-e-cockpit">Publicação de Docs,
+Discovery e Cockpit</h3>
 <ul>
-<li><code>@ApiResource</code></li>
-<li><code>@ResourceIntent</code></li>
-<li><code>@UiSurface</code></li>
-<li><code>@WorkflowAction</code></li>
-<li>resolvers de capability</li>
+<li><strong><code>ApiDocsController</code></strong>
+(<code>/schemas/filtered</code>): orquestra a resolução da operação,
+extração do schema de <code>request</code> ou <code>response</code>,
+injeção de <code>x-ui.resource</code> e cálculo de <code>ETag</code> e
+<code>X-Schema-Hash</code>.</li>
+<li><strong><code>DomainCatalogController</code></strong>
+(<code>/schemas/catalog</code>): sintetiza um resumo documental do grupo
+OpenAPI com parâmetros, exemplos e <code>schemaLinks</code>.</li>
+<li><strong><code>SemanticDomainCatalogController</code></strong>
+(<code>/schemas/domain</code>): publica o grafo semântico
+<code>praxis.domain-catalog/v0.2</code> compilado por
+<code>SemanticDomainCatalogService</code>.</li>
+<li><strong><code>SurfaceCatalogController</code></strong>
+(<code>/schemas/surfaces</code>) e
+<strong><code>ActionCatalogController</code></strong>
+(<code>/schemas/actions</code>): publicam os catálogos semânticos de
+superfícies UX e comandos de negócio.</li>
+<li><strong><code>PraxisCockpitController</code></strong>
+(<code>/praxis/cockpit</code>): serve a entrada do Cockpit embarcado no
+JAR do starter.</li>
 </ul>
-<p>Aqui a arquitetura deixa claro que “cadastro com metadata” e uma
-leitura insuficiente. O contrato canonico combina recurso, experiencia e
-acao de negocio.</p>
-<h2 id="fluxo-estrutural">4. Fluxo Estrutural</h2>
+<hr />
+<h2 id="fluxo-estrutural-schemasfiltered">4. Fluxo Estrutural
+(<code>/schemas/filtered</code>)</h2>
 <pre class="mermaid"><code>sequenceDiagram
-    participant DTO as DTOs + validation
-    participant Resolver as CustomOpenApiResolver
-    participant OpenAPI as OpenAPI document
-    participant Docs as ApiDocsController
-    participant Runtime as Angular runtime
+    participant DTO as &quot;DTOs e Anotações&quot;
+    participant Resolver as &quot;CustomOpenApiResolver&quot;
+    participant DocsSvc as &quot;OpenApiDocumentService&quot;
+    participant Docs as &quot;ApiDocsController&quot;
+    participant Runtime as &quot;Consumidor (UI / Cliente)&quot;
 
-    DTO-&gt;&gt;Resolver: field metadata, validation, resource semantics
-    Resolver-&gt;&gt;OpenAPI: persist x-ui and operation metadata
-    Docs-&gt;&gt;OpenAPI: resolve best group for the requested path
-    Docs-&gt;&gt;Docs: filter request or response schema
-    Docs-&gt;&gt;Docs: inject x-ui.resource and cache headers
-    Docs--&gt;&gt;Runtime: structural payload for rendering</code></pre>
-<p>Esse fluxo ainda e o centro do runtime oficial.</p>
-<p>O que mudou foi a semantica ao redor dele:</p>
+    DTO-&gt;&gt;Resolver: &quot;@UISchema, @DomainGovernance, Bean Validation e Registries&quot;
+    Resolver-&gt;&gt;DocsSvc: &quot;Enriquece documento OpenAPI com x-ui e x-domain-governance&quot;
+    Runtime-&gt;&gt;Docs: &quot;GET /schemas/filtered (path, operation, schemaType, If-None-Match)&quot;
+    Docs-&gt;&gt;DocsSvc: &quot;Resolve grupo e lê documento OpenAPI do grupo&quot;
+    Docs-&gt;&gt;Docs: &quot;Projeta request/response, x-ui.resource, formLayout e optionSource&quot;
+    Docs--&gt;&gt;Runtime: &quot;200 OK / 304 Not Modified (ETag, X-Schema-Hash e JSON Schema)&quot;</code></pre>
+<p><code>/schemas/filtered</code> é a única fonte estrutural da verdade
+consumida por renderizadores dinâmicos e clientes tipados. Cada payload
+entrega:</p>
 <ul>
-<li><code>x-ui.resource.capabilities</code> nao e mais o unico discovery
-relevante</li>
-<li>a plataforma agora diferencia contrato estrutural de catalogos
-semanticos</li>
-<li>item-level discovery e agregado contextual ganharam papel de
-primeira classe</li>
+<li><strong>Metadados de campo
+(<code>properties.*.x-ui</code>)</strong>: tipo,
+<code>FieldControlType</code>, <code>UISchemaPreset</code>, opções
+estáticas (<code>@UiOption</code> ou <code>optionEnum</code> com
+<code>PraxisUiOptionEnum</code>), restrições Jakarta convertidas em
+<code>x-ui.validation</code>, <code>x-ui.optionSource</code>,
+<code>x-ui.fieldAccess</code>, <code>@MicroVisualization</code> +
+<code>@Threshold</code> e <code>presentationRules</code>.</li>
+<li><strong>Metadados do recurso (<code>x-ui.resource</code>)</strong>:
+<code>idField</code>, <code>idFieldValid</code>, <code>readOnly</code>,
+<code>capabilities</code>, identidade <code>@ResourceIdentity</code>,
+ligações <code>@ResourceReference</code> (para Quick View 360° e
+drawers) e <code>@QuickFilter</code>.</li>
+<li><strong>Projeções estruturais especializadas</strong>:
+<ul>
+<li><code>x-ui.formLayout</code> (<code>@FormLayout</code>,
+<code>@FormLayoutSection</code>, <code>@FormLayoutStep</code>) em
+schemas de comando ou leitura unitária.</li>
+<li><code>x-ui.calculationMemory</code>
+(<code>@CalculationMemory</code>, <code>@CalculationTrail</code>,
+<code>@CalculationStep</code>) exclusivamente em
+<code>schemaType=response</code> para explicabilidade de cálculos.</li>
+<li><code>x-ui.reactiveDeterminations</code> exclusivamente no schema de
+request exato, mantendo tenant, fatos e regras fora do schema
+público.</li>
+<li><code>x-ui.customFieldsContainer</code> (<code>@CustomFields</code>)
+para campos dinâmicos por tenant.</li>
+</ul></li>
+<li><strong>Revalidação condicional</strong>: <code>ETag</code> forte,
+<code>X-Schema-Hash</code> determinístico e suporte a
+<code>If-None-Match</code>.</li>
 </ul>
-<h2 id="fluxo-semantico">5. Fluxo Semantico</h2>
+<hr />
+<h2 id="fluxo-semântico-discovery-e-disponibilidade-contextual">5. Fluxo
+Semântico, Discovery e Disponibilidade Contextual</h2>
 <pre class="mermaid"><code>sequenceDiagram
-    participant Resource as @ApiResource
-    participant Surface as @UiSurface
-    participant Action as @WorkflowAction
-    participant Catalogs as surface/action catalogs
-    participant Capabilities as capability resolver
-    participant Client as semantic client
+    participant Decl as &quot;@ApiResource / @UiSurface / @WorkflowAction&quot;
+    participant Snapshot as &quot;ResourceStateSnapshotProvider&quot;
+    participant Catalogs as &quot;Surface / Action / Domain Services&quot;
+    participant Caps as &quot;CapabilityService&quot;
+    participant Client as &quot;Cliente Semântico&quot;
 
-    Resource-&gt;&gt;Catalogs: publish automatic resource surfaces
-    Surface-&gt;&gt;Catalogs: publish explicit UX surfaces
-    Action-&gt;&gt;Catalogs: publish explicit workflow actions
-    Catalogs-&gt;&gt;Capabilities: contribute semantic entries
-    Capabilities--&gt;&gt;Client: aggregate current snapshot</code></pre>
-<p>Regras importantes:</p>
+    Decl-&gt;&gt;Catalogs: &quot;Registra recursos, superfícies e comandos&quot;
+    Client-&gt;&gt;Caps: &quot;GET /{resource}/capabilities ou /{resource}/{id}/capabilities&quot;
+    Caps-&gt;&gt;Snapshot: &quot;Carrega ResourceStateSnapshot único por chamada&quot;
+    Caps-&gt;&gt;Catalogs: &quot;Avalia surfaces, actions, operations e stats no contexto atual&quot;
+    Caps--&gt;&gt;Client: &quot;Retorna CapabilitySnapshot agregado (suporte + availability)&quot;</code></pre>
+<h3
+id="separação-entre-suporte-estrutural-e-disponibilidade-contextual">Separação
+entre Suporte Estrutural e Disponibilidade Contextual</h3>
 <ul>
-<li><code>surfaces</code> automaticas continuam existindo para o recurso
-canonico</li>
-<li><code>actions</code> dependem de workflow explicito; ausencia pode
-resultar em <code>404</code></li>
-<li><code>capabilities</code> agrega ausencia de <code>surfaces</code> e
-<code>actions</code> como listas vazias</li>
-<li>entradas <code>ITEM</code> em catalogos globais sao discovery-only
-ate existir <code>resourceId</code></li>
+<li><strong><code>canonicalOperations</code>
+(<code>ResourceStructuralCapabilities</code>)</strong>: descreve o que o
+recurso suporta estruturalmente segundo o contrato HTTP e as anotações
+declaradas (nunca representa permissão de execução).</li>
+<li><strong><code>capabilities.operations</code>
+(<code>DefaultCapabilityService</code> +
+<code>DefaultResourceAvailabilityService</code>)</strong>: combina
+suporte estrutural com disponibilidade contextual por principal, estado
+da entidade e regras do host
+(<code>ResourceOperationAvailabilityProvider</code>,
+<code>SurfaceAvailabilityRule</code>,
+<code>ActionAvailabilityRule</code>), compartilhando um único
+<code>ResourceStateSnapshot</code> por requisição para evitar consultas
+N+1.</li>
+<li><strong>Distinção entre <code>@ApiResource</code>,
+<code>@ResourceIntent</code>, <code>@UiSurface</code> e
+<code>@WorkflowAction</code></strong>:
+<ul>
+<li><code>@ApiResource</code> define o ciclo de vida canônico do
+recurso.</li>
+<li><code>@ResourceIntent</code> qualifica um <code>PATCH</code> de
+manutenção parcial de subdomínio com DTO próprio, vinculado a uma
+<code>@UiSurface</code> de <code>SurfaceKind.PARTIAL_FORM</code>.</li>
+<li><code>@UiSurface</code> publica experiências semânticas de navegação
+e leitura (<code>READ_PROJECTION</code>, <code>VIEW</code>,
+<code>CHART</code>, <code>PARTIAL_FORM</code> e sub-coleções
+<code>relatedResource</code> master-detail).</li>
+<li><code>@WorkflowAction</code> define comandos explícitos de negócio
+executados via <code>GovernedResourceCommandExecutor</code>, com suporte
+a controle de concorrência (<code>If-Match</code> /
+<code>ResourceVersionEtagService</code>), idempotência
+(<code>Idempotency-Key</code>) e store transacional opt-in
+(<code>JdbcResourceCommandReceiptStore</code>).</li>
+</ul></li>
+<li><strong>Invariantes de catálogo</strong>:
+<ul>
+<li><code>surfaces</code> automáticas coexistem com superfícies
+explícitas do recurso.</li>
+<li><code>actions</code> dependem de declaração explícita; recursos sem
+ações respondem <code>404</code> em
+<code>/{resource}/{id}/actions</code> quando aplicável, enquanto
+<code>capabilities</code> agrega listas vazias para
+<code>surfaces</code> e <code>actions</code> ausentes.</li>
+<li>Entradas <code>ITEM</code> em catálogos globais
+(<code>/schemas/surfaces</code>, <code>/schemas/actions</code>) são
+apenas de descoberta até que exista um <code>resourceId</code>
+concreto.</li>
+</ul></li>
 </ul>
-<h2 id="spring-hateoas-faz-parte-da-arquitetura">6. Spring HATEOAS Faz
-Parte Da Arquitetura</h2>
-<p>HATEOAS nao e detalhe de serializacao.</p>
-<p>Ele compoe a semantica publica em:</p>
+<h3 id="catálogo-semântico-de-domínio-schemasdomain">Catálogo Semântico
+de Domínio (<code>/schemas/domain</code>)</h3>
+<p>Produzido por <code>SemanticDomainCatalogService</code> e verificado
+por <code>DomainCatalogSemanticValidator</code> no formato
+<strong><code>praxis.domain-catalog/v0.2</code></strong>,
+<code>/schemas/domain</code> consolida o vocabulário AI-operable do host
+sem duplicar schemas estruturais:</p>
 <ul>
-<li><code>_links</code> de <code>RestApiResponse</code></li>
-<li>links canonicamente montados pelos controllers base</li>
-<li>navegacao entre recurso, schema e operacoes</li>
-<li>coerencia entre contrato publicado e affordances HTTP</li>
+<li><strong>Identidade e ontologia</strong>: nós <code>concept</code>
+com <code>ConceptRootBinding</code>, referências cruzadas
+(<code>projectionRole = DEFINITION | REFERENCE</code>),
+<code>metadata.readOnly</code>, <code>metadata.capabilities</code> e
+<code>metadata.optionSources</code>.</li>
+<li><strong>Governança, linhagem e finalidade legal</strong>: projeção
+de <code>@DomainGovernance</code> (<code>@AiUsagePolicy</code>,
+<code>DomainGovernancePreset</code>, <code>exportable</code>),
+<code>@DomainLineage</code> (arestas <code>same_as</code>,
+<code>materializes</code>, <code>depends_on</code>) e
+<code>LegalTreatmentPurpose</code> (<code>legalPurpose</code> e
+<code>legalBasisRef</code>).</li>
+<li><strong>Regras, fatos e determinações</strong>: descritores
+declarativos de <code>DomainRuleSetDescriptor</code> +
+<code>RuleDocumentationDescriptor</code> (incluindo parâmetros de regra,
+invariantes, valores ativos de tenant e
+<code>requiredControlDependencies</code>), <code>@ResourceFact</code> e
+bindings por operação de
+<code>ReactiveDeterminationCatalogSource</code>.</li>
+<li><strong>Operação e proteção</strong>: cache LRU limitado em memória
+(<code>praxis.domain-catalog.cache.max-entries</code>, padrão
+<code>512</code>) e parâmetro <code>?strict=true</code> para validação
+<em>fail-closed</em> de integridade semântica.</li>
 </ul>
-<p>Quando o host desliga HATEOAS, a plataforma perde links, nao a
-semantica canonica de recurso e discovery.</p>
-<h2 id="consumidores-de-referencia">7. Consumidores De Referencia</h2>
-<h3 id="praxis-api-quickstart"><code>praxis-api-quickstart</code></h3>
-<p>E o host operacional de referencia. Ele prova:</p>
+<hr />
+<h2 id="subsistemas-operacionais-do-motor-de-recursos">6. Subsistemas
+Operacionais do Motor de Recursos</h2>
+<h3 id="filtros-dinâmicos-paginação-keyset-e-lookups-governados">Filtros
+Dinâmicos, Paginação Keyset e Lookups Governados</h3>
 <ul>
-<li>resolucao de grupos OpenAPI por <code>path</code></li>
-<li>publicacao coerente de <code>/schemas/catalog</code></li>
-<li>publicacao coerente de <code>/schemas/filtered</code></li>
-<li>discovery resource-oriented</li>
-<li>consistencia entre stats, resource semantics e examples</li>
+<li><strong>Motor de filtros JPA (<code>filter</code>)</strong>:
+<code>GenericSpecificationsBuilder</code> compila
+<code>GenericFilterDTO</code> e <code>@Filterable</code> de forma
+<em>lazy</em> (apenas campos preenchidos entram no <code>WHERE</code>),
+reutiliza <code>LEFT JOIN</code> em caminhos aninhados
+(<code>JpaCriteriaPathSupport</code> com
+<code>reuseLeftJoins = true</code>), compila subqueries correlacionadas
+<code>EXISTS</code> para coleções <code>@OneToMany</code> /
+<code>@ManyToMany</code> sem produto cartesiano, gera predicados
+temporais <em>SARGable</em> preservando índices B-Tree e suporta busca
+ampla multi-atributo (<code>relations</code>) e
+<code>@QuickFilter</code> tipado (<code>@FilterCriterion</code> /
+<code>QuickFilterDescriptor</code>).</li>
+<li><strong>Paginação por cursor e escopo
+(<code>ResourceKeysetSupport</code>,
+<code>ResourceFilterAccessScope</code>)</strong>:
+<code>POST /{resource}/filter/cursor</code> e
+<code>POST /{resource}/locate</code> entregam navegação <em>keyset</em>
+determinística vinculada ao <code>Sort</code> efetivo e protegida por
+<code>ResourceFilterAccessScope</code>, além de limites configuráveis
+(<code>praxis.pagination.max-size</code>,
+<code>praxis.query.by-ids.max</code>).</li>
+<li><strong>Lookups governados (<code>options</code>)</strong>:
+<code>OptionSourceRegistry</code>, SPI <code>OptionSourceProvider</code>
+(<code>CompositeOptionSourceQueryExecutor</code>) e
+<code>EntityLookupDescriptor</code> publicam
+<code>x-ui.optionSource</code> e servem
+<code>POST /{resource}/option-sources/{sourceKey}/options/filter</code>
+e <code>GET/POST .../options/by-ids</code>. Suportam
+<code>LookupSelectionPolicy</code>, <code>LookupDetailDescriptor</code>,
+<code>LookupDisplayDescriptor</code>,
+<code>LookupFilteringDescriptor</code>,
+<code>LookupDialogDescriptor</code>
+(<code>x-ui.optionSource.dialog</code>), cascata (<code>dependsOn</code>
+/ <code>dependencyFilterMap</code>) e normalização server-side sem expor
+SQL ou detalhes internos do provider.</li>
 </ul>
-<h3 id="praxis-ui-angular"><code>praxis-ui-angular</code></h3>
-<p>E o runtime oficial. Ele consome:</p>
+<h3
+id="analytics-receitas-verificadas-inteligência-estatística-e-exportação">Analytics,
+Receitas Verificadas, Inteligência Estatística e Exportação</h3>
 <ul>
-<li><code>/schemas/filtered</code></li>
-<li><code>ETag</code></li>
-<li><code>X-Schema-Hash</code></li>
-<li><code>x-ui.resource.idField</code></li>
+<li><strong>Agregações analíticas (<code>stats</code>)</strong>:
+<code>StatsFieldRegistry</code>, <code>StatsSupportMode</code> e
+<code>JpaStatsQueryExecutor</code> executam
+<code>POST /{resource}/stats/{group-by,timeseries,distribution,comparison}</code>
+com <em>pushdown</em> SQL, distinção entre <code>key</code> e
+<code>label</code> de bucket, limites de proteção em
+<code>StatsProperties</code> (como <code>maxComparisonCandidates</code>,
+<code>maxComparisonPeriodDays</code>,
+<code>maxTimeSeriesWindowDays</code>) e supressão por
+<em>k-anonimato</em> (<code>minBucketCount</code>).</li>
+<li><strong>Projeções declarativas (<code>analytics</code>)</strong>:
+<code>@UiAnalytics</code> e <code>@AnalyticsProjection</code> publicam
+<code>x-ui.analytics</code> com <code>crossFilter</code>,
+<code>recordOpen</code> e <code>governance.policyRefs</code>.</li>
+<li><strong>Receitas analíticas verificadas
+(<code>@VerifiedAnalyticalRecipe</code>)</strong>: publicam indicadores
+certificados em <code>GET /{resource}/stats/recipes</code> e os executam
+em <code>POST /{resource}/stats/recipes/{recipeId}</code> com
+<code>lockedCriteria</code> impostos no servidor,
+<code>adjustableParams</code> restritos por allowlist e carimbo
+<code>VerifiedRecipeProvenance</code>.</li>
+<li><strong>Inteligência estatística <em>fail-closed</em></strong>:
+<code>AbstractResourceQueryController</code> oferece endpoints opt-in
+(desabilitados por padrão via <code>StatsSupportMode.DISABLED</code>)
+integrados a <code>praxis-intelligence-contracts</code> para inferência
+por coortes (<code>/stats/inference</code>), varredura de anomalias
+(<code>/stats/anomalies</code>), simulação estocástica em duas camadas
+(<code>/stats/simulation</code> e <code>/stats/simulation/jobs</code>) e
+busca contrafactual (<code>/stats/counterfactual</code> e
+<code>/stats/counterfactual/jobs</code>), exigindo transações de
+leitura, <em>k-anonimato</em> e revalidação de âncoras no servidor.</li>
+<li><strong>Exportação governada (<code>exporting</code>)</strong>:
+<code>POST /{resource}/export</code> utiliza
+<code>CollectionExportExecutor</code> com engines seguros contra
+<em>formula injection</em> (<code>CsvCollectionExportEngine</code>,
+<code>JsonCollectionExportEngine</code>,
+<code>ExcelCollectionExportEngine</code> em <code>.xlsx</code>),
+suportando entrega síncrona (com headers <code>X-Export-*</code>) ou
+diferida (<code>202 Accepted</code>), allowlist derivada de
+<code>@DomainGovernance.exportable</code> e formatação via
+<code>CollectionExportFieldPresentation</code>.</li>
 </ul>
-<p>Ele pode tambem usar discovery semantico novo, mas o contrato
-estrutural segue sendo a base do runtime.</p>
-<h2 id="o-que-nao-deve-ser-repetido-na-documentacao-publica">8. O Que
-Nao Deve Ser Repetido Na Documentacao Publica</h2>
-<p>Nao explicar o starter como se ele fosse:</p>
+<h3 id="operações-em-lote-governadas-bulk-sdk">Operações em Lote
+Governadas (Bulk SDK)</h3>
+<p>O pacote <code>bulk</code> e seus auto-configuradores estruturam
+operações em lote em duas fases
+(<code>evaluation -&gt; proposal -&gt; confirm -&gt; execution/results/cancel</code>)
+sobre três modos (<code>BulkMode</code>):</p>
 <ul>
-<li>apenas um gerador de telas de cadastro</li>
-<li>apenas DTO anotado + operacoes basicas genericas</li>
-<li>um sistema em que <code>/schemas/catalog</code> substitui
-<code>/schemas/filtered</code></li>
-<li>um backend que publica schema estrutural sem semantica de
-recurso</li>
+<li><strong><code>UNIFORM_UPDATE</code></strong>: atualização
+padronizada de um conjunto de registros selecionados explicitamente
+(<code>EXPLICIT</code>) ou por filtro (<code>QUERY</code>).</li>
+<li><strong><code>PER_ITEM_UPDATE</code></strong>: edição
+individualizada em lote de múltiplos itens na mesma confirmação.</li>
+<li><strong><code>DOMAIN_COMMAND</code></strong>: execução coletiva de
+comandos explícitos de negócio
+(<code>@WorkflowAction(scope = COLLECTION)</code> +
+<code>@BulkOperation</code>).</li>
 </ul>
-<p>Essas leituras sao incompletas para o baseline canonico do
-starter.</p>
-<h2 id="referencias">9. Referencias</h2>
+<p>Sobre a fundação JPA (<code>JpaResourceBulkEngine</code>,
+<code>@BulkEditable</code>, <code>@BulkResourceOperations</code>,
+marcador <code>BulkResourceController</code>), o starter também suporta
+<code>BulkCapabilityContractProvider</code> para projetar contratos
+descritivos de execução bulk em <code>/capabilities</code> e
+<code>/schemas/actions</code>. Hosts que optam pela infraestrutura
+PostgreSQL durável ativam armazenamento de propostas sob locks, recibos
+e <em>fencing</em> por unidade, <em>read model</em> protegido com
+cursores autenticados AEAD, <em>worker</em> durável e ciclo de vida
+governado de publicação OpenAPI (<code>BulkOperationLifecycle</code> com
+fotografia imutável e <code>BulkPublicationAdminController</code>).</p>
+<h3
+id="reatividade-campos-customizados-fatos-e-ponte-de-regras">Reatividade,
+Campos Customizados, Fatos e Ponte de Regras</h3>
 <ul>
-<li><a href="README.md">README.md</a></li>
-<li><a href="guides/index.md">guides/index.md</a></li>
+<li><strong>Determinações reativas
+(<code>determination</code>)</strong>:
+<code>@ReactiveDetermination</code> (<code>@DeterminationInput</code>,
+<code>@DeterminationOutput</code>, <code>@DeterminationScope</code>),
+<code>AnnotationDrivenReactiveDeterminationDefinitionProvider</code> e
+<code>ReactiveDeterminationMetadataCompiler</code> publicam prévias não
+persistentes com validação de JSON Pointers, escritores sem sobreposição
+e detecção de ciclos.</li>
+<li><strong>Campos customizados por tenant
+(<code>customfields</code>)</strong>: <code>@CustomFields</code>,
+<code>CustomFieldDefinitionProvider</code>,
+<code>CustomFieldSchemaEnricher</code>,
+<code>CustomFieldValidator</code> e
+<code>CustomFieldJpaCriteriaSupport</code> projetam propriedades JSONB
+dinâmicas em <code>/schemas/filtered</code>, validam expressões JSON
+Logic via <code>praxis-rules-engine</code>, habilitam filtros e
+participam da exportação governada.</li>
+<li><strong>Fatos determinísticos (<code>fact</code>)</strong>:
+<code>@ResourceFact</code> e <code>ResourceFactCatalogProvider</code>
+descrevem fatos computados, fase de avaliação, política de valor ausente
+e escopo no catálogo <code>/schemas/domain</code>.</li>
+<li><strong>Ponte de regras governadas</strong>: violações de regras
+declarativas (<code>PraxisRuleViolationException</code>) são traduzidas
+pelo tratamento global de erros para respostas HTTP estruturadas
+<code>409 Conflict</code> ou <code>422 Unprocessable Entity</code> com
+<code>fieldErrors</code>, códigos e proveniência segura.</li>
+</ul>
+<h3 id="segurança-multitenancy-e-qualidade-estática-em-build">Segurança,
+Multitenancy e Qualidade Estática em Build</h3>
+<ul>
+<li><strong><code>security</code>
+(<code>PraxisMetadataRequestMatchers</code>)</strong>: gera padrões
+compatíveis com <code>PathPatternParser</code> do Spring Security 6.5
+para distinguir <code>POST</code>s de consulta somente leitura
+(<code>readOnlyPostPatterns</code>) de rotas <em>stateful</em> de
+submissão e consulta de jobs (<code>intelligenceJobPostPatterns</code>,
+<code>intelligenceJobPollAndCancelPatterns</code>).</li>
+<li><strong><code>multitenancy</code></strong>: oferece
+<code>TenantRealmContext</code>,
+<code>TenantRealmRoutingDataSource</code>,
+<code>MultiOrganizationAccessScopeResolver</code> e
+<code>TenantRequestValidationInterceptor</code> para isolamento de
+escopo e roteamento por realm/organização.</li>
+<li><strong>Inventário de pontos de decisão
+(<code>ResourceDecisionPointCatalogService</code>)</strong>: deriva
+automaticamente descritores de operação, ação, surface, lote e
+projeção/escrita de campos a partir das anotações do starter para
+consumo por camadas de autorização.</li>
+<li><strong>Validadores estáticos para JUnit e CI
+(<code>authoring</code>, <code>validation</code>,
+<code>domain</code>)</strong>: <code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>OptionSourcePublicationDiagnostics</code>,
+<code>FilterableIndexAdvisor</code> e
+<code>DomainCatalogSemanticValidator</code> permitem detectar regressões
+de contrato, expressões inválidas, índices ausentes e lacunas de
+governança durante o build local.</li>
+</ul>
+<hr />
+<h2 id="spring-hateoas-e-navegação-hipermídia">7. Spring HATEOAS e
+Navegação Hipermídia</h2>
+<p><code>RestApiResponse</code> (<code>@JsonProperty("_links")</code>) e
+<code>RestApiResource</code> integram Spring HATEOAS como parte efetiva
+da semântica pública da API:</p>
+<ul>
+<li>Os links gerados pelos controllers base permanecem sincronizados com
+a disponibilidade efetiva reportada em
+<code>capabilities.operations</code>, ações, surfaces e
+<code>stats-recipes</code>.</li>
+<li>O starter habilita suporte padrão a headers <code>Forwarded</code> e
+<code>X-Forwarded-*</code> para preservar origem, esquema e porta atrás
+de proxies e <em>API gateways</em>.</li>
+<li>Quando o host define <code>praxis.hateoas.enabled=false</code>, as
+respostas omitem <code>_links</code> sem comprometer o contrato
+estrutural de <code>/schemas/filtered</code> nem o discovery
+semântico.</li>
+</ul>
+<hr />
+<h2 id="fronteiras-no-ecossistema-praxis-e-princípios-arquiteturais">8.
+Fronteiras no Ecossistema Praxis e Princípios Arquiteturais</h2>
+<p>O <code>praxis-metadata-starter</code> opera em composição modular
+com os demais componentes da plataforma:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Responsabilidade / Domínio</th>
+<th>Dono Canônico</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Semântica de recursos backend, vocabulário <code>x-ui</code>,
+<code>/schemas/filtered</code>, <code>/schemas/catalog</code>,
+<code>/schemas/domain</code>, discovery
+(<code>surfaces</code>/<code>actions</code>), <code>capabilities</code>,
+filtros, stats, exportação, bulk e <code>/praxis/cockpit</code></td>
+<td><strong><code>praxis-metadata-starter</code></strong> (este
+repositório)</td>
+</tr>
+<tr>
+<td>Persistência de configuração de UI (<code>ui_user_config</code>),
+<code>ai_registry</code>, <code>api_metadata</code>,
+<code>/api/praxis/config/**</code>, <code>/api/praxis/runtime/**</code>,
+plano de controle de decisões e autoria assistida por IA</td>
+<td><code>praxis-config-starter</code> /
+<code>praxis-config-contracts</code></td>
+</tr>
+<tr>
+<td>Motor determinístico de regras de negócio (JSON Logic de 5 estados,
+<code>RuleSet</code>, <code>DecisionBinding</code>, execução sobre
+estado não mascarado)</td>
+<td><code>praxis-rules-engine</code></td>
+</tr>
+<tr>
+<td>Autorização, escopo relacional (<code>DATA_SCOPE</code>), bloqueio
+pré-hidratação (<code>FIELD_WRITE</code>/<code>FIELD_USE</code>),
+mascaramento (<code>MASK</code>), compilação OPA Rego v1 e introspecção
+de recursos anotados</td>
+<td><code>praxis-authz-contracts</code> ·
+<code>praxis-authz-enforcement-core</code> ·
+<code>praxis-authz-opa</code> · <code>praxis-authz-starter</code></td>
+</tr>
+<tr>
+<td>Contratos neutros de inferência estatística, anomalias, simulação
+estocástica e busca contrafactual</td>
+<td><code>praxis-intelligence-contracts</code></td>
+</tr>
+<tr>
+<td>Estação dedicada para autoria, simulação, revisão
+(<em>maker-checker</em>) e publicação de políticas e regras</td>
+<td><code>praxis-policy-studio</code></td>
+</tr>
+<tr>
+<td>Runtime Angular em 4 níveis progressivos
+(CRUD/tabelas/formulários/gráficos padrão, jornadas compostas, pontes de
+formulário manual e componentes customizados)</td>
+<td><code>praxis-ui-angular</code> (<code>@praxisui/*</code>)</td>
+</tr>
+<tr>
+<td>Host operacional de referência com PostgreSQL, segurança e provas
+HTTP ponta a ponta</td>
+<td><code>praxis-api-quickstart</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="princípios-arquiteturais-do-contrato">Princípios Arquiteturais
+do Contrato</h3>
+<ol type="1">
+<li><strong>Fonte estrutural única vs. descoberta semântica</strong>:
+<code>/schemas/filtered</code> define o formato estrutural e os
+metadados <code>x-ui</code> de <code>request</code> e
+<code>response</code>; catálogos (<code>catalog</code>,
+<code>domain</code>), <code>surfaces</code>, <code>actions</code> e
+<code>capabilities</code> agregam contexto e links sem duplicar nem
+redefinir schemas inline.</li>
+<li><strong>Semântica declarada, enforcement delegado</strong>:
+anotações de governança, acesso por autoridade e pontos de decisão
+publicam metadados auditáveis, enquanto o enforcement real de
+autorização e de regras de negócio permanece nos serviços do host, no
+<code>praxis-authz-starter</code> e no
+<code>praxis-rules-engine</code>.</li>
+<li><strong>Padrões abertos no fio</strong>: todo o contrato HTTP e
+documental apoia-se em OpenAPI 3.0, JSON Schema, JSON Logic, semântica
+HTTP (<code>ETag</code>, <code>If-Match</code>,
+<code>Idempotency-Key</code>) e HATEOAS (<code>_links</code>),
+permitindo consumo por qualquer stack cliente ou agente.</li>
+<li><strong>Fail-closed por padrão</strong>: capacidades sensíveis ou
+opt-in (inteligência estatística, modo <code>?strict=true</code>, edição
+em lote governada e verificações de disponibilidade) recusam execução
+quando desabilitadas, incompletas ou sem autorização válida.</li>
+</ol>
+<hr />
+<h2 id="referências">9. Referências</h2>
+<ul>
+<li><a href="../README.md">README do Repositório</a></li>
+<li><a href="README.md">Índice da Documentação</a></li>
+<li><a href="overview/VISAO-GERAL.md">Visão Geral Funcional</a></li>
+<li><a href="packages-overview.md">Mapa de Pacotes Java</a></li>
+<li><a href="guides/index.md">Trilha de Guias de Implementação</a></li>
 <li><a
-href="guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md">guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</a></li>
+href="guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Blueprint
+Completo de um Recurso Praxis (20 Pilares)</a></li>
+<li><a href="guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md">Guia 01 —
+Backend: Aplicação Nova</a></li>
 <li><a
-href="guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md</a></li>
-<li><a href="spec/CONFORMANCE.md">spec/CONFORMANCE.md</a></li>
+href="guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="guides/DOMAIN-CATALOG-ONTOLOGY.md">Ontologia e Catálogo
+Semântico de Domínio</a></li>
+<li><a href="guides/CORE-RESOURCE-SERVICE.md">Core Resource Service,
+Exportação e Comandos Versionados</a></li>
+<li><a href="guides/OPTIONS-ENDPOINT.md">Options e Option-Sources
+Governadas</a></li>
+<li><a href="guides/COLLECTION-EXPORT.md">Exportação Canônica de
+Coleções</a></li>
+<li><a href="guides/ENTERPRISE-AVAILABILITY-ADOPTION.md">Disponibilidade
+Contextual Corporativa (Enterprise Availability)</a></li>
+<li><a href="guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md">Motor
+Declarativo de Operações em Lote (Bulk)</a></li>
+<li><a href="guides/GOVERNED-RULE-BRIDGE.md">Ponte de Regras Governadas
+(<code>decisionKind = BUSINESS</code>)</a></li>
+<li><a
+href="guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md">Receitas
+Analíticas Verificadas e Inteligência Estatística</a></li>
+<li><a href="spec/CONFORMANCE.md">Guia de Conformidade
+(<code>CONFORMANCE.md</code>)</a></li>
+<li><a href="spec/reactive-determinations.md">Especificação de
+Determinações Reativas</a></li>
+<li><a href="spec/custom-fields-and-resource-facts.md">Campos
+Customizados por Tenant e Fatos de Domínio</a></li>
+<li><a href="spec/BULK-OPERATION-LIFECYCLE.md">Lifecycle Governado de
+Operações em Lote</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

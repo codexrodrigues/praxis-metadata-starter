@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Auto-Configuracao do Praxis Metadata Starter</title>
+  <title>Auto-Configuração do Praxis Metadata Starter</title>
   <style>
     html {
       color: #1a1a1a;
@@ -337,196 +337,320 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Auto-Configuracao do Praxis Metadata Starter</h1>
+<h1 class="title">Auto-Configuração do Praxis Metadata Starter</h1>
 </header>
-<h1 id="auto-configuracao-do-praxis-metadata-starter">Auto-Configuracao
+<h1 id="auto-configuração-do-praxis-metadata-starter">Auto-Configuração
 do Praxis Metadata Starter</h1>
-<h2 id="status-do-documento">Status do documento</h2>
-<p>Este documento descreve a auto-configuracao viva do starter no
-baseline atual.</p>
-<p>Para narrativa publica e onboarding, consulte primeiro:</p>
+<p>Este documento descreve a auto-configuração Spring Boot do
+<code>praxis-metadata-starter</code>.</p>
+<p>Para a visão arquitetural e os guias de adoção, consulte também:</p>
 <ul>
-<li><code>README.md</code></li>
-<li><code>docs/index.md</code></li>
-<li><code>docs/architecture-overview.md</code></li>
+<li><a href="../../README.md">README principal</a></li>
+<li><a href="../index.md">Índice da documentação</a></li>
+<li><a href="../architecture-overview.md">Visão arquitetural</a></li>
 </ul>
-<h2 id="visao-geral">Visao geral</h2>
-<p>O starter sobe duas auto-configuracoes complementares:</p>
+<h2 id="auto-configurações-registradas">Auto-configurações
+registradas</h2>
+<p>O starter declara seis classes em
+<code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>:</p>
+<ol type="1">
+<li><strong><code>PraxisMetadataAutoConfiguration</code></strong>
+(<code>@AutoConfiguration(before = SpringDocConfiguration.class)</code>):
 <ul>
-<li><code>PraxisMetadataAutoConfiguration</code></li>
-<li><code>OpenApiUiSchemaAutoConfiguration</code></li>
-</ul>
-<p>Juntas, elas registram:</p>
+<li>Registra o component scan dos pacotes de controllers
+documentais/cockpit, tratamento global de exceções, serviços e
+filtros.</li>
+<li>Inicializa <code>DynamicSwaggerConfig</code> para agrupamento
+automático por <code>@ApiResource</code> e <code>@ApiGroup</code>.</li>
+<li>Publica o grupo de infraestrutura <code>praxis-metadata-infra</code>
+e, condicionalmente, o grupo catch-all <code>application</code>
+(<code>praxisMetadataApplicationOpenApi</code>, controlado por
+<code>praxis.openapi.application-group.enabled</code>).</li>
+<li>Configura <code>ResourceVersionEtagService</code> (quando
+<code>praxis.resource-version.etag.secret</code> está definido) e
+<code>ResourceVersionScopeProvider</code> padrão.</li>
+</ul></li>
+<li><strong><code>OpenApiUiSchemaAutoConfiguration</code></strong>:
 <ul>
-<li>infra base do starter</li>
-<li>beans de resolucao OpenAPI enriquecida</li>
-<li>endpoints de docs e discovery</li>
-<li>suporte a grupos OpenAPI e schema filtering</li>
-</ul>
-<h2 id="objetivo-pratico">Objetivo pratico</h2>
-<p>Ao adicionar a dependencia Maven, a aplicacao passa a ter:</p>
+<li>Registra o pipeline de enriquecimento OpenAPI
+(<code>CustomOpenApiResolver</code>,
+<code>UiAnalyticsOpenApiCustomizer</code>,
+<code>RelatedResourceResponseSchemaCustomizer</code>,
+<code>BulkResourceOperationIdCustomizer</code>,
+<code>PraxisExpressionValidationOpenApiCustomizer</code>).</li>
+<li>Configura leitura e cache de documentos
+(<code>OpenApiDocumentService</code> /
+<code>CachedOpenApiDocumentService</code>,
+<code>OpenApiDocumentWarmup</code>), resolução de operações e schemas
+(<code>CanonicalOperationResolver</code>,
+<code>BatchCanonicalOperationResolver</code>,
+<code>SchemaReferenceResolver</code>), discovery
+(<code>SurfaceCatalogService</code>, <code>ActionCatalogService</code>,
+<code>CapabilityService</code>,
+<code>SemanticDomainCatalogService</code>), lookups
+(<code>OptionSourceRegistry</code>,
+<code>CompositeOptionSourceQueryExecutor</code>), exportação
+(<code>CollectionExportExecutor</code>), determinações reativas
+(<code>ReactiveDeterminationDefinitionRegistry</code>), fatos
+(<code>ResourceFactCatalogProvider</code>) e campos customizados
+(<code>CustomFieldSchemaEnricher</code>).</li>
+</ul></li>
+<li><strong><code>OpenApiResponseGenerationAutoConfiguration</code></strong>:
 <ul>
-<li>OpenAPI enriquecido com <code>x-ui</code></li>
-<li><code>/schemas/filtered</code></li>
-<li><code>/schemas/catalog</code></li>
-<li><code>/schemas/surfaces</code></li>
-<li><code>/schemas/actions</code></li>
-<li>resolucao de grupos OpenAPI por path</li>
+<li>Registra <code>GenerationScopedGenericResponseService</code> antes
+do builder MVC padrão do Springdoc para isolar a geração de respostas
+por grupo OpenAPI sem acumular handlers ou vazar schemas entre
+grupos.</li>
+</ul></li>
+<li><strong><code>OpenApiWriterAutoConfiguration</code></strong>:
+<ul>
+<li>Ativa <code>OrderedOpenApiJsonResponse</code> quando
+<code>springdoc.writer-with-order-by-keys=true</code> para serialização
+ordenada dos documentos OpenAPI.</li>
+</ul></li>
+<li><strong><code>PraxisBulkWebAutoConfiguration</code></strong>:
+<ul>
+<li>Registra <code>PraxisBulkProtocolHttpMessageConverter</code> (com
+precedência sobre o conversor Jackson padrão para leitura estrita de
+payloads bulk), <code>BulkOperationIdentityDiscovery</code>,
+<code>BulkOperationStatusLookup</code> (condicional a
+<code>BulkExecutionInfrastructure</code>) e a síntese dos schemas de
+avaliação bulk no OpenAPI.</li>
+<li>Compõe exclusivamente a camada de protocolo web: não executa
+migrações de banco, não altera o <code>ObjectMapper</code> global e não
+inicia workers automaticamente.</li>
+</ul></li>
+<li><strong><code>BulkOperationLifecycleAutoConfiguration</code></strong>:
+<ul>
+<li>Ativação condicional (controlada por
+<code>praxis.bulk.lifecycle.enabled</code>, ativo quando
+<code>BulkControlPlaneInfrastructure</code> e
+<code>BulkExecutionInfrastructure</code> estão registrados no
+contexto).</li>
+<li>Registra <code>GovernedOpenApiPublicationFilter</code> alinhado à
+cadeia de segurança Spring Boot (com escopo configurável via
+<code>praxis.bulk.lifecycle.openapi-guard-mode</code> entre
+<code>GLOBAL_STRICT</code> e <code>BULK_SCOPED</code>),
+<code>BulkOperationLifecycle</code>,
+<code>BulkPublicationJobService</code> (incluindo convergência
+assíncrona no startup via
+<code>praxis.bulk.lifecycle.startup-convergence</code>) e o controller
+administrativo de publicação.</li>
+</ul></li>
+</ol>
+<h2 id="endpoints-disponibilizados-automaticamente">Endpoints
+disponibilizados automaticamente</h2>
+<p>Ao adicionar a dependência do <code>praxis-metadata-starter</code>, a
+aplicação passa a publicar:</p>
+<ul>
+<li>OpenAPI 3.0 enriquecido com <code>x-ui</code> e
+<code>x-domain-governance</code> em
+<code>/v3/api-docs/{group}</code></li>
+<li><code>/schemas/filtered</code> (<code>ApiDocsController</code>)</li>
+<li><code>/schemas/catalog</code>
+(<code>DomainCatalogController</code>)</li>
+<li><code>/schemas/domain</code>
+(<code>SemanticDomainCatalogController</code>)</li>
+<li><code>/schemas/surfaces</code>
+(<code>SurfaceCatalogController</code>)</li>
+<li><code>/schemas/actions</code>
+(<code>ActionCatalogController</code>)</li>
+<li><code>/praxis/cockpit</code>
+(<code>PraxisCockpitController</code>)</li>
 </ul>
-<p>Sem boilerplate manual para os beans principais.</p>
 <h2 id="propriedades-relevantes">Propriedades relevantes</h2>
+<p>As propriedades abaixo estão documentadas em
+<code>META-INF/additional-spring-configuration-metadata.json</code> e
+nos componentes de auto-configuração:</p>
 <table>
 <colgroup>
-<col style="width: 40%" />
-<col style="width: 25%" />
-<col style="width: 34%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr>
 <th>Propriedade</th>
-<th>Padrao</th>
-<th>Descricao</th>
+<th>Padrão</th>
+<th>Descrição</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>praxis.query.by-ids.max</code></td>
-<td><code>200</code></td>
-<td>Limite de IDs aceitos por <code>GET /{resource}/by-ids</code>.</td>
-</tr>
-<tr>
-<td><code>praxis.pagination.max-size</code></td>
-<td><code>200</code></td>
-<td>Tamanho maximo de pagina nos endpoints paginados.</td>
-</tr>
-<tr>
 <td><code>praxis.openapi.application-group.enabled</code></td>
 <td><code>true</code></td>
 <td>Habilita o grupo OpenAPI catch-all <code>application</code>. Defina
-<code>false</code> em hosts multi-grupo para evitar documento agregado
-redundante (nesse modo, <code>GET /schemas/catalog</code> exige
-<code>group</code> ou <code>path</code> explicitos).</td>
+<code>false</code> em hosts multi-grupo de grande porte para evitar
+capturar um documento agregado redundante (nesse modo,
+<code>GET /schemas/catalog</code> exige <code>group</code> ou
+<code>path</code> explícitos sem bean
+<code>praxisMetadataApplicationOpenApi</code>).</td>
 </tr>
 <tr>
 <td><code>praxis.openapi.prewarm.enabled</code></td>
 <td><code>false</code></td>
-<td>Aquece grupos OpenAPI em thread background apos
-<code>ApplicationReadyEvent</code> (requer
-<code>app.openapi.internal-base-url</code> definido).</td>
+<td>Habilita o aquecimento assíncrono em background dos grupos OpenAPI
+após <code>ApplicationReadyEvent</code> (exige
+<code>app.openapi.internal-base-url</code>).</td>
 </tr>
 <tr>
 <td><code>praxis.openapi.http.connect-timeout</code></td>
 <td><code>1s</code></td>
-<td>Timeout de conexao para chamadas HTTP internas ao SpringDoc.</td>
+<td>Timeout de conexão para leituras HTTP internas ao Springdoc.</td>
 </tr>
 <tr>
 <td><code>praxis.openapi.http.read-timeout</code></td>
 <td><code>10s</code></td>
-<td>Timeout de leitura para chamadas HTTP internas ao SpringDoc.</td>
+<td>Timeout de leitura para chamadas HTTP internas ao Springdoc.</td>
 </tr>
 <tr>
 <td><code>praxis.openapi.bulk-composition-timeout</code></td>
 <td><code>60s</code></td>
-<td>Orcamento maximo de admissao/lock na composicao OpenAPI de lifecycle
-bulk.</td>
+<td>Orçamento máximo de admissão e aquisição de locks na composição
+OpenAPI de lifecycle bulk.</td>
+</tr>
+<tr>
+<td><code>praxis.openapi.bulk-identity-verification-scope</code></td>
+<td><code>ALL_PUBLISHED_GROUPS</code></td>
+<td>Escopo de grupos OpenAPI inspecionados na verificação de
+<code>operationId</code> bulk (<code>ALL_PUBLISHED_GROUPS</code> ou
+<code>TARGET_GROUP</code>; sempre inspeciona todos os grupos quando o
+lifecycle governado está instalado).</td>
 </tr>
 <tr>
 <td><code>praxis.openapi.validation.api-resource-required</code></td>
 <td><code>WARN</code></td>
-<td>Politica de validacao no startup para controllers sem
+<td>Modo de validação no startup para controllers canônicos sem
 <code>@ApiResource</code> (<code>WARN</code>, <code>FAIL</code>,
 <code>IGNORE</code>).</td>
 </tr>
 <tr>
 <td><code>praxis.domain-catalog.cache.max-entries</code></td>
 <td><code>512</code></td>
-<td>Limite maximo de entradas LRU retidas em memoria no cache de
+<td>Limite máximo de entradas LRU mantidas em memória no cache de
 <code>SemanticDomainCatalogService</code>.</td>
+</tr>
+<tr>
+<td><code>praxis.query.by-ids.max</code></td>
+<td><code>200</code></td>
+<td>Quantidade máxima de identificadores aceitos por requisição em
+<code>/{resource}/by-ids</code> e <code>options/by-ids</code>.</td>
+</tr>
+<tr>
+<td><code>praxis.pagination.max-size</code></td>
+<td><code>200</code></td>
+<td>Tamanho máximo de página aceito por <code>/filter</code>,
+<code>/filter/cursor</code>, <code>/locate</code> e
+<code>/options/filter</code>.</td>
+</tr>
+<tr>
+<td><code>praxis.catalog.exclude-paths</code></td>
+<td><code>/api/praxis/config/ui</code></td>
+<td>Lista separada por vírgula de paths excluídos do resumo de
+<code>GET /schemas/catalog</code>.</td>
+</tr>
+<tr>
+<td><code>praxis.bulk.lifecycle.enabled</code></td>
+<td><code>true</code></td>
+<td>Controla se <code>BulkOperationLifecycleAutoConfiguration</code>
+ativa o lifecycle governado quando os beans de infraestrutura bulk estão
+presentes.</td>
+</tr>
+<tr>
+<td><code>praxis.bulk.lifecycle.auto-ready-on-startup</code></td>
+<td><code>false</code></td>
+<td>Inicializador opt-in após <code>ContextRefreshedEvent</code> para
+publicar ou reconciliar operações de confirmação bulk para
+<code>READY</code>.</td>
+</tr>
+<tr>
+<td><code>praxis.bulk.lifecycle.openapi-guard-mode</code></td>
+<td><code>GLOBAL_STRICT</code></td>
+<td>Controla o alcance do guard de publicação OpenAPI governada
+(<code>GLOBAL_STRICT</code> exige publicação atestada para
+<code>/v3/api-docs</code> e <code>/schemas/filtered</code>;
+<code>BULK_SCOPED</code> restringe o bloqueio <em>fail-closed</em> a
+capabilities, actions e execução bulk).</td>
+</tr>
+<tr>
+<td><code>praxis.bulk.lifecycle.startup-convergence</code></td>
+<td><code>NONE</code></td>
+<td>Modo assíncrono de convergência de publicação bulk após
+<code>ApplicationReadyEvent</code> (<code>NONE</code>,
+<code>RECONCILE_ALL</code> ou <code>CONVERGE_ALL</code>).</td>
+</tr>
+<tr>
+<td><code>praxis.resource-version.etag.secret</code></td>
+<td>vazio</td>
+<td>Segredo HMAC para emissão e verificação de <code>ETag</code> forte
+de revisão persistida via <code>ResourceVersionEtagService</code>.</td>
+</tr>
+<tr>
+<td><code>praxis.hateoas.enabled</code></td>
+<td><code>true</code></td>
+<td>Controla a publicação de affordances <code>_links</code> em
+<code>RestApiResponse</code>.</td>
 </tr>
 <tr>
 <td><code>app.openapi.internal-base-url</code></td>
 <td>vazio</td>
-<td>Origem interna explicita para consultas server-side ao SpringDoc e
-prewarm em background.</td>
+<td>Origem interna explícita (por exemplo,
+<code>http://localhost:4003</code>) para consultas server-side ao
+Springdoc e prewarm em background.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="o-que-cada-auto-configuracao-faz">O que cada auto-configuracao
-faz</h2>
-<h3
-id="praxismetadataautoconfiguration"><code>PraxisMetadataAutoConfiguration</code></h3>
-<ul>
-<li>registra infraestrutura base</li>
-<li>publica grupo <code>praxis-metadata-infra</code> e,
-condicionalmente, o grupo <code>application</code> (controlado por
-<code>praxis.openapi.application-group.enabled</code> e
-<code>@ConditionalOnMissingBean(name = "praxisMetadataApplicationOpenApi")</code>)</li>
-<li>participa do bootstrap do scanning e do agrupamento OpenAPI</li>
-</ul>
-<h3
-id="openapiuischemaautoconfiguration"><code>OpenApiUiSchemaAutoConfiguration</code></h3>
-<ul>
-<li>registra <code>RestTemplate</code> interno</li>
-<li>registra <code>ObjectMapper</code> dedicado</li>
-<li>registra <code>CustomOpenApiResolver</code></li>
-<li>registra <code>GenericSpecificationsBuilder</code></li>
-<li>registra <code>OpenApiGroupResolver</code></li>
-</ul>
-<h2 id="fluxo-de-inicializacao">Fluxo de inicializacao</h2>
-<ol type="1">
-<li>Spring Boot detecta as auto-configuracoes.</li>
-<li><code>PraxisMetadataAutoConfiguration</code> registra a base.</li>
-<li><code>OpenApiUiSchemaAutoConfiguration</code> registra os beans
-funcionais.</li>
-<li><code>DynamicSwaggerConfig</code> monta os grupos OpenAPI.</li>
-<li><code>ApiDocsController</code> e os catalogos ficam
-disponiveis.</li>
-</ol>
-<h2 id="exemplo-de-uso">Exemplo de uso</h2>
+<h2 id="exemplo-de-recurso-com-auto-configuração-ativa">Exemplo de
+recurso com auto-configuração ativa</h2>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span>value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HR_EVENTOS_FOLHA</span><span class="op">,</span> resourceKey <span class="op">=</span> <span class="st">&quot;hr.eventos-folha&quot;</span><span class="op">)</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;human-resources&quot;</span><span class="op">)</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EventosFolhaController</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        EventoFolha<span class="op">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        EventoFolhaResponseDTO<span class="op">,</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        EventoFolhaFilterDTO<span class="op">,</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        CreateEventoFolhaDTO<span class="op">,</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        UpdateEventoFolhaDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span>value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">Workforce</span><span class="op">.</span><span class="fu">PAYROLL_EVENTS</span><span class="op">,</span> resourceKey <span class="op">=</span> <span class="st">&quot;workforce.payroll-events&quot;</span><span class="op">)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;workforce&quot;</span><span class="op">)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> PayrollEventController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        PayrollEventResponseDTO<span class="op">,</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        PayrollEventFilterDTO<span class="op">,</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        CreatePayrollEventDTO<span class="op">,</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        UpdatePayrollEventDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PayrollEventService service<span class="op">;</span></span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EventosFolhaController</span><span class="op">(</span>EventosFolhaService service<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>service<span class="op">);</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">PayrollEventController</span><span class="op">(</span>PayrollEventService service<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> PayrollEventService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>PayrollEventResponseDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <h2 id="base-interna-do-openapi">Base interna do OpenAPI</h2>
-<p>Os endpoints internos que consultam o SpringDoc resolvem a base nesta
+<p>Os endpoints internos que consultam o Springdoc resolvem a base nesta
 ordem:</p>
 <ol type="1">
 <li><code>app.openapi.internal-base-url</code></li>
-<li>contexto HTTP atual</li>
+<li>Contexto HTTP atual (quando executado durante uma requisição Servlet
+ativa)</li>
 </ol>
-<p>Use configuracao explicita quando a aplicacao estiver atras de proxy,
-gateway ou quando a origem interna diferir da origem publica.</p>
-<p>Exemplo:</p>
+<p>Configure <code>app.openapi.internal-base-url</code> explicitamente
+sempre que a aplicação rodar atrás de proxy/gateway com porta distinta
+ou quando <code>praxis.openapi.prewarm.enabled=true</code>:</p>
 <pre class="properties"><code>app.openapi.internal-base-url=http://localhost:4003</code></pre>
-<h2 id="regras-de-leitura">Regras de leitura</h2>
+<h2 id="princípios-de-inicialização">Princípios de inicialização</h2>
 <ul>
-<li>o baseline canonico do starter e resource-oriented</li>
-<li>a auto-configuracao nao deve ser explicada como “CRUD generico com
-metadata”</li>
-<li>docs e discovery sao parte do contrato publico, nao um extra
-opcional</li>
-</ul>
-<h2 id="referencias">Referencias</h2>
-<ul>
-<li><a
-href="../../src/main/java/org/praxisplatform/uischema/configuration/PraxisMetadataAutoConfiguration.java">PraxisMetadataAutoConfiguration.java</a></li>
-<li><a
-href="../../src/main/java/org/praxisplatform/uischema/configuration/OpenApiUiSchemaAutoConfiguration.java">OpenApiUiSchemaAutoConfiguration.java</a></li>
-<li><a
-href="../../src/main/java/org/praxisplatform/uischema/configuration/DynamicSwaggerConfig.java">DynamicSwaggerConfig.java</a></li>
-<li><a href="../../README.md">README</a></li>
+<li>A ordem de registro garante que <code>DynamicSwaggerConfig</code>
+defina os grupos antes que o Springdoc inicialize seus builders com
+escopo <code>prototype</code> por grupo.</li>
+<li>Recursos seguem a hierarquia <em>resource-oriented</em>
+(<code>AbstractResourceController</code>,
+<code>AbstractReadOnlyResourceController</code>, etc.) com
+<code>@ApiResource</code> e <code>@ApiGroup</code>.</li>
+<li>Superfícies documentais e de discovery fazem parte do contrato
+público sem exigir configuração manual por recurso no host.</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

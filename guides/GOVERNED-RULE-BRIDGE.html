@@ -556,16 +556,14 @@ a avaliação somente quando <code>getNullOperandPaths()</code> comprova
 que todos os operandos nulos responsáveis vieram da root
 <code>value</code>. Erros em <code>draft</code>, divisões por zero e
 origens locais de iteradores continuam técnicos. Origem não comprovada
-não autoriza suprimir a falha. Veja as <a
-href="../technical/P5-A-CORRECTIONS-2026-11-02.md">correções
-R01–R07</a>. Zero é um valor presente e continua sendo validado.
-<code>var</code> vazio em predicados de iteradores refere-se ao item
-local e não exige a root <code>entity</code>. Campos obrigatórios e
-read-only continuam recusando entradas inválidas. Antes de executar as
-expressões, o validator verifica todos os tipos, campos obrigatórios e
-restrições básicas do snapshot. Assim, um operando obrigatório ausente
-ou mal tipado não é confundido com uma falha técnica da expressão de
-outro campo.</p>
+não autoriza suprimir a falha. Zero é um valor presente e continua sendo
+validado. <code>var</code> vazio em predicados de iteradores refere-se
+ao item local e não exige a root <code>entity</code>. Campos
+obrigatórios e read-only continuam recusando entradas inválidas. Antes
+de executar as expressões, o validator verifica todos os tipos, campos
+obrigatórios e restrições básicas do snapshot. Assim, um operando
+obrigatório ausente ou mal tipado não é confundido com uma falha técnica
+da expressão de outro campo.</p>
 <h2 id="experiência-de-consumo">Experiência de consumo</h2>
 <p>O Angular consome <code>errors[].target</code>, mensagens do catálogo
 e <code>decision</code>. <code>DENY</code> permite materializar a

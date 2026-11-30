@@ -1,83 +1,75 @@
-# Guia 05 - Do Cadastro Basico ao Contrato Semantico
+# Guia 05 — Do Cadastro Básico ao Contrato Semântico
 
 ## Objetivo
 
-Este guia mostra visualmente por que o `praxis-metadata-starter` nao deve ser
-lido como "apenas telas de cadastro com DTO anotado", mas como a fundacao de contratos de uma
-**plataforma semanticamente orientada para aplicacoes corporativas AI-native** —
-onde nao se constroi IA ao lado da aplicacao, e sim uma aplicacao que, por
-definicao, ja nasce legivel e operavel por IA, humanos e integracoes.
+Este guia mostra visualmente como o `praxis-metadata-starter` evolui um recurso cadastral simples para o contrato semântico completo da **Praxis Platform** — uma **plataforma semanticamente orientada para aplicações corporativas *AI-native***, na qual recursos, regras, ações, dados e políticas são descritos uma única vez e operados por **interfaces tradicionais**, **interfaces generativas**, **agentes de IA** e **integrações**.
 
-O ponto central e este:
+A organização do contrato combina cinco camadas complementares:
 
-- `resource` descreve o contrato canonico do recurso, dados e governanca de campo uma unica vez
-- `surface` adiciona descoberta semantica de experiencia (leitura, projecao 360°, formulario parcial)
-- `workflow action` adiciona descoberta semantica de comando de negocio governado
-- `capabilities` agrega o que pode ser feito agora para a colecao ou instancia
-- tudo isso aponta para operacoes HTTP reais e schemas canonicos consumidos por **interfaces tradicionais**, **interfaces generativas**, **agentes de IA** e **integracoes**
+- **`resource`** descreve o contrato canônico do recurso, payloads e governança de campo uma única vez
+- **`@ResourceIntent`** qualifica manutenções parciais (`PATCH`) sem transformá-las artificialmente em workflows
+- **`@UiSurface`** publica descoberta semântica de experiências (leitura, projeção 360°, formulário parcial, visão analítica)
+- **`@WorkflowAction`** publica comandos explícitos de negócio com pré-condições e controle de versão
+- **`capabilities`** agrega o que está suportado e disponível agora para a coleção ou instância
 
-## A leitura correta do contrato
+Tudo aponta para operações HTTP reais e schemas canônicos consumidos pelos quatro canais operacionais.
 
-Uma leitura simplificada seria:
+## Visão geral do contrato semântico
+
+Em uma abordagem simplificada de cadastro:
 
 ```mermaid
 flowchart LR
-    dto["DTO anotado"] --> basic["Cadastro generico"]
+    dto["DTO anotado"] --> basic["Cadastro genérico"]
     basic --> ui["UI renderizada"]
 ```
 
-O contrato canonico do starter e:
+No contrato completo do starter:
 
 ```mermaid
 flowchart LR
     resource["Resource HTTP real"] --> filtered["/schemas/filtered"]
-    resource --> catalog["/schemas/catalog + /schemas/domain"]
+    resource --> catalog["/schemas/catalog e /schemas/domain"]
     resource --> surfaces["/schemas/surfaces"]
     resource --> actions["/schemas/actions"]
     surfaces --> capabilities["/{resource}/capabilities"]
     actions --> capabilities
     filtered --> uiTrad["Interfaces Tradicionais (@praxisui/*)"]
     filtered --> uiGen["Interfaces Generativas / Compostas"]
-    catalog --> agents["Agentes de IA + Grounding RAG"]
+    catalog --> agents["Agentes de IA e Grounding RAG"]
     capabilities --> uiTrad
     capabilities --> uiGen
     capabilities --> agents
-    capabilities --> integrations["Integracoes HTTP"]
+    capabilities --> integrations["Integrações HTTP"]
 ```
 
-Praxis oferece operacoes cadastrais basicas quando o recurso exige apenas manutencao direta.
-O ganho estrategico da plataforma esta em descrever recursos, regras, acoes,
-dados e politicas uma vez para que multiplos canais operem sobre a mesma verdade.
+O starter atende cadastros diretos com mínimo boilerplate quando a necessidade é manutenção simples, e escala sobre a mesma base para workflows complexos, governança de campos e operação por IA sem criar contratos paralelos.
 
-## Camada 1 - Resource continua sendo a fonte da verdade
+## Camada 1 — `resource` é a fonte estrutural da verdade
 
-`resource` continua definindo:
+`resource` define:
 
 - path HTTP real
-- payload real
-- schema real
-- operacoes reais
+- payload real (`ResponseDTO`, `CreateDTO`, `UpdateDTO`, `FilterDTO`)
+- schema estrutural real em `/schemas/filtered`
+- operações HTTP reais
 
-Exemplos canonicos:
+Exemplos canônicos:
 
 - `GET /employees/{id}`
 - `POST /employees`
 - `PUT /employees/{id}`
 - `POST /employees/filter`
 
-O que mudou:
+Além do transporte HTTP, o recurso nasce com `resourceKey`, participa da indexação nos catálogos de descoberta (`/schemas/catalog`, `/schemas/domain`) e publica links HATEOAS e snapshots de `capabilities`.
 
-- o recurso agora nasce com `resourceKey`
-- o recurso passa a ser indexado por discovery
-- o recurso passa a publicar links e snapshots agregados
+## Camada 2 — `@ResourceIntent` evita transformar manutenção parcial em workflow
 
-## Camada 2 - ResourceIntent evita transformar tudo em workflow
-
-Nem todo `PATCH` com nome proprio e workflow.
+Nem todo `PATCH` especializado representa um comando de workflow.
 
 ```mermaid
 flowchart TD
-    patch["PATCH tipado real"] --> q1{"Ainda e manutencao do mesmo recurso?"}
+    patch["PATCH tipado real"] --> q1{"Ainda é manutenção do mesmo recurso?"}
     q1 -- "sim" --> intent["Resource + @ResourceIntent"]
     q1 -- "nao" --> action["@WorkflowAction"]
 ```
@@ -86,44 +78,40 @@ Exemplo:
 
 - `PATCH /employees/{id}/profile`
 
-Se o endpoint ainda atualiza parte do mesmo recurso:
+Quando o endpoint atualiza apenas um subconjunto coerente do mesmo recurso:
 
-- continua sendo `resource`
-- pode receber `@ResourceIntent`
-- pode receber `@UiSurface` se a UX precisar discovery semantico
+- permanece no eixo `resource`
+- recebe `@ResourceIntent` para nomear a manutenção parcial
+- pode receber `@UiSurface(kind = SurfaceKind.PARTIAL_FORM)` caso a interface precise descobrir essa experiência
 
-Ele nao precisa virar workflow apenas porque tem nome.
+## Camada 3 — `@UiSurface` publica experiência, não payload
 
-## Camada 3 - UiSurface publica experiencia, nao payload
-
-`@UiSurface` nao cria schema novo.
-Ela aponta para uma operacao real e para o schema canonico daquela operacao.
+`@UiSurface` não cria um segundo schema; ela aponta para uma operação HTTP real e para o schema canônico resolvido por `/schemas/filtered`.
 
 ```mermaid
 sequenceDiagram
-    participant UX as UX / host
-    participant Catalog as /schemas/surfaces
-    participant Op as Operacao real
-    participant Schema as /schemas/filtered
+    participant UX as "UX / Host"
+    participant Catalog as "/schemas/surfaces"
+    participant Op as "Operação real"
+    participant Schema as "/schemas/filtered"
 
-    UX->>Catalog: descobrir surfaces do recurso
-    Catalog-->>UX: metadata semantica da surface
-    UX->>Op: seguir a operacao real associada
-    UX->>Schema: resolver request/response schema canonico
+    UX->>Catalog: "Descobrir surfaces do recurso"
+    Catalog-->>UX: "Metadados semânticos da surface"
+    UX->>Op: "Executar a operação HTTP associada"
+    UX->>Schema: "Resolver schema estrutural canônico"
 ```
 
-Isso permite modelar:
+Esse mecanismo permite modelar sem duplicar DTOs ou schemas inline:
 
-- formulario parcial
-- detalhe especializado
-- projecao de leitura
-- experiencia contextual por item
+- formulário parcial (`PARTIAL_FORM`)
+- detalhe contextual e Quick View 360° (`VIEW` / `READ_PROJECTION`)
+- visões analíticas (`CHART`) e coleções filhas relacionadas (`relatedResource`)
 
-Sem duplicar contrato de payload. Para o QuickView / Visao 360°, conecte a `@UiSurface` de leitura (`READ_PROJECTION` ou `VIEW`) ao `@ResourceIdentity`, aos campos `@UISchema(quickViewVisible = true, quickViewOrder = ...)` (sem sobrepor `metadataFields`), ao `@ResourceReference` no `titleField` e nos campos textuais de exibicao de FKs, e ao `LookupDetailDescriptor.forSurface(resourceKey, surfaceId, previewSurfaceId)`.
+Para a navegação 360°, conecte a `@UiSurface` de leitura ao `@ResourceIdentity`, aos campos `@UISchema(quickViewVisible = true, quickViewOrder = ...)` (sem sobrepor `metadataFields`), ao `@ResourceReference` no `titleField` e nos campos textuais de exibição de chaves estrangeiras, e ao `LookupDetailDescriptor.forSurface(resourceKey, surfaceId, previewSurfaceId)`.
 
-## Camada 4 - WorkflowAction publica comando de negocio
+## Camada 4 — `@WorkflowAction` publica comando explícito de negócio
 
-`@WorkflowAction` e o eixo em que o Praxis vai claramente alem de operacoes cadastrais basicas.
+`@WorkflowAction` modela transições de estado, aprovações e atos coletivos além da persistência cadastral comum.
 
 Exemplos:
 
@@ -134,60 +122,46 @@ Exemplos:
 
 ```mermaid
 flowchart TD
-    op["POST/PATCH real"] --> q1{"E manutencao do recurso?"}
+    op["POST/PATCH real"] --> q1{"É manutenção cadastral do recurso?"}
     q1 -- "nao" --> action["@WorkflowAction"]
     action --> catalog["/schemas/actions"]
-    catalog --> schema["request/response schema canonico"]
+    catalog --> schema["request/response schema canônico"]
 ```
 
-Regras reais do starter:
+Invariantes do starter:
 
-- action nao cria dispatcher generico
-- action nao substitui endpoint real
-- action nao publica payload inline
-- action aparece no catalogo semantico por referencia ao request/response schema
+- `action` não cria um dispatcher genérico de comandos
+- `action` não substitui o endpoint real (`@PostMapping` / `@PatchMapping`)
+- `action` não publica schema de payload inline no catálogo
+- `action` aparece em `/schemas/actions` referenciando a operação e seus schemas canônicos via `AnnotationDrivenActionDefinitionRegistry`
 
-No codigo, isso e resolvido por scanner real de handlers em:
+## Camada 5 — `capabilities` agrega o que está disponível agora
 
-- `AnnotationDrivenActionDefinitionRegistry`
-
-## Camada 5 - Capabilities agregam o que existe agora
-
-`capabilities` existem para responder a pergunta:
-
-"o que esta disponivel agora para este recurso ou para esta instancia?"
+`/{resource}/capabilities` e `/{resource}/{id}/capabilities` respondem em uma chamada o que está estruturalmente suportado e contextualmente disponível no estado e principal atuais.
 
 ```mermaid
 sequenceDiagram
-    participant Client as Cliente
-    participant Capability as CapabilityService
-    participant Ops as OpenAPI canonical ops
-    participant Surfaces as SurfaceCatalogService
-    participant Actions as ActionCatalogService
+    participant Client as "Cliente"
+    participant Capability as "CapabilityService"
+    participant Ops as "Operações OpenAPI"
+    participant Surfaces as "SurfaceCatalogService"
+    participant Actions as "ActionCatalogService"
 
-    Client->>Capability: GET /{resource}/{id}/capabilities
-    Capability->>Ops: resolver operacoes canonicas
-    Capability->>Surfaces: resolver surfaces contextuais
-    Capability->>Actions: resolver actions contextuais
-    Capability-->>Client: snapshot agregado
+    Client->>Capability: "GET /{resource}/{id}/capabilities"
+    Capability->>Ops: "Resolver operações canônicas"
+    Capability->>Surfaces: "Resolver surfaces contextuais"
+    Capability->>Actions: "Resolver actions contextuais"
+    Capability-->>Client: "Snapshot agregado"
 ```
 
-O snapshot agrega:
+O snapshot unifica:
 
-- operacoes canonicas do recurso
-- surfaces disponiveis
-- actions disponiveis
+- operações canônicas do recurso (`canonicalOperations` + `operations.*.availability`)
+- superfícies disponíveis (`surfaces`)
+- ações disponíveis (`actions`)
+- elegibilidade analítica e de exportação (`stats`, `export`)
 
-Sem substituir:
-
-- `/schemas/filtered`
-- `/schemas/surfaces`
-- `/schemas/actions`
-
-Ou seja:
-
-- `filtered` continua sendo contrato estrutural
-- `capabilities` vira contrato agregado de disponibilidade
+Sem substituir `/schemas/filtered`, `/schemas/surfaces` nem `/schemas/actions`.
 
 ## Como os conceitos se encaixam
 
@@ -204,73 +178,33 @@ flowchart TD
     actions --> capabilities
 ```
 
-Leitura correta do diagrama:
+Leitura do conjunto:
 
-- `ResourceIntent` continua dentro do eixo `resource`
-- `UiSurface` publica uma experiencia semantica sobre operacao real
-- `WorkflowAction` publica um comando de negocio
-- `capabilities` e a agregacao desses eixos
+- `@ResourceIntent` permanece no eixo `resource`
+- `@UiSurface` publica descoberta semântica de experiência sobre uma operação real
+- `@WorkflowAction` publica comando explícito de negócio
+- `capabilities` agrega suporte estrutural e disponibilidade contextual
 
-## O que isso habilita na pratica
+## Exemplo prático resumido
 
-Com esse modelo, o backend passa a publicar mais do que endpoints.
+Considere um recurso `workforce.payroll-events` em `/api/workforce/payroll-events`:
 
-Ele publica:
+- `GET /api/workforce/payroll-events/{id}` → operação canônica do `resource`
+- `PATCH /api/workforce/payroll-events/{id}/profile` → `resource` + `@ResourceIntent` + `@UiSurface(kind = SurfaceKind.PARTIAL_FORM)`
+- `POST /api/workforce/payroll-events/actions/bulk-approve` → `@WorkflowAction` de coleção
+- `GET /api/workforce/payroll-events/capabilities` → snapshot agregado de coleção
 
-- estrutura para renderizacao
-- identidade semantica do recurso
-- experiencias de UI descobriveis
-- comandos de negocio descobriveis
-- snapshot de disponibilidade contextual
-- links HATEOAS efetivos
-
-Isso habilita:
-
-- runtime Angular mais inteligente
-- catálogos documentais e RAG
-- clientes semanticos
-- assistentes que descobrem o que podem fazer sem hardcode local
-
-## Exemplo mental rapido
-
-Considere um recurso `eventos-folha`.
-
-Ele pode ter:
-
-- `GET /eventos-folha/{id}` -> resource
-- `PATCH /eventos-folha/{id}/profile` -> resource + `@ResourceIntent`
-- `PATCH /eventos-folha/{id}/profile` + `@UiSurface` -> a UX descobre um formulario parcial real
-- `POST /eventos-folha/actions/bulk-approve` + `@WorkflowAction` -> comando de negocio de colecao
-- `GET /eventos-folha/capabilities` -> snapshot agregado
-
-O ponto nao e "ter mais endpoints".
-O ponto e publicar semantica de plataforma sobre endpoints reais.
+O ganho não está em multiplicar endpoints, mas em publicar semântica uniforme e auditável sobre operações HTTP reais.
 
 ## Regra de ouro
 
-Praxis nao supera um gerador cadastral porque inventa uma segunda API.
-
-Praxis vai alem do cadastro basico porque:
-
-- preserva o recurso como fonte da verdade
-- adiciona discovery semantico sobre operacoes reais
-- agrega disponibilidade contextual
-- mantem tudo ligado a schema canonico e HATEOAS
+A plataforma preserva o recurso HTTP como fonte da verdade, adiciona descoberta semântica sobre operações reais, agrega disponibilidade contextual em tempo de execução e mantém cada ponto ligado a `/schemas/filtered`, `/schemas/domain` e HATEOAS.
 
 ## Onde isso aparece no starter
 
-- arquitetura geral: `docs/architecture-overview.md`
-- decisao semantica: `docs/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md`
-- discovery de surfaces: `AnnotationDrivenSurfaceDefinitionRegistry`
-- discovery de actions: `AnnotationDrivenActionDefinitionRegistry`
-- snapshot agregado: `DefaultCapabilityService`
-- endpoints contextuais e links: `AbstractResourceQueryController`
-
-## Referencias
-
-- `docs/architecture-overview.md`
-- `docs/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md`
-- `src/main/java/org/praxisplatform/uischema/surface/AnnotationDrivenSurfaceDefinitionRegistry.java`
-- `src/main/java/org/praxisplatform/uischema/action/AnnotationDrivenActionDefinitionRegistry.java`
-- `src/main/java/org/praxisplatform/uischema/capability/DefaultCapabilityService.java`
-- `src/main/java/org/praxisplatform/uischema/controller/base/AbstractResourceQueryController.java`
+- Arquitetura geral: [Visão Arquitetural](../architecture-overview.md)
+- Decisão semântica: [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+- Discovery de surfaces: `AnnotationDrivenSurfaceDefinitionRegistry`
+- Discovery de actions: `AnnotationDrivenActionDefinitionRegistry`
+- Snapshot agregado: `DefaultCapabilityService`
+- Endpoints contextuais e links: `AbstractResourceQueryController`

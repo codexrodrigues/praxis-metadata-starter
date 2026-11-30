@@ -276,8 +276,8 @@
 </header>
 <h1 id="operações-em-lote-na-base-resource-oriented">Operações em lote
 na base resource-oriented</h1>
-<p>O candidato local da Onda 3 compõe o protocolo existente com
-<code>AbstractBulkGovernedResourceController</code>,
+<p>O motor declarativo de operações em lote compõe o protocolo canônico
+com <code>AbstractBulkGovernedResourceController</code>,
 <code>JpaResourceBulkEngine</code> e
 <code>AbstractBaseResourceService.bulkDomainAdapter</code>. O host
 declara recursos, DTOs, políticas e infraestrutura; não precisa repetir
@@ -520,8 +520,8 @@ o instante do servidor. A revalidação de confirmação usa o contexto de
 confirmação, e a evidência retornada por <code>validateUpdate</code>
 integra a fotografia protegida comparada antes da escrita.</p>
 <p>Falhas previsíveis bloqueiam o alvo. Violações de regras preservam
-códigos, mensagens e campos de correção do catálogo da Onda 2 na
-evidência protegida. Somente mensagens explicitamente permitidas por
+códigos, mensagens e campos de correção do catálogo de regras governadas
+na evidência protegida. Somente mensagens explicitamente permitidas por
 <code>publicDiagnostics</code> entram na prévia pública; textos técnicos
 e causas de exceções não são publicados. O catálogo permitido pode ser
 maior que a prévia: somente os pares categoria/código emitidos são
@@ -547,10 +547,11 @@ confirmar, adquirir os locks e validar o ETag antes dos efeitos de
 domínio. Pode reutilizar <code>executeVersionedMutation</code> do
 service. Regras, dependências e efeitos pertencem ao domínio; nenhum
 dispatcher de comandos é inferido de palavras ou caminhos.</p>
-<h2 id="limites-deste-corte">Limites deste corte</h2>
+<h2 id="invariantes-operacionais-e-limites">Invariantes operacionais e
+limites</h2>
 <p>Durante a avaliação,
 <code>bulkDomainAdapter.discardEvaluationState</code> limpa o contexto
-JPA se um candidato deixar alterações não persistidas, impedindo
+JPA se uma avaliação deixar alterações não persistidas, impedindo
 contaminação do próximo item. A limpeza nunca faz flush. A projeção de
 UPDATE aceita custom fields read-only idênticos ao persistido,
 preservando o snapshot de PUT/bulk.</p>
@@ -570,9 +571,7 @@ falhas por alvo. Ausência concorrente gera
 indisponibilidade não viram validação. Erros do payload de campos usam
 <code>BulkFieldChangeValidationException</code>; uma
 <code>IllegalArgumentException</code> genérica de callback ou
-configuração não é presumida como erro de dados. Consulte as <a
-href="../technical/P5-A-CORRECTIONS-2026-11-02.md">correções
-R03–R05</a>.</p>
+configuração não é presumida como erro de dados.</p>
 <p>O controller possui resolução default dos IDs de propostas e
 execuções por <code>BulkOperationStatusLookup</code>, auto-configurado
 apenas com infraestrutura bulk explícita. A correlação filtra
@@ -588,8 +587,8 @@ autorizadas. Sem grant, IDs conhecidos e ausentes têm o mesmo 403;
 autoridade ausente/indisponível falha com 503. Permissão parcial não
 permite correlacionar operações negadas. O reader ainda revalida o grant
 e a visibilidade do conjunto completo. Chamadas diretas ao lookup devem
-fornecer a política; a assinatura antiga sem autoridade foi removida no
-candidato beta.</p>
+fornecer a política; assinaturas sem política de autorização não são
+suportadas.</p>
 <p>Este guia descreve os contratos publicados do motor declarativo de
 operações em lote. Provisionamento de infraestrutura remota, publicação
 de pacotes Maven, execução assíncrona via worker dedicado e composição

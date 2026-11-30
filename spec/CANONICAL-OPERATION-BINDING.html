@@ -412,8 +412,8 @@ local do formulário.</li>
 <li><code>resolveByOperationIdsForScope(Collection&lt;String&gt;, Predicate&lt;CanonicalOperationRef&gt;)</code>:
 aplica o filtro de escopo antes da inspeção OpenAPI e verifica qualquer
 operação <code>@BulkResourceOperation</code> incluída no escopo contra o
-índice de operações publicadas (paths, callbacks e webhooks de todos os
-grupos publicados) sob uma única leitura de lock de cache
+índice de operações publicadas (paths, callbacks e webhooks) sob uma
+única leitura de lock de cache
 (<code>withSchemaCacheReadLock</code>).</li>
 <li>Consumers estruturais de leitura bulk (como
 <code>AbstractBulkGovernedResourceController</code> e
@@ -421,6 +421,40 @@ grupos publicados) sob uma única leitura de lock de cache
 <code>instanceof BatchCanonicalOperationResolver</code> para agrupar
 resoluções de múltiplos links/determinações na mesma resposta sem
 degradar quando há interceptors AOP no bean.</li>
+</ul>
+<h3
+id="escopo-de-verificação-openapi-praxis.openapi.bulk-identity-verification-scope">Escopo
+de verificação OpenAPI
+(<code>praxis.openapi.bulk-identity-verification-scope</code>)</h3>
+<p>Por padrão (<code>ALL_PUBLISHED_GROUPS</code>),
+<code>OpenApiCanonicalOperationResolver</code> inspeciona
+<strong>todos</strong> os grupos OpenAPI registrados em
+<code>verifyPublishedBulkOperation*</code> e
+<code>requireResourceOperations(...)</code>, garantindo unicidade
+cross-group mesmo quando customizers do host alteram
+<code>operationId</code> por grupo.</p>
+<p>Em hosts multi-grupo de grande porte (especialmente com grupos
+agregados <code>@ApiGroup</code> e sem
+<code>BulkOperationLifecycle</code> instalado), é possível optar por
+<code>praxis.openapi.bulk-identity-verification-scope=TARGET_GROUP</code>,
+restringindo a verificação documental ao grupo-alvo do recurso (mantendo
+a verificação global de unicidade MVC em memória sobre
+<code>RequestMappingHandlerMapping</code>).</p>
+<ul>
+<li><strong>Fail-closed governado:</strong> sempre que
+<code>OpenApiDocumentService.isGovernedBulkOpenApiLifecycleInstalled()</code>
+for <code>true</code> (incluindo estado suspenso/convergindo sob
+<code>BulkOpenApiGuardMode.BULK_SCOPED</code> ou dentro de
+<code>withFreshBulkLifecycleDocuments</code>), o resolver ignora
+<code>TARGET_GROUP</code> e continua inspecionando todos os grupos
+publicados. <code>publishedOpenApiGroups(...)</code> e
+<code>refreshPublishedOpenApiGroupsStrict(...)</code> continuam
+enumerando o domínio completo.</li>
+<li><strong>Pré-condição de adoção:</strong> hosts que habilitarem
+<code>TARGET_GROUP</code> não devem registrar
+<code>GroupedOpenApi</code> customizers por grupo que reescrevam
+<code>operationId</code> de forma divergente em grupos agregados
+<code>@ApiGroup</code>.</li>
 </ul>
 <h2 id="lookup-existente-e-compatibilidade">Lookup existente e
 compatibilidade</h2>

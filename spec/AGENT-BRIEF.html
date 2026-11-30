@@ -276,82 +276,104 @@
 </header>
 <h1 id="brief-backend-alinhado-ao-praxis-ui-ex.-.net">Brief — Backend
 Alinhado ao Praxis UI (ex.: .NET)</h1>
-<p>Objetivo - Padronizar contrato e metadados (OpenAPI + x‑ui) para que
-qualquer backend (ex.: .NET/ASP.NET Core) seja plug‑and‑play com o
-frontend Praxis. - Entregar plano, especificação validável (JSON
-Schema), suíte de conformidade e uma PoC mínima em .NET.</p>
-<p>Escopo de Alinhamento (minimo) - Endpoint
-<code>GET /schemas/filtered</code> com parâmetros: <code>path</code>,
-<code>operation</code>, <code>schemaType</code> (response|request),
-<code>includeInternalSchemas</code> (bool), <code>idField</code>
-(opcional), <code>readOnly</code> (opcional). - Resposta mescla
-<code>x-ui</code> e inclui <code>x-ui.resource</code> {
-<code>idField</code>, <code>idFieldValid</code>, <code>readOnly</code>,
-<code>capabilities</code> }. - ETag forte e 304 com
+<h2 id="objetivo">Objetivo</h2>
+<ul>
+<li>Padronizar contrato e metadados (<code>OpenAPI + x-ui</code>) para
+que qualquer backend (por exemplo, .NET / ASP.NET Core, Node.js ou Go)
+seja compatível com os consumidores Praxis.</li>
+<li>Fornecer especificação validável por JSON Schema e critérios claros
+de conformidade.</li>
+</ul>
+<h2 id="escopo-de-alinhamento">Escopo de alinhamento</h2>
+<ul>
+<li>Endpoint <code>GET /schemas/filtered</code> com parâmetros:
+<code>path</code>, <code>operation</code>, <code>schemaType</code>
+(<code>response|request</code>), <code>includeInternalSchemas</code>
+(<code>bool</code>), <code>idField</code> (opcional),
+<code>readOnly</code> (opcional).</li>
+<li>Resposta mescla <code>x-ui</code> por propriedade e inclui
+<code>x-ui.resource</code> (<code>idField</code>,
+<code>idFieldValid</code>, <code>readOnly</code>,
+<code>capabilities</code>, <code>identity</code>,
+<code>quickFilters</code>).</li>
+<li>ETag forte e <code>304 Not Modified</code> com
 <code>If-None-Match</code>; headers: <code>ETag</code>,
 <code>X-Schema-Hash</code>,
-<code>Access-Control-Expose-Headers: ETag,X-Schema-Hash</code>. -
-<code>schemaId</code> inclui as dimensoes estruturais atuais:
-<code>path|operation|schemaType|internal|idField|readOnly</code>. -
-Grupos OpenAPI (documento por grupo com fallback para documento
-completo). - x‑ui (campo, validações e <code>presentation</code>
-readonly/list/table-cell) e x‑ui (operação) com precedência: defaults
-<span class="citation" data-cites="UISchema">@UISchema</span> → detecção
-(type/format/heurísticas) → valores explícitos <span class="citation"
-data-cites="UISchema">@UISchema</span> → Bean Validation →
-extraProperties (máxima). - Recursos do controller base: CRUD,
-<code>POST /filter</code>, <code>POST /filter/cursor</code>,
-<code>POST /locate</code>, <code>POST /options/filter</code>,
-<code>GET /options/by-ids</code>, <code>GET /all</code>,
-<code>GET /{id}</code>; ordenação padrão e heurística de
-<code>idField</code>. - i18n/tenant: <code>Accept-Language</code> e
-<code>X-Tenant</code> ficam no boundary canonico, mas sao neutros para a
-estrutura nesta lane. Nao devem compor <code>schemaId</code> nem variar
-ETag enquanto nao alterarem o payload de <code>/schemas/filtered</code>.
-- Segurança fora do starter (configurar no host; JWT/OIDC, CORS, CSRF
-conforme política).</p>
-<p>Referências públicas - Starter Java (referência):
-<code>praxis-metadata-starter/</code> - UI Angular pública:
-<code>https://github.com/codexrodrigues/praxis-ui-angular</code> -
-Pacotes publicados relevantes: <code>@praxisui/core</code>,
+<code>Access-Control-Expose-Headers: ETag,X-Schema-Hash</code>.</li>
+<li><code>schemaId</code> composto pelas dimensões estruturais:
+<code>path|operation|schemaType|internal|idField|readOnly</code>.</li>
+<li>Grupos OpenAPI resolvidos por especificidade do caminho com suporte
+a <code>/schemas/catalog</code>, <code>/schemas/domain</code>,
+<code>/schemas/surfaces</code> e <code>/schemas/actions</code>.</li>
+<li><code>x-ui</code> (campo, validações, <code>optionSource</code>,
+<code>fieldAccess</code> e <code>presentation</code>) e
+<code>x-ui</code> (operação) respeitando a precedência: defaults
+<code>@UISchema</code> → detecção (tipo/formato/heurísticas) → valores
+explícitos → Bean Validation → <code>extraProperties</code>.</li>
+<li>Superfícies de recurso: leitura, escrita, <code>POST /filter</code>,
+<code>POST /filter/cursor</code>, <code>POST /locate</code>,
+<code>POST /options/filter</code>,
+<code>GET/POST /option-sources/{sourceKey}/options/*</code>,
+<code>POST /export</code>, <code>POST /stats/*</code>,
+<code>GET /capabilities</code> e <code>GET /praxis/cockpit</code>.</li>
+<li>i18n/tenant: <code>Accept-Language</code> e <code>X-Tenant</code>
+permanecem no boundary canônico, sem alterar <code>schemaId</code> nem
+<code>ETag</code> quando o payload estrutural não muda.</li>
+<li>Segurança configurada no host (JWT/OIDC, CORS, CSRF conforme
+política da aplicação).</li>
+</ul>
+<h2 id="referências-públicas">Referências públicas</h2>
+<ul>
+<li>Starter Java (referência): <a
+href="https://github.com/codexrodrigues/praxis-metadata-starter"><code>praxis-metadata-starter</code></a></li>
+<li>Host operacional de referência: <a
+href="https://github.com/codexrodrigues/praxis-api-quickstart"><code>praxis-api-quickstart</code></a></li>
+<li>UI Angular pública: <a
+href="https://github.com/codexrodrigues/praxis-ui-angular"><code>praxis-ui-angular</code></a></li>
+<li>Pacotes publicados relevantes: <code>@praxisui/core</code>,
 <code>@praxisui/table</code>, <code>@praxisui/dynamic-form</code>,
-<code>@praxisui/crud</code> - Complementares:
-<code>praxis-backend-seed-app/</code>,
-<code>praxis-openapi-ui-schema-generator/</code>,
-<code>praxis-node/</code></p>
-<p>Especificação (machine‑readable) - Esta pasta contém rascunho de JSON
-Schemas: - <code>x-ui-field.schema.json</code> — valida
-<code>extensions["x-ui"]</code> de propriedades (campo) -
-<code>x-ui-operation.schema.json</code> — valida
-<code>paths.{path}.{operation}.x-ui</code> -
-<code>x-ui-resource.schema.json</code> — valida
-<code>x-ui.resource</code> no payload de <code>/schemas/filtered</code>
-- README da spec: regras normativas (MUST/SHOULD/MAY), precedência e
-SemVer.</p>
-<p>Suíte de Conformidade (esperado) - Validar
-<code>/schemas/filtered</code> contra os JSON Schemas deste diretório. -
-Testar ETag/304, expose headers e estabilidade de
-<code>schemaId</code>/ETag quando apenas <code>X-Tenant</code> ou
-<code>Accept-Language</code> mudarem sem alterar o payload estrutural. -
-Testes de
-<code>filter</code>/<code>filter/cursor</code>/<code>locate</code>/<code>options/by-ids</code>
-mínimos.</p>
-<p>PoC .NET (esperada) - ASP.NET Core 8+, Swashbuckle, filtros para
-injetar <code>x‑ui</code> (campo/operação/recurso). - Canonicalização
-determinística e SHA‑256 para ETag forte. - Expansão <code>$ref</code>
-quando <code>includeInternalSchemas=true</code>.</p>
-<p>Critérios de Aceitação - O host Angular baseado nos pacotes públicos
-<code>@praxisui/*</code> consome o backend .NET mudando apenas
-<code>baseUrl</code>. - Renderização dinâmica de tabela/form a partir do
-contrato (x‑ui), com <code>displayColumns</code>, validações, options e
-<code>presentation</code> materializável em células ricas sem
-configuração local de coluna. - ETag/304 operativo; schemaId/headers
-corretos; <code>x-ui.resource</code> completo.</p>
-<p>Fases do Plano (sugestão) 1) Inventário detalhado (starter + runtime
-Angular público) 2) Fechar JSON Schemas + README (SemVer, precedência)
-3) Design técnico .NET + POCs de cada requisito 4) Implementação PoC
-.NET + suíte de conformidade 5) Documentação e guia de adoção para
-backends compatíveis</p>
+<code>@praxisui/crud</code>, <code>@praxisui/list</code>,
+<code>@praxisui/charts</code></li>
+</ul>
+<h2 id="especificação-machine-readable">Especificação
+(machine-readable)</h2>
+<ul>
+<li>JSON Schemas normativos nesta pasta:
+<ul>
+<li><code>x-ui-field.schema.json</code> — valida
+<code>extensions["x-ui"]</code> de propriedades (campo)</li>
+<li><code>x-ui-operation.schema.json</code> — valida
+<code>paths.{path}.{operation}.x-ui</code></li>
+<li><code>x-ui-resource.schema.json</code> — valida
+<code>x-ui.resource</code> no payload de
+<code>/schemas/filtered</code></li>
+<li><code>x-ui-analytics.schema.json</code> — valida
+<code>x-ui.analytics</code></li>
+<li><code>x-ui-chart.schema.json</code> — valida
+<code>x-ui.chart</code></li>
+<li><code>bulk-protocol.schema.json</code> — valida o protocolo de
+operações em lote</li>
+</ul></li>
+<li><a href="README.md">README da spec</a> e <a
+href="CONFORMANCE.md">Guia de Conformidade</a>: regras normativas
+(<code>MUST</code>/<code>SHOULD</code>/<code>MAY</code>), precedência e
+validação local via AJV.</li>
+</ul>
+<h2 id="critérios-de-conformidade">Critérios de conformidade</h2>
+<ul>
+<li>Validar <code>/schemas/filtered</code> contra os JSON Schemas deste
+diretório.</li>
+<li>Verificar <code>ETag</code>/<code>304</code>,
+<code>Access-Control-Expose-Headers</code> e estabilidade de
+<code>schemaId</code>/<code>ETag</code> quando apenas
+<code>X-Tenant</code> ou <code>Accept-Language</code> variarem sem
+alterar o payload estrutural.</li>
+<li>Garantir compatibilidade de <code>filter</code>,
+<code>filter/cursor</code>, <code>locate</code>,
+<code>options/filter</code>, <code>capabilities</code> e renderização
+dinâmica com os pacotes <code>@praxisui/*</code> mudando apenas o
+<code>baseUrl</code> do host.</li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

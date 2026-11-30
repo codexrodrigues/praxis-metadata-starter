@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Praxis Metadata Starter package overview</title>
+  <title>Mapa de Pacotes Java — Praxis Metadata Starter</title>
   <style>
     html {
       color: #1a1a1a;
@@ -272,16 +272,17 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Praxis Metadata Starter package overview</h1>
+<h1 class="title">Mapa de Pacotes Java — Praxis Metadata Starter</h1>
 </header>
-<h1 id="praxis-metadata-starter-package-overview">Praxis Metadata
-Starter package overview</h1>
-<p>This guide maps the Java packages to the architectural
-responsibilities of the starter. It is intended for developers,
-documentation tools and AI assistants that need to navigate the source
-without mistaking a derived endpoint for the canonical contract.</p>
-<h2 id="read-the-packages-by-responsibility">Read the packages by
-responsibility</h2>
+<h1 id="mapa-de-pacotes-java-praxis-metadata-starter">Mapa de Pacotes
+Java — Praxis Metadata Starter</h1>
+<p>Este guia mapeia os 38 pacotes sob
+<code>org.praxisplatform.uischema</code> às responsabilidades
+arquiteturais do <code>praxis-metadata-starter</code>. Ele orienta
+desenvolvedores, ferramentas de documentação e assistentes de IA na
+navegação do código-fonte sem confundir superfícies derivadas com o
+contrato estrutural canônico.</p>
+<h2 id="pacotes-por-responsabilidade">Pacotes por Responsabilidade</h2>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -290,116 +291,252 @@ responsibility</h2>
 </colgroup>
 <thead>
 <tr>
-<th>Package</th>
-<th>Responsibility</th>
-<th>Use it when</th>
+<th>Pacote</th>
+<th>Responsabilidade</th>
+<th>Quando Utilizar</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>annotation</code></td>
-<td>Declares resource identity, semantic governance
+<td>Declara identidade de recurso (<code>@ApiResource</code>,
+<code>@ApiGroup</code>, <code>@ResourceIdentity</code>), relacionamentos
+(<code>@ResourceReference</code>), governança e linhagem
 (<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
-<code>LegalTreatmentPurpose</code>), UI surfaces and explicit workflow
-actions.</td>
-<td>Authoring the public meaning, lineage, and legal finality of a
-resource or field.</td>
+<code>LegalTreatmentPurpose</code>), superfícies
+(<code>@UiSurface</code>), intenções (<code>@ResourceIntent</code>),
+ações (<code>@WorkflowAction</code>), filtros rápidos
+(<code>@QuickFilter</code>), layout (<code>@FormLayout</code>,
+<code>@TableView</code>), memória de cálculo
+(<code>@CalculationMemory</code>), micro-visualizações
+(<code>@MicroVisualization</code>) e analytics
+(<code>@UiAnalytics</code>,
+<code>@VerifiedAnalyticalRecipe</code>).</td>
+<td>Ao modelar o significado público, experiência, linhagem e governança
+de um recurso ou DTO.</td>
 </tr>
 <tr>
 <td><code>extension</code></td>
-<td>Converts Java annotations, presets (<code>UISchemaPreset</code>),
-and Bean Validation into OpenAPI <code>x-ui</code> and
-<code>x-domain-governance</code>.</td>
-<td>Extending OpenAPI enrichment or field-level metadata
-resolution.</td>
+<td>Interpreta anotações (<code>@UISchema</code>,
+<code>UISchemaPreset</code>, Bean Validation, governança) via
+<code>CustomOpenApiResolver</code> para enriquecer o OpenAPI com
+<code>x-ui</code> e <code>x-domain-governance</code>.</td>
+<td>Ao evoluir o enriquecimento OpenAPI ou resolução de metadados de
+campo.</td>
 </tr>
 <tr>
-<td><code>schema</code> and <code>openapi</code></td>
-<td>Resolve a canonical operation and extract the structural request or
-response schema.</td>
-<td>Working on <code>/schemas/filtered</code>, schema references or
-OpenAPI groups.</td>
+<td><code>schema</code>, <code>openapi</code> e <code>hash</code></td>
+<td>Resolvem operações canônicas
+(<code>CanonicalOperationResolver</code>,
+<code>BatchCanonicalOperationResolver</code>), leem e aquecem documentos
+OpenAPI por grupo (<code>OpenApiDocumentService</code>,
+<code>OpenApiDocumentReaders</code>,
+<code>OpenApiDocumentWarmup</code>), projetam schemas filtrados
+(<code>FilteredSchemaProjection</code>,
+<code>SchemaReferenceResolver</code>,
+<code>FormLayoutMetadataResolver</code>,
+<code>CalculationMemoryMetadataResolver</code>) e calculam
+canonicalização/SHA-256 (<code>SchemaCanonicalizer</code>,
+<code>SchemaHashUtil</code>).</td>
+<td>Ao trabalhar em <code>/schemas/filtered</code>, referências de
+schema, grupos OpenAPI e <code>X-Schema-Hash</code>.</td>
 </tr>
 <tr>
-<td><code>controller.docs</code></td>
-<td>Publishes the structural schema and documentary or semantic
-catalogs.</td>
-<td>Exposing discovery HTTP endpoints; it must not redefine schema
-semantics.</td>
+<td><code>controller.docs</code> e <code>controller.cockpit</code></td>
+<td>Publicam o contrato estrutural (<code>/schemas/filtered</code> via
+<code>ApiDocsController</code>), o catálogo documental
+(<code>/schemas/catalog</code> via
+<code>DomainCatalogController</code>), o catálogo semântico
+(<code>/schemas/domain</code> via
+<code>SemanticDomainCatalogController</code>), os catálogos de discovery
+(<code>/schemas/surfaces</code>, <code>/schemas/actions</code>) e a
+entrada do Praxis Cockpit (<code>/praxis/cockpit</code> via
+<code>PraxisCockpitController</code>).</td>
+<td>Ao expor ou inspecionar endpoints de schema, discovery e cockpit sem
+redefinir contratos no endpoint derivado.</td>
 </tr>
 <tr>
-<td><code>controller.base</code> and <code>service.base</code></td>
-<td>Provide the resource-oriented HTTP and service baseline.</td>
-<td>Creating mutable, read-only, or duplicate-draft resources.</td>
+<td><code>controller.base</code>, <code>service.base</code> e
+<code>dto</code></td>
+<td>Fornecem a hierarquia <em>resource-oriented</em>
+(<code>AbstractResourceQueryController</code>,
+<code>AbstractResourceController</code>,
+<code>AbstractReadOnlyResourceController</code>,
+<code>AbstractCreateResourceController</code>,
+<code>AbstractCreateUpdateResourceController</code>,
+<code>AbstractUnitDeleteResourceController</code>,
+<code>AbstractDuplicateDraftResourceController</code>,
+<code>AbstractBulkGovernedResourceController</code>,
+<code>AbstractCollectionCommandResourceController</code>), os services
+transacionais (<code>AbstractBaseQueryResourceService</code>,
+<code>AbstractBaseResourceService</code>,
+<code>AbstractReadOnlyResourceService</code>,
+<code>VersionedCreateUpdateResourceService</code>,
+<code>ResourceFilterAccessScope</code>,
+<code>EffectiveDatedResourceSupport</code>,
+<code>ResourceKeysetSupport</code>) e DTOs base
+(<code>CursorPage</code>, <code>LocateResponse</code>,
+<code>OptionDTO</code>, <code>PartialUpdateInput</code>).</td>
+<td>Ao criar ou evoluir recursos HTTP mutáveis, somente leitura,
+versionados ou com duplicação assistida.</td>
 </tr>
 <tr>
-<td><code>surface</code>, <code>action</code>,
-<code>capability</code></td>
-<td>Publish UX surfaces, explicit business commands and contextual
-availability snapshots.</td>
-<td>Modelling rich domain experiences, workflows and contextual
-capabilities.</td>
+<td><code>surface</code>, <code>action</code>, <code>capability</code> e
+<code>command</code></td>
+<td>Publicam experiências semânticas (<code>@UiSurface</code>), comandos
+explícitos de negócio (<code>@WorkflowAction</code>), snapshots
+contextuais agregados (<code>CapabilityService</code>,
+<code>DefaultCapabilityService</code>,
+<code>DefaultResourceAvailabilityService</code>,
+<code>ResourceStateSnapshot</code>,
+<code>ResourceDecisionPointCatalogService</code>) e execução governada
+de comandos (<code>GovernedResourceCommandExecutor</code>,
+<code>JdbcResourceCommandReceiptStore</code>).</td>
+<td>Ao modelar fluxos de domínio ricos, disponibilidade contextual e
+comandos com <code>If-Match</code> / <code>Idempotency-Key</code>.</td>
 </tr>
 <tr>
-<td><code>fact</code> and <code>customfields</code></td>
-<td>Declare server-computed <code>@ResourceFact</code>s (with
-pushdown/authority metadata) and tenant-scoped JSONB
-<code>@CustomFields</code>.</td>
-<td>Publishing deterministic domain facts or tenant custom fields into
-<code>/schemas/filtered</code> and <code>/schemas/domain</code>.</td>
+<td><code>bulk</code></td>
+<td>Implementa o protocolo declarativo, o contrato de capabilities
+(<code>BulkCapabilityContractProvider</code>,
+<code>BulkResourceController</code>) e a infraestrutura opcional de
+operações em lote (<code>JpaResourceBulkEngine</code>,
+<code>BulkMode</code>, <code>BulkOperationLifecycle</code>,
+<code>BulkDurableWorker</code>, <code>JdbcBulkProposalStore</code>,
+<code>JdbcBulkDurableExecution</code>,
+<code>PraxisBulkProtocolHttpMessageConverter</code>,
+<code>BulkPublicationAdminController</code>).</td>
+<td>Ao habilitar atualizações coletivas (<code>UNIFORM_UPDATE</code>,
+<code>PER_ITEM_UPDATE</code>) ou comandos coletivos
+(<code>DOMAIN_COMMAND</code>).</td>
 </tr>
 <tr>
-<td><code>filter</code>, <code>options</code>, <code>stats</code>,
-<code>exporting</code></td>
-<td>Provide focused operational capabilities derived from the resource
-contract.</td>
-<td>Adding filtering, rich entity lookups, analytics or collection
-export.</td>
+<td><code>determination</code></td>
+<td>Compila e publica bindings estruturais de determinações reativas não
+persistentes
+(<code>AnnotationDrivenReactiveDeterminationDefinitionProvider</code>,
+<code>ReactiveDeterminationMetadataCompiler</code>,
+<code>ReactiveDeterminationDefinitionRegistry</code>).</td>
+<td>Ao declarar prévias de cálculo e autopreenchimento em
+<code>POST</code> não persistentes
+(<code>x-ui.reactiveDeterminations</code>).</td>
+</tr>
+<tr>
+<td><code>fact</code> e <code>customfields</code></td>
+<td>Publicam fatos determinísticos de domínio
+(<code>@ResourceFact</code>, <code>ResourceFactCatalogProvider</code>) e
+gerenciam campos customizados por tenant em JSONB
+(<code>@CustomFields</code>, <code>CustomFieldDefinitionProvider</code>,
+<code>CustomFieldSchemaEnricher</code>,
+<code>CustomFieldValidator</code>,
+<code>CustomFieldJpaCriteriaSupport</code>).</td>
+<td>Ao declarar indicadores semânticos derivados ou propriedades
+dinâmicas por tenant com validação JSON Logic.</td>
+</tr>
+<tr>
+<td><code>filter</code>, <code>options</code>, <code>option</code>,
+<code>stats</code>, <code>analytics</code> e <code>exporting</code></td>
+<td>Implementam filtros dinâmicos JPA
+(<code>GenericSpecificationsBuilder</code>, <code>@Filterable</code>),
+fontes de opções e diretórios ricos (<code>OptionSourceRegistry</code>,
+<code>OptionSourceProvider</code>, <code>EntityLookupDescriptor</code>,
+<code>PraxisUiOptionEnum</code>), agregações/inteligência estatística
+(<code>StatsFieldRegistry</code>, <code>JpaStatsQueryExecutor</code>,
+<code>JpaStatsTabularFrameSource</code>), receitas verificadas
+(<code>VerifiedAnalyticalRecipeResolver</code>) e exportação governada
+(<code>CollectionExportExecutor</code>, engines CSV/JSON/Excel).</td>
+<td>Ao configurar pesquisa avançada, lookups em cascata, gráficos,
+receitas certificadas, inferência/anomalias ou exportação de
+coleções.</td>
+</tr>
+<tr>
+<td><code>domain</code>, <code>authoring</code>, <code>validation</code>
+e <code>governance</code></td>
+<td>Sintetizam <code>/schemas/domain</code> no formato
+<code>praxis.domain-catalog/v0.2</code>
+(<code>SemanticDomainCatalogService</code>,
+<code>DomainCatalogSemanticValidator</code>,
+<code>DomainRuleSetDescriptor</code>,
+<code>RuleDocumentationDescriptor</code>), validam qualidade e
+expressões em build/JUnit (<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>FilterableIndexAdvisor</code>) e definem guardas de admissão
+(<code>ResourceGovernanceInterceptor</code>).</td>
+<td>Ao auditar completude semântica, validar JSON Logic/expressões
+estaticamente ou publicar ontologia em
+<code>/schemas/domain</code>.</td>
+</tr>
+<tr>
+<td><code>security</code> e <code>multitenancy</code></td>
+<td>Oferecem matchers compatíveis com <code>PathPatternParser</code>
+(<code>PraxisMetadataRequestMatchers</code>) e suporte a
+roteamento/validação de escopo por tenant/realm
+(<code>TenantRealmContext</code>,
+<code>TenantRealmRoutingDataSource</code>,
+<code>MultiOrganizationAccessScopeResolver</code>,
+<code>TenantRequestValidationInterceptor</code>).</td>
+<td>Ao integrar Spring Security ou isolamento multi-tenant no host.</td>
 </tr>
 <tr>
 <td><code>configuration</code></td>
-<td>Registers the starter with Spring Boot and Springdoc.</td>
-<td>Changing auto-configuration or bootstrap behaviour.</td>
+<td>Contém as seis auto-configurações registradas em
+<code>AutoConfiguration.imports</code>
+(<code>PraxisMetadataAutoConfiguration</code>,
+<code>OpenApiUiSchemaAutoConfiguration</code>,
+<code>OpenApiResponseGenerationAutoConfiguration</code>,
+<code>OpenApiWriterAutoConfiguration</code>,
+<code>PraxisBulkWebAutoConfiguration</code>,
+<code>BulkOperationLifecycleAutoConfiguration</code>) e
+<code>DynamicSwaggerConfig</code>.</td>
+<td>Ao ajustar inicialização automática, grupos OpenAPI ou beans
+condicionais do starter.</td>
 </tr>
 <tr>
-<td><code>rest</code>, <code>http</code>, <code>concurrency</code></td>
-<td>Standardize HTTP envelopes, links and conditional resource
-versions.</td>
-<td>Working with responses, HATEOAS, ETag or preconditions.</td>
+<td><code>rest</code>, <code>http</code> e <code>concurrency</code></td>
+<td>Padronizam o envelope HTTP (<code>RestApiResponse</code>,
+<code>RestApiResource</code>, <code>CustomProblemDetail</code>,
+<code>GlobalExceptionHandler</code>), utilitários de revalidação
+condicional (<code>IfNoneMatchUtils</code>) e concorrência otimista
+(<code>ResourceVersionEtagService</code>,
+<code>ResourceRepresentationResult</code>,
+<code>ResourceVersionPreconditions</code>).</td>
+<td>Ao trabalhar com <code>_links</code> HATEOAS, mapeamento global de
+exceções, <code>ETag</code> e <code>If-Match</code>.</td>
 </tr>
 <tr>
-<td><code>domain</code>, <code>authoring</code>,
-<code>validation</code></td>
-<td>Synthesize <code>/schemas/domain</code> (<code>?strict=true</code>)
-and enforce static authoring quality
-(<code>SemanticMetadataReviewer</code>,
-<code>PraxisExpressionStaticValidator</code>).</td>
-<td>Publishing governed metadata or running native JUnit completeness
-gates.</td>
-</tr>
-<tr>
-<td><code>id</code>, <code>mapper</code>, <code>repository</code>,
-<code>util</code></td>
-<td>Support identity, DTO mapping, persistence integration and small
-shared operations.</td>
-<td>Implementing infrastructure without creating a second public
-contract.</td>
+<td><code>constants</code>, <code>id</code>, <code>mapper</code>,
+<code>numeric</code>, <code>repository</code> e <code>util</code></td>
+<td>Fornecem constantes internas (<code>ApiPaths</code>), suporte a
+identidades compostas e caminhos JPA (<code>CompositeResourceId</code>,
+<code>JpaCriteriaPathSupport</code>, <code>SchemaIdBuilder</code>),
+contratos MapStruct (<code>ResourceMapper</code>,
+<code>CorporateMapperConfig</code>), formatação numérica
+(<code>NumberFormatStyle</code>), repositórios base
+(<code>BaseResourceRepository</code>), codificação de cursores
+(<code>CursorEncoder</code>) e resolução de grupos
+(<code>OpenApiGroupResolver</code>).</td>
+<td>Ao implementar infraestrutura de mapeamento, persistência e chaves
+compostas sem introduzir contratos paralelos.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="canonical-flow">Canonical flow</h2>
-<p><code>@UISchema</code> and Bean Validation are interpreted by
-<code>extension</code>, which enriches the OpenAPI document with
-<code>x-ui</code>. <code>openapi</code> and <code>schema</code> resolve
-that document for an operation;
-<code>controller.docs.ApiDocsController</code> then publishes the
-filtered structural result. <code>surface</code>, <code>action</code>
-and <code>capability</code> add semantic discovery around the same
-resource, rather than alternative schema sources.</p>
-<p>See <a href="architecture-overview.md">the architecture overview</a>,
-<a href="concepts/ui-schema.md">the UI Schema concept</a>, and the
-public <a
-href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>.</p>
+<h2 id="fluxo-canônico-entre-pacotes">Fluxo Canônico Entre Pacotes</h2>
+<p><code>@UISchema</code>, <code>@DomainGovernance</code> e Bean
+Validation são interpretados por <code>extension</code>, que enriquece o
+documento OpenAPI. Os pacotes <code>openapi</code>, <code>schema</code>
+e <code>hash</code> resolvem esse documento por grupo e operação;
+<code>controller.docs.ApiDocsController</code> então publica o resultado
+estrutural filtrado em <code>/schemas/filtered</code>. Ao redor do mesmo
+recurso, <code>surface</code>, <code>action</code>,
+<code>capability</code>, <code>determination</code>, <code>fact</code>,
+<code>analytics</code> e <code>domain</code> adicionam descoberta
+semântica e contexto operacional sem criar um segundo schema
+estrutural.</p>
+<p>Consulte também a <a href="architecture-overview.md">Visão
+Arquitetural</a>, o <a href="concepts/ui-schema.md">conceito de
+<code>@UISchema</code> e <code>x-ui</code></a> e o <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc
+público</a>.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

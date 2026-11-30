@@ -341,11 +341,10 @@
 </header>
 <h1 id="campos-customizados-por-tenant-e-fatos-de-domínio">Campos
 customizados por tenant e fatos de domínio</h1>
-<p>Status: candidato da <a
-href="https://github.com/codexrodrigues/praxis-metadata-starter/issues/303">issue
-#303</a>, sujeito a revisão arquitetural. Esta documentação descreve o
-código do candidato; não declara release publicada ou adoção no
-Quickstart, Angular ou Rules Studio.</p>
+<p>Esta especificação descreve o contrato de <code>@CustomFields</code>
+(propriedades dinâmicas por tenant em JSONB) e
+<code>@ResourceFact</code> (catálogo declarativo de fatos de domínio),
+além dos limites entre schema estrutural, validação e autorização.</p>
 <h2 id="fonte-canônica-e-fronteiras">Fonte canônica e fronteiras</h2>
 <p>O metadata starter publica definições estruturais e grounding
 semântico. <code>CustomFieldDefinitionProvider</code> fornece definições
@@ -395,7 +394,7 @@ no runtime oficial. <code>__proto__</code> e outros nomes iniciados por
 spec <code>x-ui-field.schema.json</code> aplicam a mesma política, sem
 aliases nem normalização silenciosa. Hosts com definições antigas nesses
 nomes precisam migrar explicitamente as chaves, os dados e suas
-referências antes de construir os descriptors deste candidato beta.</p>
+referências antes de construir os descriptors.</p>
 <p><code>controlType: AUTO</code> (também o default Java quando omitido)
 é uma sentinela de authoring, não um controle enviado ao Angular. A
 projeção usa a inferência básica compartilhada de tipo/formato do
@@ -758,27 +757,22 @@ para o fingerprint do catálogo, sem executar cálculo de fatos.
 <code>deterministic</code> e <code>sourceKind</code> descrevem a
 natureza do fato; não certificam sua implementação, autorização ou
 resultado.</p>
-<h2 id="validação-e-adoção">Validação e adoção</h2>
-<p>Os testes candidatos incluem
+<h2 id="validação-e-consumo">Validação e consumo</h2>
+<p>A suíte de conformidade inclui
 <code>CustomFieldsResourceE2ETest</code>,
 <code>ResourceFactAndCustomFieldDomainCatalogTest</code>, unitários de
-validação, projeção, criteria, tenant, exportação e conformidade. A
-regressão exigida inclui <code>ApiDocsControllerTest</code>,
+validação, projeção, criteria, tenant, exportação e conformidade, além
+da regressão em <code>ApiDocsControllerTest</code>,
 <code>FilteredSchemaReferenceResolverTest</code>,
 <code>SemanticDomainCatalogServiceTest</code> e
-<code>CompositeIdResourceE2ETest</code>. O <a
-href="../technical/ISSUE-303-EXECUTION.md">registro de execução</a>
-distingue os gates e as evidências executadas; a presença do teste não
-significa aprovação.</p>
-<h3 id="gate-de-consumo-angular">Gate de consumo Angular</h3>
-<p>A auditoria do runtime atual encontrou caches e coalescência de
-requests que usam somente o <code>schemaId</code> neutro ao tenant, além
-de um retry após 304 sem repassar o header. Antes da adoção multitenant,
-o dono <code>@praxisui/core</code> deve separar cache e in-flight por
-contexto autorizado e preservar esse contexto em retries. Este PR do
-starter não certifica isolamento do cache do consumidor nem renderização
-recursiva do container. O gate permanece explícito para a revisão
-arquitetural.</p>
+<code>CompositeIdResourceE2ETest</code>.</p>
+<h3 id="recomendações-para-consumo-multitenant-no-cliente">Recomendações
+para consumo multitenant no cliente</h3>
+<p>Quando um cliente multitenant (como <code>@praxisui/core</code>)
+armazena schemas em cache ou faz coalescência de requests sobre
+<code>/schemas/filtered</code>, a chave de cache deve considerar o
+contexto autenticado de tenant e preservar os headers correspondentes em
+eventuais retries após <code>304</code> ou revalidação condicional.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

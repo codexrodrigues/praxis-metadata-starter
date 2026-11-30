@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Guias de Implementacao</title>
+  <title>Guias de Implementação</title>
   <style>
     html {
       color: #1a1a1a;
@@ -272,87 +272,88 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Guias de Implementacao</h1>
+<h1 class="title">Guias de Implementação</h1>
 </header>
-<h1 id="guias-de-implementacao">Guias de Implementacao</h1>
-<p>Esta pasta reune os guias operacionais do
+<h1 id="guias-de-implementação">Guias de Implementação</h1>
+<p>Esta pasta reúne os guias operacionais do
 <code>praxis-metadata-starter</code> para uso por pessoas e por
 LLMs.</p>
 <h2 id="trilha-principal-para-llm">Trilha principal para LLM</h2>
 <p>Use os guias nesta ordem:</p>
 <ol start="0" type="1">
-<li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Guia 00 -
+<li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Guia 00 —
 Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)</a></li>
-<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.md">Guia 01 - Backend -
-Aplicacao Nova</a></li>
-<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.md">Guia 02 - Backend -
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.md">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.md">Guia 02 — Backend:
 Recurso Semântico Metadata-Driven</a></li>
 <li><a
 href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Guia 04
-- Quando usar Resource, Surface, Action e Capability</a></li>
-<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md">Guia 05 - Do
+— Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md">Guia 05 — Do
 Cadastro Básico ao Contrato Semântico</a></li>
 <li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md">Guia
-06 - Redacao Semantica de Annotations para IA</a></li>
+06 — Redação Semântica de Annotations para IA</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.md">Enterprise
 Availability Adoption</a></li>
-<li><a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md">Guia 03 - Frontend -
+<li><a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md">Guia 03 — Frontend:
 Runtime Angular de Recursos Completo</a></li>
-<li><a href="CHECKLIST-VALIDACAO-IA.md">Checklist de Validacao</a></li>
+<li><a href="CHECKLIST-VALIDACAO-IA.md">Checklist de Validação</a></li>
 </ol>
-<p>Essa trilha foi organizada para que a LLM consiga percorrer os passos
-sem depender de app externo nem de conhecimento oral do time.</p>
-<p>Se o objetivo for prova operacional repetivel, siga depois para
-<code>ai-proof/README.md</code>.</p>
+<p>Essa trilha foi organizada para que o desenvolvedor ou a LLM consiga
+percorrer todos os passos de forma autocontida.</p>
+<p>Para prova operacional repetível em H2 ou Angular, consulte <a
+href="ai-proof/README.md">Prova Operacional dos Guias</a>.</p>
 <h2 id="quando-usar-cada-guia">Quando usar cada guia</h2>
+<h3 id="guia-00">Guia 00</h3>
+<p>Consulte o blueprint de referência dos 20 pilares canônicos divididos
+em três fases verticais de profundidade.</p>
 <h3 id="guia-01">Guia 01</h3>
-<p>Use para criar uma nova aplicacao Spring Boot minima e correta sobre
+<p>Use para criar uma nova aplicação Spring Boot mínima e correta sobre
 o starter.</p>
 <h3 id="guia-02">Guia 02</h3>
-<p>Use para gerar um recurso metadata-driven no baseline canonico atual,
-com modelo resource-oriented, DTOs separados e semantica correta de
-contrato.</p>
+<p>Use para implementar um recurso metadata-driven no baseline canônico
+atual, com modelo <em>resource-oriented</em>, DTOs separados e semântica
+completa de contrato.</p>
 <h3 id="guia-04">Guia 04</h3>
-<p>Use para decidir quando a modelagem deve ficar em
-<code>resource</code>, quando deve subir para <code>@UiSurface</code>,
-quando deve virar <code>@WorkflowAction</code> e quando o cliente deve
-consumir <code>capabilities</code>.</p>
+<p>Use para decidir quando a modelagem permanece em
+<code>resource</code>, quando deve receber <code>@UiSurface</code>,
+quando vira <code>@WorkflowAction</code> e quando o cliente consome
+<code>capabilities</code>.</p>
 <h3 id="guia-05">Guia 05</h3>
-<p>Use quando for preciso explicar visualmente a diferenca entre uma
-leitura de cadastro simplificada e o contrato semantico canonico, e como
-<code>ResourceIntent</code>, <code>UiSurface</code>,
-<code>WorkflowAction</code> e <code>capabilities</code> se encaixam no
-mesmo contrato.</p>
+<p>Mostra visualmente como <code>@ResourceIntent</code>,
+<code>@UiSurface</code>, <code>@WorkflowAction</code> e
+<code>capabilities</code> ampliam o contrato de um recurso sobre
+endpoints reais.</p>
 <h3 id="guia-06">Guia 06</h3>
-<p>Use quando a tarefa for preencher ou revisar textos publicos de
+<p>Use quando a tarefa for preencher ou revisar textos públicos de
 annotations, como <code>@Operation</code>, <code>@ResourceIntent</code>,
 <code>@UiSurface</code>, <code>@WorkflowAction</code>,
 <code>@Schema</code>, <code>@UISchema</code>, <code>@UiAnalytics</code>,
-tags e descricoes consumidas por OpenAPI, <code>/schemas/catalog</code>,
+tags e descrições consumidas por OpenAPI, <code>/schemas/catalog</code>,
 <code>/schemas/domain</code>, capabilities, RAG e assistentes.</p>
 <h3 id="enterprise-availability-adoption">Enterprise Availability
 Adoption</h3>
-<p>Use quando um recurso precisar de availability contextual corporativa
-em operacoes canonicas, actions ou surfaces. O guia define quando plugar
+<p>Use quando um recurso precisar de disponibilidade contextual
+corporativa em operações canônicas, actions ou surfaces, conectando
 <code>ResourceOperationAvailabilityProvider</code>,
 <code>ActionAvailabilityRule</code>,
 <code>SurfaceAvailabilityRule</code> e
-<code>ResourceStateSnapshotProvider</code>, alem do shape seguro de
-metadata publica para Cockpit e IA.</p>
+<code>ResourceStateSnapshotProvider</code>.</p>
 <h3 id="guia-03">Guia 03</h3>
-<p>Use apenas quando o backend ja publicar corretamente o contrato
-metadata-driven e a tarefa for gerar o host Angular canonico.</p>
+<p>Use após o backend publicar o contrato metadata-driven para gerar e
+integrar o host Angular canônico (<code>@praxisui/*</code>).</p>
 <h3 id="checklist">Checklist</h3>
-<p>Use depois da geracao para validar build, endpoints, schemas e
-consumo.</p>
+<p>Use após a implementação para validar build, endpoints, schemas,
+exportação e consumo ponta a ponta.</p>
 <h2 id="guias-complementares">Guias complementares</h2>
 <ul>
-<li><a href="FILTROS-E-PAGINACAO.md">Filtros e Paginacao</a></li>
-<li><a href="ORDEM-PADRAO.md">Ordenacao Padrao</a></li>
-<li><a href="OPTIONS-ENDPOINT.md">Options (id/label)</a></li>
+<li><a href="FILTROS-E-PAGINACAO.md">Filtros e Paginação</a></li>
+<li><a href="ORDEM-PADRAO.md">Ordenação Padrão</a></li>
+<li><a href="OPTIONS-ENDPOINT.md">Options e Option-Sources</a></li>
 <li><a href="OPTION-SOURCE-PROVIDER-SPI.md">Implementando
 OptionSourceProvider externo</a></li>
-<li><a href="COLLECTION-EXPORT.md">Exportacao de Colecoes</a></li>
+<li><a href="COLLECTION-EXPORT.md">Exportação de Coleções</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.md">Enterprise
 Availability Adoption</a></li>
 <li><a href="READ-ONLY-VIEWS.md">Views / Somente Leitura</a></li>
@@ -363,8 +364,8 @@ Analíticas Verificadas e Inteligência Estatística</a></li>
 <li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md">Do Cadastro
 Básico ao Contrato Semântico</a></li>
 <li><a
-href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md">Redacao
-Semantica de Annotations para IA</a></li>
+href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md">Redação
+Semântica de Annotations para IA</a></li>
 <li><a href="SEMANTIC-METADATA-AUTHORING.md">Semantic Metadata
 Authoring</a></li>
 <li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md">Quick View 360° e
@@ -382,30 +383,16 @@ Operações em Lote</a></li>
 (<code>decisionKind = BUSINESS</code>)</a></li>
 <li><a href="DOMAIN-CATALOG-ONTOLOGY.md">Ontologia e Catálogo Semântico
 de Domínio</a></li>
-<li><a href="GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.md">Guia 03 - Adocao do
+<li><a href="GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.md">Guia 03 — Adoção do
 Consumidor Piloto</a></li>
 <li><a href="ai-proof/README.md">Prova Operacional dos Guias de
 IA</a></li>
 </ul>
 <h2 id="papel-desta-pasta">Papel desta pasta</h2>
 <ul>
-<li><code>docs/README.md</code> e o hub geral da documentacao</li>
-<li>este arquivo organiza a trilha de leitura dos guias</li>
-<li><code>ai-proof/README.md</code> organiza apenas a trilha de
-prova</li>
-<li>o Javadoc publico do starter e referencia tecnica complementar:
-<code>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/</code></li>
+<li><a href="../README.md"><code>docs/README.md</code></a> é o hub geral
+da documentação.</li>
 </ul>
-<h2 id="criterio-de-qualidade">Criterio de qualidade</h2>
-<p>Os guias desta pasta devem permanecer aderentes a:</p>
-<ul>
-<li>codigo canonico do <code>praxis-metadata-starter</code></li>
-<li>contrato realmente consumido pelo runtime Angular oficial da
-plataforma</li>
-<li>protocolo de prova documentado em <code>ai-proof/</code></li>
-</ul>
-<p>Quando houver divergencia entre guia, codigo canonicamente publicado
-e prova operacional, o guia deve ser corrigido.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

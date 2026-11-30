@@ -279,43 +279,59 @@ Metadata Starter</h1>
 <p>A <strong>Praxis</strong> é uma <strong>plataforma semanticamente
 orientada para aplicações corporativas <em>AI-native</em></strong>, em
 que <strong>recursos, regras, ações, dados e políticas são descritos uma
-vez</strong> e podem ser operados por <strong>interfaces tradicionais,
-interfaces generativas, agentes e integrações</strong> — construindo
-aplicações que, por definição, já nascem legíveis e operáveis por IA em
-vez de acoplar IA ao lado de código opaco.</p>
+única vez</strong> e podem ser operados por <strong>interfaces
+tradicionais, interfaces generativas, agentes e integrações</strong> —
+construindo aplicações que, por definição, já nascem legíveis e
+operáveis por IA em vez de acoplar IA ao lado de código opaco.</p>
 <p>Dentro dessa arquitetura, o <code>praxis-metadata-starter</code>
 publica o contrato canônico de recursos, esquemas, superfícies, ações,
 capacidades e governança de domínio do backend Praxis para aplicações
-Spring Boot.</p>
-<p>Hoje esse contrato vai muito além de um cadastro básico orientado a
-DTO. O baseline atual da plataforma combina cinco pilares
-(<code>resource + surface + action + capability + HATEOAS</code>) e
-expõe:</p>
+Spring Boot (Java 21, Spring Boot 3.5 e Springdoc OpenAPI 3.0).</p>
+<p>O contrato combina cinco pilares (<strong><code>resource</code> +
+<code>surface</code> + <code>action</code> + <code>capability</code> +
+<code>HATEOAS</code></strong>) e entrega:</p>
 <ul>
-<li><strong>OpenAPI enriquecido com <code>x-ui</code></strong> resolvido
-por grupo e path</li>
+<li><strong>OpenAPI enriquecido com <code>x-ui</code> e
+<code>x-domain-governance</code></strong> resolvido por grupo e
+path</li>
 <li><strong><code>/schemas/filtered</code></strong> como contrato
-estrutural canônico consumido pelo runtime de UI</li>
+estrutural canônico consumido pelo runtime de UI (incluindo
+<code>@FormLayout</code>, <code>@CalculationMemory</code>,
+<code>@ReactiveDetermination</code> e <code>@CustomFields</code>)</li>
 <li><strong><code>/schemas/catalog</code></strong> como superfície
 documental, de exemplos e discovery</li>
 <li><strong><code>/schemas/domain</code></strong> como catálogo
-semântico <em>AI-operable</em> (vocabulário, conceitos, evidências e
-<code>@DomainGovernance</code>)</li>
+semântico <em>AI-operable</em> (<code>praxis.domain-catalog/v0.2</code>
+com ontologia de conceitos, <code>@ResourceFact</code>, determinações,
+regras, governança e <code>optionSources</code>)</li>
 <li><strong><code>/schemas/surfaces</code> e
 <code>/schemas/actions</code></strong> como discovery semântico de
-experiências (<code>@UiSurface</code>) e comandos de negócio
+experiências (<code>@UiSurface</code>) e comandos explícitos de negócio
 (<code>@WorkflowAction</code>)</li>
 <li><strong><code>GET /{resource}/capabilities</code> e
 <code>GET /{resource}/{id}/capabilities</code></strong> como snapshot
 contextual agregado (incluindo <code>operations</code>,
-<code>stats.fields</code> e <code>export</code>)</li>
+<code>surfaces</code>, <code>actions</code>, <code>stats.fields</code> e
+<code>export</code>)</li>
+<li><strong><code>POST /{resource}/stats/*</code> e
+<code>GET /{resource}/stats/recipes</code></strong> para agregações
+analíticas, receitas verificadas
+(<code>@VerifiedAnalyticalRecipe</code>) e inteligência estatística
+opt-in <em>fail-closed</em></li>
+<li><strong>Operações em lote governadas (Bulk SDK)</strong> nos modos
+<code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code> e
+<code>DOMAIN_COMMAND</code></li>
 <li><strong><code>POST /{resource}/export</code></strong> como operação
 canônica de exportação de coleções (CSV, JSON, XLSX e modo
 assíncrono)</li>
 <li><strong><code>GET /praxis/cockpit</code></strong> como cockpit
 visual automático empacotado pelo próprio starter</li>
 <li><strong><code>RestApiResponse</code></strong> com suporte efetivo a
-Spring HATEOAS (<code>_links</code>)</li>
+Spring HATEOAS (<code>_links</code>) e validadores estáticos de build
+(<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>OptionSourcePublicationDiagnostics</code>,
+<code>FilterableIndexAdvisor</code>)</li>
 </ul>
 <h2 id="problema-que-resolvemos">Problema que resolvemos</h2>
 <ul>
@@ -386,6 +402,11 @@ Angular de Recursos Completo</a>.</li>
 <li><a href="../architecture-overview.md">Visão Arquitetural</a></li>
 <li><a href="../packages-overview.md">Mapa de Pacotes Java</a></li>
 <li><a href="../guides/README.md">Hub dos Guias</a></li>
+<li><a href="../guides/DOMAIN-CATALOG-ONTOLOGY.md">Ontologia e Catálogo
+Semântico de Domínio</a></li>
+<li><a
+href="../guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md">Receitas
+Analíticas Verificadas e Inteligência Estatística</a></li>
 <li><a
 href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Guia
 04 — Quando usar Resource, Surface, Action e Capability</a></li>

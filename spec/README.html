@@ -291,6 +291,10 @@ valide localmente contra os JSON Schemas desta pasta.</li>
 <code>x-ui-operation.schema.json</code></li>
 <li>determinacoes backend reativas em formularios:
 <code>reactive-determinations.md</code></li>
+<li>campos customizados por tenant e fatos de dominio:
+<code>custom-fields-and-resource-facts.md</code></li>
+<li>presenca, omissao e <code>null</code> explicito em
+<code>PATCH</code> tipados: <code>PARTIAL-UPDATE-PRESENCE.md</code></li>
 <li>x-ui.resource no payload final consumido pela UI
 (<code>/schemas/filtered</code>):
 <code>x-ui-resource.schema.json</code></li>
@@ -302,26 +306,21 @@ valide localmente contra os JSON Schemas desta pasta.</li>
 <code>x-ui-chart-publication-checklist.md</code></li>
 <li>catalogo semantico de dominio: <code>domain-catalog.md</code></li>
 </ul>
-<h2 id="drafts-canonicos-em-andamento">Drafts canonicos em
-andamento</h2>
+<h2 id="especificações-complementares-e-rfcs">Especificações
+complementares e RFCs</h2>
 <ul>
-<li><p>Operações em lote metadata-driven: <a
+<li>Operações em lote metadata-driven: <a
 href="BULK-OPERATION-LIFECYCLE.md">lifecycle governado</a> especifica
 provider, perfil efetivo, composição e publication/suspension duráveis
-do descriptor. Não expõe endpoints ou capability bulk; a adoção
-produtiva é um gate separado.</p></li>
-<li><p>Capacity bulk: <a href="BULK-CAPACITY-OCCUPANCY.md">ocupação e
-provas privadas</a>, incluindo cópia física fria em dois clusters,
-contraprova de rollback da autoridade com UUID/epoch iguais e quarentena
-externa com recusa após reinícios. Esse corte não certifica HA,
-antirollback, custódia produtiva, C1b/C2 integral ou publicação de
-worker ASYNC.</p></li>
-<li><p>Administração local C0-04: <a
+do descriptor.</li>
+<li>Capacity bulk: <a href="BULK-CAPACITY-OCCUPANCY.md">ocupação e
+provas operacionais</a> documenta instalação, isolamento de ocupação e
+limites de execução.</li>
+<li>Administração local de capacidade: <a
 href="BULK-CAPACITY-LOCAL-ADMINISTRATION.md">contrato e roteiro
-candidato</a>, com INSPECT/FENCE independentes de D0. Fonte, provas e
-adoção ainda pendentes; não disponível na rc.154 nem certificado como
-comando instalado em container.</p></li>
-<li><p>Charts metadata-driven: <code>x-ui-chart-rfc.md</code></p>
+operacional</a>, com <code>INSPECT</code> e <code>FENCE</code>
+explícitos.</li>
+<li>Charts metadata-driven: <code>x-ui-chart-rfc.md</code>
 <ul>
 <li>define a direcao canonica de <code>x-ui.chart</code> como extensao
 governada da plataforma</li>
@@ -331,8 +330,8 @@ validavel inicial</li>
 <code>x-ui-chart-publication-checklist.md</code>, com gates minimos de
 contrato, host operacional e consumo pelo runtime oficial</li>
 </ul></li>
-<li><p>Analytics semantics metadata-driven:
-<code>x-ui-analytics-rfc.md</code></p>
+<li>Analytics semantics metadata-driven:
+<code>x-ui-analytics-rfc.md</code>
 <ul>
 <li>define a direcao canonica de <code>x-ui.analytics</code> como
 projecao semantica analitica de operacao</li>
@@ -341,19 +340,15 @@ projecao semantica analitica de operacao</li>
 <li>convive com <code>x-ui.chart</code>, que permanece como
 especializacao opcional</li>
 </ul></li>
-<li><p>Option sources metadata-driven:
-<code>x-ui-option-source-rfc.md</code></p>
+<li>Option sources metadata-driven:
+<code>x-ui-option-source-rfc.md</code>
 <ul>
-<li>define a direcao canonica para fontes de opcoes derivadas em filtros
-metadata-driven</li>
-<li>cobre a lacuna entre recursos CRUD com <code>/options/filter</code>,
-dimensoes categoricas derivadas e buckets governados</li>
-<li>prepara a publicacao futura de <code>x-ui.optionSource</code> em
-<code>/schemas/filtered</code></li>
-<li>permanece em estado <code>draft</code>; a RFC nao implica
-implementacao automatica no starter ou no runtime Angular</li>
+<li>documenta a arquitetura de referência para fontes de opções
+derivadas (<code>x-ui.optionSource</code>), já publicada e consumida
+entre o starter e o runtime Angular (<code>OptionSourceRegistry</code> /
+<code>EntityLookupDescriptor</code>)</li>
 </ul></li>
-<li><p>Domain catalog AI-operable: <code>domain-catalog.md</code></p>
+<li>Domain catalog AI-operable: <code>domain-catalog.md</code>
 <ul>
 <li>define <code>/schemas/domain</code> como vocabulario semantico
 derivado de actions, surfaces, option sources e schemas</li>

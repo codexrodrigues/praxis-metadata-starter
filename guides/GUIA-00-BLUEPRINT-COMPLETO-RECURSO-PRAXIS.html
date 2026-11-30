@@ -559,10 +559,9 @@ tributários, previdenciários, de tetos, SLAs ou interstícios
 explicáveis, anotar a classe DTO (ou superclasse <code>*Dados</code>)
 com
 <code>@CalculationMemory(title = "...", subtitleExpr = "...", icon = "...", legalBasis = "...", trails = {@CalculationTrail(..., steps = {@CalculationStep(...)})})</code>
-(<code>PLAT-EVO-20</code>, publicado em
-<code>x-ui.calculationMemory</code> para hidratação automática no
-<code>&lt;praxis-analytical-drawer&gt;</code>). Todas as expressões
-<code>row.*</code> de <code>@MicroVisualization</code> e
+(publicado em <code>x-ui.calculationMemory</code> para hidratação
+automática no <code>&lt;praxis-analytical-drawer&gt;</code>). Todas as
+expressões <code>row.*</code> de <code>@MicroVisualization</code> e
 <code>@CalculationMemory</code> (incluindo
 <code>@CalculationStep</code>) são validadas estaticamente por
 <code>PraxisExpressionStaticValidator.validateDtoClasses(dtoClasses, true)</code>.</td>
@@ -588,8 +587,7 @@ financeiros ou de segurança — combinando
 remuneratória) com <code>CONFIDENTIAL_FINANCIAL</code>
 (<code>CONFIDENTIAL</code>, <code>exportable = false</code>,
 <code>MASK</code> para consignados, pensão alimentícia, sindicato, saúde
-e dados bancários) no mesmo DTO quando aplicável
-(<code>PLAT-EVO-13</code>);
+e dados bancários) no mesmo DTO quando aplicável;
 <code>@DomainLineage(attributeId = "...", sourceClass = ..., sourcePaths = {...}, transformation = ...)</code>
 em atributos projetados (publicado em
 <code>x-domain-governance.lineage</code> e mantendo
@@ -1006,7 +1004,7 @@ para sincronizações pós-persistência (<code>MAIN_POS</code>).</td>
 <td style="text-align: left;">Anotar diretamente o endpoint
 <code>POST</code> não-persistente de prévia no Controller com
 <code>@ReactiveDetermination(id = "...", createOperationId = "...", updateOperationId = "...", triggerMode = ..., inputs = {@DeterminationInput(...)}, outputs = {@DeterminationOutput(...)})</code>
-(<code>PLAT-EVO-16</code>, descoberto automaticamente por
+(descoberto automaticamente por
 <code>AnnotationDrivenReactiveDeterminationDefinitionProvider</code> sem
 classes <code>*DeterminationConfig</code> manuais — inferindo
 automaticamente <code>inputs</code> do <code>@RequestBody</code>,
@@ -1016,10 +1014,9 @@ handlers <code>POST</code>/<code>PUT /{id}</code> do controller quando
 omitidos), ou registrar beans
 <code>ReactiveDeterminationDefinitionProvider</code> quando
 <code>provenance</code> depender dinamicamente de
-<code>GovernedRuleFamilyRegistry</code> (<code>PLAT-EVO-05</code>).
-Quando <code>response</code> e <code>field</code> tiverem o mesmo nome,
-use obrigatoriamente o atalho canônico
-<code>@DeterminationOutput("nomeDoCampo")</code> (repetir
+<code>GovernedRuleFamilyRegistry</code>. Quando <code>response</code> e
+<code>field</code> tiverem o mesmo nome, use obrigatoriamente o atalho
+canônico <code>@DeterminationOutput("nomeDoCampo")</code> (repetir
 <code>response = "x", field = "x"</code> é bloqueado por
 <code>SemanticMetadataReviewer</code> via
 <code>reactive-determination-output-redundant-explicit-pair</code>).
@@ -1080,15 +1077,17 @@ Automatizados</strong></td>
 de N+1 com assertions de contagem de queries em
 <code>POST /{resource}/filter</code> frio (orçamento fixo
 independentemente do tamanho da página) e executar o <strong>Gate JUnit
-Nativo</strong> abaixo (e
-<code>python scripts/workspace/audit-java-resource-completeness.py &lt;host&gt; --strict</code>
-quando no monorepo, cobrindo inclusive os Checks 13 a 16).</td>
+Nativo</strong> abaixo (<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>OptionSourcePublicationDiagnostics</code> e
+<code>FilterableIndexAdvisor</code>) cobrindo todos os critérios de
+completude e governança do recurso.</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h3 id="apis-canônicas-das-ondas-13-por-pilar">2.1. APIs canônicas das
-Ondas 1–3 por pilar</h3>
+<h3 id="apis-canônicas-da-hierarquia-de-recursos-por-pilar">2.1. APIs
+canônicas da hierarquia de recursos por pilar</h3>
 <p>Estas APIs fazem parte da hierarquia acima. O host fornece domínio,
 segurança, infraestrutura e políticas; os helpers preservam a semântica
 compartilhada.</p>
@@ -1181,23 +1180,20 @@ com suporte a <code>@GetMapping</code> raiz, coerção automática do tipo
 Java de <code>hardScope</code>
 <code>String</code>/<code>Integer</code>/<code>Long</code>/<code>Short</code>/<code>UUID</code>
 e <code>@ManyToOne(optional = false)</code> -&gt;
-<code>FactPresenceModel.ALWAYS_PRESENT</code>,
-<code>PLAT-EVO-10</code>), publicar inventários PAP via
-<code>ResourceDecisionPointCatalogService</code>
-(<code>deriveForController</code> / <code>deriveForResource</code>,
-<code>PLAT-EVO-07</code>) e delegar controle de acesso
-(<code>ACCESS</code>), escopo relacional (<code>DataScopePlan</code> via
-<code>JpaDataScopeAdapter</code> composto por <code>AND</code> com o
-<code>hardScope</code>), restrição de leitura/inferência
-(<code>FieldUseQueryGuard</code>), mutação seletiva por atributo
-(<code>DtoWriteIntentExtractor</code> +
+<code>FactPresenceModel.ALWAYS_PRESENT</code>), publicar inventários PAP
+via <code>ResourceDecisionPointCatalogService</code>
+(<code>deriveForController</code> / <code>deriveForResource</code>) e
+delegar controle de acesso (<code>ACCESS</code>), escopo relacional
+(<code>DataScopePlan</code> via <code>JpaDataScopeAdapter</code>
+composto por <code>AND</code> com o <code>hardScope</code>), restrição
+de leitura/inferência (<code>FieldUseQueryGuard</code>), mutação
+seletiva por atributo (<code>DtoWriteIntentExtractor</code> +
 <code>FieldWriteAuthorizer</code> com custódia dual origem/destino),
 mascaramento em projeção desanexada
 (<code>DetachedDtoMaskingProcessor</code> /
 <code>GovernedCollectionExportGuard</code>) e obrigações
 (<code>ObligationBarrierCoordinator</code>) ao pipeline de 15 etapas
-governado por OPA/Rego v1
-(<code>docs/architecture/praxis-policy-starter/README.md</code>).</td>
+governado por OPA/Rego v1 (<code>praxis-authz-starter</code>).</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>8</strong></td>
@@ -1224,8 +1220,9 @@ auto-detecta
 <strong><code>LookupFilteringDescriptor.fromFilterDto</code> /
 <code>builderFromFilterDto</code></strong> (opções estáticas
 <code>enum</code>, <code>optionSource</code>+cascata
-<code>reference</code>, validação <code>@Filterable</code> e gate
-<code>P50</code>), <strong><code>LookupDialogDescriptor</code> /
+<code>reference</code>, validação <code>@Filterable</code> e
+<code>OptionSourcePublicationDiagnostics</code>),
+<strong><code>LookupDialogDescriptor</code> /
 <code>LookupResultColumnDescriptor</code></strong>
 (<code>x-ui.optionSource.dialog</code>),
 <code>defaultSearchStrategy</code> governado (busca Omnibox multi-token
@@ -1270,9 +1267,8 @@ transacional e o domínio autorizado.</td>
 <td
 style="text-align: left;"><code>DefaultResourceAvailabilityService</code></td>
 <td style="text-align: left;">Avaliar disponibilidade contextual
-declarativa (<code>PLAT-EVO-01</code>: chaves
-<code>action.&lt;id&gt;.allowed</code>, <code>reason</code>,
-<code>legalBasis</code>, <code>legalPurpose</code>,
+declarativa (chaves <code>action.&lt;id&gt;.allowed</code>,
+<code>reason</code>, <code>legalBasis</code>, <code>legalPurpose</code>,
 <code>customTitle</code>, <code>blockedByRule</code>,
 <code>surface.&lt;id&gt;.*</code>, <code>operation.&lt;id&gt;.*</code>,
 <code>resource.legalBasis</code> e <code>resource.legalPurpose</code>
@@ -1340,11 +1336,11 @@ READY, ASYNC/ATOMIC e workers são composições explícitas.</td>
 <code>CalculationMemoryMetadataResolver</code></td>
 <td style="text-align: left;">Anotar <code>ResponseDTO</code> (ou
 superclasse <code>*Dados</code>) com
-<code>@CalculationMemory(trails = {@CalculationTrail(...)})</code>
-(<code>PLAT-EVO-20</code>) para publicar
-<code>x-ui.calculationMemory</code> em <code>/schemas/filtered</code>
-(apenas na variante <code>schemaType=response</code>), sem repetir a
-mesma expressão em <code>baseExpr</code> e
+<code>@CalculationMemory(trails = {@CalculationTrail(...)})</code> para
+publicar <code>x-ui.calculationMemory</code> em
+<code>/schemas/filtered</code> (apenas na variante
+<code>schemaType=response</code>), sem repetir a mesma expressão em
+<code>baseExpr</code> e
 <code>additionExpr</code>/<code>deductionExpr</code> (evitando parcelas
 fantasma duplicadas), validado estaticamente por
 <code>PraxisExpressionStaticValidator.validateDtoClasses(dtoClasses, true)</code>
@@ -1359,8 +1355,8 @@ via <code>hydrateRemoteCalculationMemory: true</code>, injetando em
 <td
 style="text-align: left;"><code>EffectiveDatedResourceSupport</code></td>
 <td style="text-align: left;">Utilitário canônico
-(<strong><code>org.praxisplatform.uischema.service.base.EffectiveDatedResourceSupport</code></strong>,
-<code>PLAT-EVO-02</code> — jamais usar o pacote inexistente
+(<strong><code>org.praxisplatform.uischema.service.base.EffectiveDatedResourceSupport</code></strong>
+— jamais usar o pacote inexistente
 <code>org.praxisplatform.uischema.temporal</code>) para recursos com
 vigência temporal (<code>effectiveFrom</code>/<code>effectiveTo</code>
 ou <code>startDate</code>/<code>endDate</code> inclusivos, tratando
@@ -1383,9 +1379,8 @@ encerramento de vigência em cada service do host.</td>
 <td style="text-align: left;">Declarar determinações zero-boilerplate
 diretamente no endpoint <code>POST</code> de prévia via
 <code>@ReactiveDetermination</code> (<code>@DeterminationInput</code>,
-<code>@DeterminationOutput</code>, <code>@DeterminationScope</code>,
-<code>PLAT-EVO-16</code>) ou via
-<code>ReactiveDeterminationDefinition.forResource</code>
+<code>@DeterminationOutput</code>, <code>@DeterminationScope</code>) ou
+via <code>ReactiveDeterminationDefinition.forResource</code>
 (<code>REPEATABLE_READ</code> somente leitura, validando
 <code>404</code>/<code>403</code> de todas as FKs antes de projetar
 valores, mantendo fidelidade <code>1:1</code> de sinal/semântica nos
@@ -1394,34 +1389,31 @@ para transportar dedução, vinculando a data/competência do fato gerador
 separadamente da competência de processamento e resolvendo
 <code>provenance</code> dinamicamente via
 <code>GovernedRuleFamilyDescriptor</code> /
-<code>GovernedRuleFamilyRegistry</code>, <code>PLAT-EVO-05</code>). Os
-campos devem existir nos DTOs; inputs/outputs não se sobrepõem. A prévia
-não persiste nem substitui regras transacionais.</td>
+<code>GovernedRuleFamilyRegistry</code>). Os campos devem existir nos
+DTOs; inputs/outputs não se sobrepõem. A prévia não persiste nem
+substitui regras transacionais.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>19</strong></td>
 <td style="text-align: left;"><code>GovernedRuleEngineTemplate</code> /
 <code>GovernedHostRuleBundleRuntime&lt;O&gt;</code> &amp; Tabelas
-Paramétricas Multi-Vigência (<code>PLAT-EVO-08</code>, <code>12</code>,
-<code>18</code>)</td>
+Paramétricas Multi-Vigência</td>
 <td style="text-align: left;">Compilar/cachear o plano por escopo
-autenticado (<code>GovernedHostRuleBundleRuntime&lt;O&gt;</code>,
-<code>PLAT-EVO-04</code>, com <code>CommitFence</code>
-<code>beforeCommit</code>) e executar o engine determinístico com fatos
-capturados, instante e timezone explícitos. <code>evaluate</code>
-preserva os cinco estados; <code>enforce</code> autoriza somente
-<code>ALLOW</code>. Para apuração paramétrica pura em Java, reutilizar
-<code>EffectiveDatedIntervalCalculator</code> (<code>PLAT-EVO-08</code>,
-<code>InterruptionEffect.SUSPEND \| INTERRUPT_AND_RESTART \| IGNORE</code>
+autenticado (<code>GovernedHostRuleBundleRuntime&lt;O&gt;</code>, com
+<code>CommitFence</code> <code>beforeCommit</code>) e executar o engine
+determinístico com fatos capturados, instante e timezone explícitos.
+<code>evaluate</code> preserva os cinco estados; <code>enforce</code>
+autoriza somente <code>ALLOW</code>. Para apuração paramétrica pura em
+Java, reutilizar <code>EffectiveDatedIntervalCalculator</code>
+(<code>InterruptionEffect.SUSPEND \| INTERRUPT_AND_RESTART \| IGNORE</code>
 e acréscimos limitados), <code>ProgressiveBracketAndCapCalculator</code>
-(<code>PLAT-EVO-12</code>,
-<code>BracketMode.MARGINAL_SLICES \| TABLE_RATE_MINUS_DEDUCTION</code>,
+(<code>BracketMode.MARGINAL_SLICES \| TABLE_RATE_MINUS_DEDUCTION</code>,
 abate-teto constitucional preservando verbas indenizatórias isentas,
 margem consignável e <em>pro-rata</em>) e
 <strong><code>EffectiveDatedBracketTable</code>
-(<code>BracketScheduleEpoch</code>, <code>PLAT-EVO-18</code>, resolvendo
-sempre pela data/competência do direito em apurações retroativas antes
-da competência de processamento),
+(<code>BracketScheduleEpoch</code>, resolvendo sempre pela
+data/competência do direito em apurações retroativas antes da
+competência de processamento),
 <code>EffectiveDatedMatrixMatcher&lt;T&gt;</code> e
 <code>TriStateOverrideResolver</code></strong> para tabelas
 multi-vigência históricas/retroativas, matrizes paramétricas
@@ -1437,8 +1429,8 @@ multi-critério e overrides hierárquicos
 com código, campo público, mensagem de domínio, lineage e categoria
 seguros, e carregar catálogos declarativos de fatos via
 <code>RuleFactCatalogLoader</code> enriquecidos por
-<code>DtoMetadataFactCatalogEnricher</code> (<code>PLAT-EVO-06</code>,
-cobrindo POJOs, superclasses <code>*Dados</code>, <code>record</code>s e
+<code>DtoMetadataFactCatalogEnricher</code> (cobrindo POJOs,
+superclasses <code>*Dados</code>, <code>record</code>s e
 <code>inspectWriteDto</code>). <code>PraxisRuleViolationException</code>
 conserva apenas as causas da decisão consolidada
 (<code>category="CONFLICT"</code> -&gt; <code>409</code>; default
@@ -1975,7 +1967,7 @@ os atributos primitivos reais do nó relacionado (ex.:
 árvore JSON Logic do <code>*RuleSet.java</code>. Assim, a regra
 permanece 100% transparente no
 <code>/api/praxis/config/domain-rules/**</code> e no
-<code>Rules Studio</code>, e customizações governadas
+<code>Praxis Policy Studio</code>, e customizações governadas
 (<code>REPLACE_EXACT</code> / <code>PARAMETRIC_TEMPLATE</code>) podem
 evoluir os critérios sem alterar SQL;</li>
 <li><strong>Consultas <code>neighborhood</code> (N-Hop):</strong>
@@ -2009,29 +2001,29 @@ e funcione como uma especificação ontológica limpa e auditável.</li>
 </ul></li>
 </ol>
 <h3
-id="os-16-checks-do-auditor-estático-automatizado-audit-java-resource-completeness.py-e-hidratação-em-lote-anti-n1">4.6.
-Os 16 Checks do Auditor Estático Automatizado
-(<code>audit-java-resource-completeness.py</code>) e Hidratação em Lote
-Anti-N+1</h3>
-<p>Todo recurso Java implementado ou evoluído na plataforma deve passar
-com <strong>0 falhas (<code>0 FAIL</code>)</strong> no auditor estático
-(<code>python scripts/workspace/audit-java-resource-completeness.py &lt;host&gt; --strict</code>),
-cobrindo os <strong>16 checks obrigatórios</strong>: 1. <strong>Checks 1
-a 3 (<code>Entity-to-DTO Coverage</code>,
-<code>5..10 Table Columns</code>, <code>@UISchema</code>
-Editorial):</strong> 100% das colunas de negócio da <code>@Entity</code>
-mapeadas no <code>ResponseDTO</code>; entre <strong>5 e 10
-colunas</strong> visíveis (<code>tableHidden = false</code>) na grade
-principal (inclusive em recursos read-only <code>Radar*</code>);
-<code>label</code> curto (≤ 35 chars, sem ponto final e distinto de
-<code>@Schema.description</code>); <code>controlType</code>,
-<code>icon</code> (sempre <code>snake_case</code> minúsculo válido no
-Material Icons, ex.: <code>"assured_workload"</code>, nunca
-<code>"Assured_Workload"</code>), alinhamento exato <code>1:1</code>
-entre colunas adjacentes da <code>@Entity</code> e propriedades de
-classes <code>*Dados</code>, e <code>@MicroVisualization</code> +
-<code>@Threshold</code> / <code>@CalculationMemory</code> /
-<code>@FormLayout</code> validados por
+id="critérios-de-completude-16-checks-e-hidratação-em-lote-anti-n1">4.6.
+Critérios de Completude (16 Checks) e Hidratação em Lote Anti-N+1</h3>
+<p>Todo recurso Java implementado ou evoluído na plataforma deve
+satisfazer os <strong>16 critérios de completude</strong> abaixo,
+validados no projeto consumidor pelo <strong>Gate JUnit Nativo</strong>
+(<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>OptionSourcePublicationDiagnostics</code> e
+<code>FilterableIndexAdvisor</code>): 1. <strong>Checks 1 a 3
+(<code>Entity-to-DTO Coverage</code>, <code>5..10 Table Columns</code>,
+<code>@UISchema</code> Editorial):</strong> 100% das colunas de negócio
+da <code>@Entity</code> mapeadas no <code>ResponseDTO</code>; entre
+<strong>5 e 10 colunas</strong> visíveis
+(<code>tableHidden = false</code>) na grade principal (inclusive em
+recursos read-only <code>Radar*</code>); <code>label</code> curto (≤ 35
+chars, sem ponto final e distinto de <code>@Schema.description</code>);
+<code>controlType</code>, <code>icon</code> (sempre
+<code>snake_case</code> minúsculo válido no Material Icons, ex.:
+<code>"assured_workload"</code>, nunca <code>"Assured_Workload"</code>),
+alinhamento exato <code>1:1</code> entre colunas adjacentes da
+<code>@Entity</code> e propriedades de classes <code>*Dados</code>, e
+<code>@MicroVisualization</code> + <code>@Threshold</code> /
+<code>@CalculationMemory</code> / <code>@FormLayout</code> validados por
 <code>PraxisExpressionStaticValidator.validateDtoClasses(dtoClasses, true)</code>.
 2. <strong>Checks 4 a 7 (<code>Quick View 360°</code>,
 <code>@ResourceReference</code>, <code>EntityLookupDescriptor</code>,

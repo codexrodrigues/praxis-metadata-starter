@@ -361,11 +361,10 @@ final no submit.</p>
 nao-persistente com <code>@ReactiveDetermination</code>
 (<code>@DeterminationInput</code>, <code>@DeterminationOutput</code>,
 <code>@DeterminationScope</code> — auto-descoberto por
-<code>AnnotationDrivenReactiveDeterminationDefinitionProvider</code>,
-<code>PLAT-EVO-16</code>) ou registra
-<code>ReactiveDeterminationDefinitionProvider</code> como bean estatico
-quando precisar resolver <code>provenance</code> dinamica de snapshots
-governados (<code>GovernedRuleFamilyRegistry</code>);</li>
+<code>AnnotationDrivenReactiveDeterminationDefinitionProvider</code>) ou
+registra <code>ReactiveDeterminationDefinitionProvider</code> como bean
+estatico quando precisar resolver <code>provenance</code> dinamica de
+snapshots governados (<code>GovernedRuleFamilyRegistry</code>);</li>
 <li>o registry captura um snapshot no bootstrap, fora de qualquer
 request ou contexto de tenant;</li>
 <li>cada scope aponta para o <code>operationId</code> exato do request
@@ -457,9 +456,8 @@ documentados e mapping <code>POST</code> sem path variables. O submit de
 campos derivados; metadata e execucao reativa nao sao enforcement de
 integridade.</p>
 <h3
-id="autoria-declarativa-zero-boilerplate-reactivedetermination-plat-evo-16">Autoria
-declarativa zero-boilerplate (<code>@ReactiveDetermination</code> —
-<code>PLAT-EVO-16</code>)</h3>
+id="autoria-declarativa-zero-boilerplate-reactivedetermination">Autoria
+declarativa zero-boilerplate (<code>@ReactiveDetermination</code>)</h3>
 <p>Como padrao de primeira escolha no controller do recurso, anote
 diretamente o handler <code>POST</code> nao-persistente com
 <code>@ReactiveDetermination</code>, <code>@DeterminationInput</code>,
@@ -492,12 +490,17 @@ de dominio entre <code>field</code> e <code>request</code> (nunca mapear
 campo de deducao/desconto para propriedade de acrescimo/vantagem ou
 vice-versa) e vincule separadamente a data do fato gerador e a
 competencia de processamento ao consultar tabelas progressivas temporais
-(<code>EffectiveDatedBracketTable</code>,
-<code>PLAT-EVO-18</code>).</li>
+(<code>EffectiveDatedBracketTable</code>).</li>
 </ul>
-<h2 id="limites-da-primeira-versao">Limites da primeira versao</h2>
+<h2 id="modos-suportados-e-limites-atuais">Modos suportados e limites
+atuais</h2>
 <ul>
-<li>somente <code>on-change</code>;</li>
+<li>modos de gatilho suportados
+(<code>ReactiveDeterminationTriggerMode</code>): <code>on-init</code>,
+<code>on-change</code> e <code>on-init-and-change</code>
+(<code>on-init</code> dispensa <code>sourcePaths</code>, enquanto
+<code>on-change</code> e <code>on-init-and-change</code> exigem ao menos
+um ponteiro em <code>sourcePaths</code>);</li>
 <li>somente formularios create/edit baseados no request schema
 exato;</li>
 <li>bindings aninhados de objetos sao suportados;</li>

@@ -412,10 +412,9 @@ uma action publicada por <code>@WorkflowAction</code>.</p>
 <code>requiredAuthorities</code> cobrem restricoes declarativas
 simples.</p>
 <h3
-id="atalho-declarativo-zero-boilerplate-via-toresourcestatesnapshotentity-plat-evo-01">Atalho
+id="atalho-declarativo-zero-boilerplate-via-toresourcestatesnapshotentity">Atalho
 Declarativo Zero-Boilerplate via
-<code>toResourceStateSnapshot(entity)</code>
-(<code>PLAT-EVO-01</code>)</h3>
+<code>toResourceStateSnapshot(entity)</code></h3>
 <p>Antes de criar classes <code>@Configuration</code> ou beans
 <code>ActionAvailabilityRule</code> /
 <code>SurfaceAvailabilityRule</code> dedicados por recurso
@@ -459,9 +458,8 @@ fail-closed (<code>SNAPSHOT_UNAVAILABLE</code>) quando
 <code>ContextualResourceActionService</code> apenas para politicas
 transversais ou que dependam de sistemas externos ao service do
 recurso.</p>
-<p>Para descoberta estrutural de pontos de decisao no PAP / Rules Studio
-(<code>PLAT-EVO-07</code>),
-<code>ResourceDecisionPointCatalogService</code>
+<p>Para descoberta estrutural de pontos de decisao no PAP / Praxis
+Policy Studio, <code>ResourceDecisionPointCatalogService</code>
 (<code>deriveForController</code> e <code>deriveForResource</code>,
 apoiado por <code>DtoMetadataFactCatalogEnricher</code>) introspeciona
 automaticamente <code>@ApiResource</code>, handlers MVC,

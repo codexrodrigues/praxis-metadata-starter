@@ -278,91 +278,112 @@ Metadata-Driven</h1>
 <h1
 id="exemplo-de-prompt-para-solicitar-recurso-metadata-driven">Exemplo de
 Prompt para Solicitar Recurso Metadata-Driven</h1>
-<p>Este arquivo mostra um prompt recomendado para agentes de IA gerarem
+<p>Este arquivo apresenta templates de prompt para agentes de IA gerarem
 um recurso alinhado ao <a
-href="../guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md">Guia 02</a>.</p>
+href="../guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md">Guia 02</a> e ao <a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Blueprint
+Completo</a>.</p>
 <h2 id="template-recomendado">Template recomendado</h2>
 <pre class="text"><code>Crie um recurso metadata-driven alinhado ao baseline atual do praxis-metadata-starter.
 
-Siga o guia GUIA-02-AI-BACKEND-CRUD-METADATA.md.
-Garanta alinhamento de consumo com praxis-ui-angular.
+Siga os guias GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md e GUIA-02-AI-BACKEND-CRUD-METADATA.md.
+Garanta alinhamento de consumo com praxis-ui-angular (@praxisui/*).
 
 Entrada:
 - Entidade: [caminho-da-entidade]
 - Resource path: [path-do-recurso]
+- Resource key: [chave-semantica-do-recurso]
 - Api group: [grupo-openapi]
 - Pacote base: [pacote-java]
 
-Saida esperada:
-- DTO com @UISchema e Bean Validation
-- FilterDTO com @Filterable
-- Mapper
-- Repository
-- Service
-- Controller
+Saída esperada:
+- 4 DTOs separados (ResponseDTO, CreateDTO, UpdateDTO, FilterDTO) com @Schema, @UISchema, @DomainGovernance, @ResourceIdentity e @Filterable
+- Repository (extends BaseResourceRepository)
+- Mapper (implements ResourceMapper com CorporateMapperConfig)
+- Service (extends AbstractBaseResourceService ou AbstractReadOnlyResourceService)
+- Controller (extends AbstractResourceController ou AbstractReadOnlyResourceController com @ApiResource, @ApiGroup e @QuickFilter)
 
-Nao trate bulk como obrigatorio.
-So adicione trilha bulk se eu pedir explicitamente.</code></pre>
+Não adicione endpoints de operações em lote (Bulk SDK) a menos que eu solicite explicitamente.</code></pre>
 <h2 id="exemplo-autocontido">Exemplo autocontido</h2>
 <pre class="text"><code>Crie um recurso metadata-driven alinhado ao baseline atual do praxis-metadata-starter.
 
-Siga o guia GUIA-02-AI-BACKEND-CRUD-METADATA.md.
-Garanta alinhamento de consumo com praxis-ui-angular.
+Siga os guias GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md e GUIA-02-AI-BACKEND-CRUD-METADATA.md.
+Garanta alinhamento de consumo com praxis-ui-angular (@praxisui/*).
 
 Entrada:
 - Entidade: src/main/java/com/example/demo/hr/entity/Funcionario.java
 - Resource path: /api/human-resources/funcionarios
+- Resource key: human-resources.funcionarios
 - Api group: human-resources
 - Pacote base: com.example.demo.hr
 
-Saida esperada:
-- DTO com @UISchema e Bean Validation
-- FilterDTO com @Filterable
-- Mapper com CorporateMapperConfig
-- Repository
-- Service
-- Controller
+Saída esperada:
+- DTOs separados: FuncionarioResponseDTO, CreateFuncionarioDTO, UpdateFuncionarioDTO e FuncionarioFilterDTO
+  com @Schema, @UISchema, @DomainGovernance, @ResourceIdentity e @Filterable
+- FuncionarioRepository extends BaseResourceRepository&lt;Funcionario, Long&gt;
+- FuncionarioMapper implements ResourceMapper&lt;Funcionario, FuncionarioResponseDTO, CreateFuncionarioDTO, UpdateFuncionarioDTO, Long&gt;
+- FuncionarioService extends AbstractBaseResourceService&lt;Funcionario, FuncionarioResponseDTO, Long, FuncionarioFilterDTO, CreateFuncionarioDTO, UpdateFuncionarioDTO&gt;
+- FuncionarioController extends AbstractResourceController&lt;FuncionarioResponseDTO, Long, FuncionarioFilterDTO, CreateFuncionarioDTO, UpdateFuncionarioDTO&gt;
+  com @ApiResource(value = ApiPaths.HumanResources.FUNCIONARIOS, resourceKey = &quot;human-resources.funcionarios&quot;), @ApiGroup(&quot;human-resources&quot;) e @QuickFilter
 
-Nao trate bulk como obrigatorio.</code></pre>
-<h2 id="variante-para-entidade-de-catalogo-simples">Variante para
-entidade de catalogo simples</h2>
-<pre class="text"><code>Crie um recurso metadata-driven alinhado ao baseline atual do praxis-metadata-starter.
+Não adicione endpoints de operações em lote (Bulk SDK) a menos que eu solicite explicitamente.</code></pre>
+<h2 id="variante-para-entidade-de-catálogo-simples">Variante para
+entidade de catálogo simples</h2>
+<pre class="text"><code>Crie um recurso metadata-driven somente leitura alinhado ao baseline atual do praxis-metadata-starter.
 
 Entrada:
 - Entidade: src/main/java/com/example/demo/catalog/entity/Categoria.java
 - Resource path: /api/catalog/categorias
+- Resource key: catalog.categorias
 - Api group: catalog
 - Pacote base: com.example.demo.catalog
 
 Regras adicionais:
+- use AbstractReadOnlyResourceController e AbstractReadOnlyResourceService
+- anote o título exibível da entidade com @OptionLabel e defina @DefaultSortColumn
 - seletor remoto deve usar /options/filter com displayField=label quando consumir OptionDTO
-- se usar MapStruct, adote CorporateMapperConfig
-- o recurso precisa ser consumivel por GenericCrudService sem adaptacao local</code></pre>
+- se usar MapStruct, adote CorporateMapperConfig e implemente ResourceMapper
+- o recurso deve ser consumível por GenericCrudService sem adaptação local</code></pre>
 <h2 id="o-que-o-prompt-deve-evitar">O que o prompt deve evitar</h2>
-<p>Nao peca ao agente para assumir automaticamente:</p>
+<p>Não instrua o agente a gerar ou inventar automaticamente:</p>
 <ul>
-<li><code>BulkFilterAdapter</code></li>
-<li><code>BulkController</code></li>
-<li>dependencias <code>org.praxisplatform.bulk.*</code></li>
-<li>exemplos provenientes de stacks externas</li>
+<li>bases de operações em lote
+(<code>AbstractBulkGovernedResourceController</code> /
+<code>JpaResourceBulkEngine</code>) sem necessidade explícita de
+atualização coletiva governada</li>
+<li>DTO único para leitura e escrita ou geração mecânica de DTO público
+a partir da entidade JPA</li>
+<li>wrappers paralelos ou rotas fora dos contratos canônicos
+(<code>/schemas/filtered</code>, <code>/schemas/domain</code>,
+<code>/capabilities</code>)</li>
+<li>exemplos ou pacotes provenientes de stacks externas</li>
 </ul>
 <h2 id="resposta-esperada-do-agente">Resposta esperada do agente</h2>
-<p>Uma resposta boa tende a:</p>
+<p>Uma resposta aderente tende a:</p>
 <ol type="1">
-<li>classificar a entidade e os relacionamentos</li>
-<li>gerar os arquivos minimos do recurso</li>
-<li>justificar selects remotos com <code>/options/filter</code></li>
-<li>usar <code>displayField=label</code> quando o endpoint retorna
+<li>classificar a entidade, chaves e relacionamentos semânticos</li>
+<li>gerar os arquivos do recurso na hierarquia
+<em>resource-oriented</em> (<code>ResponseDTO</code>,
+<code>CreateDTO</code>, <code>UpdateDTO</code>, <code>FilterDTO</code>,
+<code>Repository</code>, <code>Mapper</code>, <code>Service</code>,
+<code>Controller</code>)</li>
+<li>configurar lookups remotos com <code>/options/filter</code> ou
+<code>OptionSourceRegistry</code></li>
+<li>usar <code>displayField=label</code> ao consumir
 <code>OptionDTO</code></li>
-<li>citar o alinhamento com <code>/schemas/filtered</code> e
-<code>GenericCrudService</code></li>
+<li>garantir compatibilidade com <code>/schemas/filtered</code>,
+<code>/capabilities</code> e <code>GenericCrudService</code></li>
 </ol>
-<h2 id="referencias-publicas">Referencias publicas</h2>
+<h2 id="referências-públicas">Referências públicas</h2>
 <ul>
-<li><code>docs/guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md</code></li>
-<li>repositório público do runtime Angular:
-<code>https://github.com/codexrodrigues/praxis-ui-angular</code></li>
-<li>pacote publicado de consumo de contrato:
+<li><a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Guia 00 —
+Blueprint Completo</a></li>
+<li><a href="../guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md">Guia 02 —
+Recurso Semântico Metadata-Driven</a></li>
+<li>Repositório público do runtime Angular: <a
+href="https://github.com/codexrodrigues/praxis-ui-angular"><code>praxis-ui-angular</code></a></li>
+<li>Pacote publicado de consumo de contrato:
 <code>@praxisui/core</code></li>
 </ul>
 <script type="module">
