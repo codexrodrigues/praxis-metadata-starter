@@ -127,7 +127,7 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
 
     private boolean shouldInspectAllPublishedGroups() {
         return bulkIdentityVerificationScope == BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS
-                || openApiDocumentService.localPublishedBulkOpenApiPublicationToken() != null;
+                || openApiDocumentService.isGovernedBulkOpenApiLifecycleInstalled();
     }
 
     @Override
@@ -359,7 +359,7 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
         }
 
         Set<String> groups = new LinkedHashSet<>();
-        List<String> published = publishedOpenApiGroups.get();
+        List<String> published = shouldInspectAllPublishedGroups() ? publishedOpenApiGroups.get() : null;
         if (published != null) published.stream().filter(StringUtils::hasText).forEach(groups::add);
         groups.add(snapshot.group());
         OperationIndex index = snapshot.operationIndex(openApiDocumentService, groups,

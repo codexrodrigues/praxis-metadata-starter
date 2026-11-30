@@ -11,9 +11,12 @@ import java.util.Locale;
  *       cross-group collision checks even when host customizers rewrite {@code operationId} across
  *       groups.</li>
  *   <li>{@link #TARGET_GROUP}: Inspects only the resolved target resource group when no governed
- *       bulk OpenAPI publication is installed, avoiding cold startup cascades across unrelated or
- *       aggregated {@code @ApiGroup} documents. When a governed publication is active, all
- *       published groups remain verified.</li>
+ *       bulk OpenAPI lifecycle is installed, avoiding cold startup cascades across unrelated or
+ *       aggregated {@code @ApiGroup} documents. When a governed lifecycle is installed (including
+ *       when suspended/converging under {@code BULK_SCOPED} or inside
+ *       {@code withFreshBulkLifecycleDocuments}), all published groups remain verified. Note: hosts
+ *       enabling {@code TARGET_GROUP} must not configure per-group customizers that rewrite
+ *       {@code operationId} differently in aggregated {@code @ApiGroup} documents.</li>
  * </ul>
  */
 public enum BulkIdentityVerificationScope {

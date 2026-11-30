@@ -182,6 +182,17 @@ public interface OpenApiDocumentService {
 
     /** Local presence only, not authority; any following scope must still validate the durable tuple. */
     default boolean hasLocalPublishedBulkOpenApiPublication() { return false; }
+
+    /**
+     * Returns whether governed bulk OpenAPI lifecycle enforcement is installed on this service,
+     * regardless of whether a local photograph is currently published or suspended/converging.
+     * Implementations must answer without acquiring {@code cacheLifecycleLock} so operational
+     * transactions never invert lock ordering.
+     */
+    default boolean isGovernedBulkOpenApiLifecycleInstalled() {
+        return localPublishedBulkOpenApiPublicationToken() != null
+                || hasLocalPublishedBulkOpenApiPublication();
+    }
     /**
      * Returns an opaque identity token for the currently installed local published photograph,
      * or {@code null} when none is installed. Presence of this token is not authority; callers may

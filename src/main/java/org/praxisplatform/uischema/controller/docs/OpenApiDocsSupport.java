@@ -152,6 +152,7 @@ public class OpenApiDocsSupport {
         String baseUrl = resolveOpenApiBaseUrl();
         String baseDocUrl = baseUrl + openApiBasePath;
         boolean hasGroup = StringUtils.hasText(group);
+        boolean exactGroupCandidate = hasGroup && group.equals(group.strip());
         String groupDocUrl = hasGroup
                 ? baseDocUrl + "/" + UriUtils.encodePathSegment(group, StandardCharsets.UTF_8)
                 : baseDocUrl;
@@ -159,7 +160,7 @@ public class OpenApiDocsSupport {
         try {
             JsonNode groupDoc = restTemplate.getForObject(groupDocUrl, JsonNode.class);
             if (groupDoc != null) {
-                return new FetchedOpenApiDocument(groupDoc, hasGroup);
+                return new FetchedOpenApiDocument(groupDoc, exactGroupCandidate && groupDoc.isObject());
             }
             logger.warn("OpenAPI group document {} returned null; falling back to {}", groupDocUrl, baseDocUrl);
         } catch (HttpStatusCodeException ex) {

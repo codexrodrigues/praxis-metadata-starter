@@ -48,6 +48,7 @@ Sem boilerplate manual para os beans principais.
 | `praxis.openapi.http.connect-timeout` | `1s` | Timeout de conexao para chamadas HTTP internas ao SpringDoc. |
 | `praxis.openapi.http.read-timeout` | `10s` | Timeout de leitura para chamadas HTTP internas ao SpringDoc. |
 | `praxis.openapi.bulk-composition-timeout` | `60s` | Orcamento maximo de admissao/lock na composicao OpenAPI de lifecycle bulk. |
+| `praxis.openapi.bulk-identity-verification-scope` | `ALL_PUBLISHED_GROUPS` | Escopo de grupos OpenAPI inspecionados na verificacao de `operationId` bulk (`ALL_PUBLISHED_GROUPS` ou `TARGET_GROUP`; sempre inspeciona todos os grupos quando o lifecycle governado esta instalado). |
 | `praxis.openapi.validation.api-resource-required` | `WARN` | Politica de validacao no startup para controllers sem `@ApiResource` (`WARN`, `FAIL`, `IGNORE`). |
 | `praxis.domain-catalog.cache.max-entries` | `512` | Limite maximo de entradas LRU retidas em memoria no cache de `SemanticDomainCatalogService`. |
 | `app.openapi.internal-base-url` | vazio | Origem interna explicita para consultas server-side ao SpringDoc e prewarm em background. |

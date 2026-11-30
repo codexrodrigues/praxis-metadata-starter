@@ -7,6 +7,8 @@ import org.praxisplatform.uischema.hash.SchemaCanonicalizer;
 import org.praxisplatform.uischema.hash.SchemaHashUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.aop.framework.AopProxyUtils;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.client.RestTemplate;
 
@@ -169,7 +171,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             }
             CachedDocument cached = documentCache.computeIfAbsent(groupName, group -> {
                 try {
-                    boolean useExactProvenance = openApiDocsSupport.getClass() == OpenApiDocsSupport.class;
+                    boolean useExactProvenance = isDirectOrSpringProxyOpenApiDocsSupport(openApiDocsSupport);
                     if (useExactProvenance) {
                         OpenApiDocsSupport.FetchedOpenApiDocument fetched =
                                 openApiDocsSupport.fetchOpenApiDocumentWithProvenance(
@@ -631,6 +633,27 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         cacheLifecycleLock.readLock().lock();
         try { return publishedSnapshot != null; }
         finally { cacheLifecycleLock.readLock().unlock(); }
+    }
+
+    @Override
+    public boolean isGovernedBulkOpenApiLifecycleInstalled() {
+        return publicationGuard != null
+                || bulkLifecycleInvalidationGuard != null
+                || publishedSnapshot != null
+                || publishedScope.get() != null
+                || preparedCandidateScope.get() != null
+                || lifecycleSnapshot.get() != null;
+    }
+
+    private static boolean isDirectOrSpringProxyOpenApiDocsSupport(OpenApiDocsSupport support) {
+        if (support == null) {
+            return false;
+        }
+        if (support.getClass() == OpenApiDocsSupport.class) {
+            return true;
+        }
+        return AopUtils.isAopProxy(support)
+                && AopProxyUtils.ultimateTargetClass(support) == OpenApiDocsSupport.class;
     }
 
     @Override
