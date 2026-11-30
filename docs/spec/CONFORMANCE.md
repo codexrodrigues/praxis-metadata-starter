@@ -56,7 +56,7 @@
   - publicar `x-ui.optionSource` para fontes derivadas governadas, evitando promover `INPUT` em campos com semantica corporativa clara
   - publicar detalhes de `export` em `/capabilities` com formatos, escopos, limites e async quando o service declarar suporte real a exportacao de colecao
 
-## Campos customizados (candidato #303)
+## Campos customizados por tenant (`@CustomFields`)
 
 - O container `properties.customFields` usa `x-ui.customFieldsContainer: true`.
 - Cada chave declarada publica `customField: true`, `customFieldKey` seguro e
@@ -254,7 +254,7 @@ Diretriz canonica:
 - Use estes arquivos como base para gerar casos especificos do seu dominio.
 
 
-### Regressões da revisão #303
+### Cobertura de conformidade de campos customizados e fatos
 
 `CustomFieldSchemaProjectionTest` cruza JSON Schema e validação de escrita para
 required/enum e exercita operandos de filtro. `CustomFieldSchemaTenantIsolationTest`

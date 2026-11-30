@@ -54,5 +54,5 @@
   - `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/release -p 'test_*.py' -v`
   - `bash ./mvnw -B -P release-unit clean test`
   - `scripts/check-public-contract-gate.sh --base <ultima-tag-publicada>`
-- **Fronteira de responsabilidade (lib vs. hosts):** a publicação da biblioteca não depende de branches efêmeras nem de secrets do Neon. Testes de integração contra banco real e topologia de nuvem (Neon, RDS, Azure PostgreSQL, Render etc.) pertencem aos projetos hosts (`praxis-ergon-showcase`, `praxis-api-quickstart` e demais consumidores).
+- **Fronteira de responsabilidade (lib vs. hosts):** a publicação da biblioteca não depende de branches efêmeras nem de secrets do Neon. Testes de integração contra banco real e topologia de nuvem (Neon, RDS, Azure PostgreSQL, Render etc.) pertencem aos projetos hosts (`praxis-api-quickstart`, `praxis-workforce-showcase` e demais consumidores).
 - **Imutabilidade de coordenada tagueada:** após o corte de `vX.Y.Z-rc.N`, `pom.xml` em `main` permanece em `X.Y.Z-rc.N` até a próxima release. **Proibido** executar `mvn install` ou vendorizar em consumidores (`.mvn/local-repo/`) um commit posterior à tag usando a mesma coordenada `X.Y.Z-rc.N` — alterações pós-tag devem ser publicadas em `vX.Y.Z-rc.(N+1)`.

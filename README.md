@@ -1,7 +1,5 @@
 # Praxis Metadata Starter
 
-O catálogo `/schemas/domain` publica [identidades conceituais e determinações por formulário](docs/guides/DOMAIN-CATALOG-ONTOLOGY.md), com bindings explícitos, governança e validação semântica no formato v0.2.
-
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.codexrodrigues/praxis-metadata-starter?logo=apachemaven&color=blue)](https://central.sonatype.com/artifact/io.github.codexrodrigues/praxis-metadata-starter)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.15-6DB33F?logo=spring-boot)
 ![Java](https://img.shields.io/badge/Java-21%2B-007396?logo=openjdk)
@@ -58,30 +56,16 @@ Ao expor um recurso com `@ApiResource` e anotar seus DTOs com `@Schema`, `@UISch
 | Superfície / Endpoint | Papel na Arquitetura | Consumidor Principal |
 | --- | --- | --- |
 | `GET /v3/api-docs/{group}` | Documento OpenAPI 3.0 enriquecido com a extensão `x-ui` e resolvido automaticamente por grupo/path. | Springdoc, Swagger UI e resolvedores internos |
-| `GET /schemas/filtered` | **Contrato estrutural canônico** por operação (`request`/`response`), com `properties.*.x-ui`, `idField`, `ETag` e `X-Schema-Hash`. | Runtime Angular (`@praxisui/*`) e renderizadores dinâmicos |
+| `GET /schemas/filtered` | **Contrato estrutural canônico** por operação (`request`/`response`), com `properties.*.x-ui`, `idField`, `@CustomFields`, `ETag` e `X-Schema-Hash`. | Runtime Angular (`@praxisui/*`) e renderizadores dinâmicos |
 | `GET /schemas/catalog` | **Catálogo documental e de discovery**: resumo de operações, `resourceKey`, identidade visual, exemplos e links para schemas. | Portal de documentação, seletores de recursos e RAG |
-| `GET /schemas/domain` | **Catálogo semântico AI-operable**: vocabulário de domínio, conceitos, evidências, `optionSources` e governança (`@DomainGovernance`). | Agentes de IA, `praxis-config-starter` e auditoria |
+| `GET /schemas/domain` | **Catálogo semântico AI-operable**: ontologia de domínio, `@ResourceFact`, determinações, regras, `optionSources` e governança (`@DomainGovernance`). | Agentes de IA, `praxis-config-starter` e auditoria |
 | `GET /schemas/surfaces` | **Discovery de experiências (`@UiSurface`)**: formulários parciais, detalhes especializados, gráficos e sub-coleções relacionadas. | Runtimes de UI, Cockpit e assistentes semânticos |
 | `GET /schemas/actions` | **Discovery de comandos de negócio (`@WorkflowAction`)**: interações, nível de risco, pré-condições (`If-Match`, `Idempotency-Key`) e escopo. | Runtimes de UI, Cockpit e orquestradores |
 | `GET /{resource}/capabilities`<br/>`GET /{resource}/{id}/capabilities` | **Snapshot agregado contextual**: combina suporte estrutural (`canonicalOperations`) com disponibilidade atual (`operations`, `surfaces`, `actions`, `stats`). | Frontend oficial, Cockpit e clientes semânticos |
 | `POST /{resource}/filter`<br/>`POST /{resource}/options/filter` | Consultas dinâmicas baseadas em `GenericFilterDTO` + `@Filterable` (Specifications JPA) e projeções leves `OptionDTO{id, label}` para selects. | Tabelas, listas, combos e autocompletes |
 | `POST /{resource}/export` | **Exportação canônica de coleção** (CSV, JSON, XLSX ou assíncrono `202 Accepted`) respeitando escopo, seleção, filtros e limites do servidor. | Componentes de Tabela e Lista (`@praxisui/table`) |
-| `POST /{resource}/stats/*` | Agregações analíticas governadas (`group-by`, `timeseries`, `distribution`, `comparison`) alimentadas por `StatsFieldRegistry`. | Dashboards e `@praxisui/charts` |
+| `POST /{resource}/stats/*` | Agregações analíticas (`group-by`, `timeseries`, `distribution`, `comparison`), receitas verificadas (`/stats/recipes`) e endpoints opt-in de inteligência estatística (`/stats/inference`, `/stats/anomalies`, `/stats/simulation`, `/stats/counterfactual`). | Dashboards, `@praxisui/charts` e agentes analíticos |
 | `GET /praxis/cockpit` | **Cockpit automático do host**, derivado das superfícies metadata-driven publicadas pelo próprio serviço. | Desenvolvedores, arquitetos, QA e produto |
-
----
-
-## Campos customizados e fatos de domínio (candidato)
-
-A extensão `@CustomFields` publica campos ativos por recurso/tenant no container
-`customFields`, valida DTOs de escrita, integra filtros JSONB e permite exportar
-caminhos como `customFields.numero_calcado`. `@ResourceFact` e
-`ResourceFactCatalogProvider` descrevem fatos no catálogo semântico, sem executá-los.
-O host fornece definições e a resolução autorizada do tenant.
-
-Consulte o [contrato e exemplo de adoção](docs/spec/custom-fields-and-resource-facts.md).
-Este incremento está em revisão na [issue #303](https://github.com/codexrodrigues/praxis-metadata-starter/issues/303);
-não implica release publicada nem adoção automática nos consumidores.
 
 ---
 
@@ -97,7 +81,7 @@ Adicione a dependência no seu `pom.xml`:
 <dependency>
     <groupId>io.github.codexrodrigues</groupId>
     <artifactId>praxis-metadata-starter</artifactId>
-    <version>8.0.0-rc.191</version>
+    <version>8.0.0-rc.205</version>
 </dependency>
 ```
 
@@ -311,13 +295,15 @@ duplicação e faz o endpoint responder `404`. O controller base padrão de cicl
 
 ## Capacidades Detalhadas da Plataforma
 
-### 1. Contrato Estrutural (`/schemas/filtered`) e Determinações Reativas
+### 1. Contrato Estrutural (`/schemas/filtered`), Layout e Determinações Reativas
 
 `/schemas/filtered` é a superfície estrutural canônica consumida pelo runtime de UI. Ela entrega:
-- Propriedades enriquecidas com `properties.*.x-ui` (tipos, controles, máscaras, validações Jakarta convertidas em `x-ui.validation`, apresentações visuais)
+- Propriedades enriquecidas com `properties.*.x-ui` (tipos, controles, máscaras, validações Jakarta convertidas em `x-ui.validation`, apresentações visuais e `@MicroVisualization`)
 - `x-ui.resource.idField`, `x-ui.resource.readOnly` e `x-ui.resource.capabilities`
+- `x-ui.formLayout` (`@FormLayout`, `@FormLayoutSection`, `@FormLayoutStep`) para agrupamento declarativo em abas, acordeão ou stepper
+- `x-ui.calculationMemory` (`@CalculationMemory`, `@CalculationTrail`, `@CalculationStep`) em variantes `schemaType=response` para explicabilidade de cálculos
 - Metadata da operação e headers de cache/revalidação condicional (`ETag` e `X-Schema-Hash`)
-- `x-ui.reactiveDeterminations` em schemas de request exatos quando o host registra bindings estruturais para capabilities backend `POST`
+- `x-ui.reactiveDeterminations` (`@ReactiveDetermination`) em schemas de request exatos quando o host registra bindings estruturais para capabilities backend `POST`
 
 **Reactive Determinations** são bindings estáveis e neutros de tenant, não regras de negócio serializadas no schema. O starter resolve `operationId`, `href` e schemas, valida JSON Pointers, writers e ciclos, e mantém tenant, usuário, fatos e decisões aplicadas fora do schema público. Veja [docs/spec/reactive-determinations.md](docs/spec/reactive-determinations.md).
 
@@ -329,18 +315,20 @@ duplicação e faz o endpoint responder `404`. O controller base padrão de cicl
 - Material estruturado para documentação, seletores inteligentes de recursos (`ResourceDiscoveryService`), tooling e ingestão RAG
 
 Já o discovery semântico orientado a recurso expõe:
-- `GET /schemas/domain` (incluindo `metadata.readOnly`, `metadata.capabilities` e `metadata.optionSources` nos nós `concept`, nós `policy_hint` com binding `option_source` e filtragem canônica de nós `stats.*` apenas para modos analíticos efetivamente suportados, incluindo `stats/comparison`)
+- `GET /schemas/domain` (formato `praxis.domain-catalog/v0.2` com ontologia de conceitos e `ConceptRootBinding`, `metadata.readOnly`, `metadata.capabilities`, `metadata.optionSources`, `DomainRuleSetDescriptor`, `@ResourceFact`, nós `policy_hint` e filtragem canônica de nós `stats.*` apenas para modos analíticos efetivamente suportados)
 - `GET /schemas/surfaces` e `GET /{resource}/{id}/surfaces`
 - `GET /schemas/actions` e `GET /{resource}/{id}/actions`
 - `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities`
 
-> **Nota de segurança para o Cockpit (`GET /praxis/cockpit`)**: Hosts com política própria de Spring Security devem permitir `GET /praxis/cockpit`, `GET /praxis/cockpit/` e `GET /praxis/cockpit/**`. Na referência pública (`https://praxis-api-quickstart.onrender.com/praxis/cockpit`), parâmetros como `release`, `published` e `qa` são apenas cache-busters temporários de validação; use sempre a URL canônica sem query params em materiais públicos.
+Consulte [Ontologia e Catálogo Semântico de Domínio](docs/guides/DOMAIN-CATALOG-ONTOLOGY.md) para adoção de bindings por operação e validação estrita (`?strict=true`).
 
-### 3. Analytics, Estatísticas e Gráficos Metadata-Driven (`/{resource}/stats/*`)
+> **Nota de segurança para o Cockpit (`GET /praxis/cockpit`)**: Hosts com política própria de Spring Security devem permitir `GET /praxis/cockpit`, `GET /praxis/cockpit/` e `GET /praxis/cockpit/**`. Use sempre a URL canônica sem query params em materiais públicos.
 
-O starter fornece descoberta e execução governada para gráficos e painéis analíticos:
+### 3. Analytics, Receitas Verificadas e Inteligência Estatística (`/{resource}/stats/*`)
 
-- **Elegibilidade Canônica (`StatsFieldRegistry` + `StatsSupportMode`)**: Endpoints `/stats/*` herdados pelo controller não bastam para anunciar analytics; `canonicalOperations.stats*` só fica habilitado quando o service publica modo diferente de `DISABLED` e registry com campo elegível para aquele modo (`GROUP_BY`, `TIME_SERIES`, `DISTRIBUTION_TERMS`, `DISTRIBUTION_HISTOGRAM`, `METRIC_FIELD`) e métricas (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `DISTINCT_COUNT`).
+O starter fornece descoberta e execução governada para gráficos, painéis analíticos e inteligência estatística:
+
+- **Elegibilidade Canônica (`StatsFieldRegistry` + `StatsSupportMode`)**: Endpoints `/stats/*` herdados pelo controller não bastam para anunciar analytics; `canonicalOperations.stats*` só fica habilitado quando o service publica modo diferente de `DISABLED` e registry com campo elegível para aquele modo (`GROUP_BY`, `TIME_SERIES`, `DISTRIBUTION_TERMS`, `DISTRIBUTION_HISTOGRAM`, `METRIC_FIELD`) e métricas (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `DISTINCT_COUNT`, percentis e médias por ciclo).
 - **Descoberta em Capabilities (`stats.fields` e `GET /{resource}/stats/capabilities`)**: `GET /{resource}/capabilities` e `GET /{resource}/stats/capabilities` (referenciada por `_links.stats` na coleção) publicam os campos estatísticos elegíveis (`field`, `keyAndLabelDistinct`, `label`, `metrics`, `modes` e flags booleanas) sem expor paths internos do executor. O runtime cruza esses metadados com `/schemas/filtered` para montar gráficos auditáveis sem tentativa e erro.
 - **Identidade de Bucket (`key` vs `label`)**: Quando uma dimensão categórica declara `key` e `label` distintos no `StatsFieldRegistry`, `POST /{resource}/stats/group-by` devolve ambos no mesmo bucket. O runtime usa `key` para seleção e *cross-filter*, e `label` apenas para apresentação (com fallback explícito para `x-ui.optionSource.byIdsEndpoint` quando necessário).
 - **Filtro Tipado nos Requests de Stats**: Nos schemas de request de `/{resource}/stats/group-by`, `timeseries`, `distribution` e `comparison`, a propriedade `filter` materializa o mesmo `FilterDTO` concreto publicado por `/{resource}/filter`.
@@ -348,7 +336,9 @@ O starter fornece descoberta e execução governada para gráficos e painéis an
   - `governance.policyRefs[]`: publica identidade, versão, papel, campo de resultado e atestação opcional de políticas de domínio (discovery de proveniência, sem expor thresholds internos).
   - `interactions.crossFilter=true`: exige `bindings.primaryDimension.keyFilterField` declarando qual campo público do request recebe `bucket.key` (projeção sem binding falha fechado na publicação).
   - `interactions.recordOpen`: publica `sourceIdentityField` e a referência estável `target.resourceKey + target.surfaceId` para abrir uma surface de outro recurso (resolvida via `/schemas/surfaces`; `drillDown=true` isolado nunca autoriza inferir target ou `${item.id}`).
-- **Guardrails Operacionais em `stats/comparison`**: `praxis.stats.max-comparison-candidates` limita a cardinalidade de grupos lida em cada janela (padrão `1000`) e `praxis.stats.max-comparison-period-days` limita a janela solicitada (padrão `366`). `preset` e intervalo customizado (`from` + `to`) são mutuamente exclusivos (retorna `400` se ambíguo).
+- **Receitas Analíticas Verificadas (`@VerifiedAnalyticalRecipe`)**: `GET /{resource}/stats/recipes` e `POST /{resource}/stats/recipes/{recipeId}` executam indicadores certificados no servidor impondo `lockedCriteria`, validando `adjustableParams` e emitindo carimbo `VerifiedRecipeProvenance`.
+- **Inteligência Estatística *Fail-Closed***: endpoints opt-in (desabilitados por padrão com `StatsSupportMode.DISABLED`) integrados a `praxis-intelligence-contracts` oferecem inferência por coortes (`/stats/inference`), varredura de anomalias (`/stats/anomalies`), simulação estocástica (`/stats/simulation` e `/stats/simulation/jobs`) e busca contrafactual (`/stats/counterfactual` e `/stats/counterfactual/jobs`) com *k-anonimato* e revalidação de âncoras no servidor. Veja [Receitas Analíticas Verificadas e Inteligência Estatística](docs/guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md).
+- **Guardrails Operacionais em `stats/comparison`**: `StatsProperties` limita a cardinalidade de grupos (`maxComparisonCandidates = 1000`) e a janela solicitada (`maxComparisonPeriodDays = 366`). `preset` e intervalo customizado (`from` + `to`) são mutuamente exclusivos (retorna `400` se ambíguo).
 
 ### 4. Governança de Domínio, Segurança de Campo e Authoring Semântico
 
@@ -416,23 +406,33 @@ Para campos de seleção remota, autocompletes em cascata e *Entity Lookups* cor
 
 A [admissão contextual de mutações](docs/guides/RESOURCE-MUTATION-ADMISSION.md)
 conserva a origem da operação entre preparação, avaliação e escrita, permitindo
-decisões de domínio e revalidação de evidências no lifecycle nativo.
+decisões de domínio e revalidação de evidências no lifecycle nativo. Para `PATCH`
+tipados, `PartialUpdateInput` distingue explicitamente campos omitidos de `null`
+enviado pelo cliente ([especificação de atualização parcial](docs/spec/PARTIAL-UPDATE-PRESENCE.md)).
 
 - **Workflow Actions e Controle de Versão (`If-Match`)**: Toda `@WorkflowAction` publica um bloco `execution` em `/schemas/actions` e `/capabilities` com modo de interação (`DIRECT`, `CONFIRM`, `FORM`), risco, pré-condições (`Idempotency-Key`, `X-Correlation-ID`, versão persistida), bindings de seleção, outcome e projections a atualizar.
   - Para comandos de item, `resourceVersionTransport = IF_MATCH` e `resourceVersionField` indicam o ETag da revisão persistida (nunca confunda ETag de schema com versão do registro).
   - Para comandos de coleção, `SELECTION_MAP` exige `selectionVersionsField` no request; já `IF_MATCH` em ação de coleção que protege um recurso externo exige o par atômico `resourceVersionTargetResourceKey` + `resourceVersionTargetIdField`.
-  - O contrato candidato `B4-R1` pareia corpo e revisão persistida para emitir ETag de `GET`/`PUT` sem reconsulta tardia ([detalhes no Guia 03](docs/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md#concorrencia-em-recursos-versionados)).
+  - `ResourceRepresentationResult` pareia corpo e revisão persistida na mesma transação para emitir o `ETag` de `GET`/`PUT` sem reconsulta tardia ([detalhes no Guia 03](docs/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md#concorrencia-em-recursos-versionados)).
 - **SDK de Operações em Lote (Bulk) e Lifecycle Governado**:
-  - O starter fornece fundação tipada e infraestrutura transacional PostgreSQL para operações em lote (`@BulkResourceOperations`, `@BulkOperation`), cobrindo composição `DOMAIN_COMMAND/ATOMIC` (`EXPLICIT/SYNC`), captura transacional `EXPLICIT` sob locks ([BULK-PROPOSAL-STORAGE](docs/spec/BULK-PROPOSAL-STORAGE.md)), seleção `QUERY` delimitada a `UNIFORM_UPDATE/SYNC/PER_ITEM` com `ReadyAdmission` ([BULK-COMPOSITION-GUIDE](docs/technical/BULK-COMPOSITION-GUIDE.md)), núcleo durável com reservas/receipts/fencing ([BULK-DURABLE-EXECUTION](docs/spec/BULK-DURABLE-EXECUTION.md)), read model protegido `H1b` com cursores autenticados AEAD ([BULK-H1B-READ-MODEL](docs/spec/BULK-H1B-READ-MODEL.md)), projeção de actions bulk ([BULK-ACTION-PROJECTION](docs/spec/BULK-ACTION-PROJECTION.md)), composição estrutural em lote ([BULK-CRUD-STRUCTURE](docs/spec/BULK-CRUD-STRUCTURE.md), [BULK-CRUD-OPERATIONS](docs/spec/BULK-CRUD-OPERATIONS.md)) e fotografia imutável de OpenAPI no [Lifecycle Governado](docs/spec/BULK-OPERATION-LIFECYCLE.md).
-  - Para o histórico detalhado de cada release candidate (`rc.149`, `rc.152`, `rc.153`, `rc.154`), candidatos de capacidade/workers (`C0-04`, `B3`, `B4-R1`, `B5b.*`, `C1a`) e limites operacionais, consulte [Status Técnico do SDK Bulk e Candidatos de Release](docs/technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md).
+  - O starter fornece fundação declarativa HTTP/JPA (`AbstractBulkGovernedResourceController`, `JpaResourceBulkEngine`, `@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation`) e infraestrutura transacional PostgreSQL para operações em lote nos modos `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`.
+  - A composição inclui captura transacional de propostas sob locks ([BULK-PROPOSAL-STORAGE](docs/spec/BULK-PROPOSAL-STORAGE.md)), seleção por filtro ou explícita ([BULK-COMPOSITION-GUIDE](docs/technical/BULK-COMPOSITION-GUIDE.md)), núcleo durável com reservas, recibos e *fencing* ([BULK-DURABLE-EXECUTION](docs/spec/BULK-DURABLE-EXECUTION.md)), *read model* protegido com cursores autenticados AEAD ([BULK-H1B-READ-MODEL](docs/spec/BULK-H1B-READ-MODEL.md)), projeção de actions bulk ([BULK-ACTION-PROJECTION](docs/spec/BULK-ACTION-PROJECTION.md)), composição estrutural em lote ([BULK-CRUD-STRUCTURE](docs/spec/BULK-CRUD-STRUCTURE.md), [BULK-CRUD-OPERATIONS](docs/spec/BULK-CRUD-OPERATIONS.md)) e fotografia imutável de OpenAPI no [Lifecycle Governado](docs/spec/BULK-OPERATION-LIFECYCLE.md).
+  - Consulte o [guia de operações em lote](docs/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md) para adoção e o [Status Técnico do SDK Bulk](docs/technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md) para histórico detalhado e limites operacionais.
 
-### 10. Resolução Interna de OpenAPI, Isolamento de Grupos e Prewarm
+### 10. Campos Customizados (`@CustomFields`), Fatos de Domínio (`@ResourceFact`) e Ponte de Regras
+
+- **`@CustomFields`**: publica campos ativos por recurso e tenant no container `customFields` em `/schemas/filtered`, valida DTOs de escrita com expressões JSON Logic executadas pelo `praxis-rules-engine`, integra filtros JSONB e exporta caminhos autorizados como `customFields.numero_calcado`. Veja [Campos Customizados e Fatos de Domínio](docs/spec/custom-fields-and-resource-facts.md).
+- **`@ResourceFact` e `ResourceFactCatalogProvider`**: descrevem fatos determinísticos, autoridade, fase de avaliação e política de valor ausente no catálogo `/schemas/domain`, sem executar consultas SQL no catálogo.
+- **Ponte de Regras Governadas**: violações de regras de negócio e campos customizados são traduzidas para respostas estruturadas (`409 Conflict` / `422 Unprocessable Entity`) com códigos, alvos de campo e proveniência segura ([Guia da Ponte de Regras](docs/guides/GOVERNED-RULE-BRIDGE.md)).
+
+### 11. Resolução Interna de OpenAPI, Isolamento de Grupos, Segurança e Qualidade Estática
 
 - **Isolamento por Grupo (`prototype`)**: `PraxisMetadataAutoConfiguration` precede `SpringDocConfiguration` e registra `GenerationScopedGenericResponseService` e builders OpenAPI com escopo `prototype` e cache isolado por grupo e locale, evitando vazamento de schemas ou acúmulo de handlers entre grupos.
 - **Grupo Catch-All `application` Configurável (`praxis.openapi.application-group.enabled`)**: Por padrão (`true`), a auto-configuração registra o grupo fallback `application` (`/**`, excluindo `/schemas/**` e `/praxis/cockpit/**`). Em hosts corporativos multi-grupo de grande porte, defina `praxis.openapi.application-group.enabled=false` (ou sobrescreva o bean `praxisMetadataApplicationOpenApi`) para evitar capturar, indexar e manter um documento agregado redundante; quando desabilitado sem bean customizado `application`, `GET /schemas/catalog` exige `group` ou `path` explícitos (retornando HTTP `400` caso ausentes).
 - **Prewarm Opcional (`praxis.openapi.prewarm.enabled=true`)**: Aquece os grupos OpenAPI em background após `ApplicationReadyEvent` (padrão `false`), ideal para hosts que exibem o Cockpit ou catálogo semântico logo na primeira tela. Como executa fora de uma requisição Servlet ativa, exige `app.openapi.internal-base-url` configurado no host.
-- **Base Interna e Timeouts**: Os resolvedores internos (`/schemas/filtered`, `/schemas/catalog`, `/schemas/surfaces`, `/schemas/actions`) consultam `app.openapi.internal-base-url` (quando a aplicação roda atrás de proxy/container com porta interna distinta, ex.: `http://localhost:4003`) ou o contexto HTTP atual, respeitando `praxis.openapi.http.connect-timeout` (padrão `1s`), `praxis.openapi.http.read-timeout` (padrão `10s`) e `praxis.openapi.bulk-composition-timeout` (padrão `60s`). No modo de lifecycle governado (`R2`), a publicação exige o produtor local atestado e `springdoc.cache.disabled=true`.
+- **Base Interna e Timeouts**: Os resolvedores internos (`/schemas/filtered`, `/schemas/catalog`, `/schemas/surfaces`, `/schemas/actions`) consultam `app.openapi.internal-base-url` (quando a aplicação roda atrás de proxy/container com porta interna distinta, ex.: `http://localhost:4003`) ou o contexto HTTP atual, respeitando `praxis.openapi.http.connect-timeout` (padrão `1s`), `praxis.openapi.http.read-timeout` (padrão `10s`) e `praxis.openapi.bulk-composition-timeout` (padrão `60s`). Quando o lifecycle governado de publicação bulk está ativo, a publicação utiliza o produtor local atestado e exige `springdoc.cache.disabled=true`.
 - **Escopo de Verificação de Identidade Bulk (`praxis.openapi.bulk-identity-verification-scope`)**: Padrão `ALL_PUBLISHED_GROUPS` (inspeciona todos os grupos OpenAPI registrados). Em hosts multi-grupo de grande porte sem lifecycle governado instalado (e sem customizers que reescrevam `operationId` de forma divergente em grupos agregados `@ApiGroup`), defina `TARGET_GROUP` para verificar apenas o grupo-alvo do recurso e evitar cascatas frias em mega-grupos; quando o lifecycle governado está instalado (inclusive suspenso sob `BULK_SCOPED`), todos os grupos publicados continuam sendo verificados.
+- **Segurança, Multitenancy e Validadores Estáticos**: `PraxisMetadataRequestMatchers` fornece matchers seguros para `PathPatternParser` distinguindo `POST`s de consulta de `POST`s que criam jobs; `multitenancy` apoia roteamento e validação de escopo por tenant/realm; e `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor` e `DomainCatalogSemanticValidator` permitem validar os contratos estaticamente no JUnit.
 
 ---
 
@@ -491,21 +491,22 @@ O `praxis-metadata-starter` atua em conjunto com os demais módulos da plataform
 | --- | --- |
 | Semântica de recursos backend, vocabulário `x-ui`, `/schemas/filtered`, `/schemas/domain`, discovery (`surfaces`/`actions`), `capabilities`, exportação e `/praxis/cockpit` | **`praxis-metadata-starter`** (este repositório) |
 | Persistência de configuração de UI (`ui_user_config`), `ai_registry`, `api_metadata`, `/api/praxis/config/**`, `/api/praxis/runtime/**`, plano de controle de decisões (`decisionKind = BUSINESS` e `decisionKind = AUTHORIZATION`) e autoria por IA | [`praxis-config-starter`](https://github.com/codexrodrigues/praxis-config-starter) / [`praxis-config-contracts`](https://github.com/codexrodrigues/praxis-config-contracts) |
-| Motor determinístico de regras de negócio (`decisionKind = BUSINESS`, JSON Logic de 5 estados, `RuleSet`, `DecisionBinding`, `RuleParameterTemplate`, executado no Passo 12 sobre estado real não mascarado) | [`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine) |
-| Autorização, escopo relacional Kleene 3VL (`DATA_SCOPE`), bloqueio pré-hidratação (`FIELD_WRITE`/`FIELD_USE`), lattice de mascaramento em 7 estratégias (`MASK`), OPA Rego v1 e auto-configuração Spring Boot com introspecção Zero-Blueprint (`PLAT-EVO-10`) (`decisionKind = AUTHORIZATION`) | [`praxis-authz-contracts`](https://github.com/codexrodrigues/praxis-authz-contracts) · [`praxis-authz-enforcement-core`](https://github.com/codexrodrigues/praxis-authz-enforcement-core) · [`praxis-authz-opa`](https://github.com/codexrodrigues/praxis-authz-opa) · [`praxis-authz-starter`](https://github.com/codexrodrigues/praxis-authz-starter) (`0.1.0-beta.1`) |
+| Motor determinístico de regras de negócio (`decisionKind = BUSINESS`, JSON Logic de 5 estados, `RuleSet`, `DecisionBinding`, `RuleParameterTemplate`, executado sobre estado real não mascarado) | [`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine) |
+| Autorização, escopo relacional Kleene 3VL (`DATA_SCOPE`), bloqueio pré-hidratação (`FIELD_WRITE`/`FIELD_USE`), lattice de mascaramento em 7 estratégias (`MASK`), OPA Rego v1 e auto-configuração Spring Boot com introspecção Zero-Blueprint (`decisionKind = AUTHORIZATION`) | [`praxis-authz-contracts`](https://github.com/codexrodrigues/praxis-authz-contracts) · [`praxis-authz-enforcement-core`](https://github.com/codexrodrigues/praxis-authz-enforcement-core) · [`praxis-authz-opa`](https://github.com/codexrodrigues/praxis-authz-opa) · [`praxis-authz-starter`](https://github.com/codexrodrigues/praxis-authz-starter) |
+| Contratos neutros de inferência estatística, anomalias, simulação estocástica e busca contrafactual | [`praxis-intelligence-contracts`](https://github.com/codexrodrigues/praxis-intelligence-contracts) |
 | Estação dedicada para autoria, simulação, 4-olhos (*maker-checker*) e publicação de decisões governadas (**Lente de Regras de Negócio** e **Lente de Acesso e Proteção de Dados**) | [`praxis-policy-studio`](https://github.com/codexrodrigues/praxis-policy-studio) |
 | Renderização de componentes dinâmicos em Angular, tabelas, formulários, gráficos, editores e integração de runtime (`@praxisui/*`) | [`praxis-ui-angular`](https://github.com/codexrodrigues/praxis-ui-angular) |
 | Host operacional de referência com PostgreSQL, segurança, domínio completo de demonstração e provas HTTP ponta a ponta | [`praxis-api-quickstart`](https://github.com/codexrodrigues/praxis-api-quickstart) |
 | Site oficial público, documentação da plataforma, exemplos interativos e playgrounds | [praxisui.dev](https://praxisui.dev/) |
 
-### Fechando o Ciclo: Dos Metadados à Blindagem Authz (`PLAT-EVO-10` Zero-Blueprint)
+### Fechando o Ciclo: Dos Metadados à Blindagem Authz (Introspecção Zero-Blueprint)
 
 Em arquiteturas convencionais, mesmo quando uma equipe constrói ou gera rapidamente as rotas básicas de cadastro, surgem brechas e retrabalho na camada de segurança: proteger `@PreAuthorize` no controller esquece `/export`, `/stats/*`, buscas avançadas e ações de workflow; filtros `Specification` feitos à mão erram lógica de `NULL`; e o mascaramento no serializer deixa vazar dados em projeções ou quebra o ORM.
 
-Ao parear o `praxis-metadata-starter` com a família **`praxis-authz-*` (`0.1.0-beta.1`)**, a mesma semântica já declarada no recurso (`@ApiResource`, `@Filterable`, `@DomainGovernance`, `@DomainLineage`, `@WorkflowAction`, `@UiSurface`) passa a alimentar automaticamente o runtime de segurança via **Introspecção Zero-Blueprint (`PLAT-EVO-10`)**:
+Ao parear o `praxis-metadata-starter` com a família **`praxis-authz-*`**, a mesma semântica já declarada no recurso (`@ApiResource`, `@Filterable`, `@DomainGovernance`, `@DomainLineage`, `@WorkflowAction`, `@UiSurface`) passa a alimentar automaticamente o runtime de segurança via **Introspecção Zero-Blueprint**:
 
 - **Zero Duplicação de Segurança por Entidade:** `AuthzResourceGovernanceSpec.fromAnnotatedResource(...)` no [`praxis-authz-starter`](https://github.com/codexrodrigues/praxis-authz-starter) transforma o recurso em ~10 linhas de configuração governada (em vez de centenas de linhas de mapeamento repetitivo), protegendo ciclo de vida do recurso, estatísticas, exportação, *option sources*, lote e tools de IA sob o mesmo PEP de 15 etapas;
-- **Economia Máxima de Tokens e Qualidade Determinística:** Para times e agentes de IA em grandes sistemas corporativos, toda a semântica de UI, domínio, regras de negócio ([`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine)) e proteção de dados (`praxis-authz-*`) nasce co-localizada e é verificada automaticamente por [`AuthzHostReadinessReviewer`](https://github.com/codexrodrigues/praxis-authz-starter) (`AUTHZ-HOST-001` a `AUTHZ-HOST-014`).
+- **Economia Máxima de Tokens e Qualidade Determinística:** Para times e agentes de IA em grandes sistemas corporativos, toda a semântica de UI, domínio, regras de negócio ([`praxis-rules-engine`](https://github.com/codexrodrigues/praxis-rules-engine)) e proteção de dados (`praxis-authz-*`) nasce co-localizada e é verificada automaticamente por [`AuthzHostReadinessReviewer`](https://github.com/codexrodrigues/praxis-authz-starter).
 
 ---
 
@@ -526,14 +527,23 @@ Ao parear o `praxis-metadata-starter` com a família **`praxis-authz-*` (`0.1.0-
 4. [Guia 05 — Do Cadastro Básico ao Contrato Semântico](docs/guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 5. [Guia 06 — Redação Semântica de Annotations para IA](docs/guides/GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 6. [Authoring Semântico, Presets e Microvisualizações](docs/guides/SEMANTIC-METADATA-AUTHORING.md)
+7. [Quick View 360° e Curadoria Executiva Inteligente](docs/guides/QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
+8. [Core Resource Service, Exportação e Comandos Versionados](docs/guides/CORE-RESOURCE-SERVICE.md)
 
 ### Quero recursos avançados de plataforma
+- [Ontologia e Catálogo Semântico de Domínio (`/schemas/domain`)](docs/guides/DOMAIN-CATALOG-ONTOLOGY.md)
 - [Options e Option-Sources Governadas](docs/guides/OPTIONS-ENDPOINT.md)
 - [Exportação de Coleções (CSV, JSON, XLSX, Async)](docs/guides/COLLECTION-EXPORT.md)
+- [Receitas Analíticas Verificadas e Inteligência Estatística](docs/guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md)
 - [Disponibilidade Contextual Corporativa (Enterprise Availability)](docs/guides/ENTERPRISE-AVAILABILITY-ADOPTION.md)
+- [Adoção de Preparo de Rascunho (`duplicate-draft`)](docs/guides/DUPLICATE-DRAFT-ADOPTION.md)
+- [Admissão Contextual de Mutações de Recurso](docs/guides/RESOURCE-MUTATION-ADMISSION.md)
+- [Motor Declarativo de Operações em Lote (Bulk)](docs/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md)
+- [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](docs/guides/GOVERNED-RULE-BRIDGE.md)
+- [Campos Customizados por Tenant e Fatos de Domínio](docs/spec/custom-fields-and-resource-facts.md)
 - [Determinações Reativas de Formulário](docs/spec/reactive-determinations.md)
 - [Guia de Composição de Operações em Lote (Bulk)](docs/technical/BULK-COMPOSITION-GUIDE.md)
-- [Status Técnico do SDK Bulk e Candidatos de Release](docs/technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md)
+- [Status Técnico do SDK Bulk e Histórico de Releases](docs/technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md)
 
 ### Quero integrar o Frontend Angular e validar conformidade
 - [Guia 03 — Frontend Angular: Runtime de Recursos Completo](docs/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
@@ -570,15 +580,3 @@ Ao publicar ou validar um recurso mutável no baseline atual, confira no mínimo
 ## Política de CI e Publicação
 
 Durante o desenvolvimento, execute validações focais localmente com Maven (`mvn test`); os workflows do GitHub Actions são reservados exclusivamente para o fechamento autorizado de versões e publicação no Maven Central. Consulte [ACTIONS-RELEASE-POLICY.md](ACTIONS-RELEASE-POLICY.md) e [RELEASING.md](RELEASING.md) para os gates de release, assinatura e verificação.
-
-## Core resource service
-
-O starter integra [regras governadas e validação JSON Logic de campos customizados](docs/guides/GOVERNED-RULE-BRIDGE.md)
-com erros estruturados e campos de correção no contrato HTTP.
-
-Consulte o [guia de consultas, exportação e comandos versionados](docs/guides/CORE-RESOURCE-SERVICE.md) para adotar os hooks e templates canônicos.
-Os limites e cenários de adoção corporativa estão na [revisão do core resource service](docs/technical/CORE-RESOURCE-P1-REVIEW.md).
-
-## Bulk declarativo no core resource-oriented
-
-O [guia de operações em lote](docs/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md) descreve conversão HTTP estrita, avaliação JPA destacada, confirmação durável e schemas tipados no candidato local da Onda 3.

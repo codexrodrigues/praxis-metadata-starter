@@ -52,56 +52,56 @@ class BulkIdentityVerificationScopeTest {
     record UpdatePayload(String descricao) { }
 
     @RestController
-    @ApiResource(value = "/api/ergon/rubricas", resourceKey = "administracao-pessoal.rubricas")
+    @ApiResource(value = "/api/payroll/items", resourceKey = "workforce.payroll-items")
     @BulkResourceOperations(
-            proposalOperationId = "ergon.rubricas.bulk.proposal",
-            proposalResultsOperationId = "ergon.rubricas.bulk.proposal-results",
-            executionOperationId = "ergon.rubricas.bulk.execution",
-            executionResultsOperationId = "ergon.rubricas.bulk.results",
-            cancelOperationId = "ergon.rubricas.bulk.cancel",
-            updateSourceOperationId = "updateErgonRubricaFolha"
+            proposalOperationId = "payroll.items.bulk.proposal",
+            proposalResultsOperationId = "payroll.items.bulk.proposal-results",
+            executionOperationId = "payroll.items.bulk.execution",
+            executionResultsOperationId = "payroll.items.bulk.results",
+            cancelOperationId = "payroll.items.bulk.cancel",
+            updateSourceOperationId = "updatePayrollItem"
     )
-    static class RubricasController {
+    static class PayrollItemsController {
 
         @PutMapping("/{id}")
-        @Operation(operationId = "updateErgonRubricaFolha")
+        @Operation(operationId = "updatePayrollItem")
         @BulkResourceOperation(BulkResourceOperation.Role.UPDATE_SOURCE)
         public void update(@PathVariable Long id, @RequestBody UpdatePayload body) { }
 
         @GetMapping("/bulk/proposals/{proposalId}")
-        @Operation(operationId = "ergon.rubricas.bulk.proposal")
+        @Operation(operationId = "payroll.items.bulk.proposal")
         @BulkResourceOperation(BulkResourceOperation.Role.PROPOSAL)
         public void proposal(@PathVariable String proposalId) { }
 
         @GetMapping("/bulk/proposals/{proposalId}/results")
-        @Operation(operationId = "ergon.rubricas.bulk.proposal-results")
+        @Operation(operationId = "payroll.items.bulk.proposal-results")
         @BulkResourceOperation(BulkResourceOperation.Role.PROPOSAL_RESULTS)
         public void proposalResults(@PathVariable String proposalId) { }
 
         @GetMapping("/bulk/executions/{executionId}")
-        @Operation(operationId = "ergon.rubricas.bulk.execution")
+        @Operation(operationId = "payroll.items.bulk.execution")
         @BulkResourceOperation(BulkResourceOperation.Role.EXECUTION)
         public void execution(@PathVariable String executionId) { }
 
         @GetMapping("/bulk/executions/{executionId}/results")
-        @Operation(operationId = "ergon.rubricas.bulk.results")
+        @Operation(operationId = "payroll.items.bulk.results")
         @BulkResourceOperation(BulkResourceOperation.Role.EXECUTION_RESULTS)
         public void executionResults(@PathVariable String executionId) { }
 
         @PostMapping("/bulk/executions/{executionId}/cancel")
-        @Operation(operationId = "ergon.rubricas.bulk.cancel")
+        @Operation(operationId = "payroll.items.bulk.cancel")
         @BulkResourceOperation(BulkResourceOperation.Role.CANCEL)
         public void cancel(@PathVariable String executionId) { }
 
         @PostMapping("/bulk/uniform/evaluation")
-        @Operation(operationId = "ergon.rubricas.bulk.uniform.eval")
+        @Operation(operationId = "payroll.items.bulk.uniform.eval")
         public void uniformEval(@RequestBody UpdatePayload body) { }
 
         @PostMapping("/bulk/uniform")
-        @Operation(operationId = "ergon.rubricas.bulk.uniform")
+        @Operation(operationId = "payroll.items.bulk.uniform")
         @BulkOperation(
                 mode = BulkMode.UNIFORM_UPDATE,
-                evaluationOperationId = "ergon.rubricas.bulk.uniform.eval",
+                evaluationOperationId = "payroll.items.bulk.uniform.eval",
                 atomicity = ActionCollectionAtomicity.PER_ITEM
         )
         public void uniformConfirm(@RequestBody UpdatePayload body) { }
@@ -126,7 +126,7 @@ class BulkIdentityVerificationScopeTest {
     @Test
     void targetGroupScopeSkipsUnrelatedGroupsWhenUnpublishedYetStillValidatesTargetGroup() throws Exception {
         try (var context = new GenericWebApplicationContext()) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
@@ -134,36 +134,36 @@ class BulkIdentityVerificationScopeTest {
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
             assertThat(bindings.diagnostics()).isEmpty();
 
-            var documents = mockOpenApiDocuments("updateErgonRubricaFolha", null);
+            var documents = mockOpenApiDocuments("updatePayrollItem", null);
             var resolver = new OpenApiCanonicalOperationResolver(
                     documents,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "governanca", "tempo", "api-ergon-rubricas"),
+                    () -> List.of("billing", "governance", "timekeeping", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             CanonicalRequestBodyBinding binding = resolver.requireResourceRequestBody(
-                    "administracao-pessoal.rubricas",
-                    "updateErgonRubricaFolha",
+                    "workforce.payroll-items",
+                    "updatePayrollItem",
                     "PUT",
                     JSON.getTypeFactory());
 
-            assertThat(binding.operation().group()).isEqualTo("api-ergon-rubricas");
-            verify(documents).getDocumentForGroupStrict("api-ergon-rubricas");
-            verify(documents, never()).getDocumentForGroupStrict("folha");
-            verify(documents, never()).getDocumentForGroupStrict("governanca");
-            verify(documents, never()).getDocumentForGroupStrict("tempo");
+            assertThat(binding.operation().group()).isEqualTo("api-payroll-items");
+            verify(documents).getDocumentForGroupStrict("api-payroll-items");
+            verify(documents, never()).getDocumentForGroupStrict("billing");
+            verify(documents, never()).getDocumentForGroupStrict("governance");
+            verify(documents, never()).getDocumentForGroupStrict("timekeeping");
 
             var tamperedDocs = mockOpenApiDocuments("tamperedId", null);
             var tamperedResolver = new OpenApiCanonicalOperationResolver(
                     tamperedDocs,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "api-ergon-rubricas"),
+                    () -> List.of("billing", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
             assertThrows(IllegalStateException.class, () -> tamperedResolver.requireResourceRequestBody(
-                    "administracao-pessoal.rubricas",
-                    "updateErgonRubricaFolha",
+                    "workforce.payroll-items",
+                    "updatePayrollItem",
                     "PUT",
                     JSON.getTypeFactory()));
         }
@@ -172,59 +172,59 @@ class BulkIdentityVerificationScopeTest {
     @Test
     void targetGroupScopeStillVerifiesAllGroupsWhenGovernedPublicationIsActive() throws Exception {
         try (var context = new GenericWebApplicationContext()) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
             handlerMapping.afterPropertiesSet();
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
 
-            var documents = mockOpenApiDocuments("updateErgonRubricaFolha", new Object());
+            var documents = mockOpenApiDocuments("updatePayrollItem", new Object());
             var resolver = new OpenApiCanonicalOperationResolver(
                     documents,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "governanca", "api-ergon-rubricas"),
+                    () -> List.of("billing", "governance", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             resolver.requireResourceRequestBody(
-                    "administracao-pessoal.rubricas",
-                    "updateErgonRubricaFolha",
+                    "workforce.payroll-items",
+                    "updatePayrollItem",
                     "PUT",
                     JSON.getTypeFactory());
 
-            verify(documents).getDocumentForGroupStrict("api-ergon-rubricas");
-            verify(documents).getDocumentForGroupStrict("folha");
-            verify(documents).getDocumentForGroupStrict("governanca");
+            verify(documents).getDocumentForGroupStrict("api-payroll-items");
+            verify(documents).getDocumentForGroupStrict("billing");
+            verify(documents).getDocumentForGroupStrict("governance");
         }
     }
 
     @Test
     void allPublishedGroupsDefaultContinuesVerifyingAllGroups() throws Exception {
         try (var context = new GenericWebApplicationContext()) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
             handlerMapping.afterPropertiesSet();
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
 
-            var documents = mockOpenApiDocuments("updateErgonRubricaFolha", null);
+            var documents = mockOpenApiDocuments("updatePayrollItem", null);
             var resolver = new OpenApiCanonicalOperationResolver(
                     documents,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "api-ergon-rubricas"),
+                    () -> List.of("billing", "api-payroll-items"),
                     BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS);
 
             resolver.requireResourceRequestBody(
-                    "administracao-pessoal.rubricas",
-                    "updateErgonRubricaFolha",
+                    "workforce.payroll-items",
+                    "updatePayrollItem",
                     "PUT",
                     JSON.getTypeFactory());
 
-            verify(documents).getDocumentForGroupStrict("api-ergon-rubricas");
-            verify(documents).getDocumentForGroupStrict("folha");
+            verify(documents).getDocumentForGroupStrict("api-payroll-items");
+            verify(documents).getDocumentForGroupStrict("billing");
         }
     }
 
@@ -232,14 +232,14 @@ class BulkIdentityVerificationScopeTest {
     void targetGroupScopeStillVerifiesAllGroupsWhenBulkScopedLifecycleIsSuspended() throws Exception {
         try (var context = new GenericWebApplicationContext();
              var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(10))) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
             handlerMapping.afterPropertiesSet();
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
 
-            var recordingSource = new RecordingGroupSource("updateErgonRubricaFolha");
+            var recordingSource = new RecordingGroupSource("updatePayrollItem");
             var service = new CachedOpenApiDocumentService(
                     client, JSON, recordingSource, true, Duration.ofSeconds(10), BulkOpenApiGuardMode.BULK_SCOPED);
             ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
@@ -255,17 +255,17 @@ class BulkIdentityVerificationScopeTest {
                     service,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "governanca", "api-ergon-rubricas"),
+                    () -> List.of("billing", "governance", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             resolver.requireResourceRequestBody(
-                    "administracao-pessoal.rubricas",
-                    "updateErgonRubricaFolha",
+                    "workforce.payroll-items",
+                    "updatePayrollItem",
                     "PUT",
                     JSON.getTypeFactory());
 
             assertThat(recordingSource.strictFetchedGroups)
-                    .containsExactlyInAnyOrder("api-ergon-rubricas", "folha", "governanca");
+                    .containsExactlyInAnyOrder("api-payroll-items", "billing", "governance");
         }
     }
 
@@ -273,14 +273,14 @@ class BulkIdentityVerificationScopeTest {
     void targetGroupScopeStillVerifiesAllGroupsInsideFreshBulkLifecycleDocuments() throws Exception {
         try (var context = new GenericWebApplicationContext();
              var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(10))) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
             handlerMapping.afterPropertiesSet();
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
 
-            var recordingSource = new RecordingGroupSource("updateErgonRubricaFolha");
+            var recordingSource = new RecordingGroupSource("updatePayrollItem");
             var service = new CachedOpenApiDocumentService(
                     client, JSON, recordingSource, true, Duration.ofSeconds(10), BulkOpenApiGuardMode.GLOBAL_STRICT);
             ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
@@ -289,23 +289,23 @@ class BulkIdentityVerificationScopeTest {
                     service,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "api-ergon-rubricas"),
+                    () -> List.of("billing", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
-            service.withFreshBulkLifecycleDocuments(Set.of("api-ergon-rubricas", "folha"), () -> {
+            service.withFreshBulkLifecycleDocuments(Set.of("api-payroll-items", "billing"), () -> {
                 assertThat(service.isGovernedBulkOpenApiLifecycleInstalled()).isTrue();
                 CanonicalRequestBodyBinding binding = resolver.requireResourceRequestBody(
-                        "administracao-pessoal.rubricas",
-                        "updateErgonRubricaFolha",
+                        "workforce.payroll-items",
+                        "updatePayrollItem",
                         "PUT",
                         JSON.getTypeFactory());
-                assertThat(binding.operation().group()).isEqualTo("api-ergon-rubricas");
+                assertThat(binding.operation().group()).isEqualTo("api-payroll-items");
                 return null;
             });
 
             // Inside fresh lifecycle snapshot, both groups must be inspected (no cross-group omission).
             // Verify collision rejection inside fresh snapshot when an unrelated group duplicates the ID.
-            var collidingSource = new RecordingGroupSource("updateErgonRubricaFolha", "updateErgonRubricaFolha");
+            var collidingSource = new RecordingGroupSource("updatePayrollItem", "updatePayrollItem");
             var collidingService = new CachedOpenApiDocumentService(
                     client, JSON, collidingSource, true, Duration.ofSeconds(10), BulkOpenApiGuardMode.GLOBAL_STRICT);
             ReflectionTestUtils.setField(collidingService, "openApiBasePath", "/v3/api-docs");
@@ -313,14 +313,14 @@ class BulkIdentityVerificationScopeTest {
                     collidingService,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "api-ergon-rubricas"),
+                    () -> List.of("billing", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             assertThrows(IllegalStateException.class, () -> collidingService.withFreshBulkLifecycleDocuments(
-                    Set.of("api-ergon-rubricas", "folha"),
+                    Set.of("api-payroll-items", "billing"),
                     () -> collidingResolver.requireResourceRequestBody(
-                            "administracao-pessoal.rubricas",
-                            "updateErgonRubricaFolha",
+                            "workforce.payroll-items",
+                            "updatePayrollItem",
                             "PUT",
                             JSON.getTypeFactory())));
         }
@@ -329,7 +329,7 @@ class BulkIdentityVerificationScopeTest {
     @Test
     void requireResourceOperationsRespectsScopeWhenUnpublishedYetVerifiesAllGroupsWhenLifecycleInstalled() throws Exception {
         try (var context = new GenericWebApplicationContext()) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
@@ -337,38 +337,38 @@ class BulkIdentityVerificationScopeTest {
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
 
             var targetOp = new CanonicalOperationRef(
-                    "api-ergon-rubricas", "updateErgonRubricaFolha", "/api/ergon/rubricas/{id}", "PUT");
+                    "api-payroll-items", "updatePayrollItem", "/api/payroll/items/{id}", "PUT");
 
-            var unpublishedDocs = mockOpenApiDocuments("updateErgonRubricaFolha", null);
-            var unpublishedSnapshot = CanonicalOpenApiGroupSnapshot.capture(unpublishedDocs, "api-ergon-rubricas");
+            var unpublishedDocs = mockOpenApiDocuments("updatePayrollItem", null);
+            var unpublishedSnapshot = CanonicalOpenApiGroupSnapshot.capture(unpublishedDocs, "api-payroll-items");
             var unpublishedResolver = new OpenApiCanonicalOperationResolver(
                     unpublishedDocs,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "governanca", "api-ergon-rubricas"),
+                    () -> List.of("billing", "governance", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             assertThat(unpublishedResolver.requireResourceOperations(
-                    "administracao-pessoal.rubricas", List.of(targetOp), unpublishedSnapshot))
+                    "workforce.payroll-items", List.of(targetOp), unpublishedSnapshot))
                     .containsExactly(targetOp);
-            verify(unpublishedDocs, never()).getDocumentForGroupStrict("folha");
-            verify(unpublishedDocs, never()).getDocumentForGroupStrict("governanca");
+            verify(unpublishedDocs, never()).getDocumentForGroupStrict("billing");
+            verify(unpublishedDocs, never()).getDocumentForGroupStrict("governance");
 
-            var governedDocs = mockOpenApiDocuments("updateErgonRubricaFolha", null);
+            var governedDocs = mockOpenApiDocuments("updatePayrollItem", null);
             when(governedDocs.isGovernedBulkOpenApiLifecycleInstalled()).thenReturn(true);
-            var governedSnapshot = CanonicalOpenApiGroupSnapshot.capture(governedDocs, "api-ergon-rubricas");
+            var governedSnapshot = CanonicalOpenApiGroupSnapshot.capture(governedDocs, "api-payroll-items");
             var governedResolver = new OpenApiCanonicalOperationResolver(
                     governedDocs,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "governanca", "api-ergon-rubricas"),
+                    () -> List.of("billing", "governance", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             assertThat(governedResolver.requireResourceOperations(
-                    "administracao-pessoal.rubricas", List.of(targetOp), governedSnapshot))
+                    "workforce.payroll-items", List.of(targetOp), governedSnapshot))
                     .containsExactly(targetOp);
-            verify(governedDocs).getDocumentForGroupStrict("folha");
-            verify(governedDocs).getDocumentForGroupStrict("governanca");
+            verify(governedDocs).getDocumentForGroupStrict("billing");
+            verify(governedDocs).getDocumentForGroupStrict("governance");
         }
     }
 
@@ -441,14 +441,14 @@ class BulkIdentityVerificationScopeTest {
     void targetGroupScopeStillVerifiesAllGroupsWhenGovernedServingIsInstalledBeforeGuard() throws Exception {
         try (var context = new GenericWebApplicationContext();
              var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(10))) {
-            context.registerBean(RubricasController.class);
+            context.registerBean(PayrollItemsController.class);
             context.refresh();
             var handlerMapping = new RequestMappingHandlerMapping();
             handlerMapping.setApplicationContext(context);
             handlerMapping.afterPropertiesSet();
             var bindings = BulkResourceOperationBindings.from(handlerMapping);
 
-            var recordingSource = new RecordingGroupSource("updateErgonRubricaFolha");
+            var recordingSource = new RecordingGroupSource("updatePayrollItem");
             var service = new CachedOpenApiDocumentService(
                     client, JSON, recordingSource, true, Duration.ofSeconds(10), BulkOpenApiGuardMode.GLOBAL_STRICT);
             ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
@@ -462,17 +462,17 @@ class BulkIdentityVerificationScopeTest {
                     service,
                     handlerMapping,
                     bindings,
-                    () -> List.of("folha", "governanca", "api-ergon-rubricas"),
+                    () -> List.of("billing", "governance", "api-payroll-items"),
                     BulkIdentityVerificationScope.TARGET_GROUP);
 
             resolver.requireResourceRequestBody(
-                    "administracao-pessoal.rubricas",
-                    "updateErgonRubricaFolha",
+                    "workforce.payroll-items",
+                    "updatePayrollItem",
                     "PUT",
                     JSON.getTypeFactory());
 
             assertThat(recordingSource.strictFetchedGroups)
-                    .containsExactlyInAnyOrder("api-ergon-rubricas", "folha", "governanca");
+                    .containsExactlyInAnyOrder("api-payroll-items", "billing", "governance");
         }
     }
 
@@ -494,22 +494,22 @@ class BulkIdentityVerificationScopeTest {
     }
 
     private static final class RecordingGroupSource extends OpenApiDocsSupport {
-        private final String rubricasOperationId;
-        private final String extraOperationIdInFolha;
+        private final String payrollOperationId;
+        private final String extraOperationIdInBilling;
         private final List<String> strictFetchedGroups = new ArrayList<>();
 
-        private RecordingGroupSource(String rubricasOperationId) {
-            this(rubricasOperationId, null);
+        private RecordingGroupSource(String payrollOperationId) {
+            this(payrollOperationId, null);
         }
 
-        private RecordingGroupSource(String rubricasOperationId, String extraOperationIdInFolha) {
-            this.rubricasOperationId = rubricasOperationId;
-            this.extraOperationIdInFolha = extraOperationIdInFolha;
+        private RecordingGroupSource(String payrollOperationId, String extraOperationIdInBilling) {
+            this.payrollOperationId = payrollOperationId;
+            this.extraOperationIdInBilling = extraOperationIdInBilling;
         }
 
         @Override
         public String resolveGroupFromPath(String path) {
-            return "api-ergon-rubricas";
+            return "api-payroll-items";
         }
 
         @Override
@@ -530,29 +530,29 @@ class BulkIdentityVerificationScopeTest {
 
         private JsonNode docForGroup(String group) {
             try {
-                if ("api-ergon-rubricas".equals(group)) {
+                if ("api-payroll-items".equals(group)) {
                     return JSON.readTree("""
                             {
                               "openapi": "3.0.1",
                               "paths": {
-                                "/api/ergon/rubricas/{id}": {
+                                "/api/payroll/items/{id}": {
                                   "put": { "operationId": "%s" }
                                 }
                               }
                             }
-                            """.formatted(rubricasOperationId));
+                            """.formatted(payrollOperationId));
                 }
-                if ("folha".equals(group) && extraOperationIdInFolha != null) {
+                if ("billing".equals(group) && extraOperationIdInBilling != null) {
                     return JSON.readTree("""
                             {
                               "openapi": "3.0.1",
                               "paths": {
-                                "/api/ergon/outro/{id}": {
+                                "/api/billing/entries/{id}": {
                                   "put": { "operationId": "%s" }
                                 }
                               }
                             }
-                            """.formatted(extraOperationIdInFolha));
+                            """.formatted(extraOperationIdInBilling));
                 }
                 return JSON.readTree("{\"openapi\":\"3.0.1\",\"paths\":{}}");
             } catch (Exception ex) {
@@ -569,18 +569,18 @@ class BulkIdentityVerificationScopeTest {
         when(documents.isGovernedBulkOpenApiLifecycleInstalled()).thenCallRealMethod();
         when(documents.withSchemaCacheReadLock(any(Supplier.class)))
                 .thenAnswer(inv -> ((Supplier<?>) inv.getArgument(0)).get());
-        when(documents.resolveGroupFromPath(anyString())).thenReturn("api-ergon-rubricas");
+        when(documents.resolveGroupFromPath(anyString())).thenReturn("api-payroll-items");
         when(documents.resolveDocumentPath(any(JsonNode.class), anyString(), anyString()))
                 .thenAnswer(inv -> {
                     JsonNode paths = inv.getArgument(0);
                     String path = inv.getArgument(1);
                     return paths.has(path) ? path : null;
                 });
-        JsonNode rubricasDoc = JSON.readTree("""
+        JsonNode payrollDoc = JSON.readTree("""
                 {
                   "openapi": "3.0.1",
                   "paths": {
-                    "/api/ergon/rubricas/{id}": {
+                    "/api/payroll/items/{id}": {
                       "put": {
                         "operationId": "%s"
                       }
@@ -589,10 +589,10 @@ class BulkIdentityVerificationScopeTest {
                 }
                 """.formatted(operationIdInDoc));
         JsonNode emptyDoc = JSON.readTree("{\"openapi\":\"3.0.1\",\"paths\":{}}");
-        when(documents.getDocumentForGroupStrict("api-ergon-rubricas")).thenReturn(rubricasDoc);
-        when(documents.getDocumentForGroupStrict("folha")).thenReturn(emptyDoc);
-        when(documents.getDocumentForGroupStrict("governanca")).thenReturn(emptyDoc);
-        when(documents.getDocumentForGroupStrict("tempo")).thenReturn(emptyDoc);
+        when(documents.getDocumentForGroupStrict("api-payroll-items")).thenReturn(payrollDoc);
+        when(documents.getDocumentForGroupStrict("billing")).thenReturn(emptyDoc);
+        when(documents.getDocumentForGroupStrict("governance")).thenReturn(emptyDoc);
+        when(documents.getDocumentForGroupStrict("timekeeping")).thenReturn(emptyDoc);
         return documents;
     }
 }

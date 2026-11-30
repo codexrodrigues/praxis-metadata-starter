@@ -39,15 +39,15 @@ class CachedOpenApiDocumentServiceExactProvenanceTest {
                 {
                   "openapi": "3.0.1",
                   "paths": {
-                    "/api/ergon/rubricas/{id}": {
+                    "/api/payroll/items/{id}": {
                       "put": {
-                        "operationId": "updateErgonRubricaFolha"
+                        "operationId": "updatePayrollItem"
                       }
                     }
                   },
                   "components": {
                     "schemas": {
-                      "UpdateRubrica": {
+                      "UpdatePayrollItem": {
                         "type": "object",
                         "properties": {
                           "id": { "type": "integer" }
@@ -57,19 +57,19 @@ class CachedOpenApiDocumentServiceExactProvenanceTest {
                   }
                 }
                 """;
-        server.expect(once(), requestTo("http://localhost/v3/api-docs/api-ergon-rubricas"))
+        server.expect(once(), requestTo("http://localhost/v3/api-docs/api-payroll-items"))
                 .andRespond(withSuccess(docJson, MediaType.APPLICATION_JSON));
 
-        JsonNode publicDoc = service.getDocumentForGroup("api-ergon-rubricas");
-        String schemaId = SchemaIdBuilder.build("/api/ergon/rubricas/{id}", "put", "request", false, "id", true);
+        JsonNode publicDoc = service.getDocumentForGroup("api-payroll-items");
+        String schemaId = SchemaIdBuilder.build("/api/payroll/items/{id}", "put", "request", false, "id", true);
         String hash = service.getOrComputeSchemaHash(schemaId,
-                () -> publicDoc.at("/components/schemas/UpdateRubrica"));
+                () -> publicDoc.at("/components/schemas/UpdatePayrollItem"));
 
-        JsonNode strictDoc = service.getDocumentForGroupStrict("api-ergon-rubricas");
+        JsonNode strictDoc = service.getDocumentForGroupStrict("api-payroll-items");
         var recomputations = new AtomicInteger();
         String hashAfter = service.getOrComputeSchemaHash(schemaId, () -> {
             recomputations.incrementAndGet();
-            return strictDoc.at("/components/schemas/UpdateRubrica");
+            return strictDoc.at("/components/schemas/UpdatePayrollItem");
         });
 
         assertThat(strictDoc).isEqualTo(publicDoc);
@@ -127,30 +127,30 @@ class CachedOpenApiDocumentServiceExactProvenanceTest {
                 {
                   "openapi": "3.0.1",
                   "paths": {
-                    "/api/ergon/rubricas/{id}": {
-                      "put": { "operationId": "updateErgonRubricaFolha" }
+                    "/api/payroll/items/{id}": {
+                      "put": { "operationId": "updatePayrollItem" }
                     }
                   },
                   "components": {
                     "schemas": {
-                      "UpdateRubrica": { "type": "object", "properties": { "id": { "type": "integer" } } }
+                      "UpdatePayrollItem": { "type": "object", "properties": { "id": { "type": "integer" } } }
                     }
                   }
                 }
                 """;
-        server.expect(once(), requestTo("http://localhost/v3/api-docs/api-ergon-rubricas"))
+        server.expect(once(), requestTo("http://localhost/v3/api-docs/api-payroll-items"))
                 .andRespond(withSuccess(docJson, MediaType.APPLICATION_JSON));
 
-        JsonNode publicDoc = service.getDocumentForGroup("api-ergon-rubricas");
-        String schemaId = SchemaIdBuilder.build("/api/ergon/rubricas/{id}", "put", "request", false, "id", true);
+        JsonNode publicDoc = service.getDocumentForGroup("api-payroll-items");
+        String schemaId = SchemaIdBuilder.build("/api/payroll/items/{id}", "put", "request", false, "id", true);
         String hash = service.getOrComputeSchemaHash(schemaId,
-                () -> publicDoc.at("/components/schemas/UpdateRubrica"));
+                () -> publicDoc.at("/components/schemas/UpdatePayrollItem"));
 
-        JsonNode strictDoc = service.getDocumentForGroupStrict("api-ergon-rubricas");
+        JsonNode strictDoc = service.getDocumentForGroupStrict("api-payroll-items");
         var recomputations = new AtomicInteger();
         String hashAfter = service.getOrComputeSchemaHash(schemaId, () -> {
             recomputations.incrementAndGet();
-            return strictDoc.at("/components/schemas/UpdateRubrica");
+            return strictDoc.at("/components/schemas/UpdatePayrollItem");
         });
 
         assertThat(interceptedProvenanceCalls).hasValue(1);
@@ -169,10 +169,10 @@ class CachedOpenApiDocumentServiceExactProvenanceTest {
         var service = new CachedOpenApiDocumentService(restTemplate, JSON, docsSupport);
         ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
 
-        String whitespaceGroup = " api-ergon-rubricas ";
-        server.expect(once(), requestTo("http://localhost/v3/api-docs/%2520api-ergon-rubricas%2520"))
+        String whitespaceGroup = " api-payroll-items ";
+        server.expect(once(), requestTo("http://localhost/v3/api-docs/%2520api-payroll-items%2520"))
                 .andRespond(withSuccess("{\"openapi\":\"3.0.1\",\"paths\":{}}", MediaType.APPLICATION_JSON));
-        server.expect(once(), requestTo("http://localhost/v3/api-docs/%2520api-ergon-rubricas%2520"))
+        server.expect(once(), requestTo("http://localhost/v3/api-docs/%2520api-payroll-items%2520"))
                 .andRespond(withStatus(NOT_FOUND));
         server.expect(once(), requestTo("http://localhost/v3/api-docs/non-object-group"))
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));

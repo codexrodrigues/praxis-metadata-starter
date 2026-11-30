@@ -11,7 +11,7 @@ decisao e validacao final no submit.
 
 ## Fronteira canonica
 
-- o host declara determinacoes diretamente no metodo `POST` nao-persistente com `@ReactiveDetermination` (`@DeterminationInput`, `@DeterminationOutput`, `@DeterminationScope` — auto-descoberto por `AnnotationDrivenReactiveDeterminationDefinitionProvider`, `PLAT-EVO-16`) ou registra `ReactiveDeterminationDefinitionProvider` como bean estatico quando precisar resolver `provenance` dinamica de snapshots governados (`GovernedRuleFamilyRegistry`);
+- o host declara determinacoes diretamente no metodo `POST` nao-persistente com `@ReactiveDetermination` (`@DeterminationInput`, `@DeterminationOutput`, `@DeterminationScope` — auto-descoberto por `AnnotationDrivenReactiveDeterminationDefinitionProvider`) ou registra `ReactiveDeterminationDefinitionProvider` como bean estatico quando precisar resolver `provenance` dinamica de snapshots governados (`GovernedRuleFamilyRegistry`);
 - o registry captura um snapshot no bootstrap, fora de qualquer request ou contexto de tenant;
 - cada scope aponta para o `operationId` exato do request schema de create/edit;
 - a capability executora e resolvida por `CanonicalOperationResolver` e deve ser `POST`;
@@ -84,17 +84,17 @@ JSON documentados e mapping `POST` sem path variables. O submit de `createCustom
 obrigado a recalcular ou validar os campos derivados; metadata e execucao reativa nao sao
 enforcement de integridade.
 
-### Autoria declarativa zero-boilerplate (`@ReactiveDetermination` — `PLAT-EVO-16`)
+### Autoria declarativa zero-boilerplate (`@ReactiveDetermination`)
 
 Como padrao de primeira escolha no controller do recurso, anote diretamente o handler `POST` nao-persistente com `@ReactiveDetermination`, `@DeterminationInput`, `@DeterminationOutput` e (para formularios parciais `@ResourceIntent` ou escopos customizados) `@DeterminationScope(schemaOperationId = ..., formMode = ...)`:
 
 - `AnnotationDrivenReactiveDeterminationDefinitionProvider` descobre automaticamente todos os metodos anotados no boot (`OpenApiUiSchemaAutoConfiguration`) e expoe `fromControllerClasses(...)` para testes unitarios sem contexto Spring, inferindo automaticamente `inputs` (quando vazio, a partir do DTO `@RequestBody` da prévia), `outputs` (quando vazio, a partir do DTO unwrapped de resposta `ResponseEntity<T>`/`RestApiResponse<T>`) e `createOperationId` / `updateOperationId` (quando omitidos, pelos handlers `POST` raiz e `PUT /{id}` do controller);
 - `@DeterminationInput` e `@DeterminationOutput` aceitam tanto nomes simples de propriedade (`"zipCode"`) quanto JSON Pointers com barra inicial (`"/zipCode"`), normalizando ambos para RFC 6901 sem aceitar barra final (`"zipCode/"` falha fechado). Ja os construtores programaticos `ReactiveDeterminationInputBinding` e `ReactiveDeterminationOutputBinding` exigem explicitamente barra inicial (`"/zipCode"`);
-- preserve fidelidade `1:1` de sinal aritmetico e semantica de dominio entre `field` e `request` (nunca mapear campo de deducao/desconto para propriedade de acrescimo/vantagem ou vice-versa) e vincule separadamente a data do fato gerador e a competencia de processamento ao consultar tabelas progressivas temporais (`EffectiveDatedBracketTable`, `PLAT-EVO-18`).
+- preserve fidelidade `1:1` de sinal aritmetico e semantica de dominio entre `field` e `request` (nunca mapear campo de deducao/desconto para propriedade de acrescimo/vantagem ou vice-versa) e vincule separadamente a data do fato gerador e a competencia de processamento ao consultar tabelas progressivas temporais (`EffectiveDatedBracketTable`).
 
-## Limites da primeira versao
+## Modos suportados e limites atuais
 
-- somente `on-change`;
+- modos de gatilho suportados (`ReactiveDeterminationTriggerMode`): `on-init`, `on-change` e `on-init-and-change` (`on-init` dispensa `sourcePaths`, enquanto `on-change` e `on-init-and-change` exigem ao menos um ponteiro em `sourcePaths`);
 - somente formularios create/edit baseados no request schema exato;
 - bindings aninhados de objetos sao suportados;
 - cada determinacao aceita no maximo 64 bindings somando entradas e saidas;

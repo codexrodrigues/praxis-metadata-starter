@@ -90,7 +90,7 @@ Exemplos:
 `@WorkflowAction.allowedStates` e `requiredAuthorities` cobrem restricoes
 declarativas simples.
 
-### Atalho Declarativo Zero-Boilerplate via `toResourceStateSnapshot(entity)` (`PLAT-EVO-01`)
+### Atalho Declarativo Zero-Boilerplate via `toResourceStateSnapshot(entity)`
 
 Antes de criar classes `@Configuration` ou beans `ActionAvailabilityRule` /
 `SurfaceAvailabilityRule` dedicados por recurso (`*ContextualAvailabilityConfig`),
@@ -116,7 +116,7 @@ sem estado resolvido. Reserve `ActionAvailabilityRule`, `SurfaceAvailabilityRule
 ou `ContextualResourceActionService` apenas para politicas transversais ou que
 dependam de sistemas externos ao service do recurso.
 
-Para descoberta estrutural de pontos de decisao no PAP / Rules Studio (`PLAT-EVO-07`),
+Para descoberta estrutural de pontos de decisao no PAP / Praxis Policy Studio,
 `ResourceDecisionPointCatalogService` (`deriveForController` e `deriveForResource`,
 apoiado por `DtoMetadataFactCatalogEnricher`) introspeciona automaticamente
 `@ApiResource`, handlers MVC, `@WorkflowAction`, `@UiSurface`, `@BulkOperation`,

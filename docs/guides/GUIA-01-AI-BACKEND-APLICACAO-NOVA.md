@@ -31,10 +31,12 @@ E deve publicar, no minimo:
 
 - `/schemas/filtered`
 - `/schemas/catalog`
+- `/schemas/domain`
 - `/schemas/surfaces`
 - `/schemas/actions`
 - `GET /{resource}/capabilities`
 - `GET /{resource}/{id}/capabilities`
+- `GET /praxis/cockpit`
 
 No baseline atual:
 
@@ -111,7 +113,7 @@ Uma aplicacao nova deve sair com:
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.3</version>
+        <version>3.5.15</version>
         <relativePath/>
     </parent>
 
@@ -121,7 +123,7 @@ Uma aplicacao nova deve sair com:
 
     <properties>
         <java.version>21</java.version>
-        <praxis.core.version>8.0.0-rc.179</praxis.core.version>
+        <praxis.core.version>8.0.0-rc.205</praxis.core.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok.version>1.18.36</lombok.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>

@@ -15,8 +15,8 @@ transitivo, e a validação da operação completa conserva suas decisões indep
 ## Bindings de conceitos por operação
 
 `DomainRuleSetDescriptor` exige `Map<String, ConceptRootBinding>` em todos os
-construtores/factories. A implementação de `ReactiveDeterminationDefinitionRegistry`
-também passa a expor `schemaOperationIds()` para enumerar escopos de forma explícita.
+construtores e factories. A implementação de `ReactiveDeterminationDefinitionRegistry`
+também expõe `schemaOperationIds()` para enumerar escopos de forma explícita.
 A chave do mapa de conceitos é a raiz real dos fatos; o valor declara papel,
 serviço proprietário, contexto e recurso lógico. Exemplo de dois papéis do mesmo conceito:
 
@@ -94,20 +94,17 @@ endpoints: `uses_concept` exige conceito, dependência de determinação exige c
 estado exige nó `state`. Políticas de option-source usam relações de política,
 sem se passar por conceitos. O schema JSON v0.2 continua sendo a validação de formato.
 
-## Prova focal e fronteiras
+## Validação focal e paridade de schema
 
-Executar no Metadata com JDK 21:
+Para validar publicação e integridade ontológica no módulo com JDK 21:
 
 ```powershell
 mvn '-Dtest=DomainRuleSetDescriptorTest,DomainCatalogIdentityTest,OntologyG2PublicationTest,OntologyG2SchemaParityTest,SemanticDomainCatalogServiceTest,ReactiveDeterminationMetadataCompilerTest,ReactiveDeterminationSpecContractTest,ApiDocsControllerTest,DomainCatalogControllerTest,ResourceFactAndCustomFieldDomainCatalogTest,OpenApiUiSchemaAutoConfigurationModelResolverTest' test
 ```
 
-O gate entre repositórios executa `OntologyG2SchemaParityTest` passando `-Dontology.g2.catalog-schema=<caminho absoluto do
-schema em praxis-config-starter/src/main/resources/domain-catalog/contracts/>`
-apontando para `praxis-domain-catalog-v0.2.schema.json`, enquanto `OntologyG2PublicationTest` executa incondicionalmente offline contra a cópia congelada de teste. A cópia não é um novo contrato.
-Provas HTTP usam os controllers reais via MockMvc, compilador real e documentos
-OpenAPI locais. Compile os consumidores com o mesmo artefato candidato do Metadata.
-
-Esta entrega não migra providers/fatos externos nem limpa classificações auxiliares
-mantidas pelo host para compatibilidade de transição.
-Aceite local de publicação e paridade do schema não equivale a publicação de artefato, prova de banco de dados remoto ou implantação em produção.
+Para validar paridade contra uma cópia externa do contrato JSON Schema
+`praxis-domain-catalog-v0.2.schema.json`, passe a propriedade
+`-Dontology.g2.catalog-schema=<caminho-do-schema-v0.2>` ao `OntologyG2SchemaParityTest`.
+Sem essa propriedade, `OntologyG2PublicationTest` valida o contrato offline contra
+o schema de referência da suíte. As provas HTTP utilizam os controllers reais via
+MockMvc, o compilador de determinações e documentos OpenAPI locais.
