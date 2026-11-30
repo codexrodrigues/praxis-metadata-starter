@@ -120,15 +120,18 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.ClassUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
@@ -190,6 +193,9 @@ public abstract class AbstractBaseQueryResourceService<
                                     && current != AbstractBaseQueryResourceService.class
                                     && current != Object.class;
                             current = current.getSuperclass()) {
+                        if (isGeneratedProxyOrMockClass(current)) {
+                            continue;
+                        }
                         for (Method method : current.getDeclaredMethods()) {
                             if (method.isBridge() || method.isSynthetic() || method.getParameterCount() != 0) {
                                 continue;
@@ -223,11 +229,38 @@ public abstract class AbstractBaseQueryResourceService<
                 }
             };
 
-    private static final ThreadLocal<StatsFieldRegistry> ACTIVE_EFFECTIVE_STATS_REGISTRY = new ThreadLocal<>();
+    private record ActiveStatsSupportFrame(
+            AbstractBaseQueryResourceService<?, ?, ?, ?> service,
+            @Nullable StatsFieldRegistry registry
+    ) {}
+
+    private static final ThreadLocal<Deque<ActiveStatsSupportFrame>> ACTIVE_STATS_SUPPORT_FRAMES =
+            ThreadLocal.withInitial(ArrayDeque::new);
 
     private StatsSupportOverrideProfile resolveStatsSupportOverrideProfile() {
-        Class<?> targetClass = AopUtils.getTargetClass(this);
+        Class<?> targetClass = ClassUtils.getUserClass(AopUtils.getTargetClass(this));
         return STATS_SUPPORT_OVERRIDE_PROFILES.get(targetClass);
+    }
+
+    private boolean isCurrentlyResolvingStatsSupportForThis() {
+        Deque<ActiveStatsSupportFrame> stack = ACTIVE_STATS_SUPPORT_FRAMES.get();
+        for (ActiveStatsSupportFrame frame : stack) {
+            if (frame.service() == this) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Nullable
+    private StatsFieldRegistry activeRegistryForThis() {
+        Deque<ActiveStatsSupportFrame> stack = ACTIVE_STATS_SUPPORT_FRAMES.get();
+        for (ActiveStatsSupportFrame frame : stack) {
+            if (frame.service() == this && frame.registry() != null) {
+                return frame.registry();
+            }
+        }
+        return null;
     }
 
     @Override
@@ -249,7 +282,9 @@ public abstract class AbstractBaseQueryResourceService<
         boolean comparison = statsInfrastructure
                 && statsConfig.comparison() != StatsSupportMode.DISABLED
                 && groupBy
-                && timeSeries;
+                && timeSeries
+                && registry.descriptors().stream().anyMatch(descriptor ->
+                        descriptor.timeSeriesEligible() && !descriptor.isTemporalInterval());
         boolean optionSources = optionSourceQueryExecutor != null
                 && optionSourceEligibility != null
                 && getOptionSourceRegistry().containsAny(getEntityClass());
@@ -317,24 +352,21 @@ public abstract class AbstractBaseQueryResourceService<
         );
     }
 
-    private StatsSupportConfig resolveStatsSupportConfig() {
-        return resolveStatsSupportConfig(null);
-    }
-
     private StatsSupportConfig resolveStatsSupportConfig(@Nullable StatsFieldRegistry precomputedRegistry) {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
         if (profile.overridesStatsSupportConfig()) {
-            boolean bound = false;
-            if (precomputedRegistry != null && ACTIVE_EFFECTIVE_STATS_REGISTRY.get() == null) {
-                ACTIVE_EFFECTIVE_STATS_REGISTRY.set(precomputedRegistry);
-                bound = true;
-            }
+            Deque<ActiveStatsSupportFrame> stack = ACTIVE_STATS_SUPPORT_FRAMES.get();
+            StatsFieldRegistry effectiveRegistry = precomputedRegistry != null
+                    ? precomputedRegistry
+                    : activeRegistryForThis();
+            stack.push(new ActiveStatsSupportFrame(this, effectiveRegistry));
             try {
                 StatsSupportConfig config = getStatsSupportConfig();
                 return config != null ? config : StatsSupportConfig.disabled();
             } finally {
-                if (bound) {
-                    ACTIVE_EFFECTIVE_STATS_REGISTRY.remove();
+                stack.pop();
+                if (stack.isEmpty()) {
+                    ACTIVE_STATS_SUPPORT_FRAMES.remove();
                 }
             }
         }
@@ -400,31 +432,9 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     @SuppressWarnings("deprecation")
-    private StatsSupportMode resolveInferenceSupportMode() {
-        StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig()) {
-            return resolveStatsSupportConfig(null).inference();
-        }
-        return profile.overridesInference()
-                ? nonNullMode(getInferenceStatsSupportMode(), StatsSupportMode.DISABLED)
-                : StatsSupportMode.DISABLED;
-    }
-
-    @SuppressWarnings("deprecation")
-    private StatsSupportMode resolveAnomalySupportMode() {
-        StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig()) {
-            return resolveStatsSupportConfig(null).anomaly();
-        }
-        return profile.overridesAnomaly()
-                ? nonNullMode(getAnomalyStatsSupportMode(), StatsSupportMode.DISABLED)
-                : StatsSupportMode.DISABLED;
-    }
-
-    @SuppressWarnings("deprecation")
     private StatsSupportMode resolveSimulationSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).simulation();
         }
         return profile.overridesSimulation()
@@ -435,7 +445,7 @@ public abstract class AbstractBaseQueryResourceService<
     @SuppressWarnings("deprecation")
     private StatsSupportMode resolveCounterfactualSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).counterfactual();
         }
         return profile.overridesCounterfactual()
@@ -846,7 +856,7 @@ public abstract class AbstractBaseQueryResourceService<
      */
     @Override
     public StatsSupportConfig getStatsSupportConfig() {
-        return buildLegacyStatsSupportConfig(ACTIVE_EFFECTIVE_STATS_REGISTRY.get());
+        return buildLegacyStatsSupportConfig(activeRegistryForThis());
     }
 
     /**
@@ -858,10 +868,10 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getGroupByStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesGroupBy()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).groupBy();
         }
-        StatsFieldRegistry registry = resolveEffectiveStatsFieldRegistry();
+        StatsFieldRegistry registry = resolveLegacyStatsRegistryFallback();
         return registry.descriptors().isEmpty()
                 ? StatsSupportMode.DISABLED : StatsSupportMode.AUTO;
     }
@@ -874,10 +884,10 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getTimeSeriesStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesTimeSeries()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).timeSeries();
         }
-        StatsFieldRegistry registry = resolveEffectiveStatsFieldRegistry();
+        StatsFieldRegistry registry = resolveLegacyStatsRegistryFallback();
         return registry.descriptors().isEmpty()
                 ? StatsSupportMode.DISABLED : StatsSupportMode.AUTO;
     }
@@ -890,10 +900,10 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getDistributionStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesDistribution()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).distribution();
         }
-        StatsFieldRegistry registry = resolveEffectiveStatsFieldRegistry();
+        StatsFieldRegistry registry = resolveLegacyStatsRegistryFallback();
         return registry.descriptors().isEmpty()
                 ? StatsSupportMode.DISABLED : StatsSupportMode.AUTO;
     }
@@ -906,7 +916,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getInferenceStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesInference()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).inference();
         }
         return StatsSupportMode.DISABLED;
@@ -920,7 +930,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getAnomalyStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesAnomaly()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).anomaly();
         }
         return StatsSupportMode.DISABLED;
@@ -934,7 +944,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getSimulationStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesSimulation()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).simulation();
         }
         return StatsSupportMode.DISABLED;
@@ -948,7 +958,7 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getCounterfactualStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesCounterfactual()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).counterfactual();
         }
         return StatsSupportMode.DISABLED;
@@ -962,12 +972,17 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public StatsSupportMode getComparisonStatsSupportMode() {
         StatsSupportOverrideProfile profile = resolveStatsSupportOverrideProfile();
-        if (profile.overridesStatsSupportConfig() && !profile.overridesComparison()) {
+        if (profile.overridesStatsSupportConfig() && !isCurrentlyResolvingStatsSupportForThis()) {
             return resolveStatsSupportConfig(null).comparison();
         }
-        StatsFieldRegistry registry = resolveEffectiveStatsFieldRegistry();
+        StatsFieldRegistry registry = resolveLegacyStatsRegistryFallback();
         return registry.descriptors().isEmpty()
                 ? StatsSupportMode.DISABLED : StatsSupportMode.AUTO;
+    }
+
+    private StatsFieldRegistry resolveLegacyStatsRegistryFallback() {
+        StatsFieldRegistry active = activeRegistryForThis();
+        return active != null ? active : resolveEffectiveStatsFieldRegistry();
     }
 
     @Override
@@ -1985,14 +2000,18 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public InferenceResponse inferenceStats(InferenceStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = resolveInferenceSupportMode();
-        if (!properties.enabled() || mode == StatsSupportMode.DISABLED || statsEligibility == null) {
+        if (!properties.enabled() || statsEligibility == null) {
+            throw new UnsupportedOperationException("Statistical inference not implemented");
+        }
+        StatsFieldRegistry effectiveRegistry = resolveEffectiveStatsFieldRegistry();
+        StatsSupportConfig statsConfig = resolveStatsSupportConfig(effectiveRegistry);
+        if (statsConfig.inference() == StatsSupportMode.DISABLED
+                || effectiveRegistry.descriptors().isEmpty()) {
             throw new UnsupportedOperationException("Statistical inference not implemented");
         }
         if (request == null) {
             throw new IllegalArgumentException("Inference request must not be null.");
         }
-        StatsFieldRegistry effectiveRegistry = resolveEffectiveStatsFieldRegistry();
         StatsEligibility.ResolvedInferenceFields resolved = statsEligibility.validateInference(
                 request,
                 effectiveRegistry,
@@ -2021,14 +2040,18 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     public AnomalyScanResponse anomalyScanStats(AnomalyScanStatsRequest<FilterDTO> request) {
         StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
-        StatsSupportMode mode = resolveAnomalySupportMode();
-        if (!properties.enabled() || mode == StatsSupportMode.DISABLED || statsEligibility == null) {
+        if (!properties.enabled() || statsEligibility == null) {
+            throw new UnsupportedOperationException("Anomaly scan stats not implemented");
+        }
+        StatsFieldRegistry effectiveRegistry = resolveEffectiveStatsFieldRegistry();
+        StatsSupportConfig statsConfig = resolveStatsSupportConfig(effectiveRegistry);
+        if (statsConfig.anomaly() == StatsSupportMode.DISABLED
+                || effectiveRegistry.descriptors().isEmpty()) {
             throw new UnsupportedOperationException("Anomaly scan stats not implemented");
         }
         if (request == null) {
             throw new IllegalArgumentException("Anomaly scan request must not be null.");
         }
-        StatsFieldRegistry effectiveRegistry = resolveEffectiveStatsFieldRegistry();
         StatsEligibility.ResolvedAnomalyColumns resolved = statsEligibility.validateAnomalyScan(
                 request,
                 effectiveRegistry,
@@ -2653,7 +2676,8 @@ public abstract class AbstractBaseQueryResourceService<
                 || statsConfig.timeSeries() == StatsSupportMode.DISABLED
                 || effectiveRegistry.descriptors().isEmpty()
                 || effectiveRegistry.descriptors().stream().noneMatch(StatsFieldDescriptor::groupByEligible)
-                || effectiveRegistry.descriptors().stream().noneMatch(StatsFieldDescriptor::timeSeriesEligible)) {
+                || effectiveRegistry.descriptors().stream().noneMatch(descriptor ->
+                        descriptor.timeSeriesEligible() && !descriptor.isTemporalInterval())) {
             throw new UnsupportedOperationException("Comparison stats not implemented");
         }
         StatsFieldDescriptor descriptor = statsEligibility.validateComparison(request, effectiveRegistry, properties.maxBuckets());

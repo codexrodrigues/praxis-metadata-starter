@@ -18,10 +18,15 @@ import java.util.Objects;
  * <p>
  * O eixo {@code comparison} governa a publicacao da operacao comparativa em
  * {@code CapabilityService} (e exige que {@code groupBy} e {@code timeSeries} tambem possuam
- * campos elegiveis em runtime). A propriedade global {@code praxis.stats.default-mode}
- * ({@link StatsProperties#defaultMode()}) controla apenas o default de {@link StatsProperties} quando
- * nao configurado no ambiente, enquanto {@code praxis.stats.enabled=false} desliga todos os
- * endpoints {@code /stats/*} independentemente desta configuracao por recurso.
+ * campos elegiveis em runtime, incluindo ao menos um campo temporal de periodo nao intervalar).
+ * Em {@link org.praxisplatform.uischema.service.base.BaseResourceQueryService#getStatsSupportConfig()},
+ * esta configuracao exerce precedencia canonica sobre os getters legados por eixo; retornos
+ * {@code null} em camadas de servico/controller ou em getters individuais legados falham
+ * fechados para {@link StatsSupportMode#DISABLED} / {@link #disabled()}. A propriedade global
+ * {@code praxis.stats.default-mode} ({@link StatsProperties#defaultMode()}) controla apenas o
+ * default de {@link StatsProperties} quando nao configurado no ambiente, enquanto
+ * {@code praxis.stats.enabled=false} desliga todos os endpoints {@code /stats/*}
+ * independentemente desta configuracao por recurso.
  * </p>
  *
  * @param groupBy suporte a agregacoes {@code /stats/group-by}

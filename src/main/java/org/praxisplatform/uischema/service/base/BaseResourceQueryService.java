@@ -179,14 +179,14 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
     @SuppressWarnings("deprecation")
     default StatsSupportConfig getStatsSupportConfig() {
         return new StatsSupportConfig(
-                getGroupByStatsSupportMode(),
-                getTimeSeriesStatsSupportMode(),
-                getDistributionStatsSupportMode(),
-                getComparisonStatsSupportMode(),
-                getInferenceStatsSupportMode(),
-                getAnomalyStatsSupportMode(),
-                getSimulationStatsSupportMode(),
-                getCounterfactualStatsSupportMode()
+                java.util.Objects.requireNonNullElse(getGroupByStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getTimeSeriesStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getDistributionStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getComparisonStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getInferenceStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getAnomalyStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getSimulationStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getCounterfactualStatsSupportMode(), StatsSupportMode.DISABLED)
         );
     }
 
