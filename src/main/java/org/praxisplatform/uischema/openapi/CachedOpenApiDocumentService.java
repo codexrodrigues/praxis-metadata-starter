@@ -11,13 +11,25 @@ import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import java.time.Duration;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -42,6 +54,7 @@ import java.util.function.Supplier;
 public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CachedOpenApiDocumentService.class);
+    private static final int MAX_STRICT_GROUP_FETCH_CONCURRENCY = 4;
 
     @Value("${springdoc.api-docs.path:/v3/api-docs}")
     private String openApiBasePath;
@@ -255,17 +268,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                 if (groupDoc == null) {
                     throw new IllegalStateException("OpenAPI strict group helper returned null for: " + group);
                 }
-                // A strict read may prove an existing public entry exact, but cannot replace
-                // its content under the read lock. Changes require the guarded refresh path.
-                if (cached != null && !groupDoc.equals(cached.readOnlyDocument())) {
-                    throw new IllegalStateException("Strict OpenAPI group differs from the public cache; "
-                            + "a guarded refresh is required: " + group);
-                }
-                if (LOGGER.isInfoEnabled()) {
-                    long sizeKB = estimateJsonSize(groupDoc) / 1024;
-                    LOGGER.info("Documento OpenAPI exato cacheado para grupo '{}' (~{}KB)", group, sizeKB);
-                }
-                return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
+                return promoteStrictCachedDocument(group, cached, groupDoc);
             } catch (Exception e) {
                 LOGGER.error("Falha ao buscar documento OpenAPI estrito para grupo '{}': {}", group, e.getMessage());
                 throw new IllegalStateException("Failed to retrieve the exact OpenAPI document for group: " + group, e);
@@ -273,32 +276,207 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         });
     }
 
+    private CachedDocument storeStrictCachedDocument(String groupName, JsonNode groupDoc) {
+        return documentCache.compute(groupName, (group, cached) -> {
+            if (cached != null && cached.exactGroupDocument()) {
+                return cached;
+            }
+            try {
+                return promoteStrictCachedDocument(group, cached, groupDoc);
+            } catch (Exception e) {
+                LOGGER.error("Falha ao buscar documento OpenAPI estrito para grupo '{}': {}", group, e.getMessage());
+                throw new IllegalStateException("Failed to retrieve the exact OpenAPI document for group: " + group, e);
+            }
+        });
+    }
+
+    private CachedDocument promoteStrictCachedDocument(String group, CachedDocument cached, JsonNode groupDoc) {
+        // A strict read may prove an existing public entry exact, but cannot replace
+        // its content under the read lock. Changes require the guarded refresh path.
+        if (cached != null && !groupDoc.equals(cached.readOnlyDocument())) {
+            throw new IllegalStateException("Strict OpenAPI group differs from the public cache; "
+                    + "a guarded refresh is required: " + group);
+        }
+        if (LOGGER.isInfoEnabled()) {
+            long sizeKB = estimateJsonSize(groupDoc) / 1024;
+            LOGGER.info("Documento OpenAPI exato cacheado para grupo '{}' (~{}KB)", group, sizeKB);
+        }
+        return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
+    }
+
     OpenApiCanonicalOperationResolver.GroupOperationSummary inspectGroupOperationSummaryStrict(String groupName) {
         return withCacheReadLock(() -> {
             PublishedSnapshot publication = publishedScope.get();
             if (publication != null) {
-                if (!publication.candidate().groups().contains(groupName)) {
-                    throw new IllegalStateException("Group is outside the published lifecycle snapshot: " + groupName);
-                }
-                return publication.candidate().groupCapture(groupName).operationSummary();
+                return inspectPublishedSummary(publication, groupName);
             }
             OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
             if (prepared != null) {
-                if (!prepared.groups().contains(groupName)) {
-                    throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
-                }
-                return prepared.groupCapture(groupName).operationSummary();
+                return inspectPreparedSummary(prepared, groupName);
             }
             Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
             if (snapshot != null) {
-                JsonNode document = snapshot.get(groupName);
-                if (document == null) {
-                    throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
-                }
-                return OpenApiCanonicalOperationResolver.extractGroupOperationSummary(document);
+                return inspectSnapshotSummary(snapshot, groupName);
             }
             return getOrLoadStrictCachedDocument(groupName).operationSummary();
         });
+    }
+
+    Map<String, OpenApiCanonicalOperationResolver.GroupOperationSummary> inspectGroupOperationSummariesStrict(
+            Collection<String> groupNames
+    ) {
+        if (groupNames == null || groupNames.isEmpty()) {
+            return Map.of();
+        }
+        List<String> orderedGroups = new ArrayList<>(new LinkedHashSet<>(groupNames));
+        return withCacheReadLock(() -> {
+            Map<String, OpenApiCanonicalOperationResolver.GroupOperationSummary> summaries =
+                    new LinkedHashMap<>(orderedGroups.size());
+            PublishedSnapshot publication = publishedScope.get();
+            if (publication != null) {
+                for (String group : orderedGroups) {
+                    summaries.put(group, inspectPublishedSummary(publication, group));
+                }
+                return Collections.unmodifiableMap(summaries);
+            }
+            OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
+            if (prepared != null) {
+                for (String group : orderedGroups) {
+                    summaries.put(group, inspectPreparedSummary(prepared, group));
+                }
+                return Collections.unmodifiableMap(summaries);
+            }
+            Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
+            if (snapshot != null) {
+                for (String group : orderedGroups) {
+                    summaries.put(group, inspectSnapshotSummary(snapshot, group));
+                }
+                return Collections.unmodifiableMap(summaries);
+            }
+
+            List<String> missing = new ArrayList<>();
+            for (String group : orderedGroups) {
+                CachedDocument cached = documentCache.get(group);
+                if (cached != null && cached.exactGroupDocument()) {
+                    summaries.put(group, cached.operationSummary());
+                } else {
+                    missing.add(group);
+                }
+            }
+            if (missing.isEmpty()) {
+                return Collections.unmodifiableMap(summaries);
+            }
+            if (missing.size() == 1
+                    || !isDirectOrSpringProxyOpenApiDocsSupport(openApiDocsSupport)
+                    || !(restTemplate instanceof OpenApiInternalRestTemplate internalRestTemplate)
+                    || !internalRestTemplate.hasOwnedRequestFactory()) {
+                for (String group : missing) {
+                    summaries.put(group, getOrLoadStrictCachedDocument(group).operationSummary());
+                }
+                return Collections.unmodifiableMap(summaries);
+            }
+
+            Map<String, JsonNode> fetched = fetchStrictGroupDocumentsInParallel(missing, internalRestTemplate);
+            for (String group : missing) {
+                CachedDocument stored = storeStrictCachedDocument(group, fetched.get(group));
+                summaries.put(group, stored.operationSummary());
+            }
+            return Collections.unmodifiableMap(summaries);
+        });
+    }
+
+    private OpenApiCanonicalOperationResolver.GroupOperationSummary inspectPublishedSummary(
+            PublishedSnapshot publication, String groupName) {
+        if (!publication.candidate().groups().contains(groupName)) {
+            throw new IllegalStateException("Group is outside the published lifecycle snapshot: " + groupName);
+        }
+        return publication.candidate().groupCapture(groupName).operationSummary();
+    }
+
+    private OpenApiCanonicalOperationResolver.GroupOperationSummary inspectPreparedSummary(
+            OpenApiPublicationCandidate prepared, String groupName) {
+        if (!prepared.groups().contains(groupName)) {
+            throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
+        }
+        return prepared.groupCapture(groupName).operationSummary();
+    }
+
+    private OpenApiCanonicalOperationResolver.GroupOperationSummary inspectSnapshotSummary(
+            Map<String, JsonNode> snapshot, String groupName) {
+        JsonNode document = snapshot.get(groupName);
+        if (document == null) {
+            throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
+        }
+        return OpenApiCanonicalOperationResolver.extractGroupOperationSummary(document);
+    }
+
+    private Map<String, JsonNode> fetchStrictGroupDocumentsInParallel(
+            List<String> missingGroups,
+            OpenApiInternalRestTemplate internalRestTemplate
+    ) {
+        OpenApiInternalRestTemplate.Deadline inheritedDeadline = compositionDeadline.get();
+        RequestAttributes inheritedRequestAttributes = RequestContextHolder.getRequestAttributes();
+        int cpuCount = Math.max(1, Runtime.getRuntime().availableProcessors());
+        int workerCount = Math.min(MAX_STRICT_GROUP_FETCH_CONCURRENCY, Math.min(cpuCount, missingGroups.size()));
+        AtomicInteger threadCounter = new AtomicInteger();
+        ExecutorService executor = Executors.newFixedThreadPool(workerCount, runnable -> {
+            Thread thread = new Thread(
+                    runnable,
+                    "praxis-openapi-group-fetch-" + threadCounter.incrementAndGet()
+            );
+            thread.setDaemon(true);
+            return thread;
+        });
+
+        // Worker threads never acquire cacheLifecycleLock or touch documentCache; this avoids
+        // fair-RWLock read-reentry deadlocks when a concurrent writer queues on clearCaches().
+        Map<String, JsonNode> fetched = new LinkedHashMap<>(missingGroups.size());
+        List<Future<JsonNode>> futures = new ArrayList<>(missingGroups.size());
+        try {
+            for (String group : missingGroups) {
+                futures.add(executor.submit(() -> {
+                    if (inheritedRequestAttributes != null) {
+                        RequestContextHolder.setRequestAttributes(inheritedRequestAttributes);
+                    }
+                    try {
+                        Supplier<JsonNode> fetch = () -> {
+                            JsonNode groupDoc = openApiDocsSupport.fetchOpenApiGroupDocument(
+                                    restTemplate, openApiBasePath, group, LOGGER);
+                            if (groupDoc == null) {
+                                throw new IllegalStateException("OpenAPI strict group helper returned null for: " + group);
+                            }
+                            return groupDoc;
+                        };
+                        return inheritedDeadline != null
+                                ? internalRestTemplate.withDeadline(inheritedDeadline, fetch)
+                                : fetch.get();
+                    } finally {
+                        if (inheritedRequestAttributes != null) {
+                            RequestContextHolder.resetRequestAttributes();
+                        }
+                    }
+                }));
+            }
+            for (int i = 0; i < missingGroups.size(); i++) {
+                String group = missingGroups.get(i);
+                try {
+                    fetched.put(group, futures.get(i).get());
+                } catch (InterruptedException e) {
+                    futures.forEach(future -> future.cancel(true));
+                    Thread.currentThread().interrupt();
+                    LOGGER.error("Falha ao buscar documento OpenAPI estrito para grupo '{}': {}", group, e.getMessage());
+                    throw new IllegalStateException("Failed to retrieve the exact OpenAPI document for group: " + group, e);
+                } catch (ExecutionException e) {
+                    futures.forEach(future -> future.cancel(true));
+                    Throwable cause = e.getCause() != null ? e.getCause() : e;
+                    LOGGER.error("Falha ao buscar documento OpenAPI estrito para grupo '{}': {}", group, cause.getMessage());
+                    throw new IllegalStateException("Failed to retrieve the exact OpenAPI document for group: " + group, cause);
+                }
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+        return fetched;
     }
 
     @Override

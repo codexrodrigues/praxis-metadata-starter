@@ -250,6 +250,59 @@ class BulkResourceOperationBindingsTest {
     }
 
     @Test
+    void indexedResolutionReadsHandlerMethodsOnceAndDetectsCollisionsAcrossManyRoutes() throws Exception {
+        try (AnnotationConfigWebApplicationContext context = context(CompleteBulkController.class)) {
+            RequestMappingHandlerMapping realMvc = context.getBean(RequestMappingHandlerMapping.class);
+            java.util.Map<org.springframework.web.servlet.mvc.method.RequestMappingInfo, HandlerMethod> mappings =
+                    new java.util.LinkedHashMap<>(realMvc.getHandlerMethods());
+            CollisionController syntheticController = new CollisionController();
+            java.lang.reflect.Method noopMethod = UnrelatedLargeSurfaceController.class.getDeclaredMethod("ping");
+            UnrelatedLargeSurfaceController unrelatedController = new UnrelatedLargeSurfaceController();
+            HandlerMethod unrelatedHandler = new HandlerMethod(unrelatedController, noopMethod);
+            for (int i = 0; i < 600; i++) {
+                mappings.put(
+                        org.springframework.web.servlet.mvc.method.RequestMappingInfo
+                                .paths("/api/synthetic/" + i)
+                                .methods(org.springframework.web.bind.annotation.RequestMethod.GET)
+                                .build(),
+                        unrelatedHandler);
+            }
+
+            RequestMappingHandlerMapping spyMvc = mock(RequestMappingHandlerMapping.class);
+            when(spyMvc.getHandlerMethods()).thenReturn(mappings);
+
+            BulkResourceOperationBindings validBindings = BulkResourceOperationBindings.from(spyMvc);
+            org.mockito.Mockito.verify(spyMvc, org.mockito.Mockito.times(1)).getHandlerMethods();
+            assertTrue(validBindings.diagnostics().isEmpty(), validBindings.diagnostics().toString());
+            assertEquals("items.bulk-approve",
+                    validBindings.bulkOperationFor(handler(realMvc, "confirmBulkAction"))
+                            .orElseThrow().confirmationOperationId());
+
+            // Inject a route sharing the POST action path without being the same handler
+            java.util.Map<org.springframework.web.servlet.mvc.method.RequestMappingInfo, HandlerMethod> sharedPathMappings =
+                    new java.util.LinkedHashMap<>(mappings);
+            sharedPathMappings.put(
+                    org.springframework.web.servlet.mvc.method.RequestMappingInfo
+                            .paths("/api/items/actions/bulk-approve")
+                            .methods(org.springframework.web.bind.annotation.RequestMethod.POST)
+                            .build(),
+                    new HandlerMethod(syntheticController, CollisionController.class.getDeclaredMethod("collision")));
+            RequestMappingHandlerMapping sharedPathMvc = mock(RequestMappingHandlerMapping.class);
+            when(sharedPathMvc.getHandlerMethods()).thenReturn(sharedPathMappings);
+
+            BulkResourceOperationBindings conflictBindings = BulkResourceOperationBindings.from(sharedPathMvc);
+            org.mockito.Mockito.verify(sharedPathMvc, org.mockito.Mockito.times(1)).getHandlerMethods();
+            assertTrue(conflictBindings.diagnostics().stream()
+                    .anyMatch(msg -> msg.contains("unconditional canonical POST path")));
+            assertTrue(conflictBindings.handlerFor("items.bulk.proposal").isEmpty());
+        }
+    }
+
+    static class UnrelatedLargeSurfaceController {
+        public void ping() { }
+    }
+
+    @Test
     void duplicateResourceKeyExcludesEveryBulkDeclarationForThatResource() {
         try (AnnotationConfigWebApplicationContext context = context(CompleteBulkController.class,
                 DuplicateResourceKeyController.class)) {

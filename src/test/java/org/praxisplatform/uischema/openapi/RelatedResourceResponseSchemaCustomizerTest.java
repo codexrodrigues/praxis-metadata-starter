@@ -23,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class RelatedResourceResponseSchemaCustomizerTest {
@@ -87,6 +89,79 @@ class RelatedResourceResponseSchemaCustomizerTest {
         assertTrue(openApi.getComponents() == null || openApi.getComponents().getSchemas() == null);
     }
 
+    @Test
+    void reusesIndexedSnapshotAcrossGroupsAndInvalidatesWhenMappingsChange() throws Exception {
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        CanonicalOperationResolver operationResolver = mock(CanonicalOperationResolver.class);
+        SampleController controller = new SampleController();
+        HandlerMethod relatedHandler = handler(controller, "relatedChildren");
+        HandlerMethod secondRelatedHandler = handler(controller, "moreRelatedChildren");
+        HandlerMethod outsideHandler = handler(controller, "outsideChildren");
+        RequestMappingInfo relatedMapping = RequestMappingInfo.paths("/parents/{id}/children").build();
+        RequestMappingInfo secondRelatedMapping = RequestMappingInfo.paths("/parents/{id}/more-children").build();
+        RequestMappingInfo outsideMapping = RequestMappingInfo.paths("/outside/{id}/children").build();
+
+        Map<RequestMappingInfo, HandlerMethod> initialMappings = new java.util.LinkedHashMap<>();
+        initialMappings.put(relatedMapping, relatedHandler);
+        initialMappings.put(secondRelatedMapping, secondRelatedHandler);
+        when(handlerMapping.getHandlerMethods()).thenReturn(initialMappings);
+
+        when(operationResolver.resolve(relatedHandler, relatedMapping)).thenReturn(
+                new CanonicalOperationRef("parents", "relatedChildren", "/parents/{id}/children", "get")
+        );
+        when(operationResolver.resolve(secondRelatedHandler, secondRelatedMapping)).thenReturn(
+                new CanonicalOperationRef("parents", "moreRelatedChildren", "/parents/{id}/more-children", "get")
+        );
+        when(operationResolver.resolve(outsideHandler, outsideMapping)).thenReturn(
+                new CanonicalOperationRef("outside", "outsideChildren", "/outside/{id}/children", "get")
+        );
+
+        RelatedResourceResponseSchemaCustomizer customizer =
+                new RelatedResourceResponseSchemaCustomizer(handlerMapping, operationResolver);
+
+        OpenAPI firstDoc = new OpenAPI()
+                .components(new Components().schemas(new java.util.LinkedHashMap<>(Map.of(
+                        "RestApiLinks", new Schema<>().type("object")
+                ))))
+                .paths(new Paths()
+                        .addPathItem("/parents/{id}/children", new PathItem().get(new Operation()))
+                        .addPathItem("/parents/{id}/more-children", new PathItem().get(new Operation())));
+        customizer.customise(firstDoc);
+
+        assertTrue(firstDoc.getComponents().getSchemas().containsKey("ChildDto"));
+        assertTrue(firstDoc.getComponents().getSchemas().containsKey("RestApiResourceChildDto"));
+        verify(operationResolver, times(1)).resolve(relatedHandler, relatedMapping);
+        verify(operationResolver, times(1)).resolve(secondRelatedHandler, secondRelatedMapping);
+
+        OpenAPI secondDoc = new OpenAPI()
+                .components(new Components().schemas(new java.util.LinkedHashMap<>(Map.of(
+                        "RestApiLinks", new Schema<>().type("object")
+                ))))
+                .paths(new Paths().addPathItem("/parents/{id}/children", new PathItem().get(new Operation())));
+        customizer.customise(secondDoc);
+
+        assertTrue(secondDoc.getComponents().getSchemas().containsKey("RestApiResourceChildDto"));
+        // Snapshot reused: resolver is NOT invoked again across subsequent OpenAPI groups.
+        verify(operationResolver, times(1)).resolve(relatedHandler, relatedMapping);
+        verify(operationResolver, times(1)).resolve(secondRelatedHandler, secondRelatedMapping);
+
+        Map<RequestMappingInfo, HandlerMethod> updatedMappings = new java.util.LinkedHashMap<>(initialMappings);
+        updatedMappings.put(outsideMapping, outsideHandler);
+        when(handlerMapping.getHandlerMethods()).thenReturn(updatedMappings);
+
+        OpenAPI thirdDoc = new OpenAPI()
+                .components(new Components().schemas(new java.util.LinkedHashMap<>(Map.of(
+                        "RestApiLinks", new Schema<>().type("object")
+                ))))
+                .paths(new Paths().addPathItem("/outside/{id}/children", new PathItem().get(new Operation())));
+        customizer.customise(thirdDoc);
+
+        assertTrue(thirdDoc.getComponents().getSchemas().containsKey("OutsideDto"));
+        assertTrue(thirdDoc.getComponents().getSchemas().containsKey("RestApiResourceOutsideDto"));
+        verify(operationResolver, times(1)).resolve(outsideHandler, outsideMapping);
+        verify(operationResolver, times(2)).resolve(relatedHandler, relatedMapping);
+    }
+
     private HandlerMethod handler(Object controller, String methodName) throws NoSuchMethodException {
         Method method = java.util.Arrays.stream(controller.getClass().getDeclaredMethods())
                 .filter(candidate -> candidate.getName().equals(methodName))
@@ -106,6 +181,10 @@ class RelatedResourceResponseSchemaCustomizerTest {
 
     static class SampleController {
         ResponseEntity<RestApiResponse<List<RestApiResource<ChildDto>>>> relatedChildren() {
+            return null;
+        }
+
+        ResponseEntity<RestApiResponse<List<RestApiResource<ChildDto>>>> moreRelatedChildren() {
             return null;
         }
 

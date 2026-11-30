@@ -19,7 +19,14 @@ import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.lang.reflect.WildcardType;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Registers domain schemas used by concrete {@link RestApiResource} response types.
@@ -36,6 +43,14 @@ public final class RelatedResourceResponseSchemaCustomizer implements GlobalOpen
 
     private final RequestMappingHandlerMapping handlerMapping;
     private final CanonicalOperationResolver canonicalOperationResolver;
+    private final Object snapshotLock = new Object();
+    private final AtomicReference<RelatedResourceSnapshot> cachedSnapshot = new AtomicReference<>();
+
+    private record RelatedResourceSnapshot(
+            RequestMappingInfo[] mappings,
+            HandlerMethod[] handlers,
+            Map<String, List<Class<?>>> dtoClassesByPath
+    ) { }
 
     public RelatedResourceResponseSchemaCustomizer(
             RequestMappingHandlerMapping handlerMapping,
@@ -56,19 +71,102 @@ public final class RelatedResourceResponseSchemaCustomizer implements GlobalOpen
             openApi.setComponents(components);
         }
         if (components.getSchemas() == null) {
-            components.setSchemas(new java.util.LinkedHashMap<>());
+            components.setSchemas(new LinkedHashMap<>());
         }
 
-        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMapping.getHandlerMethods().entrySet()) {
-            Class<?> dtoClass = findRestApiResourceContentClass(entry.getValue().getMethod().getGenericReturnType());
-            if (dtoClass == null) {
-                continue;
+        Map<String, List<Class<?>>> dtoClassesByPath = currentSnapshot().dtoClassesByPath();
+        if (dtoClassesByPath.isEmpty()) {
+            return;
+        }
+
+        Map<String, Schema> schemas = components.getSchemas();
+        Set<Class<?>> registeredDtos = new HashSet<>();
+        if (openApi.getPaths().size() <= dtoClassesByPath.size()) {
+            for (String path : openApi.getPaths().keySet()) {
+                registerDtoClasses(schemas, dtoClassesByPath.get(path), registeredDtos);
             }
-            CanonicalOperationRef operation = canonicalOperationResolver.resolve(entry.getValue(), entry.getKey());
-            if (operation == null || operation.path() == null || !openApi.getPaths().containsKey(operation.path())) {
-                continue;
+        } else {
+            for (Map.Entry<String, List<Class<?>>> entry : dtoClassesByPath.entrySet()) {
+                if (openApi.getPaths().containsKey(entry.getKey())) {
+                    registerDtoClasses(schemas, entry.getValue(), registeredDtos);
+                }
             }
-            registerFlattenedResourceSchema(components.getSchemas(), dtoClass);
+        }
+    }
+
+    private RelatedResourceSnapshot currentSnapshot() {
+        Map<RequestMappingInfo, HandlerMethod> current = handlerMapping.getHandlerMethods();
+        RelatedResourceSnapshot snapshot = cachedSnapshot.get();
+        if (sameMappings(snapshot, current)) {
+            return snapshot;
+        }
+        synchronized (snapshotLock) {
+            Map<RequestMappingInfo, HandlerMethod> refreshedCurrent = handlerMapping.getHandlerMethods();
+            snapshot = cachedSnapshot.get();
+            if (sameMappings(snapshot, refreshedCurrent)) {
+                return snapshot;
+            }
+            RequestMappingInfo[] mappings = new RequestMappingInfo[refreshedCurrent.size()];
+            HandlerMethod[] handlers = new HandlerMethod[refreshedCurrent.size()];
+            Map<String, LinkedHashSet<Class<?>>> grouped = new LinkedHashMap<>();
+            int index = 0;
+            for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : refreshedCurrent.entrySet()) {
+                RequestMappingInfo mapping = entry.getKey();
+                HandlerMethod handler = entry.getValue();
+                mappings[index] = mapping;
+                handlers[index] = handler;
+                index++;
+                Class<?> dtoClass = findRestApiResourceContentClass(handler.getMethod().getGenericReturnType());
+                if (dtoClass == null) {
+                    continue;
+                }
+                CanonicalOperationRef operation = canonicalOperationResolver.resolve(handler, mapping);
+                if (operation == null || operation.path() == null) {
+                    continue;
+                }
+                grouped.computeIfAbsent(operation.path(), ignored -> new LinkedHashSet<>()).add(dtoClass);
+            }
+            Map<String, List<Class<?>>> dtoClassesByPath = new LinkedHashMap<>(grouped.size());
+            grouped.forEach((path, dtoClasses) -> dtoClassesByPath.put(path, List.copyOf(dtoClasses)));
+            RelatedResourceSnapshot built = new RelatedResourceSnapshot(
+                    mappings,
+                    handlers,
+                    Collections.unmodifiableMap(dtoClassesByPath)
+            );
+            cachedSnapshot.set(built);
+            return built;
+        }
+    }
+
+    private static boolean sameMappings(
+            RelatedResourceSnapshot snapshot,
+            Map<RequestMappingInfo, HandlerMethod> current
+    ) {
+        if (snapshot == null || snapshot.mappings().length != current.size()) {
+            return false;
+        }
+        int index = 0;
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : current.entrySet()) {
+            if (snapshot.mappings()[index] != entry.getKey() || snapshot.handlers()[index] != entry.getValue()) {
+                return false;
+            }
+            index++;
+        }
+        return true;
+    }
+
+    private void registerDtoClasses(
+            Map<String, Schema> schemas,
+            List<Class<?>> dtoClasses,
+            Set<Class<?>> registeredDtos
+    ) {
+        if (dtoClasses == null) {
+            return;
+        }
+        for (Class<?> dtoClass : dtoClasses) {
+            if (registeredDtos.add(dtoClass)) {
+                registerFlattenedResourceSchema(schemas, dtoClass);
+            }
         }
     }
 

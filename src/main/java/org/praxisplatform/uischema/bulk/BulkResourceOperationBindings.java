@@ -1,7 +1,6 @@
 package org.praxisplatform.uischema.bulk;
 
 import io.swagger.v3.oas.annotations.Hidden;
-import io.swagger.v3.oas.annotations.Operation;
 import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.annotation.BulkOperation;
 import org.praxisplatform.uischema.annotation.WorkflowAction;
@@ -78,19 +77,35 @@ public final class BulkResourceOperationBindings {
     public static BulkResourceOperationBindings from(RequestMappingHandlerMapping mapping) {
         if (mapping == null) return empty();
 
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = mapping.getHandlerMethods();
+        Map<String, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByPath = new HashMap<>();
+        Map<Class<?>, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByBeanType = new HashMap<>();
+        Map<HandlerMethod, List<RequestMappingInfo>> mappingsByHandler = new HashMap<>(handlerMethods.size());
+        Map<Class<?>, Optional<BulkResourceOperations>> bulkDeclarationsByType = new HashMap<>();
+        Map<HandlerMethod, Optional<String>> explicitIdCache = new HashMap<>(handlerMethods.size());
+
         Map<Class<?>, ResourceCandidate> candidates = new LinkedHashMap<>();
         Set<String> orphanDeclaredIds = new HashSet<>();
         Set<String> orphanUpdateIds = new HashSet<>();
         List<String> orphanDiagnostics = new ArrayList<>();
-        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : mapping.getHandlerMethods().entrySet()) {
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMethods.entrySet()) {
+            RequestMappingInfo requestMapping = entry.getKey();
             HandlerMethod handler = entry.getValue();
-            BulkResourceOperations declaration = AnnotatedElementUtils.findMergedAnnotation(
-                    handler.getBeanType(), BulkResourceOperations.class);
+            mappingsByHandler.computeIfAbsent(handler, ignored -> new ArrayList<>()).add(requestMapping);
+            entriesByBeanType.computeIfAbsent(handler.getBeanType(), ignored -> new ArrayList<>()).add(entry);
+            for (String pattern : requestMapping.getPatternValues()) {
+                entriesByPath.computeIfAbsent(pattern, ignored -> new ArrayList<>()).add(entry);
+            }
+            BulkResourceOperations declaration = bulkDeclarationsByType.computeIfAbsent(
+                    handler.getBeanType(),
+                    type -> Optional.ofNullable(
+                            AnnotatedElementUtils.findMergedAnnotation(type, BulkResourceOperations.class))
+            ).orElse(null);
             if (declaration == null) {
                 BulkOperation orphan = AnnotatedElementUtils.findMergedAnnotation(
                         handler.getMethod(), BulkOperation.class);
                 if (orphan != null) {
-                    String confirmationId = explicitOperationId(handler);
+                    String confirmationId = explicitOperationId(handler, explicitIdCache);
                     if (StringUtils.hasText(confirmationId)) {
                         orphanDeclaredIds.add(confirmationId);
                         if (orphan.mode() == BulkMode.UNIFORM_UPDATE || orphan.mode() == BulkMode.PER_ITEM_UPDATE)
@@ -108,9 +123,9 @@ public final class BulkResourceOperationBindings {
             BulkResourceOperation role = AnnotatedElementUtils.findMergedAnnotation(
                     handler.getMethod(), BulkResourceOperation.class);
             if (role != null) candidate.roles.computeIfAbsent(role.value(), ignored -> new ArrayList<>())
-                    .add(new MappedHandler(entry.getKey(), handler, role.value()));
+                    .add(new MappedHandler(requestMapping, handler, role.value()));
             BulkOperation action = AnnotatedElementUtils.findMergedAnnotation(handler.getMethod(), BulkOperation.class);
-            if (action != null) candidate.actions.add(new MappedBulkOperation(entry.getKey(), handler, action));
+            if (action != null) candidate.actions.add(new MappedBulkOperation(requestMapping, handler, action));
         }
 
         List<String> diagnostics = new ArrayList<>();
@@ -119,29 +134,39 @@ public final class BulkResourceOperationBindings {
         Set<String> declaredUpdateIds = new HashSet<>(orphanUpdateIds);
         Set<String> bodylessLifecycleIds = new HashSet<>();
         List<BoundResource> valid = new ArrayList<>();
+        Map<Class<?>, ApiResource> apiResourcesByType = new HashMap<>();
         for (ResourceCandidate candidate : candidates.values()) {
-            operationIds(candidate.controllerType, candidate.declaration).values().stream().filter(StringUtils::hasText).forEach(declaredIds::add);
-            operationIds(candidate.controllerType, candidate.declaration).entrySet().stream()
+            ApiResource apiResource = AnnotatedElementUtils.findMergedAnnotation(candidate.controllerType, ApiResource.class);
+            apiResourcesByType.put(candidate.controllerType, apiResource);
+            Map<BulkResourceOperation.Role, String> roleIds = operationIds(
+                    candidate.controllerType, candidate.declaration, apiResource);
+            roleIds.values().stream().filter(StringUtils::hasText).forEach(declaredIds::add);
+            roleIds.entrySet().stream()
                     .filter(entry -> entry.getKey() != BulkResourceOperation.Role.UPDATE_SOURCE)
                     .map(Map.Entry::getValue).filter(StringUtils::hasText).forEach(bodylessLifecycleIds::add);
             candidate.actions.forEach(action -> {
-                String confirmationId = explicitOperationId(action.handler);
+                String confirmationId = explicitOperationId(action.handler, explicitIdCache);
                 if (StringUtils.hasText(confirmationId)) {
                     declaredIds.add(confirmationId);
                     if (action.declaration.mode() == BulkMode.UNIFORM_UPDATE || action.declaration.mode() == BulkMode.PER_ITEM_UPDATE)
                         declaredUpdateIds.add(confirmationId);
                 }
-                if (StringUtils.hasText(BulkControllerOperationIds.evaluationId(action.handler, action.declaration)))
-                    declaredIds.add(BulkControllerOperationIds.evaluationId(action.handler, action.declaration));
+                String evalId = BulkControllerOperationIds.evaluationId(action.handler, action.declaration);
+                if (StringUtils.hasText(evalId))
+                    declaredIds.add(evalId);
             });
-            List<String> errors = validate(candidate, mapping);
-            if (errors.isEmpty()) valid.add(bind(candidate, mapping));
-            else errors.forEach(error -> diagnostics.add(candidate.controllerType.getName() + ": " + error));
+            List<String> errors = validate(
+                    candidate, apiResource, roleIds, entriesByPath, entriesByBeanType, explicitIdCache);
+            if (errors.isEmpty()) {
+                valid.add(bind(candidate, apiResource, roleIds, entriesByBeanType, explicitIdCache));
+            } else {
+                errors.forEach(error -> diagnostics.add(candidate.controllerType.getName() + ": " + error));
+            }
         }
 
         Map<String, List<Class<?>>> resourcesByKey = new HashMap<>();
         for (ResourceCandidate candidate : candidates.values()) {
-            ApiResource resource = AnnotatedElementUtils.findMergedAnnotation(candidate.controllerType, ApiResource.class);
+            ApiResource resource = apiResourcesByType.get(candidate.controllerType);
             if (resource != null && StringUtils.hasText(resource.resourceKey())) {
                 resourcesByKey.computeIfAbsent(resource.resourceKey(), ignored -> new ArrayList<>())
                         .add(candidate.controllerType);
@@ -172,16 +197,20 @@ public final class BulkResourceOperationBindings {
             declaredHandlers.addAll(resource.bulkOperationHandlers());
             resource.byRole.values().forEach(binding -> declaredHandlers.add(binding.mappedHandler.handler));
         });
-        for (Map.Entry<String, List<HandlerMethod>> entry : declarationsById.entrySet()) {
-            if (entry.getValue().size() > 1) {
-                entry.getValue().forEach(handler -> collidingResources.add(handler.getBeanType()));
+        if (!declarationsById.isEmpty()) {
+            Set<String> nonDeclaredFallbackIds = new HashSet<>();
+            for (HandlerMethod other : handlerMethods.values()) {
+                if (declaredHandlers.contains(other)) {
+                    continue;
+                }
+                String explicitId = explicitOperationId(other, explicitIdCache);
+                nonDeclaredFallbackIds.add(StringUtils.hasText(explicitId) ? explicitId : other.getMethod().getName());
             }
-            for (Map.Entry<RequestMappingInfo, HandlerMethod> registered : mapping.getHandlerMethods().entrySet()) {
-                HandlerMethod other = registered.getValue();
-                if (declaredHandlers.contains(other)) continue;
-                String explicitId = explicitOperationId(other);
-                String fallbackId = StringUtils.hasText(explicitId) ? explicitId : other.getMethod().getName();
-                if (entry.getKey().equals(fallbackId)) {
+            for (Map.Entry<String, List<HandlerMethod>> entry : declarationsById.entrySet()) {
+                if (entry.getValue().size() > 1) {
+                    entry.getValue().forEach(handler -> collidingResources.add(handler.getBeanType()));
+                }
+                if (nonDeclaredFallbackIds.contains(entry.getKey())) {
                     entry.getValue().forEach(candidate -> collidingResources.add(candidate.getBeanType()));
                 }
             }
@@ -207,9 +236,6 @@ public final class BulkResourceOperationBindings {
                 bulkByConfirmation.put(binding.confirmationHandler(), binding);
             });
         }
-        Map<HandlerMethod, List<RequestMappingInfo>> mappingsByHandler = mapping.getHandlerMethods().entrySet().stream()
-                .collect(Collectors.groupingBy(Map.Entry::getValue,
-                        Collectors.mapping(Map.Entry::getKey, Collectors.toList())));
         return new BulkResourceOperationBindings(byHandler, byId, mappingsByHandler, bulkByConfirmation,
                 bodylessLifecycleIds, declaredIds, declaredUpdateIds, diagnostics);
     }
@@ -260,12 +286,17 @@ public final class BulkResourceOperationBindings {
         return diagnostics;
     }
 
-    private static List<String> validate(ResourceCandidate candidate, RequestMappingHandlerMapping registry) {
+    private static List<String> validate(
+            ResourceCandidate candidate,
+            ApiResource resource,
+            Map<BulkResourceOperation.Role, String> ids,
+            Map<String, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByPath,
+            Map<Class<?>, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByBeanType,
+            Map<HandlerMethod, Optional<String>> explicitIdCache
+    ) {
         List<String> errors = new ArrayList<>();
-        ApiResource resource = AnnotatedElementUtils.findMergedAnnotation(candidate.controllerType, ApiResource.class);
         if (resource == null || !isCanonicalText(resource.resourceKey()))
             errors.add("@ApiResource resourceKey must be canonical nonblank text");
-        Map<BulkResourceOperation.Role, String> ids = operationIds(candidate.controllerType, candidate.declaration);
         Set<String> uniqueIds = new HashSet<>();
         ids.forEach((role, id) -> {
             if (!isCanonicalText(id)) errors.add("operationId for " + role + " must be canonical nonblank text");
@@ -290,11 +321,12 @@ public final class BulkResourceOperationBindings {
             }
             if (mapping.getPatternValues().size() == 1) {
                 String path = mapping.getPatternValues().iterator().next();
-                boolean sharedAddress = registry.getHandlerMethods().keySet().stream()
+                RequestMethod expectedMethod = RequestMethod.valueOf(role.httpMethod());
+                boolean sharedAddress = entriesByPath.getOrDefault(path, List.of()).stream()
+                        .map(Map.Entry::getKey)
                         .filter(other -> !other.equals(mapping))
-                        .anyMatch(other -> other.getPatternValues().contains(path)
-                                && (other.getMethodsCondition().getMethods().isEmpty()
-                                || other.getMethodsCondition().getMethods().contains(RequestMethod.valueOf(role.httpMethod()))));
+                        .anyMatch(other -> other.getMethodsCondition().getMethods().isEmpty()
+                                || other.getMethodsCondition().getMethods().contains(expectedMethod));
                 if (sharedAddress) errors.add("path/method is shared by another handler for role " + role);
             }
             HandlerMethod handler = match.handler;
@@ -302,7 +334,7 @@ public final class BulkResourceOperationBindings {
                     || AnnotatedElementUtils.hasAnnotation(handler.getMethod(), Hidden.class)) {
                 errors.add("hidden handlers cannot provide bulk role " + role);
             }
-            String explicitId = explicitOperationId(handler);
+            String explicitId = explicitOperationId(handler, explicitIdCache);
             if (StringUtils.hasText(explicitId) && !explicitId.equals(ids.get(role))) {
                 errors.add("@Operation operationId conflicts with the declared identity for role " + role);
             }
@@ -336,21 +368,28 @@ public final class BulkResourceOperationBindings {
         }
         if (updateId.isEmpty() && !protectedFields.isEmpty())
             errors.add("protectedUpdateFields requires the declared unit update source");
-        errors.addAll(validateActions(candidate, registry, uniqueIds));
+        errors.addAll(validateActions(candidate, entriesByPath, entriesByBeanType, explicitIdCache, uniqueIds));
         return errors;
     }
 
-    private static List<String> validateActions(ResourceCandidate candidate, RequestMappingHandlerMapping registry,
-            Set<String> uniqueIds) {
+    private static List<String> validateActions(
+            ResourceCandidate candidate,
+            Map<String, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByPath,
+            Map<Class<?>, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByBeanType,
+            Map<HandlerMethod, Optional<String>> explicitIdCache,
+            Set<String> uniqueIds
+    ) {
         List<String> errors = new ArrayList<>();
         Set<HandlerMethod> confirmations = new HashSet<>();
+        List<Map.Entry<RequestMappingInfo, HandlerMethod>> controllerEntries =
+                entriesByBeanType.getOrDefault(candidate.controllerType, List.of());
         for (MappedBulkOperation action : candidate.actions) {
             HandlerMethod confirmation = action.handler;
             if (!confirmations.add(confirmation)) {
                 errors.add("bulk confirmation handler must have exactly one canonical MVC mapping");
                 continue;
             }
-            String confirmationId = explicitOperationId(confirmation);
+            String confirmationId = explicitOperationId(confirmation, explicitIdCache);
             if (!isCanonicalText(confirmationId)) {
                 errors.add("bulk confirmation handler requires a canonical explicit @Operation operationId");
             } else if (!uniqueIds.add(confirmationId)) {
@@ -386,13 +425,12 @@ public final class BulkResourceOperationBindings {
             if (!hasRequestBody(confirmation)) {
                 errors.add("bulk confirmation handler requires a request body");
             }
-            if (!isCanonicalPostMapping(action.mapping, registry, confirmation)) {
+            if (!isCanonicalPostMapping(action.mapping, entriesByPath, confirmation)) {
                 errors.add("bulk confirmation requires one unconditional canonical POST path");
             }
 
-            List<Map.Entry<RequestMappingInfo, HandlerMethod>> evaluations = registry.getHandlerMethods().entrySet().stream()
-                    .filter(entry -> entry.getValue().getBeanType().equals(candidate.controllerType))
-                    .filter(entry -> evaluationId.equals(explicitOperationId(entry.getValue())))
+            List<Map.Entry<RequestMappingInfo, HandlerMethod>> evaluations = controllerEntries.stream()
+                    .filter(entry -> evaluationId.equals(explicitOperationId(entry.getValue(), explicitIdCache)))
                     .toList();
             Set<HandlerMethod> evaluationHandlers = evaluations.stream().map(Map.Entry::getValue)
                     .collect(java.util.stream.Collectors.toSet());
@@ -411,7 +449,7 @@ public final class BulkResourceOperationBindings {
             if (!hasRequestBody(evaluation)) {
                 errors.add("bulk evaluation handler requires a request body");
             }
-            if (!isCanonicalPostMapping(evaluations.getFirst().getKey(), registry, evaluation)) {
+            if (!isCanonicalPostMapping(evaluations.getFirst().getKey(), entriesByPath, evaluation)) {
                 errors.add("bulk evaluation requires one unconditional canonical POST path");
             }
         }
@@ -432,33 +470,43 @@ public final class BulkResourceOperationBindings {
                 && value.codePoints().noneMatch(Character::isISOControl);
     }
 
-    private static boolean isCanonicalPostMapping(RequestMappingInfo mapping, RequestMappingHandlerMapping registry,
-            HandlerMethod handler) {
+    private static boolean isCanonicalPostMapping(
+            RequestMappingInfo mapping,
+            Map<String, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByPath,
+            HandlerMethod handler
+    ) {
         if (mapping.getPatternValues().size() != 1 || mapping.getMethodsCondition().getMethods().size() != 1
                 || !mapping.getMethodsCondition().getMethods().contains(RequestMethod.POST)
                 || !mapping.getParamsCondition().isEmpty() || !mapping.getHeadersCondition().isEmpty()
                 || mapping.getCustomCondition() != null) return false;
         String path = mapping.getPatternValues().iterator().next();
-        return registry.getHandlerMethods().entrySet().stream()
+        return entriesByPath.getOrDefault(path, List.of()).stream()
                 .filter(entry -> !entry.getValue().equals(handler))
-                .noneMatch(entry -> entry.getKey().getPatternValues().contains(path)
-                        && (entry.getKey().getMethodsCondition().getMethods().isEmpty()
-                        || entry.getKey().getMethodsCondition().getMethods().contains(RequestMethod.POST)));
+                .noneMatch(entry -> entry.getKey().getMethodsCondition().getMethods().isEmpty()
+                        || entry.getKey().getMethodsCondition().getMethods().contains(RequestMethod.POST));
     }
 
-    private static BoundResource bind(ResourceCandidate candidate, RequestMappingHandlerMapping registry) {
-        ApiResource resource = AnnotatedElementUtils.findMergedAnnotation(candidate.controllerType, ApiResource.class);
+    private static BoundResource bind(
+            ResourceCandidate candidate,
+            ApiResource resource,
+            Map<BulkResourceOperation.Role, String> roleIds,
+            Map<Class<?>, List<Map.Entry<RequestMappingInfo, HandlerMethod>>> entriesByBeanType,
+            Map<HandlerMethod, Optional<String>> explicitIdCache
+    ) {
         Map<BulkResourceOperation.Role, RoleBinding> byRole = new EnumMap<>(BulkResourceOperation.Role.class);
-        operationIds(candidate.controllerType, candidate.declaration).forEach((role, id) ->
+        roleIds.forEach((role, id) ->
                 byRole.put(role, new RoleBinding(id, candidate.roles.get(role).getFirst())));
+        List<Map.Entry<RequestMappingInfo, HandlerMethod>> controllerEntries =
+                entriesByBeanType.getOrDefault(candidate.controllerType, List.of());
         List<BulkOperationBinding> actions = candidate.actions.stream().map(action -> {
-            String confirmationId = explicitOperationId(action.handler);
-            HandlerMethod evaluationHandler = registry.getHandlerMethods().values().stream()
-                    .filter(handler -> handler.getBeanType().equals(candidate.controllerType))
-                    .filter(handler -> BulkControllerOperationIds.evaluationId(action.handler, action.declaration).equals(explicitOperationId(handler)))
+            String confirmationId = explicitOperationId(action.handler, explicitIdCache);
+            String evalId = BulkControllerOperationIds.evaluationId(action.handler, action.declaration);
+            HandlerMethod evaluationHandler = controllerEntries.stream()
+                    .map(Map.Entry::getValue)
+                    .filter(handler -> evalId.equals(explicitOperationId(handler, explicitIdCache)))
                     .findFirst().orElseThrow();
             return new BulkOperationBinding(resource.resourceKey(), confirmationId,
-                    BulkControllerOperationIds.evaluationId(action.handler, action.declaration), action.declaration.mode(),
+                    evalId, action.declaration.mode(),
                     action.declaration.atomicity(), action.handler, evaluationHandler,
                     candidate.declaration.updateSourceOperationId().isEmpty() ? null : candidate.declaration.updateSourceOperationId(),
                     candidate.declaration.updateSourceOperationId().isEmpty() ? null
@@ -471,27 +519,63 @@ public final class BulkResourceOperationBindings {
 
     private static Map<BulkResourceOperation.Role, String> operationIds(
             Class<?> controllerType,
-            BulkResourceOperations declaration
+            BulkResourceOperations declaration,
+            ApiResource resource
     ) {
         Map<BulkResourceOperation.Role, String> result = new EnumMap<>(BulkResourceOperation.Role.class);
         result.put(BulkResourceOperation.Role.PROPOSAL,
-                BulkControllerOperationIds.lifecycleOperationId(controllerType, declaration, BulkResourceOperation.Role.PROPOSAL));
+                lifecycleOperationId(resource, declaration, BulkResourceOperation.Role.PROPOSAL));
         result.put(BulkResourceOperation.Role.PROPOSAL_RESULTS,
-                BulkControllerOperationIds.lifecycleOperationId(controllerType, declaration, BulkResourceOperation.Role.PROPOSAL_RESULTS));
+                lifecycleOperationId(resource, declaration, BulkResourceOperation.Role.PROPOSAL_RESULTS));
         result.put(BulkResourceOperation.Role.EXECUTION,
-                BulkControllerOperationIds.lifecycleOperationId(controllerType, declaration, BulkResourceOperation.Role.EXECUTION));
+                lifecycleOperationId(resource, declaration, BulkResourceOperation.Role.EXECUTION));
         result.put(BulkResourceOperation.Role.EXECUTION_RESULTS,
-                BulkControllerOperationIds.lifecycleOperationId(controllerType, declaration, BulkResourceOperation.Role.EXECUTION_RESULTS));
+                lifecycleOperationId(resource, declaration, BulkResourceOperation.Role.EXECUTION_RESULTS));
         result.put(BulkResourceOperation.Role.CANCEL,
-                BulkControllerOperationIds.lifecycleOperationId(controllerType, declaration, BulkResourceOperation.Role.CANCEL));
+                lifecycleOperationId(resource, declaration, BulkResourceOperation.Role.CANCEL));
         if (!declaration.updateSourceOperationId().isEmpty())
             result.put(BulkResourceOperation.Role.UPDATE_SOURCE, declaration.updateSourceOperationId());
         return result;
     }
 
-    private static String explicitOperationId(HandlerMethod handler) {
-        Operation operation = AnnotatedElementUtils.findMergedAnnotation(handler.getMethod(), Operation.class);
-        return BulkControllerOperationIds.operationId(handler);
+    private static String lifecycleOperationId(
+            ApiResource resource,
+            BulkResourceOperations declaration,
+            BulkResourceOperation.Role role
+    ) {
+        String declared = switch (role) {
+            case PROPOSAL -> declaration.proposalOperationId();
+            case PROPOSAL_RESULTS -> declaration.proposalResultsOperationId();
+            case EXECUTION -> declaration.executionOperationId();
+            case EXECUTION_RESULTS -> declaration.executionResultsOperationId();
+            case CANCEL -> declaration.cancelOperationId();
+            default -> "";
+        };
+        if (declared != null && !declared.isEmpty()) {
+            return declared;
+        }
+        if (resource == null || resource.resourceKey().isBlank()) {
+            return "";
+        }
+        String key = resource.resourceKey().trim();
+        return switch (role) {
+            case PROPOSAL -> key + ".bulk.proposal";
+            case PROPOSAL_RESULTS -> key + ".bulk.proposal-results";
+            case EXECUTION -> key + ".bulk.execution";
+            case EXECUTION_RESULTS -> key + ".bulk.execution-results";
+            case CANCEL -> key + ".bulk.cancel";
+            default -> "";
+        };
+    }
+
+    private static String explicitOperationId(
+            HandlerMethod handler,
+            Map<HandlerMethod, Optional<String>> explicitIdCache
+    ) {
+        return explicitIdCache.computeIfAbsent(
+                handler,
+                key -> Optional.ofNullable(BulkControllerOperationIds.operationId(key))
+        ).orElse(null);
     }
 
     private static final class ResourceCandidate {

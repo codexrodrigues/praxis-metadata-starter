@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -433,20 +434,16 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
             if (openApiDocumentService.getClass() != CachedOpenApiDocumentService.class
                     && isDirectOrSpringProxyCachedDocumentService()) {
                 Boolean loaded = openApiDocumentService.withSchemaCacheReadLock(() -> {
-                    for (String group : remainingGroups) {
-                        GroupOperationSummary summary = loadGroupOperationSummaryStrictWithinFence(group, firstOperationId);
-                        mergeGroupSummary(group, summary, pathsByGroup, locationsByOperationId);
-                    }
+                    loadAndMergeGroupSummariesWithinFence(
+                            remainingGroups, firstOperationId, pathsByGroup, locationsByOperationId);
                     return Boolean.TRUE;
                 });
                 if (!Boolean.TRUE.equals(loaded)) {
                     throw invalidBinding(firstOperationId, "document fence did not complete identity verification");
                 }
             } else {
-                for (String group : remainingGroups) {
-                    GroupOperationSummary summary = loadGroupOperationSummaryStrictWithinFence(group, firstOperationId);
-                    mergeGroupSummary(group, summary, pathsByGroup, locationsByOperationId);
-                }
+                loadAndMergeGroupSummariesWithinFence(
+                        remainingGroups, firstOperationId, pathsByGroup, locationsByOperationId);
             }
         }
         locationsByOperationId.replaceAll((id, locations) -> Set.copyOf(locations));
@@ -684,36 +681,69 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
     private OperationIndex buildEphemeralOperationIndexWithinFence(Set<String> groups, String firstOperationId) {
         Map<String, JsonNode> pathsByGroup = new LinkedHashMap<>();
         Map<String, Set<String>> locationsByOperationId = new HashMap<>();
-        for (String publishedGroup : groups) {
-            GroupOperationSummary summary = loadGroupOperationSummaryStrictWithinFence(publishedGroup, firstOperationId);
-            mergeGroupSummary(publishedGroup, summary, pathsByGroup, locationsByOperationId);
-        }
+        loadAndMergeGroupSummariesWithinFence(groups, firstOperationId, pathsByGroup, locationsByOperationId);
         locationsByOperationId.replaceAll((id, locations) -> Set.copyOf(locations));
         return new OperationIndex(Map.copyOf(pathsByGroup), Map.copyOf(locationsByOperationId));
     }
 
-    private GroupOperationSummary loadGroupOperationSummaryStrictWithinFence(String group, String firstOperationId) {
-        GroupOperationSummary summary;
-        if (openApiDocumentService.getClass() == CachedOpenApiDocumentService.class) {
-            summary = ((CachedOpenApiDocumentService) openApiDocumentService).inspectGroupOperationSummaryStrict(group);
-        } else if (isDirectOrSpringProxyCachedDocumentService()) {
-            Object singletonTarget = org.springframework.aop.framework.AopProxyUtils
-                    .getSingletonTarget(openApiDocumentService);
-            if (singletonTarget instanceof CachedOpenApiDocumentService target) {
-                summary = target.inspectGroupOperationSummaryStrict(group);
-            } else if (openApiDocumentService instanceof CachedOpenApiDocumentService cached) {
-                summary = cached.inspectGroupOperationSummaryStrict(group);
-            } else {
-                summary = extractGroupOperationSummary(openApiDocumentService.getDocumentForGroupStrict(group));
-            }
-        } else {
-            summary = extractGroupOperationSummary(openApiDocumentService.getDocumentForGroupStrict(group));
+    private void loadAndMergeGroupSummariesWithinFence(
+            Collection<String> groupsToLoad,
+            String firstOperationId,
+            Map<String, JsonNode> pathsByGroup,
+            Map<String, Set<String>> locationsByOperationId
+    ) {
+        if (groupsToLoad.isEmpty()) {
+            return;
         }
+        CachedOpenApiDocumentService cachedService =
+                groupsToLoad.size() > 1 ? unwrapCachedDocumentService() : null;
+        if (cachedService != null) {
+            Map<String, GroupOperationSummary> summaries =
+                    cachedService.inspectGroupOperationSummariesStrict(groupsToLoad);
+            for (String group : groupsToLoad) {
+                GroupOperationSummary summary = summaries.get(group);
+                if (summary == null) {
+                    throw invalidBinding(firstOperationId, "published OpenAPI group '" + group
+                            + "' cannot be inspected for global identity collisions");
+                }
+                mergeGroupSummary(group, summary, pathsByGroup, locationsByOperationId);
+            }
+            return;
+        }
+        for (String group : groupsToLoad) {
+            GroupOperationSummary summary = loadGroupOperationSummaryStrictWithinFence(group, firstOperationId);
+            mergeGroupSummary(group, summary, pathsByGroup, locationsByOperationId);
+        }
+    }
+
+    private GroupOperationSummary loadGroupOperationSummaryStrictWithinFence(String group, String firstOperationId) {
+        CachedOpenApiDocumentService cachedService = unwrapCachedDocumentService();
+        GroupOperationSummary summary = cachedService != null
+                ? cachedService.inspectGroupOperationSummaryStrict(group)
+                : extractGroupOperationSummary(openApiDocumentService.getDocumentForGroupStrict(group));
         if (summary == null) {
             throw invalidBinding(firstOperationId, "published OpenAPI group '" + group
                     + "' cannot be inspected for global identity collisions");
         }
         return summary;
+    }
+
+    private CachedOpenApiDocumentService unwrapCachedDocumentService() {
+        if (openApiDocumentService == null) {
+            return null;
+        }
+        if (openApiDocumentService.getClass() == CachedOpenApiDocumentService.class) {
+            return (CachedOpenApiDocumentService) openApiDocumentService;
+        }
+        if (!isDirectOrSpringProxyCachedDocumentService()) {
+            return null;
+        }
+        Object singletonTarget = org.springframework.aop.framework.AopProxyUtils
+                .getSingletonTarget(openApiDocumentService);
+        if (singletonTarget instanceof CachedOpenApiDocumentService target) {
+            return target;
+        }
+        return openApiDocumentService instanceof CachedOpenApiDocumentService cached ? cached : null;
     }
 
     private boolean isDirectOrSpringProxyCachedDocumentService() {
