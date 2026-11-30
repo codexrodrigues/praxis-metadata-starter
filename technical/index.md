@@ -21,6 +21,12 @@ Material técnico e de engenharia do `praxis-metadata-starter`.
 - [RFC - GraphQL Support](GRAPHQL-SUPPORT-RFC.html)
 - [RFC - Governed Resource Command Execution](GOVERNED-RESOURCE-COMMAND-EXECUTION-RFC.html)
 - [RFC - Stats Multidimensional Cross-Tab and Temporal Extractions](STATS-MULTIDIMENSIONAL-AND-TEMPORAL-EXTRACTION-RFC.html)
+- [RFC (`PLAT-EVO-A`) - Intelligence Exception Preservation in Governed Commands](INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.html)
+- [RFC (`PLAT-EVO-B`) - Request & Filter Context in Statistical Intelligence SPIs](STATS-SPI-REQUEST-CONTEXT-RFC.html)
+- [RFC (`PLAT-EVO-C`) - Dynamic `@Threshold` & Quantile `TrailKind.DISTRIBUTION_QUANTILES`](DYNAMIC-THRESHOLD-AND-DISTRIBUTION-TRAIL-RFC.html)
+- [RFC (`PLAT-EVO-D`) - Declarative `k-anonymity` in `AbstractReadOnlyResourceService`](READ-ONLY-K-ANONYMITY-RFC.html)
+- [RFC (`PLAT-EVO-E`) - `VersionedAsyncCommandOrchestrator`](VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.html)
+- [RFC (`PLAT-EVO-F`) - Cross-OS Private File Custody (`PrivateFileCustody`)](PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.html)
 
 ## Registros de rollout e piloto
 

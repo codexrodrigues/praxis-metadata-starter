@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RFC (`PLAT-EVO-F`) — Cross-OS Private File Custody Strategy (`PrivateFileCustody`)</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">RFC (`PLAT-EVO-F`) — Cross-OS Private File Custody
+Strategy (`PrivateFileCustody`)</h1>
+</header>
+<h1
+id="rfc-plat-evo-f-cross-os-private-file-custody-strategy-privatefilecustody">RFC
+(<code>PLAT-EVO-F</code>) — Cross-OS Private File Custody Strategy
+(<code>PrivateFileCustody</code>)</h1>
+<ul>
+<li><strong>ID:</strong> <code>PLAT-EVO-F</code></li>
+<li><strong>Status:</strong> <code>proposed</code></li>
+<li><strong>Date:</strong> <code>2026-11-30</code></li>
+<li><strong>Canonical Owner:</strong>
+<code>praxis-metadata-starter</code>
+(<code>org.praxisplatform.uischema.io</code>,
+<code>org.praxisplatform.uischema.bulk</code>)</li>
+<li><strong>Affected Consumers:</strong>
+<code>praxis-metadata-starter</code> CLIs &amp; test fixtures
+(<code>BulkCapacityLocalAdministrationMain</code>,
+<code>BulkCapacityProvisioningMain</code>,
+<code>ResourceContractNeonFixture</code>, 17 bulk/capacity
+Postgres/cloud test suites)</li>
+<li><strong>Outcome Class:</strong> <code>platform-gap</code></li>
+<li><strong>Change Classification:</strong> <code>arquitetural</code> +
+<code>transversal</code> (internal I/O security helper &amp; test
+decoupling; zero HTTP/OpenAPI/wire schema change)</li>
+</ul>
+<hr />
+<h2 id="objective">1. Objective</h2>
+<p>Replace direct POSIX-only NIO assumptions
+(<code>Files.getPosixFilePermissions</code>,
+<code>Files.setPosixFilePermissions</code>,
+<code>PosixFilePermissions.asFileAttribute</code>, raw
+<code>FileChannel.open(dir, READ)</code>, and unguarded
+<code>Files.createSymbolicLink</code> in tests) with a cross-OS,
+<strong>fail-closed</strong> <code>PrivateFileCustody</code> helper
+supporting both POSIX (<code>0600</code>/<code>0700</code>) and Windows
+NTFS ACL (<code>AclFileAttributeView</code> restricted exclusively to
+the file owner), enabling full offline unit and CLI verification on
+Windows workstations without weakening Unix security guarantees.</p>
+<hr />
+<h2 id="observed-evidence-affected-jobs-failure-modes">2. Observed
+Evidence, Affected Jobs &amp; Failure Modes</h2>
+<h3 id="affected-jobs-audited-call-sites">2.1 Affected Jobs &amp;
+Audited Call Sites</h3>
+<p><code>praxis-metadata-starter</code> ships operator CLIs and test
+fixtures that store and verify sensitive database credentials and
+capacity installation receipts in owner-only private files: -
+<strong>Production classes (<code>src/main/java</code>):</strong> 1.
+<code>org.praxisplatform.uischema.bulk.BulkCapacityLocalAdministrationMain</code>
+(<code>readConfiguration</code>): enforces absolute normalized path,
+rejects ancestor symlinks, checks <code>PosixFilePermission</code>
+<code>0600</code> on file and <code>0700</code> on parent directory,
+reads with
+<code>FileChannel.open(..., READ, LinkOption.NOFOLLOW_LINKS)</code>. 2.
+<code>org.praxisplatform.uischema.bulk.BulkCapacityProvisioningMain</code>
+(<code>privatePath</code>, <code>createReceipt</code>,
+<code>replaceReceipt</code>, <code>writeNew</code>,
+<code>syncDirectory</code>): enforces <code>rw-------</code> /
+<code>rwx------</code>, creates temp receipt with
+<code>PosixFilePermissions.asFileAttribute</code>, replaces atomically
+(<code>ATOMIC_MOVE</code>, <code>REPLACE_EXISTING</code>), and calls
+<code>FileChannel.open(directory, StandardOpenOption.READ)</code> +
+<code>channel.force(true)</code> in <code>syncDirectory</code>. -
+<strong>Test fixtures &amp; suites
+(<code>src/test/java</code>):</strong> -
+<code>ResourceContractNeonFixture</code> (<code>recordSecret</code>,
+<code>requirePrivate</code>, <code>journal</code>): currently checks
+only the target file’s permissions (omitting parent-directory permission
+verification), whereas the two production CLIs enforce custody on both
+the target file and its parent directory —
+<code>PrivateFileCustody</code> unifies this consistently. - The 3
+offline unit suites that fail on Windows NTFS during
+<code>mvn -Prelease-unit test</code>: -
+<code>BulkCapacityLocalAdministrationMainTest</code> -
+<code>BulkCapacityProvisioningMainTest</code> -
+<code>ResourceContractNeonFixtureTest</code> - 17 additional
+bulk/capacity integration fixtures &amp; tests under
+<code>org.praxisplatform.uischema.bulk</code> and
+<code>org.praxisplatform.uischema.consumer</code>.</p>
+<h3 id="exact-root-causes-on-windows-ntfs">2.2 Exact Root Causes on
+Windows NTFS</h3>
+<ol type="1">
+<li><strong><code>PosixFileAttributeView</code> throws
+<code>UnsupportedOperationException</code>:</strong>
+<ul>
+<li>Windows
+<code>FileStore.supportsFileAttributeView(PosixFileAttributeView.class)</code>
+is <code>false</code>. Calls to
+<code>Files.getPosixFilePermissions</code>,
+<code>Files.setPosixFilePermissions</code>, or
+<code>PosixFilePermissions.asFileAttribute</code> fail unconditionally.
+NTFS instead provides <code>AclFileAttributeView</code> and
+<code>FileOwnerAttributeView</code>.</li>
+</ul></li>
+<li><strong><code>FileChannel.open(directory, StandardOpenOption.READ)</code>
+throws <code>AccessDeniedException</code>:</strong>
+<ul>
+<li>On Unix, opening a directory read-only enables
+<code>fsync(dir_fd)</code> to persist directory entries. On Windows,
+<code>CreateFileW</code> without <code>FILE_FLAG_BACKUP_SEMANTICS</code>
+denies opening directories via <code>FileChannel</code>, throwing
+<code>AccessDeniedException</code> in
+<code>BulkCapacityProvisioningMain.syncDirectory</code>.</li>
+</ul></li>
+<li><strong><code>Files.createSymbolicLink</code> requires elevated
+privileges (<code>FileSystemException</code>):</strong>
+<ul>
+<li>On Windows hosts without Developer Mode or
+<code>SeCreateSymbolicLinkPrivilege</code>, unit tests creating symlinks
+directly on disk throw
+<code>FileSystemException: A required privilege is not held by the client</code>
+before even invoking the custody logic under test.</li>
+</ul></li>
+<li><strong>NTFS Reparse Points / Junctions Bypass
+<code>Files.isSymbolicLink</code>:</strong>
+<ul>
+<li>On Windows NTFS, directory junctions are reparse points where
+<code>Files.isSymbolicLink</code> may return <code>false</code>, whereas
+<code>BasicFileAttributes.isOther()</code> (read with
+<code>LinkOption.NOFOLLOW_LINKS</code>) returns <code>true</code>.</li>
+</ul></li>
+</ol>
+<h3 id="current-workaround-its-cost">2.3 Current Workaround &amp; Its
+Cost</h3>
+<p>Windows contributors currently have to exclude those 3 offline unit
+suites manually or defer <code>-Prelease-unit</code> validation to
+remote Linux CI, slowing feedback loops and risking regression drift in
+CLI credential custody logic.</p>
+<hr />
+<h2 id="native-platform-inventory-adherence-matrix">3. Native Platform
+Inventory &amp; Adherence Matrix</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Current Source</th>
+<th>Adherence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Path canonicalization &amp; <code>NOFOLLOW_LINKS</code> reads</td>
+<td><code>BulkCapacityLocalAdministrationMain</code>,
+<code>BulkCapacityProvisioningMain</code>,
+<code>ResourceContractNeonFixture</code></td>
+<td><code>supported-partially</code></td>
+</tr>
+<tr>
+<td>POSIX <code>0600</code>/<code>0700</code> file/directory custody
+&amp; <code>fsync</code></td>
+<td>Hardcoded in the 2 CLI classes &amp; 1 fixture + 20 test
+classes</td>
+<td><code>supported-partially</code> (Unix-only)</td>
+</tr>
+<tr>
+<td>Cross-OS <code>AclFileAttributeView</code> owner-only custody &amp;
+unsupported-FS fail-closed check</td>
+<td>No shared helper exists in <code>praxis-metadata-starter</code></td>
+<td><code>platform-gap</code></td>
+</tr>
+<tr>
+<td>OS-decoupled logical CLI tests</td>
+<td>Tests call <code>Files.setPosixFilePermissions</code> &amp;
+<code>Files.createSymbolicLink</code> directly</td>
+<td><code>platform-gap</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="evaluated-alternatives-rejected-options">4. Evaluated
+Alternatives &amp; Rejected Options</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Decision &amp; Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Option 1 (Rejected)</strong></td>
+<td>Skip permission checks when <code>os.name</code> starts with
+<code>"Windows"</code> or ignore
+<code>UnsupportedOperationException</code>.</td>
+<td><strong>Rejected.</strong> Violates Praxis
+<strong>fail-closed</strong> security posture: world-readable credential
+files on shared Windows or FAT32/exFAT drives would silently pass
+validation!</td>
+</tr>
+<tr>
+<td><strong>Option 2 (Rejected)</strong></td>
+<td>Skip POSIX tests via <code>@DisabledOnOs(OS.WINDOWS)</code> without
+implementing Windows ACL custody.</td>
+<td><strong>Rejected.</strong> Leaves
+<code>BulkCapacityLocalAdministrationMain</code> and
+<code>BulkCapacityProvisioningMain</code> broken for real Windows
+operators and leaves production ACL custody unspecified.</td>
+</tr>
+<tr>
+<td><strong>Option 3 (Accepted)</strong></td>
+<td>Introduce <code>PrivateFileCustody</code> selecting strategy by
+<strong><code>FileStore.supportsFileAttributeView(...)</code></strong>
+capability (<code>PosixPrivateFileCustodyStrategy</code> vs
+<code>WindowsAclPrivateFileCustodyStrategy</code>, fail-closed on
+unsupported filesystems), plus package-private strategy injection for
+OS-independent logical CLI tests.</td>
+<td><strong>Accepted.</strong> Preserves strict owner-only custody on
+both POSIX and Windows NTFS, refuses insecure filesystems
+(<code>FAT32</code>/<code>exFAT</code>), and enables deterministic
+cross-OS unit testing.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="proposed-canonical-architecture-contracts">5. Proposed Canonical
+Architecture &amp; Contracts</h2>
+<h3 id="capability-based-strategy-selection-no-os.name-guesswork">5.1
+Capability-Based Strategy Selection (No <code>os.name</code>
+Guesswork)</h3>
+<p>Create <code>org.praxisplatform.uischema.io.PrivateFileCustody</code>
+(or <code>org.praxisplatform.uischema.bulk.PrivateFileCustody</code>,
+exposed cleanly inside <code>praxis-metadata-starter</code>):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> PrivateFileCustody <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">interface</span> CustodyStrategy <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">requirePrivateFile</span><span class="op">(</span>Path file<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">requirePrivateDirectory</span><span class="op">(</span>Path directory<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        Path <span class="fu">createPrivateDirectory</span><span class="op">(</span>Path directory<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        Path <span class="fu">createPrivateFile</span><span class="op">(</span>Path file<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        Path <span class="fu">createPrivateTempFile</span><span class="op">(</span>Path directory<span class="op">,</span> <span class="bu">String</span> prefix<span class="op">,</span> <span class="bu">String</span> suffix<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">enforcePrivateFile</span><span class="op">(</span>Path file<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">enforcePrivateDirectory</span><span class="op">(</span>Path directory<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">writeNewPrivate</span><span class="op">(</span>Path file<span class="op">,</span> <span class="dt">byte</span><span class="op">[]</span> content<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">replacePrivateAtomically</span><span class="op">(</span>Path targetFile<span class="op">,</span> <span class="dt">byte</span><span class="op">[]</span> content<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        <span class="dt">void</span> <span class="fu">syncDirectoryIfSupported</span><span class="op">(</span>Path directory<span class="op">)</span> <span class="kw">throws</span> <span class="bu">IOException</span><span class="op">;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span></code></pre></div>
+<h4 id="strategy-selection-algorithm-resolvestrategypath-path">Strategy
+Selection Algorithm (<code>resolveStrategy(Path path)</code>)</h4>
+<p>Walk to the nearest existing ancestor <code>probe</code> to obtain
+<code>FileStore store = Files.getFileStore(probe)</code>: 1. If
+<code>store.supportsFileAttributeView(PosixFileAttributeView.class)</code>
+-&gt; <strong><code>PosixPrivateFileCustodyStrategy</code></strong>. 2.
+Else if
+<code>store.supportsFileAttributeView(AclFileAttributeView.class)</code>
+and
+<code>store.supportsFileAttributeView(FileOwnerAttributeView.class)</code>
+-&gt;
+<strong><code>WindowsAclPrivateFileCustodyStrategy</code></strong>. 3.
+Else -&gt; <strong>Fail Closed</strong>: throw
+<code>UnsupportedOperationException("Filesystem store '" + store.type() + "' supports neither POSIX permissions nor NTFS ACLs for private file custody.")</code>.</p>
+<p><em>(Choosing by <code>FileStore</code> capability instead of
+<code>System.getProperty("os.name")</code> handles mixed mounts such as
+Windows SMB/WSL2/FAT32 USB drives or POSIX filesystems
+correctly.)</em></p>
+<h3 id="shared-fail-closed-path-link-verification-both-strategies">5.2
+Shared Fail-Closed Path &amp; Link Verification (Both Strategies)</h3>
+<p>Before reading, writing, or checking ACLs/modes on <code>path</code>:
+1. Require
+<code>path != null &amp;&amp; path.isAbsolute() &amp;&amp; path.normalize().equals(path)</code>.
+2. <strong>Custody-Root-Bounded Ancestor Link Check:</strong> - OS
+temporary roots frequently traverse platform-managed canonical links
+above any custody workspace (for example, macOS
+<code>/var -&gt; /private/var</code> or Windows profile/temp junctions).
+Walking blindly to filesystem root <code>/</code> fails spuriously
+unless base directories are canonicalized first! - Therefore, callers
+provide (or <code>PrivateFileCustody</code> resolves) a canonicalized
+<code>custodyRoot = baseDir.toRealPath()</code> (rejecting if a
+symlink/junction exists at or below <code>custodyRoot</code>, while
+validating CLI operator-supplied literal paths end-to-end when no
+separate root is declared), walking every existing component inside the
+custody boundary: - Reject if
+<code>Files.isSymbolicLink(component)</code>. - Read
+<code>BasicFileAttributes attrs = Files.readAttributes(component, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)</code>
+and reject if <code>attrs.isOther()</code> (blocks NTFS junctions,
+reparse points, FIFO/device nodes). 3. Verify
+<code>Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)</code> (for
+files) or
+<code>Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)</code> (for
+directories). 4. Enforce
+<code>readPrivateBytes(Path file, int maxBytes)</code> using
+<code>FileChannel.open(file, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)</code>
+and verifying size <code>&lt;= maxBytes</code>. 5. Note on
+<code>ResourceContractNeonFixture</code> parity: migrating
+<code>ResourceContractNeonFixture</code> onto
+<code>PrivateFileCustody</code> brings parent-directory custody
+verification into line with
+<code>BulkCapacityLocalAdministrationMain</code> and
+<code>BulkCapacityProvisioningMain</code>.</p>
+<h3 id="strategy-implementations">5.3 Strategy Implementations</h3>
+<h4 id="a.-posixprivatefilecustodystrategy-unix-linux-macos">A.
+<code>PosixPrivateFileCustodyStrategy</code> (Unix / Linux / macOS)</h4>
+<ul>
+<li><code>requirePrivateFile</code>:
+<code>Files.getPosixFilePermissions(file, LinkOption.NOFOLLOW_LINKS)</code>
+must equal <code>{OWNER_READ, OWNER_WRITE}</code>
+(<code>0600</code>).</li>
+<li><code>requirePrivateDirectory</code>:
+<code>Files.getPosixFilePermissions(dir, LinkOption.NOFOLLOW_LINKS)</code>
+must equal <code>{OWNER_READ, OWNER_WRITE, OWNER_EXECUTE}</code>
+(<code>0700</code>).</li>
+<li><code>createPrivateFile</code> / <code>createPrivateTempFile</code>
+/ <code>writeNewPrivate</code>: creates atomically with
+<code>PosixFilePermissions.asFileAttribute(...)</code>
+(<code>CREATE_NEW</code> + <code>NOFOLLOW_LINKS</code>), never creating
+a temporary file with inherited broad permissions first!</li>
+<li><code>syncDirectoryIfSupported</code>:
+<code>try (FileChannel ch = FileChannel.open(dir, StandardOpenOption.READ)) { ch.force(true); }</code>.</li>
+</ul>
+<h4
+id="b.-windowsaclprivatefilecustodystrategy-windows-ntfs-least-privilege-owner-acls">B.
+<code>WindowsAclPrivateFileCustodyStrategy</code> (Windows NTFS —
+Least-Privilege Owner ACLs)</h4>
+<ul>
+<li><strong>Explicit Least-Privilege Permission Sets (Never
+<code>allOf</code> on Secret Files!):</strong>
+<ul>
+<li><code>OWNER_FILE_PERMISSIONS</code> (POSIX <code>0600</code>
+equivalent — explicitly <strong>excludes</strong> <code>EXECUTE</code>
+and <code>DELETE_CHILD</code>): <code>READ_DATA</code>,
+<code>WRITE_DATA</code>, <code>APPEND_DATA</code>,
+<code>READ_NAMED_ATTRS</code>, <code>WRITE_NAMED_ATTRS</code>,
+<code>READ_ATTRIBUTES</code>, <code>WRITE_ATTRIBUTES</code>,
+<code>DELETE</code>, <code>READ_ACL</code>, <code>WRITE_ACL</code>,
+<code>SYNCHRONIZE</code>.</li>
+<li><code>OWNER_DIR_PERMISSIONS</code> (POSIX <code>0700</code>
+equivalent): <code>LIST_DIRECTORY</code> (<code>READ_DATA</code>),
+<code>ADD_FILE</code> (<code>WRITE_DATA</code>),
+<code>ADD_SUBDIRECTORY</code> (<code>APPEND_DATA</code>),
+<code>DELETE_CHILD</code>, <code>READ_NAMED_ATTRS</code>,
+<code>WRITE_NAMED_ATTRS</code>, <code>READ_ATTRIBUTES</code>,
+<code>WRITE_ATTRIBUTES</code>, <code>DELETE</code>,
+<code>READ_ACL</code>, <code>WRITE_ACL</code>, <code>SYNCHRONIZE</code>,
+<code>EXECUTE</code>.</li>
+</ul></li>
+<li><strong>Canonical Owner-Only ACL Construction (Non-Inheritable +
+Post-Create Verification):</strong>
+<ol type="1">
+<li>Resolve owner via
+<code>UserPrincipal owner = Files.getOwner(existingOrParentDir, LinkOption.NOFOLLOW_LINKS)</code>
+(or current process owner when creating).</li>
+<li>Build a single <code>AclEntry</code>
+(<code>AclEntryType.ALLOW</code>, <code>principal = owner</code>,
+<code>permissions = OWNER_FILE_PERMISSIONS</code> for files or
+<code>OWNER_DIR_PERMISSIONS</code> for directories) with <strong>empty
+inheritance flags</strong> (<code>flags = Set.of()</code>, no
+<code>FILE_INHERIT</code>/<code>DIRECTORY_INHERIT</code> leaking
+inherited ACLs).</li>
+<li>Pass <code>FileAttribute&lt;List&lt;AclEntry&gt;&gt;</code>
+(<code>name() == "acl:acl"</code>) directly to
+<code>Files.createFile</code>, <code>Files.createTempFile</code>,
+<code>Files.createDirectory</code>, and
+<code>FileChannel.open(..., CREATE_NEW, NOFOLLOW_LINKS)</code> so files
+are <strong>born private</strong> with zero race window, then
+immediately execute
+<code>AclFileAttributeView.setAcl(List.of(ownerEntry))</code> (stripping
+any platform-injected inherited ACEs if the parent directory had
+inheritance enabled) and run post-write <code>requirePrivateFile</code>
+/ <code>requirePrivateDirectory</code> verification!</li>
+</ol></li>
+<li><strong>Strict ACL Verification (<code>requirePrivateFile</code> /
+<code>requirePrivateDirectory</code>):</strong>
+<ol type="1">
+<li>Read
+<code>AclFileAttributeView aclView = Files.getFileAttributeView(path, AclFileAttributeView.class, LinkOption.NOFOLLOW_LINKS)</code>
+and <code>UserPrincipal owner = aclView.getOwner()</code>.</li>
+<li>Fail closed if <code>aclView == null || owner == null</code>.</li>
+<li>Read <code>List&lt;AclEntry&gt; entries = aclView.getAcl()</code>.
+Fail closed if <code>entries.isEmpty()</code>.</li>
+<li><strong>Exact Owner-Privilege &amp; Zero Non-Owner Grant
+Invariants:</strong>
+<ul>
+<li>Reject any <code>AclEntry</code> whose
+<code>type() != AclEntryType.ALLOW</code> (fail closed on explicit
+<code>DENY</code> ACEs or unexpected audit entries distorting effective
+access) or whose <code>!entry.principal().equals(owner)</code> —
+rejecting <code>Everyone</code>, <code>BUILTIN\Users</code>,
+<code>Authenticated Users</code>, <code>NT AUTHORITY\SYSTEM</code>,
+<code>BUILTIN\Administrators</code> (unless <code>owner</code> itself is
+that exact principal), or any secondary user!</li>
+<li>On regular files (<code>requirePrivateFile</code>): reject if the
+owner ACE grants <code>EXECUTE</code> or omits core
+<code>READ_DATA</code> / <code>WRITE_DATA</code> permissions (rejecting
+over-permissive executable secret files and broken read-only/empty
+ACLs), and reject unexpected inheritance flags
+(<code>FILE_INHERIT</code> / <code>DIRECTORY_INHERIT</code>).</li>
+<li>On directories (<code>requirePrivateDirectory</code>): require
+<code>LIST_DIRECTORY</code>, <code>ADD_FILE</code>, <code>EXECUTE</code>
+for owner and zero non-owner <code>ALLOW</code> entries.</li>
+</ul></li>
+</ol></li>
+<li><strong>Directory Sync
+(<code>syncDirectoryIfSupported</code>):</strong>
+<ol type="1">
+<li>Re-verify <code>requirePrivateDirectory(directory)</code> (checking
+no symlinks/junctions and strict owner-only ACL).</li>
+<li>Do <strong>not</strong> invoke
+<code>FileChannel.open(directory, READ)</code> on NTFS (since NTFS lacks
+backup-semantics directory opening in JDK NIO and guarantees metadata
+atomicity via <code>$LogFile</code> +
+<code>Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)</code> after
+<code>fileChannel.force(true)</code> on the closed temp file).</li>
+</ol></li>
+</ul>
+<h3 id="refactoring-plan-for-production-test-call-sites">5.4 Refactoring
+Plan for Production &amp; Test Call Sites</h3>
+<ol type="1">
+<li><strong>Production classes
+(<code>BulkCapacityLocalAdministrationMain</code>,
+<code>BulkCapacityProvisioningMain</code>):</strong>
+<ul>
+<li>Delegate all path/permission checks, receipt creation/atomic
+replacement, temp files, and directory sync to
+<code>PrivateFileCustody</code>.</li>
+<li>Expose package-private overload taking
+<code>PrivateFileCustody</code> (for deterministic testing without
+mutating production default
+<code>PrivateFileCustody.systemDefault()</code>).</li>
+</ul></li>
+<li><strong>Test Fixtures &amp; Suites
+(<code>ResourceContractNeonFixture</code> + 17 test helpers):</strong>
+<ul>
+<li>Replace direct <code>Files.setPosixFilePermissions</code> /
+<code>Files.getPosixFilePermissions</code> /
+<code>PosixFilePermissions.asFileAttribute</code> with
+<code>PrivateFileCustody</code> (<code>createPrivateFile</code>,
+<code>enforcePrivateFile</code>, <code>requirePrivateFile</code>,
+<code>enforcePrivateDirectory</code>).</li>
+</ul></li>
+<li><strong>Decoupling Logical Tests from OS Privileges:</strong>
+<ul>
+<li>Split tests into two clean layers:
+<ul>
+<li><strong>OS-independent logical CLI tests</strong>
+(<code>BulkCapacityLocalAdministrationMainTest</code>,
+<code>BulkCapacityProvisioningMainTest</code>): test JSON parsing, URL
+validation, atomic receipt replacement logic, and rejection of insecure
+permissions/symlinks using <code>PrivateFileCustody</code> (with a
+deterministic fake/in-memory <code>CustodyStrategy</code> for
+symlink/insecure-permission branches where OS privilege might be absent
+on unprivileged Windows!).</li>
+<li><strong>Real OS Custody Integration Tests:</strong>
+<ul>
+<li><code>PosixPrivateFileCustodyStrategyTest</code>
+(<code>@EnabledIf</code> POSIX <code>FileStore</code> support): verifies
+real <code>0600</code>/<code>0700</code> rejection,
+<code>chmod 0644</code> rejection, symlink rejection, and directory
+<code>fsync</code>.</li>
+<li><code>WindowsAclPrivateFileCustodyStrategyTest</code>
+(<code>@EnabledIf</code> <code>AclFileAttributeView</code> &amp;
+<code>!PosixFileAttributeView</code>): verifies real NTFS owner-only ACL
+creation, rejection of <code>BUILTIN\Users</code> /
+<code>Everyone</code> <code>ALLOW</code> entries, junction/reparse-point
+rejection via <code>BasicFileAttributes.isOther()</code>, and atomic
+receipt replacement without <code>AccessDeniedException</code>.</li>
+<li>Any test invoking real <code>Files.createSymbolicLink</code> wraps
+link creation in <code>Assumptions.assumeTrue(...)</code>
+<strong>only</strong> when OS throws privilege-missing
+<code>FileSystemException</code>, never swallowing permission failures
+on <code>PrivateFileCustody</code> itself.</li>
+</ul></li>
+</ul></li>
+</ul></li>
+</ol>
+<hr />
+<h2 id="public-contract-impact-backward-compatibility-checklist">6.
+Public Contract Impact &amp; Backward Compatibility Checklist</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Impact</th>
+<th>Compatibility Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP / OpenAPI / <code>x-ui</code> / <code>@UISchema</code> /
+DB</td>
+<td>None.</td>
+<td>Zero impact on API/UI consumers.</td>
+</tr>
+<tr>
+<td>CLI Exit Codes &amp; JSON Output
+(<code>BulkCapacityLocalAdministrationMain</code>,
+<code>BulkCapacityProvisioningMain</code>)</td>
+<td>Unchanged (<code>64</code> + <code>INVALID_INPUT</code> on bad
+path/permissions; <code>0</code> + <code>OK</code> on valid
+custody).</td>
+<td>100% compatible CLI operator contract across Linux, macOS, and
+Windows.</td>
+</tr>
+<tr>
+<td><code>PrivateFileCustody</code> Java API</td>
+<td>New internal/utility class in
+<code>praxis-metadata-starter</code>.</td>
+<td>Additive; keeps existing Unix <code>0600</code>/<code>0700</code>
+behavior bit-for-bit identical on POSIX systems.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="phased-adoption-migration-workaround-removal-plan">7. Phased
+Adoption, Migration &amp; Workaround Removal Plan</h2>
+<ol type="1">
+<li><strong>Phase 1 — Helper &amp; Unit Coverage
+(<code>praxis-metadata-starter</code>):</strong>
+<ul>
+<li>Implement <code>PrivateFileCustody</code>,
+<code>PosixPrivateFileCustodyStrategy</code>, and
+<code>WindowsAclPrivateFileCustodyStrategy</code> plus dedicated
+strategy tests for both Unix and Windows NTFS.</li>
+</ul></li>
+<li><strong>Phase 2 — Production CLI &amp; Fixture Adoption:</strong>
+<ul>
+<li>Migrate <code>BulkCapacityLocalAdministrationMain</code>,
+<code>BulkCapacityProvisioningMain</code>, and
+<code>ResourceContractNeonFixture</code>, plus
+<code>BulkCapacityLocalAdministrationMainTest</code>,
+<code>BulkCapacityProvisioningMainTest</code>, and
+<code>ResourceContractNeonFixtureTest</code>.</li>
+</ul></li>
+<li><strong>Phase 3 — Remaining Test Helpers:</strong>
+<ul>
+<li>Migrate the remaining 17 bulk integration test helpers so the full
+test suite passes cleanly on both Linux CI and Windows developer
+stations.</li>
+</ul></li>
+</ol>
+<hr />
+<h2 id="neutral-acceptance-criteria-focused-verification">8. Neutral
+Acceptance Criteria &amp; Focused Verification</h2>
+<ol type="1">
+<li><strong>Windows Workstation Validation
+(<code>mvn -Prelease-unit test</code>):</strong>
+<ul>
+<li><code>BulkCapacityLocalAdministrationMainTest</code>,
+<code>BulkCapacityProvisioningMainTest</code>,
+<code>ResourceContractNeonFixtureTest</code>, and
+<code>WindowsAclPrivateFileCustodyStrategyTest</code> pass with
+<code>0</code> errors and <code>0</code> skipped custody assertions
+(only optional OS symlink privilege test gated by explicit JUnit
+assumption if unprivileged).</li>
+<li>Adding a <code>BUILTIN\Users</code> <code>READ_DATA</code>
+<code>ALLOW</code> ACE, an inherited non-owner ACE, a <code>DENY</code>
+ACE, or an unexpected <code>EXECUTE</code> permission on an NTFS receipt
+file causes <code>PrivateFileCustody.requirePrivateFile(...)</code> to
+reject fail-closed, while owner-only <code>OWNER_FILE_PERMISSIONS</code>
+(<code>0600</code> parity) and <code>OWNER_DIR_PERMISSIONS</code>
+(<code>0700</code> parity) inside canonicalized <code>custodyRoot</code>
+succeed cleanly.</li>
+<li>Attempting custody on an in-memory or non-POSIX/non-ACL
+<code>FileStore</code> throws <code>UnsupportedOperationException</code>
+fail-closed.</li>
+</ul></li>
+<li><strong>Linux / macOS CI Validation:</strong>
+<ul>
+<li><code>PosixPrivateFileCustodyStrategyTest</code> and existing POSIX
+integration tests pass identically (<code>0600</code>/<code>0700</code>,
+<code>ATOMIC_MOVE</code>, <code>syncDirectory</code> <code>fsync</code>,
+symlink rejection inside canonicalized custody boundaries including
+<code>/var -&gt; /private/var</code> macOS compatibility).</li>
+</ul></li>
+<li><strong>Success Metric:</strong>
+<code>mvn -Prelease-unit test</code> completes with <code>0</code>
+failures and <code>0</code> errors on both Windows NTFS and Linux POSIX
+without test exclusions.</li>
+</ol>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

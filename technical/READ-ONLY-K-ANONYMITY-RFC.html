@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RFC (`PLAT-EVO-D`) — Declarative `k-anonymity` Enforcement in `AbstractReadOnlyResourceService`</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">RFC (`PLAT-EVO-D`) — Declarative `k-anonymity`
+Enforcement in `AbstractReadOnlyResourceService`</h1>
+</header>
+<h1
+id="rfc-plat-evo-d-declarative-k-anonymity-enforcement-in-abstractreadonlyresourceservice">RFC
+(<code>PLAT-EVO-D</code>) — Declarative <code>k-anonymity</code>
+Enforcement in <code>AbstractReadOnlyResourceService</code></h1>
+<ul>
+<li><strong>ID:</strong> <code>PLAT-EVO-D</code></li>
+<li><strong>Status:</strong> <code>proposed</code></li>
+<li><strong>Date:</strong> <code>2026-11-30</code></li>
+<li><strong>Canonical Owner:</strong>
+<code>praxis-metadata-starter</code>
+(<code>org.praxisplatform.uischema.privacy</code>,
+<code>org.praxisplatform.uischema.service.base</code>,
+<code>org.praxisplatform.uischema.capability</code>,
+<code>org.praxisplatform.uischema.controller.docs</code>)</li>
+<li><strong>Affected Consumers:</strong>
+<code>praxis-api-quickstart</code>,
+<code>praxis-workforce-showcase</code>,
+<code>praxis-intelligence-starter</code>, <code>@praxisui/table</code>,
+<code>@praxisui/core</code></li>
+<li><strong>Outcome Class:</strong> <code>platform-gap</code></li>
+<li><strong>Change Classification:</strong> <code>arquitetural</code> +
+<code>transversal</code> + <code>contrato-publico</code>
+(<code>AbstractReadOnlyResourceService</code>,
+<code>x-ui.resource</code>, <code>ResourceStructuralCapabilities</code>,
+<code>CapabilitySnapshot</code>)</li>
+</ul>
+<hr />
+<h2 id="objective">1. Objective</h2>
+<p>Provide a first-class, declarative <code>k-anonymity</code> privacy
+contract on <code>AbstractReadOnlyResourceService</code> and read-only
+projection resources so that aggregated read endpoints
+(<code>GET /{id}</code>, <code>GET /all</code>,
+<code>POST /filter</code>, <code>POST /filter/cursor</code>,
+<code>POST /export</code>, contextual summaries) enforce minimum
+cell/cohort thresholds (<code>k &gt;= N</code>) uniformly across
+filtering, masking, sorting, and export — while preserving unredacted
+internal inputs for statistical shrinkage/closure endpoints
+(<code>/stats/anomalies</code>, <code>/stats/simulation</code>) under
+strict outbound <code>k &gt;= N</code> clamps.</p>
+<p>Related resource schema contract: <a
+href="../spec/x-ui-resource.schema.json">x-ui-resource.schema.json</a>.</p>
+<hr />
+<h2 id="observed-evidence-affected-job-workaround-cost">2. Observed
+Evidence, Affected Job &amp; Workaround Cost</h2>
+<h3 id="affected-job">2.1 Affected Job</h3>
+<p>Enterprise analytics frequently expose read-only SQL view or
+materialized-view projections via
+<code>AbstractReadOnlyResourceController</code> +
+<code>AbstractReadOnlyResourceService</code> (for example, unit-level
+compensation benchmarking <code>workforce.unit-compensation-radar</code>
+or departmental turnover summaries). Each row aggregates <code>N</code>
+underlying individuals (<code>cohortCount</code>) and exposes sensitive
+aggregates (<code>unitPayrollTotal</code>,
+<code>meanCompensation</code>, <code>outlierCount</code>).</p>
+<p>Even when the resource’s documentation promises
+<code>k &gt;= 5</code> suppression: - <code>/stats/group-by</code>
+(<code>StatsFieldDescriptor.withMinBucketCount(...)</code>),
+<code>/stats/timeseries</code>, <code>/stats/comparison</code>, and
+<code>/stats/simulation</code> enforce primary and complementary
+<code>k</code>-anonymity suppression natively in
+<code>JpaStatsQueryExecutor</code> and
+<code>AbstractBaseQueryResourceService</code>; - <strong>however,
+standard REST read paths (<code>GET /{id}</code>,
+<code>POST /filter</code>, <code>POST /filter/cursor</code>,
+<code>POST /export</code>) have NO declarative <code>k-anonymity</code>
+guard</strong> in <code>AbstractReadOnlyResourceService</code>!</p>
+<h3 id="observed-failure-modes-without-platform-support">2.2 Observed
+Failure Modes Without Platform Support</h3>
+<ol type="1">
+<li><strong>Direct micro-cohort leakage:</strong> A unit with
+<code>cohortCount = 1</code> returned by <code>GET /{id}</code> or
+<code>POST /filter</code> directly reveals an individual employee’s
+exact salary via <code>unitPayrollTotal</code> /
+<code>meanCompensation</code>.</li>
+<li><strong>Side-channel filter/sort leakage:</strong> Even if a host
+manually masks DTO fields in <code>enrichResponses(...)</code>, allowing
+<code>POST /filter</code> range queries
+(<code>meanCompensation &gt;= 15000</code>) or
+<code>Sort.by("meanCompensation")</code> over rows with
+<code>cohortCount &lt; k</code> enables an attacker to recover masked
+numbers by binary search or relative ordering.</li>
+<li><strong>Broken <code>/stats/anomalies</code> Empirical Bayes
+shrinkage:</strong> If a host naively bakes
+<code>WHERE cohort_count &gt;= 5</code> into the SQL view itself or into
+<code>resolveResourceFilterAccessScope()</code>, small cohorts disappear
+from <code>/stats/anomalies</code> <code>TabularFrameSource</code>,
+degrading Empirical Bayes shrinkage estimators that intentionally borrow
+strength across small units before applying outbound
+<code>k</code>-anonymity suppression!</li>
+</ol>
+<h3 id="current-workaround-its-cost">2.3 Current Workaround &amp; Its
+Cost</h3>
+<p>Hosts manually duplicate filtering or DTO-nulling logic in
+<code>enrichResponses(...)</code>, <code>findById(...)</code>,
+<code>resolveResourceFilterAccessScope()</code>, and
+<code>exportCollection(...)</code> on every read-only aggregate service
+— often forgetting <code>filterByCursor</code>,
+<code>findAllById</code>, <code>locate</code>,
+<code>readContextualSurfaceSummary</code>, or <code>POST /filter</code>
+range predicates on masked fields, and lacking any <code>x-ui</code> /
+capability signal to tell UI consumers why fields are suppressed.</p>
+<hr />
+<h2 id="native-platform-inventory-adherence-matrix">3. Native Platform
+Inventory &amp; Adherence Matrix</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Current Source in <code>praxis-metadata-starter</code></th>
+<th>Adherence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stats bucket <code>k</code>-anonymity (<code>minBucketCount</code>,
+primary + complementary suppression)</td>
+<td><code>StatsProperties.defaultMinBucketCount</code>,
+<code>StatsFieldDescriptor.withMinBucketCount</code>,
+<code>JpaStatsQueryExecutor</code>,
+<code>AbstractBaseQueryResourceService</code>
+(<code>comparisonStats</code>, <code>StatsEligibility</code>)</td>
+<td><code>already-supported</code> (only on <code>/stats/*</code>)</td>
+</tr>
+<tr>
+<td>Row-level scope composition across queries</td>
+<td><code>AbstractBaseQueryResourceService.resolveEffectiveFilterAccessScope()</code>
++ <code>ResourceFilterAccessScope&lt;E&gt;</code></td>
+<td><code>already-supported</code></td>
+</tr>
+<tr>
+<td>Response decoration &amp; export field filtering</td>
+<td><code>toResponses(...)</code>,
+<code>toResourceRepresentation(...)</code>,
+<code>ResourceGovernanceInterceptor</code>
+(<code>decorateResponse</code>, <code>decorateResponses</code>,
+<code>authorizeExport</code>)</td>
+<td><code>supported-partially</code></td>
+</tr>
+<tr>
+<td>Read-only resource base hierarchy</td>
+<td><code>AbstractReadOnlyResourceService</code> (currently only 4
+pass-through constructors)</td>
+<td><code>platform-gap</code></td>
+</tr>
+<tr>
+<td>Canonical privacy suppression wire tokens</td>
+<td><code>org.praxisplatform.intelligence.contracts.provenance.SuppressionStatus</code>
+(<code>EXACT_RELEASE</code>,
+<code>SUPPRESSED_PRIMARY_K_ANONYMITY</code>,
+<code>SUPPRESSED_SECONDARY_COMPLEMENTARY</code>)</td>
+<td><code>already-supported</code></td>
+</tr>
+<tr>
+<td><code>x-ui.resource</code> &amp; capabilities publication for
+read-only privacy</td>
+<td><code>ApiDocsController</code>,
+<code>docs/spec/x-ui-resource.schema.json</code>,
+<code>ResourceStructuralCapabilities</code>,
+<code>CapabilitySnapshot</code></td>
+<td><code>platform-gap</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="evaluated-alternatives-rejected-options">4. Evaluated
+Alternatives &amp; Rejected Options</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Decision &amp; Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Option 1 (Rejected)</strong></td>
+<td>Enforce <code>WHERE cohort_count &gt;= k</code> permanently inside
+SQL views for all read-only endpoints.</td>
+<td><strong>Rejected.</strong> Starves internal analytical motors
+(<code>/stats/anomalies</code> Empirical Bayes shrinkage) of
+small-cohort prior evidence and prevents partial
+<code>MASK_SENSITIVE_FIELDS</code> views that intentionally publish
+non-sensitive directory rows (<code>unitCode</code>,
+<code>unitName</code>) while redacting sensitive metrics.</td>
+</tr>
+<tr>
+<td><strong>Option 2 (Rejected)</strong></td>
+<td>Leave <code>k-anonymity</code> masking to manual
+<code>enrichResponses(...)</code> overrides per host service.</td>
+<td><strong>Rejected.</strong> Fails to guard <code>POST /filter</code>
+/ <code>Sort</code> side-channel probing, forgets <code>findById</code>
+/ <code>export</code> / <code>cursor</code> / <code>locate</code>, and
+publishes no <code>x-ui</code> / capability contract to UI
+consumers.</td>
+</tr>
+<tr>
+<td><strong>Option 3 (Accepted)</strong></td>
+<td>Add a declarative <code>ReadOnlyKAnonymityPolicy</code> /
+<code>@ReadOnlyKAnonymity</code> contract in
+<code>AbstractReadOnlyResourceService</code> enforcing
+<code>FILTER_OUT</code> or <code>MASK_SENSITIVE_FIELDS</code> across all
+read/export endpoints, guarding <code>FilterDTO</code>/<code>Sort</code>
+against side-channel probing, clamping <code>/stats/*</code> min-bucket
+floors, and publishing <code>x-ui.resource.privacy</code>.</td>
+<td><strong>Accepted.</strong> Centralizes privacy invariants once in
+the canonical read-only starter boundary and exposes explicit metadata
+for <code>@praxisui/table</code> / Quick View consumers.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="proposed-canonical-architecture-contracts">5. Proposed Canonical
+Architecture &amp; Contracts</h2>
+<h3
+id="declarative-privacy-contract-org.praxisplatform.uischema.privacy">5.1
+Declarative Privacy Contract
+(<code>org.praxisplatform.uischema.privacy</code>)</h3>
+<h4 id="a.-policy-mode-descriptor">A. Policy Mode &amp; Descriptor</h4>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">privacy</span><span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">enum</span> ReadOnlyKAnonymityMode <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Suppresses entire cohorts with count <span class="er">&lt;</span> minBucketCount at the JPA Specification boundary</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> <span class="co">(404</span> on direct GET <span class="co">/{</span>id<span class="co">}</span> without existence disclosure<span class="co">,</span> omitted from <span class="co">/</span>filter<span class="co">,</span> <span class="co">/</span>cursor<span class="co">,</span> <span class="co">/</span>export<span class="co">).</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    FILTER_OUT<span class="op">,</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Keeps directory rows visible while redacting sensitive metric fields <span class="co">(</span>and optionally the exact</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> cohort count field<span class="co">)</span> to null and stamping suppression status aligned with SuppressionStatus<span class="co">.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    MASK_SENSITIVE_FIELDS</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> <span class="fu">ReadOnlyKAnonymityPolicy</span><span class="op">(</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> countEntityProperty<span class="op">,</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> countDtoField<span class="op">,</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> minBucketCount<span class="op">,</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        ReadOnlyKAnonymityMode mode<span class="op">,</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Set</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> maskedDtoFields<span class="op">,</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> maskCountField<span class="op">,</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> suppressionStatusField<span class="op">,</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> complementarySuppressionEnabled<span class="op">,</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> partitionKeyFields<span class="op">,</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> maxPartitionCells<span class="op">,</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> applyToStatsTabularSource</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Compact constructor validates:</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="co">// - countEntityProperty non-blank;</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    <span class="co">// - minBucketCount &gt;= 2;</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    <span class="co">// - mode non-null;</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    <span class="co">// - maskedDtoFields non-empty when mode == MASK_SENSITIVE_FIELDS;</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="co">// - complementarySuppressionEnabled requires non-empty partitionKeyFields and maxPartitionCells &gt;= 1.</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> Builder <span class="fu">builder</span><span class="op">(</span><span class="bu">String</span> countEntityProperty<span class="op">,</span> <span class="dt">int</span> minBucketCount<span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Fail-Closed Default on <code>maskCountField</code>:</strong>
+In <code>MASK_SENSITIVE_FIELDS</code> mode, <code>maskCountField</code>
+defaults to <code>true</code> when <code>countDtoField</code> is
+exposed, because publishing <code>cohortCount = 1</code> alongside
+redacted metrics leaks the existence of a unique outlier; hosts that
+only publish coarse buckets or deliberately allow counts must opt out
+explicitly (<code>maskCountField(false)</code>).</p>
+</blockquote>
+<h4 id="b.-canonical-annotation-placement-readonlykanonymity">B.
+Canonical Annotation Placement (<code>@ReadOnlyKAnonymity</code>)</h4>
+<p>Because <code>AbstractReadOnlyResourceService</code> has <strong>no
+reference</strong> to the Spring MVC <code>@RestController</code> class
+(whereas it owns <code>getResponseDtoClass()</code> and
+<code>this.getClass()</code>, matching <code>@ResourceIdentity</code>
+and <code>@CalculationMemory</code>), <code>@ReadOnlyKAnonymity</code>
+MUST be placed canonically on the <strong><code>ResponseDTO</code>
+class</strong> (preferred — enabling shared discovery across
+<code>AbstractReadOnlyResourceService</code>,
+<code>ApiDocsController</code>, and <code>CustomOpenApiResolver</code>)
+or on the <strong><code>AbstractReadOnlyResourceService</code>
+subclass</strong> — <strong>never on the Controller class</strong>:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">TYPE</span><span class="op">})</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">@Documented</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> ReadOnlyKAnonymity <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">countEntityProperty</span><span class="op">();</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">countDtoField</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> <span class="fu">minBucketCount</span><span class="op">()</span> <span class="kw">default</span> <span class="dv">5</span><span class="op">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    ReadOnlyKAnonymityMode <span class="fu">mode</span><span class="op">()</span> <span class="kw">default</span> ReadOnlyKAnonymityMode<span class="op">.</span><span class="fu">FILTER_OUT</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span><span class="op">[]</span> <span class="fu">maskedDtoFields</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">maskCountField</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">suppressionStatusField</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">complementarySuppression</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span><span class="op">[]</span> <span class="fu">partitionKeyFields</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> <span class="fu">maxPartitionCells</span><span class="op">()</span> <span class="kw">default</span> <span class="dv">5_000</span><span class="op">;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">applyToStatsTabularSource</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h4 id="c.-abstractreadonlyresourceservice-startup-validation-hooks">C.
+<code>AbstractReadOnlyResourceService</code> &amp; Startup Validation
+Hooks</h4>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> Optional<span class="op">&lt;</span>ReadOnlyKAnonymityPolicy<span class="op">&gt;</span> <span class="fu">resolveReadOnlyKAnonymityPolicy</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Resolution order:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. Subclass override;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. @ReadOnlyKAnonymity on getResponseDtoClass();</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 3. @ReadOnlyKAnonymity on this.getClass() (service bean target class);</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// and clamps minBucketCount = Math.max(declaredMin, resolveEffectiveGlobalMinBucketFloor()).</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co">/**</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a> <span class="co">*</span> Immutable<span class="co">/</span>POJO<span class="co">-</span>safe redaction seam invoked inside toResponses<span class="co">(...),</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a> <span class="co">*</span> toResourceRepresentation<span class="co">(...),</span> exportCollection<span class="co">(...),</span> and readContextualSurfaceSummary<span class="co">(...).</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a> <span class="co">*/</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> ResponseDTO <span class="fu">maskSuppressedResponse</span><span class="op">(</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        E entity<span class="op">,</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        ResponseDTO dto<span class="op">,</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        SuppressionStatus status<span class="op">,</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        ReadOnlyKAnonymityPolicy policy</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Default starter implementation supports BOTH Java records (canonical constructor reconstruction /</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ObjectMapper tree copy) and mutable POJO DTOs; hosts may override for zero-reflection speed.</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li><strong>Startup Schema &amp; Nullability Validator
+(<code>ReadOnlyKAnonymityStartupValidator</code>):</strong>
+<ol type="1">
+<li>Verify <code>countEntityProperty</code> resolves on entity
+<code>E</code>, and every entry in <code>maskedDtoFields</code> (plus
+<code>countDtoField</code> / <code>suppressionStatusField</code> when
+declared) exists on <code>ResponseDTO</code>;</li>
+<li>Reject any <strong>primitive</strong> field (<code>int</code>,
+<code>long</code>, <code>double</code>, <code>boolean</code>, etc.)
+declared in <code>maskedDtoFields</code> or <code>countDtoField</code>
+when <code>maskCountField == true</code> (fields subject to null
+redaction MUST use nullable boxed/reference types);</li>
+<li>Reject <code>FILTER_OUT</code> or <code>MASK_SENSITIVE_FIELDS</code>
+configurations where an <code>OptionSourceDescriptor</code> projects a
+masked property into its <code>label</code>, <code>description</code>,
+or <code>code</code> path.</li>
+<li>When <code>complementarySuppressionEnabled == true</code>, require
+non-empty <code>partitionKeyFields</code> and positive
+<code>maxPartitionCells</code> (default <code>5_000</code>).</li>
+</ol></li>
+</ul>
+<h3 id="enforcement-semantics-across-all-read-option-export-paths">5.2
+Enforcement Semantics Across All Read, Option &amp; Export Paths</h3>
+<h4 id="filter_out-mode">1. <code>FILTER_OUT</code> Mode</h4>
+<ul>
+<li>Automatically composes
+<code>(root, query, cb) -&gt; cb.greaterThanOrEqualTo(resolvePath(root, policy.countEntityProperty()), policy.minBucketCount())</code>
+inside <code>resolveEffectiveFilterAccessScope()</code> for all standard
+REST operations (<code>filter</code>, <code>filterByCursor</code>,
+<code>findAll</code>, <code>findAllById</code>, <code>findById</code>,
+<code>assertItemAccessible</code>, <code>locate</code>,
+<code>exportCollection</code>,
+<code>readContextualSurfaceSummary</code>).</li>
+<li><strong>Option-Source Protection (<code>filterOptions</code>,
+<code>findOptionsByIds</code>, <code>filterOptionSourceOptions</code> in
+<code>AbstractBaseQueryResourceService</code> lines 1362-1415):</strong>
+applies the exact same <code>count &gt;= minBucketCount</code>
+<code>Specification&lt;E&gt;</code> boundary to option search and by-ID
+hydration endpoints so suppressed micro-cohorts cannot be enumerated
+through autocomplete or entity lookup dropdowns.</li>
+<li>Direct <code>GET /{id}</code> on a row where
+<code>count &lt; minBucketCount</code> behaves identically to an
+out-of-scope row (<code>404 Not Found</code>), preventing existence
+disclosure.</li>
+<li><strong>Documentation &amp; Governance Warning:</strong>
+<code>FILTER_OUT</code> prevents direct small-cell disclosure,
+<strong>but does not automatically perform complementary suppression
+across paginated pages</strong> if an external grand total is also
+published. When both grand totals and row slices exist without
+complementary closure, prefer <code>MASK_SENSITIVE_FIELDS</code> with
+<code>complementarySuppressionEnabled = true</code> or
+<code>/stats/*</code> endpoints.</li>
+</ul>
+<h4 id="mask_sensitive_fields-mode">2.
+<code>MASK_SENSITIVE_FIELDS</code> Mode</h4>
+<ul>
+<li><strong>Record-Safe &amp; POJO-Safe DTO &amp; Export
+Redaction:</strong> Inside <code>toResponses(...)</code>,
+<code>toResourceRepresentation(...)</code>,
+<code>exportCollection(...)</code>, and
+<code>readContextualSurfaceSummary(...)</code>, delegates to
+<code>maskSuppressedResponse(entity, dto, status, policy)</code>:
+<ul>
+<li>Any row with <code>count &lt; effectiveMinBucketCount</code>
+receives <code>SUPPRESSED_PRIMARY_K_ANONYMITY</code>: every field listed
+in <code>maskedDtoFields</code> (plus <code>countDtoField</code> if
+<code>maskCountField == true</code>) is nulled out cleanly — supporting
+both immutable Java <code>record</code> DTOs (canonical constructor
+reconstruction) and mutable POJOs — before JSON serialization or
+CSV/Excel <code>exportCollection(...)</code>, and
+<code>suppressionStatusField</code> (if declared) is set to
+<code>"SUPPRESSED_PRIMARY_K_ANONYMITY"</code>;</li>
+<li>Rows with <code>count &gt;= effectiveMinBucketCount</code> receive
+<code>"EXACT_RELEASE"</code> in <code>suppressionStatusField</code> (if
+declared);</li>
+<li><strong>Fail-Closed Complementary Suppression Over Bounded
+Partitions (Paginated Safety):</strong> complementary suppression is
+mathematically invalid over an arbitrary paginated slice
+(<code>page</code>/<code>size</code>) because hiding only one cell
+within a 20-row page ignores peer rows on adjacent pages! Therefore,
+when <code>complementarySuppressionEnabled == true</code>:
+<ul>
+<li><code>partitionKeyFields</code> MUST be non-empty;</li>
+<li><code>findByFilter(...)</code> / <code>exportCollection(...)</code>
+evaluates primary + secondary lowest-count complementary suppression
+across the <strong>full filtered partition cohort</strong> (bounded by
+<code>maxPartitionCells</code> — failing closed with <code>422</code> /
+<code>503</code> if the filtered cohort exceeds
+<code>maxPartitionCells</code> unless the caller narrows filters to
+bounded partitions) <strong>before</strong> slicing the requested page
+or streaming export rows.</li>
+</ul></li>
+</ul></li>
+<li><strong>Anti-Side-Channel Query, Sort &amp; Option-Source Guard
+(CRITICAL):</strong>
+<ul>
+<li>If a caller sends a <code>POST /filter</code> predicate referencing
+any masked field (including mapped entity paths of
+<code>maskedDtoFields</code> or <code>countDtoField</code>),
+<code>AbstractReadOnlyResourceService</code> automatically conjoins
+<code>countEntityProperty &gt;= effectiveMinBucketCount</code> to that
+predicate (or rejects unguarded range/comparison predicates on masked
+fields with <code>400 InvalidFilterPayloadException</code>),
+<strong>ensuring suppressed rows cannot be bisected with range
+filters</strong>.</li>
+<li>If a caller requests <code>Sort</code> on a masked field,
+<code>JpaSpecification</code> / query execution rejects sorting on
+protected metric columns or translates
+<code>ORDER BY CASE WHEN count &gt;= :k THEN metric ELSE NULL END</code>
+(<code>NULLS LAST</code>) so suppressed rows never reveal their relative
+rank!</li>
+<li><code>OptionSourceDescriptor</code> startup validation forbids
+projecting any <code>maskedDtoFields</code> (or unmasked
+<code>countDtoField</code> when <code>maskCountField == true</code>) in
+option source display/code properties.</li>
+</ul></li>
+</ul>
+<h4
+id="boundary-with-statsanomalies-statsinference-and-statssimulation">3.
+Boundary with <code>/stats/anomalies</code>,
+<code>/stats/inference</code>, and <code>/stats/simulation</code></h4>
+<ul>
+<li>When <code>policy.applyToStatsTabularSource() == false</code>
+(default for <code>MASK_SENSITIVE_FIELDS</code> / shrinkage views):
+<ul>
+<li><code>buildAnomalyTabularFrameSource</code>,
+<code>buildInferenceTabularFrameSource</code>, and
+<code>resolveSimulationModelPoints</code> intentionally read the
+underlying rows <strong>without</strong> injecting the read-only
+<code>FILTER_OUT</code> predicate, allowing statistical estimators (such
+as Empirical Bayes shrinkage) to compute reliable priors over the full
+population;</li>
+<li>Simultaneously, <code>AbstractBaseQueryResourceService</code>
+<strong>automatically clamps</strong>
+<code>effectiveMinBucketCount = Math.max(policy.minBucketCount(), requestedOrGlobalMinBucketCount)</code>
+in <code>anomalyScanStats</code>, <code>inferenceStats</code>,
+<code>stochasticSimulationStats</code>, <code>groupByStats</code>,
+<code>timeSeriesStats</code>, <code>distributionStats</code>, and
+<code>comparisonStats</code> — guaranteeing <strong>fail-closed outbound
+<code>k</code>-anonymity</strong> even if a caller passes a lower
+<code>minBucketCount</code> in the stats request!</li>
+</ul></li>
+<li>When <code>policy.applyToStatsTabularSource() == true</code>: the
+<code>count &gt;= k</code> filter is enforced in the stats tabular
+source as well.</li>
+</ul>
+<h3 id="metadata-x-ui.resource-capability-publication">5.3 Metadata,
+<code>x-ui.resource</code> &amp; Capability Publication</h3>
+<ol type="1">
+<li><p><strong><code>ReadOnlyPrivacyCapability</code></strong>
+(<code>org.praxisplatform.uischema.capability</code>):</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> <span class="fu">ReadOnlyPrivacyCapability</span><span class="op">(</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> kAnonymityEnabled<span class="op">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> minBucketCount<span class="op">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        ReadOnlyKAnonymityMode mode<span class="op">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Set</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> maskedFields<span class="op">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> suppressionStatusField<span class="op">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> complementarySuppressionEnabled</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span></code></pre></div></li>
+<li><p><strong>Capabilities (<code>ResourceStructuralCapabilities</code>
+&amp; <code>CapabilitySnapshot</code>):</strong></p>
+<ul>
+<li>Add <code>@Nullable ReadOnlyPrivacyCapability privacy</code>
+(preserving backward-compatible constructor overloads).</li>
+</ul></li>
+<li><p><strong><code>x-ui.resource.privacy</code>
+(<code>ApiDocsController</code> +
+<code>docs/spec/x-ui-resource.schema.json</code>):</strong></p>
+<ul>
+<li>Publish <code>privacy</code> under <code>x-ui.resource</code>
+(<code>"kAnonymityEnabled"</code>, <code>"minBucketCount"</code>,
+<code>"mode"</code>, <code>"maskedFields"</code>,
+<code>"suppressionStatusField"</code>).</li>
+<li>Update <code>docs/spec/x-ui-resource.schema.json</code> to add
+<code>"privacy"</code> cleanly while preserving
+<code>"additionalProperties": false</code>.</li>
+</ul></li>
+<li><p><strong>Field-level privacy schema
+(<code>x-ui.privacy.kAnonymityMasked = true</code> +
+<code>docs/spec/x-ui-field.schema.json</code>):</strong></p>
+<ul>
+<li>Annotate properties listed in <code>maskedDtoFields</code> (resolved
+via <code>@ReadOnlyKAnonymity</code> on <code>ResponseDTO</code> or
+<code>service.resolveReadOnlyKAnonymityPolicy()</code>) with
+<code>"privacy": { "kAnonymityMasked": true }</code>.</li>
+<li>Because <code>docs/spec/x-ui-field.schema.json</code> enforces
+<code>"additionalProperties": false</code> at root (line 6), formally
+add optional
+<code>"privacy": { "type": "object", "additionalProperties": false, "properties": { "kAnonymityMasked": { "type": "boolean" } } }</code>
+to <code>x-ui-field.schema.json</code> so <code>@praxisui/table</code>
+and Quick View render an explicit localized privacy indicator (e.g.,
+<code>"Suppressed (k &lt; 5)"</code>) when cell value is
+<code>null</code> and row status is <code>SUPPRESSED_*</code>, rather
+than displaying misleading zeros or empty dashes.</li>
+</ul></li>
+</ol>
+<h3 id="neutral-domain-example-workforce.unit-compensation-radar">5.4
+Neutral Domain Example
+(<code>workforce.unit-compensation-radar</code>)</h3>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ReadOnlyKAnonymity</span><span class="op">(</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    countEntityProperty <span class="op">=</span> <span class="st">&quot;headcount&quot;</span><span class="op">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    countDtoField <span class="op">=</span> <span class="st">&quot;headcount&quot;</span><span class="op">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    minBucketCount <span class="op">=</span> <span class="dv">5</span><span class="op">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    mode <span class="op">=</span> ReadOnlyKAnonymityMode<span class="op">.</span><span class="fu">MASK_SENSITIVE_FIELDS</span><span class="op">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    maskedDtoFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;totalPayrollCost&quot;</span><span class="op">,</span> <span class="st">&quot;meanCompensation&quot;</span><span class="op">,</span> <span class="st">&quot;outlierSharePct&quot;</span><span class="op">},</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    suppressionStatusField <span class="op">=</span> <span class="st">&quot;suppressionStatus&quot;</span><span class="op">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    complementarySuppression <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    partitionKeyFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;organizationCode&quot;</span><span class="op">}</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> <span class="fu">UnitCompensationRadarResponseDTO</span><span class="op">(</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span> unitId<span class="op">,</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> unitCode<span class="op">,</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> unitName<span class="op">,</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> organizationCode<span class="op">,</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Integer</span> headcount<span class="op">,</span>              <span class="co">// boxed Integer (nullable when masked)</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        <span class="bu">BigDecimal</span> totalPayrollCost<span class="op">,</span>    <span class="co">// nullable when masked</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>        <span class="bu">BigDecimal</span> meanCompensation<span class="op">,</span>    <span class="co">// nullable when masked</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="bu">BigDecimal</span> outlierSharePct<span class="op">,</span>     <span class="co">// nullable when masked</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> suppressionStatus</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span>resourceKey <span class="op">=</span> <span class="st">&quot;workforce.unit-compensation-radar&quot;</span><span class="op">)</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> UnitCompensationRadarController</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">extends</span> AbstractReadOnlyResourceController<span class="op">&lt;</span>UnitCompensationRadarResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> UnitCompensationRadarFilterDTO<span class="op">&gt;</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span></code></pre></div>
+<ul>
+<li><code>GET /api/workforce/unit-compensation-radar/42</code> (where
+<code>headcount = 2</code>): <code>maskSuppressedResponse(...)</code>
+reconstructs the Java <code>record</code> DTO via its canonical
+constructor with <code>unitCode</code>, <code>unitName</code>,
+<code>organizationCode</code>,
+<code>suppressionStatus = "SUPPRESSED_PRIMARY_K_ANONYMITY"</code>, and
+<code>null</code> for <code>headcount</code>,
+<code>totalPayrollCost</code>, <code>meanCompensation</code>,
+<code>outlierSharePct</code>.</li>
+<li><code>POST /api/workforce/unit-compensation-radar/filter</code> with
+<code>meanCompensation &gt;= 12000</code>: excludes
+<code>headcount &lt; 5</code> rows automatically from matching the
+predicate (preventing probing), and when complementary suppression is
+active over <code>organizationCode</code> partitions within
+<code>maxPartitionCells</code>, prevents singleton primary suppressions
+within an organization partition.</li>
+<li><code>POST /api/workforce/unit-compensation-radar/stats/anomalies</code>:
+reads all units internally for Empirical Bayes shrinkage, while clamping
+<code>minBucketCount &gt;= 5</code> on emitted
+<code>AnomalyScanResponse</code> findings.</li>
+</ul>
+<hr />
+<h2 id="public-contract-impact-backward-compatibility-checklist">6.
+Public Contract Impact &amp; Backward Compatibility Checklist</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Impact</th>
+<th>Compatibility Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AbstractReadOnlyResourceService</code></td>
+<td>New <code>resolveReadOnlyKAnonymityPolicy()</code> + record-safe
+<code>maskSuppressedResponse(...)</code> hooks and
+<code>ReadOnlyKAnonymityStartupValidator</code>.</td>
+<td>100% opt-in (<code>Optional.empty()</code> by default); existing
+read-only services behave unchanged unless
+<code>@ReadOnlyKAnonymity</code> on <code>ResponseDTO</code>/Service or
+override is declared.</td>
+</tr>
+<tr>
+<td><code>x-ui.resource</code> &amp;
+<code>docs/spec/x-ui-resource.schema.json</code></td>
+<td>Additive optional <code>"privacy"</code> object under
+<code>x-ui.resource</code>.</td>
+<td>Update <code>x-ui-resource.schema.json</code>
+(<code>additionalProperties: false</code>); omitted when disabled.</td>
+</tr>
+<tr>
+<td><code>x-ui</code> field spec
+(<code>docs/spec/x-ui-field.schema.json</code>)</td>
+<td>Additive optional
+<code>"privacy": { "kAnonymityMasked": true }</code> on masked
+fields.</td>
+<td>Update <code>x-ui-field.schema.json</code>
+(<code>additionalProperties: false</code> at root); omitted on unmasked
+fields.</td>
+</tr>
+<tr>
+<td><code>ResourceStructuralCapabilities</code> &amp;
+<code>CapabilitySnapshot</code></td>
+<td>Additive <code>@Nullable ReadOnlyPrivacyCapability privacy</code>
+component.</td>
+<td>Preserve existing canonical constructor overloads delegating with
+<code>null</code>.</td>
+</tr>
+<tr>
+<td><code>POST /filter</code>, <code>Sort</code> &amp;
+<code>/options</code></td>
+<td>Enforces <code>count &gt;= k</code> guard on filter predicates, sort
+keys, <code>filterOptions</code>, and
+<code>findOptionsByIds</code>.</td>
+<td>Intentional security/privacy boundary; returns
+<code>400</code>/<code>422</code> or safe-masked predicate rather than
+leaking private values.</td>
+</tr>
+<tr>
+<td><code>@praxisui/table</code>, <code>@praxisui/core</code>, docs
+&amp; examples</td>
+<td>Reads <code>x-ui.resource.privacy</code>,
+<code>x-ui.privacy.kAnonymityMasked</code>, and row
+<code>suppressionStatusField</code> to render privacy badge instead of
+<code>0</code>/blank; sync table/read-only guides &amp; examples.</td>
+<td>Non-breaking progressive enhancement.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="phased-adoption-migration-workaround-removal-plan">7. Phased
+Adoption, Migration &amp; Workaround Removal Plan</h2>
+<ol type="1">
+<li><strong>Phase 1 — Core Privacy Policy &amp; Enforcement
+(<code>praxis-metadata-starter</code>):</strong>
+<ul>
+<li>Add <code>org.praxisplatform.uischema.privacy.*</code>
+(<code>ReadOnlyKAnonymity</code>, <code>ReadOnlyKAnonymityMode</code>,
+<code>ReadOnlyKAnonymityPolicy</code>,
+<code>ReadOnlyPrivacyEnforcementSupport</code>,
+<code>ReadOnlyKAnonymityStartupValidator</code>).</li>
+<li>Wire into <code>AbstractReadOnlyResourceService</code> (and
+query/option/representation/export/filter/sort pipeline in
+<code>AbstractBaseQueryResourceService</code> when read-only privacy
+policy is active).</li>
+<li>Wire into <code>CapabilityService</code>,
+<code>ApiDocsController</code>,
+<code>docs/spec/x-ui-resource.schema.json</code>, and
+<code>docs/spec/x-ui-field.schema.json</code>.</li>
+</ul></li>
+<li><strong>Phase 2 — Reference Proofs &amp; Docs
+(<code>praxis-api-quickstart</code> &amp;
+<code>praxis-workforce-showcase</code>):</strong>
+<ul>
+<li>Adopt <code>@ReadOnlyKAnonymity</code> on neutral Java
+<code>record</code> benchmark view DTOs in
+<code>praxis-api-quickstart</code>, update starter read-only security
+guides, and remove hand-rolled <code>FILTER_OUT</code>/<code>MASK</code>
+workarounds in enterprise showcases.</li>
+</ul></li>
+<li><strong>Phase 3 — UI Materialization
+(<code>praxis-ui-angular</code>):</strong>
+<ul>
+<li>Materialize <code>x-ui.resource.privacy</code>,
+<code>x-ui.privacy.kAnonymityMasked</code>, and
+<code>suppressionStatus</code> cell badges natively in
+<code>@praxisui/table</code> and Quick View, updating table schema docs
+and examples.</li>
+</ul></li>
+</ol>
+<hr />
+<h2 id="neutral-acceptance-criteria-focused-verification">8. Neutral
+Acceptance Criteria &amp; Focused Verification</h2>
+<p>Reproducible with an H2/Postgres read-only entity &amp; Java
+<code>record</code> <code>ResponseDTO</code> in
+<code>praxis-metadata-starter</code>: 1. <strong><code>FILTER_OUT</code>
++ Option-Source suite:</strong> Given cohorts with
+<code>count = 1, 4, 5, 12</code> and <code>minBucketCount = 5</code>,
+<code>POST /filter</code>, <code>POST /filter/cursor</code>,
+<code>GET /all</code>, <code>POST /export</code>, <code>GET /{id}</code>
+(<code>count = 1</code> -&gt; <code>404</code>),
+<code>filterOptions</code>, and <code>findOptionsByIds</code> never
+expose <code>count &lt; 5</code> rows. 2. <strong>Java
+<code>record</code> <code>MASK_SENSITIVE_FIELDS</code> + Complementary
+suite:</strong> <code>GET /{id}</code>, <code>POST /filter</code>, and
+<code>POST /export</code> for <code>count = 3</code> return
+<code>null</code> on all <code>maskedDtoFields</code> and
+<code>countDtoField</code> cleanly on a Java <code>record</code> DTO,
+set <code>suppressionStatus = "SUPPRESSED_PRIMARY_K_ANONYMITY"</code>,
+and enforce complementary suppression across
+<code>partitionKeyFields</code> before page slicing (failing closed when
+cohort exceeds <code>maxPartitionCells</code>). 3. <strong>Startup
+Validation &amp; Anti-Side-Channel test:</strong> Primitive
+<code>maskedDtoFields</code> or <code>OptionSourceDescriptor</code>
+referencing masked properties fails startup; filtering
+<code>meanCompensation &gt;= X</code> or sorting by
+<code>meanCompensation DESC</code> never surfaces or distinguishes
+<code>count &lt; 5</code> cohorts by their hidden metric values. 4.
+<strong>Stats floor clamp test:</strong> Calling
+<code>/stats/anomalies</code> with <code>minBucketCount = 2</code> on a
+resource declaring <code>@ReadOnlyKAnonymity(minBucketCount = 5)</code>
+clamps effective <code>minBucketCount</code> to <code>5</code> while
+allowing internal shrinkage estimators to see all cohorts when
+<code>applyToStatsTabularSource = false</code>. 5. <strong>Schema &amp;
+Capabilities test:</strong> <code>/schemas/filtered</code> validates
+against both <code>docs/spec/x-ui-resource.schema.json</code> and
+<code>docs/spec/x-ui-field.schema.json</code> and
+<code>/capabilities</code> publishes
+<code>privacy.kAnonymityEnabled = true</code>. 6. <strong>Success
+Metric:</strong> <code>0</code> duplicated manual
+<code>k-anonymity</code> SQL/mapper/export filters in read-only host
+services.</p>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

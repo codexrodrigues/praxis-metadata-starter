@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RFC (`PLAT-EVO-A`) — Canonical Preservation of `IntelligenceExecutionException` in `GovernedResourceCommandExecutor`</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">RFC (`PLAT-EVO-A`) — Canonical Preservation of
+`IntelligenceExecutionException` in
+`GovernedResourceCommandExecutor`</h1>
+</header>
+<h1
+id="rfc-plat-evo-a-canonical-preservation-of-intelligenceexecutionexception-in-governedresourcecommandexecutor">RFC
+(<code>PLAT-EVO-A</code>) — Canonical Preservation of
+<code>IntelligenceExecutionException</code> in
+<code>GovernedResourceCommandExecutor</code></h1>
+<ul>
+<li><strong>ID:</strong> <code>PLAT-EVO-A</code></li>
+<li><strong>Status:</strong> <code>proposed</code></li>
+<li><strong>Date:</strong> <code>2026-11-30</code></li>
+<li><strong>Canonical Owner:</strong>
+<code>praxis-metadata-starter</code>
+(<code>org.praxisplatform.uischema.command</code>,
+<code>org.praxisplatform.uischema.rest.exceptionhandler</code>)</li>
+<li><strong>Affected Consumers:</strong>
+<code>praxis-intelligence-starter</code>,
+<code>praxis-api-quickstart</code>,
+<code>praxis-workforce-showcase</code>, <code>@praxisui/ai</code>,
+<code>@praxisui/dynamic-form</code></li>
+<li><strong>Outcome Class:</strong> <code>supported-partially</code> +
+<code>platform-gap</code></li>
+<li><strong>Change Classification:</strong> <code>arquitetural</code> +
+<code>contrato-publico</code> (Java SPI/runtime boundary; preserves
+canonical HTTP RFC 7807 error envelopes)</li>
+</ul>
+<hr />
+<h2 id="objective">1. Objective</h2>
+<p>Preserve typed analytical engine failures
+(<code>IntelligenceExecutionException</code>) across
+<code>GovernedResourceCommandExecutor</code>,
+<code>AbstractResourceQueryController</code>, and
+<code>ResourceCommandHttpResponseAdapter</code> so that governed
+business commands invoking statistical simulation, counterfactual
+revalidation, anomaly checks, or privacy suppression guards surface
+their exact HTTP status, stable <code>errorCode</code>, sanitized
+<code>detail</code>, and <code>correlationId</code>
+(<code>X-Correlation-ID</code>) rather than collapsing into
+<code>500 UNEXPECTED_SANITIZED</code>.</p>
+<p>Related baseline architecture: <a
+href="GOVERNED-RESOURCE-COMMAND-EXECUTION-RFC.md">GOVERNED-RESOURCE-COMMAND-EXECUTION-RFC.md</a>.</p>
+<hr />
+<h2 id="observed-evidence-affected-job-workaround-cost">2. Observed
+Evidence, Affected Job &amp; Workaround Cost</h2>
+<h3 id="affected-job">2.1 Affected Job</h3>
+<p>Enterprise hosts frequently embed analytical validation, stochastic
+impact simulation, or k-anonymity privacy checks inside governed
+<code>@WorkflowAction</code> commands and versioned item mutations (for
+example, materializing a draft payroll projection or validating a budget
+ceiling simulation before committing a workflow transition). When the
+analytical runtime fails deterministically
+(<code>409 DRIFT_CIRCUIT_OPEN</code>,
+<code>422 K_ANONYMITY_SUPPRESSED</code>,
+<code>422 NON_CONVERGENT_OPTIMIZER</code>,
+<code>422 INSUFFICIENT_SAMPLE_SIZE</code>,
+<code>413 PAYLOAD_TOO_LARGE</code>,
+<code>503 INTELLIGENCE_ENGINE_UNAVAILABLE</code>,
+<code>504 JOB_TIMEOUT</code>), HTTP callers and AI agents require the
+exact domain-safe <code>ProblemDetail</code> semantics to decide whether
+to abort, widen filters, or inspect drift provenance.</p>
+<h3 id="root-cause-observed-in-code">2.2 Root Cause Observed in
+Code</h3>
+<ol type="1">
+<li><p><strong><code>praxis-metadata-starter/pom.xml</code></strong>
+already declares a non-optional compile dependency on
+<code>io.github.codexrodrigues:praxis-intelligence-contracts</code>
+(<code>0.1.0-beta.2</code>), providing
+<code>org.praxisplatform.intelligence.contracts.error.IntelligenceExecutionException</code>
+and <code>IntelligenceErrorCode</code>.</p></li>
+<li><p><strong><code>org.praxisplatform.uischema.command.GovernedResourceCommandExecutor.execute(ResourceCommandExecutionRequest)</code></strong>
+already preserves canonical typed domain exceptions via an explicit
+pass-through catch:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>ResourceVersionPreconditionException <span class="op">|</span> PraxisRuleViolationException <span class="op">|</span> CustomFieldValidationException ex<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Preserve the canonical typed failure so GlobalExceptionHandler can materialize its</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// exact status, code, field targets and rule provenance. A generic command outcome</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// would collapse concurrency decisions or erase the five-state rule evaluation.</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">throw</span> ex<span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div></li>
+<li><p>However, <code>IntelligenceExecutionException</code> (which
+extends <code>RuntimeException</code>) is <strong>not</strong> listed in
+that pass-through catch. Instead, it falls through to the trailing
+<code>catch (RuntimeException ex)</code> block, which erases
+<code>errorCode</code>, <code>httpStatus</code>, <code>detail</code>,
+and <code>correlationId</code> and returns
+<code>ResourceCommandExecutionResult.unexpected(request, "provider-exception", Map.of("exceptionType", ex.getClass().getSimpleName()))</code>
+(<code>ResourceCommandOutcome.UNEXPECTED_SANITIZED</code>).</p></li>
+<li><p><strong><code>ResourceCommandHttpResponseAdapter.toResponse(...)</code></strong>
+then converts <code>UNEXPECTED_SANITIZED</code> to
+<code>HTTP 500 Internal Server Error</code> with generic message
+<code>"Command execution failed."</code>.</p></li>
+<li><p>By contrast, query-side intelligence endpoints in
+<code>AbstractResourceQueryController</code>
+(<code>/stats/inference</code>, <code>/stats/anomalies</code>,
+<code>/stats/simulation</code>, <code>/stats/counterfactual</code>)
+deliberately let <code>IntelligenceExecutionException</code> propagate
+to MVC advice (<code>IntelligenceExceptionHandler</code> in
+<code>praxis-intelligence-starter</code> or fallback
+<code>GlobalExceptionHandler.handleIntelligenceExecution</code> in
+<code>praxis-metadata-starter</code>).</p></li>
+</ol>
+<h3 id="current-workaround-its-cost">2.3 Current Workaround &amp; Its
+Cost</h3>
+<p>To avoid returning misleading <code>500</code> errors on governed
+commands, host controllers are forced to capture
+<code>IntelligenceExecutionException</code> into a mutable
+<code>AtomicReference&lt;IntelligenceExecutionException&gt;</code>
+inside the command lambda, convert it to a dummy return value or throw
+after exiting <code>executeVersionedItemCommand</code> /
+<code>executeGovernedCommand</code>, and manually rethrow. That
+boilerplate: - leaks across every analytical command controller; - risks
+storing incomplete/inconsistent side effects if wrapped inside
+idempotency receipts without exception rollback; - diverges between
+direct-body (<code>executeVersionedItemCommandDirect</code>) and wrapped
+(<code>executeVersionedItemCommand</code>) helpers; - hides internal
+service-to-service auth failure nuances
+(<code>INTERNAL_AUTH_FAILED</code>) if ad hoc handlers map raw status
+<code>401</code> to the public client.</p>
+<hr />
+<h2 id="native-platform-inventory-adherence-matrix">3. Native Platform
+Inventory &amp; Adherence Matrix</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Current Source in Platform</th>
+<th>Adherence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canonical analytical exception &amp; wire codes</td>
+<td><code>org.praxisplatform.intelligence.contracts.error.IntelligenceExecutionException</code>
+(<code>errorCode()</code>, <code>correlationId()</code>,
+<code>detail()</code>) &amp; <code>IntelligenceErrorCode</code>
+(<code>INVALID_REQUEST(422)</code>,
+<code>INTERNAL_AUTH_FAILED(401)</code>,
+<code>INSUFFICIENT_SAMPLE_SIZE(422)</code>,
+<code>K_ANONYMITY_SUPPRESSED(422)</code>,
+<code>NON_CONVERGENT_OPTIMIZER(422)</code>,
+<code>SINGULAR_MATRIX(422)</code>, <code>DRIFT_CIRCUIT_OPEN(409)</code>,
+<code>PAYLOAD_TOO_LARGE(413)</code>,
+<code>INTELLIGENCE_ENGINE_UNAVAILABLE(503)</code>,
+<code>CONTRACT_VERSION_MISMATCH(503)</code>,
+<code>JOB_TIMEOUT(504)</code>)</td>
+<td><code>already-supported</code></td>
+</tr>
+<tr>
+<td>Dedicated Servlet MVC advice when
+<code>praxis-intelligence-starter</code> is present</td>
+<td><code>org.praxisplatform.intelligence.starter.web.IntelligenceExceptionHandler</code>
+(<code>@Order(Ordered.HIGHEST_PRECEDENCE + 100)</code>) +
+<code>IntelligenceProblemDetailMapper</code>
+(<code>application/problem+json</code>, <code>ProblemDetail</code>,
+<code>X-Correlation-ID</code> header)</td>
+<td><code>already-supported</code></td>
+</tr>
+<tr>
+<td>Fallback MVC advice in <code>praxis-metadata-starter</code></td>
+<td><code>org.praxisplatform.uischema.rest.exceptionhandler.GlobalExceptionHandler.handleIntelligenceExecution(...)</code>
+(<code>RestApiResponse.failure</code> +
+<code>CustomProblemDetail</code>, <code>errorCode</code>,
+<code>correlationId</code>, <code>traceId</code>,
+<code>X-Correlation-ID</code> header)</td>
+<td><code>already-supported</code></td>
+</tr>
+<tr>
+<td>Typed pass-through pattern in
+<code>GovernedResourceCommandExecutor</code></td>
+<td>Multi-catch pass-through for
+<code>ResourceVersionPreconditionException</code>,
+<code>PraxisRuleViolationException</code>,
+<code>CustomFieldValidationException</code></td>
+<td><code>supported-partially</code></td>
+</tr>
+<tr>
+<td>Non-throwing / programmatic command execution boundary</td>
+<td><code>ResourceCommandExecutionResult</code>,
+<code>ResourceCommandOutcome</code>,
+<code>ResourceCommandMessage</code>,
+<code>ResourceCommandHttpResponseAdapter</code> (lacks
+<code>413</code>/<code>504</code> outcomes and intelligence metadata
+preservation)</td>
+<td><code>platform-gap</code></td>
+</tr>
+<tr>
+<td>Public-edge sanitization of <code>INTERNAL_AUTH_FAILED</code></td>
+<td>Currently returns <code>401</code> verbatim in fallback advice
+(<code>GlobalExceptionHandler</code>) and
+<code>IntelligenceProblemDetailMapper</code></td>
+<td><code>platform-gap</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="evaluated-alternatives-rejected-options">4. Evaluated
+Alternatives &amp; Rejected Options</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Decision &amp; Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Option 1 (Rejected)</strong></td>
+<td>Catch <code>IntelligenceExecutionException</code> inside
+<code>GovernedResourceCommandExecutor</code> and always convert it to
+<code>ResourceCommandOutcome</code> without rethrowing.</td>
+<td><strong>Rejected for MVC defaults.</strong> Flattening by default
+breaks <code>IntelligenceExceptionHandler</code>
+(<code>@Order(HIGHEST_PRECEDENCE + 100)</code>) and
+<code>GlobalExceptionHandler.handleIntelligenceExecution</code> parity,
+forces <code>ResourceCommandHttpResponseAdapter</code> to lose
+<code>ProblemDetail</code> fields unless duplicated, and prevents
+<code>JdbcResourceCommandReceiptStore</code> from rolling back naturally
+on Spring <code>RuntimeException</code> semantics when desired.</td>
+</tr>
+<tr>
+<td><strong>Option 2 (Rejected)</strong></td>
+<td>Keep <code>AtomicReference</code> workarounds or controller-level
+<code>try/catch</code> in each consumer host.</td>
+<td><strong>Rejected.</strong> Violates Praxis platform-first
+governance; duplicates delicate error/transaction handling across every
+consumer resource.</td>
+</tr>
+<tr>
+<td><strong>Option 3 (Accepted — Dual Canonical Path)</strong></td>
+<td>Default typed pass-through in
+<code>GovernedResourceCommandExecutor</code> <strong>plus</strong> an
+explicit non-throwing capture factory/adapter path for
+programmatic/async command callers, coupled with edge sanitization for
+<code>INTERNAL_AUTH_FAILED</code>.</td>
+<td><strong>Accepted.</strong> Aligns command flows 1:1 with
+<code>/stats/*</code> query endpoints for MVC callers while giving
+non-MVC/async callers lossless structured
+<code>ResourceCommandExecutionResult</code> translation.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="proposed-canonical-architecture-contracts">5. Proposed Canonical
+Architecture &amp; Contracts</h2>
+<h3
+id="default-typed-pass-through-in-governedresourcecommandexecutor">5.1
+Default Typed Pass-Through in
+<code>GovernedResourceCommandExecutor</code></h3>
+<p>Update
+<code>org.praxisplatform.uischema.command.GovernedResourceCommandExecutor.execute(ResourceCommandExecutionRequest)</code>
+to preserve <code>IntelligenceExecutionException</code> in the canonical
+typed pass-through block:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>ResourceVersionPreconditionException</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span> PraxisRuleViolationException</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span> CustomFieldValidationException</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span> IntelligenceExecutionException ex<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Preserve canonical typed failures so Spring MVC exception advice</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// (IntelligenceExceptionHandler or GlobalExceptionHandler) materializes exact</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// HTTP status, errorCode, correlationId, and transactional rollback semantics.</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">throw</span> ex<span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h4 id="behavioral-guarantees-of-pass-through">Behavioral Guarantees of
+Pass-Through</h4>
+<ol type="1">
+<li><strong>Controller parity
+(<code>AbstractResourceQueryController</code> &amp;
+<code>AbstractCollectionCommandResourceController</code>):</strong>
+<ul>
+<li><code>executeGovernedCommand(...)</code>,
+<code>executeCollectionCommand(...)</code>,
+<code>executeItemCommand(...)</code>,
+<code>executeVersionedItemCommand(...)</code>, and
+<code>executeVersionedItemCommandDirect(...)</code> automatically
+propagate <code>IntelligenceExecutionException</code> to Spring MVC
+advice without <code>AtomicReference</code> wrappers.</li>
+</ul></li>
+<li><strong>Idempotency &amp; Transaction Integrity:</strong>
+<ul>
+<li>Inside <code>executeVersionedItemCore(...)</code>, when
+<code>resourceCommandIdempotencyStore.execute(...)</code> wraps the
+mutation, throwing <code>IntelligenceExecutionException</code> aborts
+the transaction cleanly and <strong>does not</strong> persist a spurious
+idempotency receipt in <code>praxis_resource_command_receipts</code>,
+allowing safe retry after resolving drift or engine unavailability.</li>
+</ul></li>
+<li><strong>Advice Precedence Unchanged:</strong>
+<ul>
+<li>Hosts including <code>praxis-intelligence-starter</code> continue
+returning <code>application/problem+json</code>
+<code>ProblemDetail</code> via <code>IntelligenceExceptionHandler</code>
+(<code>type = https://praxisplatform.org/problems/intelligence/&lt;slug&gt;</code>).</li>
+<li>Hosts depending solely on <code>praxis-metadata-starter</code>
+continue returning <code>RestApiResponse.failure</code> with
+<code>CustomProblemDetail</code> via
+<code>GlobalExceptionHandler.handleIntelligenceExecution</code>.</li>
+</ul></li>
+</ol>
+<h3 id="public-edge-security-hardening-for-internal_auth_failed">5.2
+Public-Edge Security Hardening for
+<code>INTERNAL_AUTH_FAILED</code></h3>
+<p><code>IntelligenceErrorCode.INTERNAL_AUTH_FAILED</code>
+(<code>httpStatus = 401</code>) represents a failed authentication
+handshake between the Java application host and its internal analytical
+sidecar (e.g., invalid service HMAC or rotated internal secret) —
+<strong>not</strong> an expired end-user session.</p>
+<p>Emitting <code>HTTP 401</code> to a browser or
+<code>@praxisui/ai</code> client causes client auth interceptors to
+falsely invalidate the user’s session or trigger a login loop, and raw
+<code>detail</code> strings may expose internal token/header diagnostic
+hints.</p>
+<p><strong>Canonical Edge Policy (<code>GlobalExceptionHandler</code>
+&amp; <code>ResourceCommandHttpResponseAdapter</code>):</strong> - When
+materializing <code>IntelligenceExecutionException</code> on a public
+client-facing HTTP boundary with
+<code>errorCode == IntelligenceErrorCode.INTERNAL_AUTH_FAILED</code>: -
+Map public HTTP status to
+<strong><code>503 Service Unavailable</code></strong> (rather than
+<code>401</code>); - Emit a fixed safe public message
+(<code>"Analytical intelligence service is temporarily unavailable."</code>);
+- Set
+<code>code</code>/<code>errorCode = "INTELLIGENCE_ENGINE_UNAVAILABLE"</code>
+on the public wire payload (while logging the actual
+<code>INTERNAL_AUTH_FAILED</code> code and <code>correlationId</code>
+server-side at <code>WARN</code>/<code>ERROR</code> level). -
+Coordinated follow-up in <code>praxis-intelligence-starter</code>
+(<code>IntelligenceProblemDetailMapper</code>): document matching edge
+sanitization flag or mapping review so both handlers remain
+symmetric.</p>
+<h3
+id="non-throwing-programmatic-capture-outcome-mapping-resourcecommandhttpresponseadapter">5.3
+Non-Throwing Programmatic Capture, Outcome Mapping &amp;
+<code>ResourceCommandHttpResponseAdapter</code></h3>
+<p>Programmatic callers of <code>GovernedResourceCommandExecutor</code>
+(such as background workers, batch loops, or async command orchestrators
+in <code>PLAT-EVO-E</code>) cannot always rely on Spring MVC
+<code>@RestControllerAdvice</code> and require a non-throwing
+<code>ResourceCommandExecutionResult</code> that preserves intelligence
+semantics without collapsing to
+<code>500 UNEXPECTED_SANITIZED</code>.</p>
+<h4
+id="proposed-canonical-additions-in-org.praxisplatform.uischema.command-org.praxisplatform.uischema.rest.failure">Proposed
+Canonical Additions in <code>org.praxisplatform.uischema.command</code>
+&amp; <code>org.praxisplatform.uischema.rest.failure</code></h4>
+<ol type="1">
+<li><p><strong><code>GovernedResourceCommandExecutor</code>:</strong>
+Keep <code>execute(request)</code> fail-fast (rethrowing typed
+exceptions to MVC advice as Mode 1: <code>RETHROW</code>), and add an
+explicit non-throwing programmatic capture path (Mode 2:
+<code>MAP_TO_OUTCOME</code>):</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResourceCommandExecutionResult <span class="fu">executeCapturingTypedFailures</span><span class="op">(</span>ResourceCommandExecutionRequest request<span class="op">)</span></span></code></pre></div>
+<ul>
+<li><strong>Mode 1 (<code>RETHROW</code>, default for
+<code>execute(...)</code>):</strong>
+<code>GovernedResourceCommandExecutor</code> rethrows
+<code>IntelligenceExecutionException</code> inside the same multi-catch
+block as
+<code>ResourceVersionPreconditionException | PraxisRuleViolationException | CustomFieldValidationException</code>.
+When <code>praxis-intelligence-starter</code> is on the classpath,
+<code>IntelligenceExceptionHandler</code>
+(<code>@Order(Ordered.HIGHEST_PRECEDENCE + 100)</code>) renders RFC 7807
+<code>ProblemDetail</code> (<code>application/problem+json</code>,
+<code>type = https://praxisplatform.org/problems/intelligence/&lt;slug&gt;</code>);
+otherwise
+<code>GlobalExceptionHandler.handleIntelligenceExecution</code> renders
+<code>RestApiResponse&lt;Object&gt;</code> with
+<code>CustomProblemDetail</code>.</li>
+<li><strong>Mode 2 (<code>MAP_TO_OUTCOME</code>, programmatic capture
+via <code>executeCapturingTypedFailures(...)</code> or
+<code>ResourceCommandExecutionResult.fromIntelligenceFailure(...)</code>):</strong>
+deterministically maps all 11 <code>IntelligenceErrorCode</code>s into
+explicit command outcomes and sanitized metadata rendered by
+<code>ResourceCommandHttpResponseAdapter</code>:</li>
+</ul></li>
+<li><p><strong>Canonical Enum Extensions
+(<code>ResourceCommandOutcome</code> &amp;
+<code>ResourceOperationFailureKind</code>):</strong> Commit to clean
+beta contract alignment (no ad hoc metadata-only HTTP status hacks):</p>
+<ul>
+<li>Add two explicit failure outcomes to
+<code>ResourceCommandOutcome</code>:
+<ul>
+<li><code>PAYLOAD_TOO_LARGE(ResourceCommandErrorCategory.VALIDATION)</code></li>
+<li><code>GATEWAY_TIMEOUT(ResourceCommandErrorCategory.UNAVAILABLE)</code></li>
+</ul></li>
+<li>Add two matching constants to
+<code>ResourceOperationFailureKind</code>:
+<ul>
+<li><code>PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, ErrorCategory.VALIDATION, "Payload too large", "payload-too-large")</code>
+(<code>413</code>)</li>
+<li><code>GATEWAY_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, ErrorCategory.SYSTEM, "Gateway timeout", "gateway-timeout")</code>
+(<code>504</code>)</li>
+</ul></li>
+</ul></li>
+</ol>
+<table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 15%" />
+<col style="width: 15%" />
+<col style="width: 15%" />
+</colgroup>
+<thead>
+<tr>
+<th><code>IntelligenceErrorCode</code></th>
+<th style="text-align: right;">Native <code>httpStatus()</code></th>
+<th style="text-align: right;">Effective Public Status</th>
+<th><code>ResourceCommandOutcome</code></th>
+<th><code>ResourceOperationFailureKind</code></th>
+<th>Safe Public Detail Policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DRIFT_CIRCUIT_OPEN</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>CONFLICT_DEPENDENCY</code></td>
+<td><code>CONFLICT_DEPENDENCY</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>K_ANONYMITY_SUPPRESSED</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>INSUFFICIENT_SAMPLE_SIZE</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>NON_CONVERGENT_OPTIMIZER</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>SINGULAR_MATRIX</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>INVALID_REQUEST</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td style="text-align: right;"><code>422</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td><code>INVALID_ENTITY</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>PAYLOAD_TOO_LARGE</code></td>
+<td style="text-align: right;"><code>413</code></td>
+<td style="text-align: right;"><code>413</code></td>
+<td><code>PAYLOAD_TOO_LARGE</code></td>
+<td><code>PAYLOAD_TOO_LARGE</code></td>
+<td>Sanitized <code>ex.detail()</code></td>
+</tr>
+<tr>
+<td><code>INTELLIGENCE_ENGINE_UNAVAILABLE</code></td>
+<td style="text-align: right;"><code>503</code></td>
+<td style="text-align: right;"><code>503</code></td>
+<td><code>UNAVAILABLE</code></td>
+<td><code>UNAVAILABLE</code></td>
+<td>Fixed safe public message</td>
+</tr>
+<tr>
+<td><code>CONTRACT_VERSION_MISMATCH</code></td>
+<td style="text-align: right;"><code>503</code></td>
+<td style="text-align: right;"><code>503</code></td>
+<td><code>UNAVAILABLE</code></td>
+<td><code>UNAVAILABLE</code></td>
+<td>Fixed safe public message (edge)</td>
+</tr>
+<tr>
+<td><code>JOB_TIMEOUT</code></td>
+<td style="text-align: right;"><code>504</code></td>
+<td style="text-align: right;"><code>504</code></td>
+<td><code>GATEWAY_TIMEOUT</code></td>
+<td><code>GATEWAY_TIMEOUT</code></td>
+<td>Fixed safe timeout message (<code>504</code>)</td>
+</tr>
+<tr>
+<td><code>INTERNAL_AUTH_FAILED</code></td>
+<td style="text-align: right;"><code>401</code></td>
+<td style="text-align: right;"><code>503</code></td>
+<td><code>UNAVAILABLE</code></td>
+<td><code>UNAVAILABLE</code></td>
+<td>Fixed safe public message (never <code>401</code>)</td>
+</tr>
+</tbody>
+</table>
+<ol start="3" type="1">
+<li><strong>Required Updates to
+<code>ResourceCommandExecutionResult</code>,
+<code>ResourceCommandHttpResponseAdapter</code>, and
+<code>ResourceCommandEvidenceSanitizer</code>:</strong>
+<ul>
+<li><strong>Fix <code>UNAVAILABLE</code> / <code>GATEWAY_TIMEOUT</code>
+hard-wipe guards:</strong> Currently
+<code>ResourceCommandExecutionResult.failure(...)</code> (line 105)
+replaces messages on <code>UNAVAILABLE</code> unconditionally, and
+<code>ResourceCommandHttpResponseAdapter.failure(...)</code> (lines
+48-52) zeroes out <code>commandMessage = null</code> whenever
+<code>outcome == ResourceCommandOutcome.UNAVAILABLE</code> (discarding
+<code>code</code> and <code>metadata</code>). Both guards MUST be
+updated so that:
+<ul>
+<li>For <code>5xx</code> server-side infrastructure outcomes
+(<code>UNAVAILABLE</code>, <code>GATEWAY_TIMEOUT</code>,
+<code>UNEXPECTED_SANITIZED</code>), raw exception/provider message text
+is still replaced with fixed safe public copy
+(<code>"Command is temporarily unavailable."</code>,
+<code>"Command timed out awaiting downstream analytical processing."</code>,
+or <code>"Command execution failed."</code>);</li>
+<li>However, allowlisted public structured metadata on
+<code>ResourceCommandMessage.metadata()</code>
+(<code>"intelligenceErrorCode"</code>, <code>"correlationId"</code>,
+<code>"retryable"</code>) is <strong>preserved</strong> (never wiped
+with <code>commandMessage = null</code>) when mapping to
+<code>CustomProblemDetail</code>:
+<ul>
+<li>Set <code>problem.setCode(resolvedPublicCode)</code> (where
+<code>INTERNAL_AUTH_FAILED</code> maps to
+<code>"INTELLIGENCE_ENGINE_UNAVAILABLE"</code>, while other codes retain
+their stable wire name such as <code>"DRIFT_CIRCUIT_OPEN"</code> or
+<code>"JOB_TIMEOUT"</code>);</li>
+<li>Set
+<code>problem.setProperty("intelligenceErrorCode", resolvedPublicCode)</code>,
+<code>problem.setProperty("correlationId", correlationId)</code> (when
+non-blank), and
+<code>problem.setProperty("retryable", retryable)</code>;</li>
+<li>Emit HTTP header
+<code>X-Correlation-ID: &lt;correlationId&gt;</code> on the
+<code>ResponseEntity</code> whenever <code>correlationId</code> is
+present;</li>
+</ul></li>
+</ul></li>
+<li><strong>Evidence sanitizer safety
+(<code>ResourceCommandEvidenceSanitizer</code>):</strong> Audited
+<code>DEFAULT_FORBIDDEN_TOKENS</code> (<code>authorization</code>,
+<code>cookie</code>, <code>package</code>, <code>password</code>,
+<code>procedure</code>, <code>rowid</code>, <code>secret</code>,
+<code>session</code>, <code>sql</code>, <code>token</code>) confirms
+allowlisted keys <code>"intelligenceErrorCode"</code>,
+<code>"correlationId"</code>, <code>"retryable"</code>,
+<code>"httpStatus"</code> do <strong>not</strong> match any forbidden
+substring, while raw exception strings or arbitrary evidence keys
+continue being scrubbed cleanly (<code>safe evidence</code> only). Note:
+map public <code>"INTERNAL_AUTH_FAILED"</code> -&gt;
+<code>"INTELLIGENCE_ENGINE_UNAVAILABLE"</code> <strong>before</strong>
+placing any code into <code>ResourceCommandMessage.metadata()</code> /
+<code>evidence</code> so no key/value reveals internal auth failure
+hints.</li>
+</ul></li>
+</ol>
+<h3 id="neutral-domain-example-workforce-payroll">5.4 Neutral Domain
+Example (<code>workforce</code> / <code>payroll</code>)</h3>
+<p>Consider a <code>payroll.simulation-runs</code> resource
+(<code>POST /api/payroll/simulation-runs/{id}/actions/promote-projection</code>)
+using <code>executeVersionedItemCommand</code>: 1. The host action
+provider verifies the <code>If-Match</code> version, loads eligible
+cohort rows, and runs <code>anchorScenarioRevalidator</code> or
+<code>counterfactualRuleValidator</code> via
+<code>praxis-intelligence-starter</code>. 2. If anchor drift exceeds
+tolerance, the analytical layer throws
+<code>new IntelligenceExecutionException(IntelligenceErrorCode.DRIFT_CIRCUIT_OPEN, "Anchor scenario variance exceeded 2.0% threshold.", correlationId)</code>.
+3. With <code>PLAT-EVO-A</code>,
+<code>GovernedResourceCommandExecutor</code> rethrows the exception
+directly; MVC advice emits <code>HTTP 409 Conflict</code> with
+<code>code = "DRIFT_CIRCUIT_OPEN"</code>,
+<code>errorCode = "DRIFT_CIRCUIT_OPEN"</code>,
+<code>correlationId</code>, and header <code>X-Correlation-ID</code>. 4.
+Neither <code>payroll.simulation-runs</code> controller nor its service
+needs any <code>AtomicReference</code> or local <code>try/catch</code>
+wrapper.</p>
+<hr />
+<h2 id="public-contract-impact-backward-compatibility-checklist">6.
+Public Contract Impact &amp; Backward Compatibility Checklist</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Impact</th>
+<th>Compatibility Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OpenAPI</code> &amp; Public Docs/Examples</td>
+<td>None on structural paths; update <code>@WorkflowAction</code> docs
+&amp; <code>praxis-api-quickstart</code> reference examples to document
+canonical
+<code>409</code>/<code>413</code>/<code>422</code>/<code>503</code>/<code>504</code>
+responses without <code>AtomicReference</code> wrappers.</td>
+<td>Non-breaking; improves conformance with documented HTTP
+responses.</td>
+</tr>
+<tr>
+<td><code>x-ui</code> / <code>@UISchema</code> /
+<code>docs/spec/*.schema.json</code></td>
+<td>None.</td>
+<td>Unchanged.</td>
+</tr>
+<tr>
+<td><code>ResourceCommandOutcome</code> &amp;
+<code>ResourceOperationFailureKind</code></td>
+<td>Add <code>PAYLOAD_TOO_LARGE</code> (<code>413</code>) and
+<code>GATEWAY_TIMEOUT</code> (<code>504</code>).</td>
+<td>Clean beta enum alignment across starter switches
+(<code>ResourceCommandHttpResponseAdapter</code>,
+<code>RestApiResponse</code> mappers).</td>
+</tr>
+<tr>
+<td><code>ResourceCommandExecutionResult</code> &amp;
+<code>ResourceCommandHttpResponseAdapter</code></td>
+<td>Preserve allowlisted <code>ResourceCommandMessage.metadata()</code>
+(<code>intelligenceErrorCode</code>, <code>correlationId</code>,
+<code>retryable</code>) and <code>X-Correlation-ID</code> header on
+<code>UNAVAILABLE</code>/<code>GATEWAY_TIMEOUT</code> while keeping raw
+provider/infra message text masked.</td>
+<td>Eliminates silent <code>commandMessage = null</code> metadata loss
+on <code>503</code>/<code>504</code>.</td>
+</tr>
+<tr>
+<td><code>GovernedResourceCommandExecutor</code></td>
+<td>Behavioral fix in <code>execute(...)</code> (propagates
+<code>IntelligenceExecutionException</code> in Mode 1
+<code>RETHROW</code> instead of catching as
+<code>RuntimeException</code>); additive
+<code>executeCapturingTypedFailures(...)</code> /
+<code>fromIntelligenceFailure(...)</code> for Mode 2
+<code>MAP_TO_OUTCOME</code>.</td>
+<td>Backward-compatible for hosts expecting RFC 7807 /
+<code>CustomProblemDetail</code> propagation; removes
+<code>AtomicReference</code> workarounds. Programmatic callers opting
+into <code>ResourceCommandExecutionResult</code> use Mode 2
+explicitly.</td>
+</tr>
+<tr>
+<td><code>GlobalExceptionHandler</code></td>
+<td>Maps <code>IntelligenceErrorCode.INTERNAL_AUTH_FAILED</code> -&gt;
+<code>503</code> (<code>INTELLIGENCE_ENGINE_UNAVAILABLE</code>) at
+public HTTP edge.</td>
+<td>Security hardening; prevents spurious <code>401</code> client
+logouts.</td>
+</tr>
+<tr>
+<td><code>praxis-intelligence-contracts</code></td>
+<td>No change required (<code>0.1.0-beta.2</code> already
+sufficient).</td>
+<td>Consumed as-is.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="phased-adoption-migration-workaround-removal-plan">7. Phased
+Adoption, Migration &amp; Workaround Removal Plan</h2>
+<ol type="1">
+<li><strong>Phase 1 — Starter Fix
+(<code>praxis-metadata-starter</code>):</strong>
+<ul>
+<li>Add <code>IntelligenceExecutionException</code> to the typed rethrow
+catch in <code>GovernedResourceCommandExecutor.execute(...)</code>.</li>
+<li>Harden
+<code>GlobalExceptionHandler.handleIntelligenceExecution</code> against
+<code>INTERNAL_AUTH_FAILED</code> public <code>401</code> leakage.</li>
+<li>Add <code>PAYLOAD_TOO_LARGE</code> (<code>413</code>) and
+<code>GATEWAY_TIMEOUT</code> (<code>504</code>) to
+<code>ResourceCommandOutcome</code> and
+<code>ResourceOperationFailureKind</code>.</li>
+<li>Update <code>ResourceCommandExecutionResult.failure(...)</code> and
+<code>ResourceCommandHttpResponseAdapter.failure(...)</code> so
+<code>UNAVAILABLE</code> and <code>GATEWAY_TIMEOUT</code> mask raw
+provider messages while preserving allowlisted
+<code>intelligenceErrorCode</code>, <code>correlationId</code>,
+<code>retryable</code>, and <code>X-Correlation-ID</code> header.</li>
+<li>Add <code>executeCapturingTypedFailures</code> + unit tests covering
+<code>409</code>, <code>413</code>, <code>422</code>, <code>503</code>,
+<code>504</code>, <code>INTERNAL_AUTH_FAILED -&gt; 503</code>,
+<code>ResourceCommandEvidenceSanitizer</code> conformance, and
+<code>JdbcResourceCommandReceiptStore</code> non-persistence on
+failure.</li>
+</ul></li>
+<li><strong>Phase 2 — Reference Consumers, Docs &amp; Playgrounds
+(<code>praxis-api-quickstart</code>,
+<code>praxis-workforce-showcase</code>, starter guides):</strong>
+<ul>
+<li>Demonstrate a neutral <code>@WorkflowAction</code> command invoking
+simulated <code>DRIFT_CIRCUIT_OPEN</code> /
+<code>K_ANONYMITY_SUPPRESSED</code> in
+<code>praxis-api-quickstart</code> and update starter command guides
+without <code>AtomicReference</code> wrappers.</li>
+<li>Remove all
+<code>AtomicReference&lt;IntelligenceExecutionException&gt;</code>
+controller workarounds in downstream enterprise showcases.</li>
+</ul></li>
+<li><strong>Phase 3 — Alignment Check
+(<code>praxis-intelligence-starter</code>):</strong>
+<ul>
+<li>Verify matching <code>INTERNAL_AUTH_FAILED</code> public-edge
+behavior in <code>IntelligenceProblemDetailMapper</code> /
+<code>IntelligenceExceptionHandler</code> while keeping
+<code>ProblemDetail</code> (<code>application/problem+json</code>)
+envelope semantics intact when starter advice is active.</li>
+</ul></li>
+</ol>
+<hr />
+<h2 id="neutral-acceptance-criteria-focused-verification">8. Neutral
+Acceptance Criteria &amp; Focused Verification</h2>
+<p>Reproducible entirely inside <code>praxis-metadata-starter</code> (no
+private host dependencies): 1. A MockMvc test controller using both
+<code>executeGovernedCommand</code> and
+<code>executeVersionedItemCommand</code> whose provider throws
+<code>IntelligenceExecutionException(DRIFT_CIRCUIT_OPEN, ..., corrId)</code>
+MUST return HTTP <code>409</code>,
+<code>errorCode = "DRIFT_CIRCUIT_OPEN"</code>,
+<code>correlationId = corrId</code>, and header
+<code>X-Correlation-ID: &lt;corrId&gt;</code>. 2. Same controller
+throwing <code>K_ANONYMITY_SUPPRESSED</code> MUST return HTTP
+<code>422</code>; throwing <code>PAYLOAD_TOO_LARGE</code> MUST return
+HTTP <code>413</code>; throwing <code>JOB_TIMEOUT</code> MUST return
+HTTP <code>504</code>; throwing
+<code>INTELLIGENCE_ENGINE_UNAVAILABLE</code> MUST return HTTP
+<code>503</code>. 3. Same controller throwing
+<code>INTERNAL_AUTH_FAILED</code> MUST return HTTP <code>503</code>
+(never <code>401</code> and without leaking secret/signature detail). 4.
+When <code>Idempotency-Key</code> is supplied on
+<code>executeVersionedItemCommand</code> and the command fails with
+<code>IntelligenceExecutionException</code>, a subsequent request with
+the same <code>Idempotency-Key</code> and payload MUST execute cleanly
+rather than replaying a failed receipt. 5.
+<code>executeCapturingTypedFailures</code> MUST capture
+<code>IntelligenceExecutionException</code> into a non-successful
+<code>ResourceCommandExecutionResult</code> that
+<code>ResourceCommandHttpResponseAdapter.toResponse(...)</code>
+translates to exact status
+<code>409</code>/<code>413</code>/<code>422</code>/<code>503</code>/<code>504</code>
++ <code>X-Correlation-ID</code>. 6. <strong>Success Metric:</strong>
+<code>0</code> instances of manual
+<code>AtomicReference&lt;IntelligenceExecutionException&gt;</code> or
+controller-level intelligence try/catch workarounds across
+<code>praxis-api-quickstart</code> and enterprise consumer hosts.</p>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

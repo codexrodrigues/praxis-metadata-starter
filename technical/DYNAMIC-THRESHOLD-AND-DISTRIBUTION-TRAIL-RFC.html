@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RFC (`PLAT-EVO-C`) — Dynamic `@Threshold` (`ratioToTarget`, `*Expr`, Half-Open Bounds) &amp; `TrailKind.DISTRIBUTION_QUANTILES` in `@CalculationMemory`</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">RFC (`PLAT-EVO-C`) — Dynamic `@Threshold`
+(`ratioToTarget`, `*Expr`, Half-Open Bounds) &amp;
+`TrailKind.DISTRIBUTION_QUANTILES` in `@CalculationMemory`</h1>
+</header>
+<h1
+id="rfc-plat-evo-c-dynamic-threshold-ratiototarget-expr-half-open-bounds-trailkind.distribution_quantiles-in-calculationmemory">RFC
+(<code>PLAT-EVO-C</code>) — Dynamic <code>@Threshold</code>
+(<code>ratioToTarget</code>, <code>*Expr</code>, Half-Open Bounds) &amp;
+<code>TrailKind.DISTRIBUTION_QUANTILES</code> in
+<code>@CalculationMemory</code></h1>
+<ul>
+<li><strong>ID:</strong> <code>PLAT-EVO-C</code></li>
+<li><strong>Status:</strong> <code>proposed</code></li>
+<li><strong>Date:</strong> <code>2026-11-30</code></li>
+<li><strong>Canonical Owner:</strong>
+<code>praxis-metadata-starter</code> (annotations,
+<code>CustomOpenApiResolver</code>,
+<code>CalculationMemoryMetadataResolver</code>,
+<code>PraxisExpressionStaticValidator</code>, <code>docs/spec/</code>)
+with coordinated runtime materialization in
+<code>praxis-ui-angular</code> (<code>@praxisui/core</code>,
+<code>@praxisui/table</code>, <code>@praxisui/charts</code>,
+<code>@praxisui/crud</code>, <code>@praxisui/rich-content</code>)</li>
+<li><strong>Affected Consumers:</strong>
+<code>praxis-api-quickstart</code>,
+<code>praxis-workforce-showcase</code>, <code>@praxisui/core</code>,
+<code>@praxisui/table</code>, <code>@praxisui/charts</code>,
+<code>@praxisui/crud</code>, <code>@praxisui/rich-content</code>,
+<code>@praxisui/ai</code></li>
+<li><strong>Outcome Class:</strong> <code>platform-gap</code></li>
+<li><strong>Change Classification:</strong> <code>arquitetural</code> +
+<code>transversal</code> + <code>contrato-publico</code>
+(<code>x-ui</code>, <code>@MicroVisualization</code>,
+<code>@Threshold</code>, <code>@CalculationMemory</code>,
+<code>@CalculationTrail</code>, <code>StepKind</code>,
+<code>docs/spec/*.schema.json</code>)</li>
+</ul>
+<hr />
+<h2 id="objective">1. Objective</h2>
+<p>Close two expressive gaps discovered in multi-tier fiscal and
+stochastic-simulation resources: 1. Enable dynamic, target-relative,
+non-overlapping threshold bands in <code>@MicroVisualization</code> /
+<code>@Threshold</code> (<code>minExpr</code>, <code>maxExpr</code>,
+<code>valueExpr</code>, <code>equalsExpr</code>, <code>labelExpr</code>,
+<code>ratioToTarget</code>, <code>minExclusive</code>,
+<code>maxExclusive</code>), statically validated by
+<code>PraxisExpressionStaticValidator</code> and evaluated per row with
+cache-safe dependency tracking in <code>@praxisui/core</code> and
+<code>@praxisui/table</code>. 2. Add explicit trail taxonomy
+(<code>TrailKind</code>: <code>ADDITIVE_WATERFALL</code>,
+<code>DISTRIBUTION_QUANTILES</code>, <code>RATIO_COMPARISON</code>) and
+statistical <code>StepKind</code> roles (<code>QUANTILE</code>,
+<code>TAIL_RISK</code>, <code>PROBABILITY</code>,
+<code>BENCHMARK</code>, <code>DELTA</code>, <code>METRIC</code>) to
+<code>@CalculationMemory</code> / <code>@CalculationTrail</code> so
+quantile envelopes
+(<code>P05</code>/<code>P25</code>/<code>P50</code>/<code>P75</code>/<code>P95</code>/<code>CVaR95</code>),
+exceedance probabilities, and pre/post ratio comparisons are modeled
+faithfully without inventing artificial additive algebraic
+identities.</p>
+<p>Related schema specification: <a
+href="../spec/x-ui-field.schema.json">x-ui-field.schema.json</a>.</p>
+<hr />
+<h2 id="observed-evidence-affected-jobs-workaround-cost">2. Observed
+Evidence, Affected Jobs &amp; Workaround Cost</h2>
+<h3 id="gap-1-static-only-threshold-constants-vs-tiered-ceilings">2.1
+Gap 1 — Static-Only <code>@Threshold</code> Constants vs Tiered
+Ceilings</h3>
+<ul>
+<li><strong>Affected job:</strong> Enterprise payroll and budget tables
+render occupancy or spending indicators (<code>personnelSpendPct</code>)
+against statutory limits that vary per row
+(<code>row.statutoryCeilingPct</code> = 49% for central executive tiers,
+54% for regional agencies, 60% for consolidated fiscal entities).</li>
+<li><strong>Current limitation observed:</strong>
+<ul>
+<li><code>org.praxisplatform.uischema.annotation.Threshold</code> only
+defines compile-time constants (<code>double min()</code>,
+<code>double max()</code>, <code>double value()</code>,
+<code>String equalsValue()</code>, <code>String tone()</code>,
+<code>String label()</code>).</li>
+<li><code>CustomOpenApiResolver.applyMicroVisualization(...)</code>
+requires at least one static constant in <code>Threshold</code>
+(otherwise logs a warning and discards the threshold) and does not
+serialize threshold-level <code>*Expr</code> attributes.</li>
+<li><code>docs/spec/x-ui-field.schema.json</code> declares
+<code>"additionalProperties": false</code> on
+<code>presentation.visualization.thresholds.items</code>.</li>
+<li><code>PraxisExpressionStaticValidator</code> validates
+<code>VISUALIZATION_EXPR_KEYS</code> at the visualization root
+(<code>thresholdsExpr</code>, <code>valueExpr</code>,
+<code>targetExpr</code>, etc.) <strong>but never inspects items inside
+<code>viz.get("thresholds")</code></strong>.</li>
+</ul></li>
+<li><strong>Current workaround &amp; cost:</strong>
+<ul>
+<li>Hosts either hardcode misleading single-tier thresholds (e.g.,
+classifying 48% as <code>success</code> even when the row’s statutory
+ceiling is 49%, violating the warning zone!), <strong>or</strong>
+normalize values inside DTO projection fields
+(<code>ratioOfCeiling = spend / ceiling * 100</code>) which decouples
+the cell readout from the real statutory metric and forces
+<code>@UISchema</code> presentation workarounds.</li>
+</ul></li>
+</ul>
+<h3
+id="gap-2-additive-only-calculationtrail-vs-quantile-distributional-outputs">2.2
+Gap 2 — Additive-Only <code>@CalculationTrail</code> vs Quantile &amp;
+Distributional Outputs</h3>
+<ul>
+<li><strong>Affected job:</strong> Analytical drawers
+(<code>PraxisAnalyticalDrawerComponent</code>) and calculation breakdown
+components (<code>PraxisCalculationWaterfallComponent</code>) explain
+both deterministic legal formulas
+(<code>base + additions - deductions &lt;= cap -&gt; result</code>)
+<strong>and</strong> non-additive stochastic or distributional outcomes
+(<code>P05</code>, <code>P25</code>, <code>P50</code>, <code>P75</code>,
+<code>P95</code>, <code>CVaR95</code>, breach probabilities
+<code>P(spend &gt; limit)</code>, or ratio comparisons such as pre/post
+inequality dispersion).</li>
+<li><strong>Current limitation observed:</strong>
+<ul>
+<li><code>@CalculationTrail</code> has no <code>kind()</code>
+discriminator (<code>TrailKind</code>).</li>
+<li><code>CalculationMemoryMetadataResolver</code>,
+<code>PraxisAnalyticalDrawerComponent</code>
+(<code>resolveCalculationTrail</code> /
+<code>resolveTrailBridgeSteps</code>), and
+<code>normalizeCalculationWaterfallTrails</code>
+(<code>@praxisui/charts</code>) assume every trail is an additive
+waterfall
+(<code>base -&gt; addition -&gt; deduction -&gt; factor -&gt; cap -&gt; result</code>
+rendered in <code>bridge</code> / <code>pipeline</code> / waterfall bar
+modes).</li>
+<li><code>StepKind</code>
+(<code>org.praxisplatform.uischema.annotation.StepKind</code>) only
+contains <code>BASE</code>, <code>ADDITION</code>,
+<code>DEDUCTION</code>, <code>FACTOR</code>, <code>CAP</code>,
+<code>SUBTOTAL</code>.</li>
+</ul></li>
+<li><strong>Current workaround &amp; cost:</strong>
+<ul>
+<li>To avoid misleading waterfall bars or duplicating
+<code>baseExpr</code> into <code>additionExpr</code>, hosts write
+tautological formulas like
+<code>p90Terminal = p50Terminal + (p90Terminal - p50Terminal)</code> or
+stuff summary percentiles into generic <code>SUBTOTAL</code> steps —
+distorting probabilistic semantics in UI charts and AI
+explanations.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="native-platform-inventory-adherence-matrix">3. Native Platform
+Inventory &amp; Adherence Matrix</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Current Source</th>
+<th>Adherence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Micro-visualization expressions (<code>valueExpr</code>,
+<code>targetExpr</code>, <code>thresholdsExpr</code>)</td>
+<td><code>@MicroVisualization</code>,
+<code>CustomOpenApiResolver.applyMicroVisualization</code>,
+<code>PraxisExpressionStaticValidator</code></td>
+<td><code>supported-partially</code></td>
+</tr>
+<tr>
+<td>Static inclusive threshold matching (<code>equals</code>,
+<code>min</code>, <code>max</code>, <code>value</code>)</td>
+<td><code>@Threshold</code>,
+<code>resolvePraxisMicroVisualizationTone(...)</code>
+(<code>@praxisui/core</code>, lines 323-335 inclusive bounds)</td>
+<td><code>supported-partially</code></td>
+</tr>
+<tr>
+<td>Dynamic per-threshold bounds (<code>*Expr</code>,
+<code>ratioToTarget</code>, half-open
+<code>minExclusive</code>/<code>maxExclusive</code>)</td>
+<td>Not present in <code>@Threshold</code>,
+<code>x-ui-field.schema.json</code>, <code>@praxisui/core</code>, or
+<code>@praxisui/table</code> signature cache</td>
+<td><code>platform-gap</code></td>
+</tr>
+<tr>
+<td>Additive calculation memory (<code>@CalculationMemory</code>,
+<code>@CalculationTrail</code>, <code>@CalculationStep</code>)</td>
+<td><code>CalculationMemoryMetadataResolver</code>,
+<code>ApiDocsController</code> (<code>schemaType=response</code>),
+<code>PraxisAnalyticalDrawerComponent</code>,
+<code>PraxisCalculationWaterfallComponent</code></td>
+<td><code>already-supported</code> (for additive trails)</td>
+</tr>
+<tr>
+<td>Non-additive quantile/comparison trails
+(<code>TrailKind.DISTRIBUTION_QUANTILES</code>,
+<code>TrailKind.RATIO_COMPARISON</code>)</td>
+<td>Not present in <code>@CalculationTrail</code>,
+<code>StepKind</code>, <code>PraxisExpressionStaticValidator</code>,
+<code>@praxisui/table</code>, <code>@praxisui/charts</code>, or
+<code>@praxisui/ai</code></td>
+<td><code>platform-gap</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="evaluated-alternatives-rejected-options">4. Evaluated
+Alternatives &amp; Rejected Options</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Decision &amp; Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Option 1 (Rejected)</strong></td>
+<td>Rely exclusively on
+<code>@MicroVisualization.thresholdsExpr()</code> returning raw JSON
+array strings/objects from DTO fields.</td>
+<td><strong>Rejected.</strong> Forces every DTO to materialize a
+synthetic JSON/list column per micro-visualization just to scale
+warning/danger percentages, bloating payload size and bypassing
+<code>@Threshold</code> declarative validation.</td>
+</tr>
+<tr>
+<td><strong>Option 2 (Rejected)</strong></td>
+<td>Allow arbitrary unvalidated <code>extraProperties</code> on
+<code>@Threshold</code> or keep <code>StepKind.SUBTOTAL</code> for
+stochastic quantiles, and keep inclusive
+<code>min</code>/<code>max</code> only.</td>
+<td><strong>Rejected.</strong> Weakens
+<code>x-ui-field.schema.json</code>
+(<code>additionalProperties: false</code>), disables
+<code>PraxisExpressionStaticValidator</code> compile/startup safety,
+leaves exact threshold boundary overlap (<code>num == 0.95</code> or
+<code>num == 1.00</code>) broken, and causes waterfall bridge renderers
+to draw cumulative sums over quantiles.</td>
+</tr>
+<tr>
+<td><strong>Option 3 (Accepted)</strong></td>
+<td>Extend <code>@Threshold</code> with
+<code>minExpr</code>/<code>maxExpr</code>/<code>valueExpr</code>/<code>equalsExpr</code>/<code>labelExpr</code>,
+<code>ratioToTarget</code>, and
+<code>minExclusive</code>/<code>maxExclusive</code>, and introduce
+<code>TrailKind</code> (<code>ADDITIVE_WATERFALL</code>,
+<code>DISTRIBUTION_QUANTILES</code>, <code>RATIO_COMPARISON</code>) +
+<code>StepKind.QUANTILE</code> (et al.) with strict static validation
+and multi-package Angular materialization.</td>
+<td><strong>Accepted.</strong> Preserves declarative governance, passes
+full expression checks at startup, removes exact boundary collisions,
+and separates additive waterfalls from quantile/ratio envelopes across
+<code>@praxisui/core</code>, <code>@praxisui/table</code>,
+<code>@praxisui/charts</code>, <code>@praxisui/crud</code>,
+<code>@praxisui/rich-content</code>, and <code>@praxisui/ai</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="proposed-canonical-architecture-contracts">5. Proposed Canonical
+Architecture &amp; Contracts</h2>
+<h3
+id="part-1-dynamic-threshold-ratiototarget-half-open-boundary-semantics">5.1
+Part 1 — Dynamic <code>@Threshold</code>, <code>ratioToTarget</code>
+&amp; Half-Open Boundary Semantics</h3>
+<h4
+id="a.-java-annotation-contract-org.praxisplatform.uischema.annotation.threshold">A.
+Java Annotation Contract
+(<code>org.praxisplatform.uischema.annotation.Threshold</code>)</h4>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Documented</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({})</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> Threshold <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> <span class="fu">min</span><span class="op">()</span> <span class="kw">default</span> <span class="bu">Double</span><span class="op">.</span><span class="fu">NaN</span><span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">minExpr</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">minExclusive</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> <span class="fu">max</span><span class="op">()</span> <span class="kw">default</span> <span class="bu">Double</span><span class="op">.</span><span class="fu">NaN</span><span class="op">;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">maxExpr</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">maxExclusive</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> <span class="fu">value</span><span class="op">()</span> <span class="kw">default</span> <span class="bu">Double</span><span class="op">.</span><span class="fu">NaN</span><span class="op">;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">valueExpr</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">equalsValue</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">equalsExpr</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">tone</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;info&quot;</span><span class="op">;</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">label</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">labelExpr</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> When true<span class="co">,</span> numeric bounds <span class="co">(</span>min<span class="co">/</span>max<span class="co">/</span>value and their <span class="co">*</span>Expr counterparts<span class="co">)</span> are evaluated</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> against <span class="co">(</span>resolvedValue <span class="co">/</span> resolvedTarget<span class="co">)</span> rather than raw resolvedValue<span class="co">,</span> and bullet</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> bands scale proportionally against the enclosing visualization<span class="co">&#39;</span>s target<span class="co">/</span>targetExpr<span class="co">.</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">ratioToTarget</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Boundary Overlap Defect Caught &amp; Fixed:</strong> Verified
+in
+<code>projects/praxis-core/src/lib/models/presentation-visualization.model.ts</code>
+(lines 323-335): <code>resolvePraxisMicroVisualizationTone(...)</code>
+currently evaluates <code>min</code> and <code>max</code>
+<strong>inclusively</strong>
+(<code>num &gt;= t.min &amp;&amp; num &lt;= t.max</code>) in declared
+order. Without <code>minExclusive</code> / <code>maxExclusive</code>,
+adjacent bands such as <code>[0, 0.90]</code>,
+<code>[0.90, 0.95]</code>, <code>[0.95, 1.00]</code>,
+<code>[1.00, +inf)</code> misclassify exact cutoffs (<code>0.95</code>
+matches <code>warning</code> instead of <code>danger</code>, and
+<code>1.00</code> matches <code>danger</code> instead of
+<code>critical</code>)! Adding <code>minExclusive</code> /
+<code>maxExclusive</code> (default <code>false</code> for backward
+compatibility) makes half-open bands <code>[min, max)</code> exact and
+deterministic.</p>
+</blockquote>
+<h4
+id="b.-openapi-x-ui-emission-customopenapiresolver.applymicrovisualization">B.
+OpenAPI <code>x-ui</code> Emission
+(<code>CustomOpenApiResolver.applyMicroVisualization</code>)</h4>
+<p>Inside <code>x-ui.presentation.visualization.thresholds[]</code>: -
+Emit <code>"min"</code> or <code>"minExpr"</code>, <code>"max"</code> or
+<code>"maxExpr"</code>, <code>"value"</code> or
+<code>"valueExpr"</code>, <code>"equals"</code> or
+<code>"equalsExpr"</code>, <code>"tone"</code>, <code>"label"</code> or
+<code>"labelExpr"</code>, plus <code>"minExclusive": true</code>,
+<code>"maxExclusive": true</code>, and
+<code>"ratioToTarget": true</code> (boolean flags omitted when
+<code>false</code> for wire compactness). - <strong>Static &amp;
+Mutual-Exclusivity Rules enforced by <code>CustomOpenApiResolver</code>
+/ <code>PraxisExpressionStaticValidator</code>:</strong> 1.
+<code>hasCondition</code> is satisfied if at least one of
+<code>{min, minExpr, max, maxExpr, value, valueExpr, equalsValue, equalsExpr}</code>
+is declared; otherwise log warning and discard as today. 2. Declaring
+both static and dynamic values for the same bound on a single
+<code>@Threshold</code> (e.g., both <code>min</code> and
+<code>minExpr</code>, <code>max</code> and <code>maxExpr</code>,
+<code>value</code> and <code>valueExpr</code>, <code>equalsValue</code>
+and <code>equalsExpr</code>, or <code>label</code> and
+<code>labelExpr</code>) is a <strong>strict validation error</strong>
+(fail startup in strict mode). 3. Declaring
+<code>ratioToTarget = true</code> requires the enclosing
+<code>@MicroVisualization</code> to declare either a finite non-zero
+<code>target()</code> or a non-blank <code>targetExpr()</code>;
+otherwise reject with a validation error (never infer an arbitrary
+denominator). 4. <code>tone()</code> remains validated against
+<code>QuickFilterTone.allowedWireValues()</code>.</p>
+<h4 id="c.-praxisexpressionstaticvalidator-x-ui-field.schema.json">C.
+<code>PraxisExpressionStaticValidator</code> &amp;
+<code>x-ui-field.schema.json</code></h4>
+<ol type="1">
+<li>In
+<code>PraxisExpressionStaticValidator.validateSchemaExpressions(...)</code>,
+iterate <code>viz.get("thresholds")</code>:
+<ul>
+<li>For each threshold map <code>t</code> at index <code>i</code>,
+validate <code>"minExpr"</code>, <code>"maxExpr"</code>,
+<code>"valueExpr"</code>, <code>"equalsExpr"</code>, and
+<code>"labelExpr"</code> via <code>validateVizField(...)</code> against
+<code>validPropNames</code> (context:
+<code>schemaName + "." + propName + ".thresholds[" + i + "]." + key</code>).</li>
+<li>Enforce mutual exclusivity between static/dynamic pairs and
+<code>ratioToTarget -&gt; (target || targetExpr)</code> invariant.</li>
+</ul></li>
+<li>In <code>docs/spec/x-ui-field.schema.json</code> under
+<code>presentation.visualization.properties.thresholds.items.properties</code>
+(retaining <code>"additionalProperties": false</code>):
+<ul>
+<li>Match the existing <code>thresholdsExpr</code> /
+<code>itemsExpr</code> schema shape
+(<code>{ "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object" }] }</code>
+supporting both expression strings and JsonLogic AST objects,
+identically to TypeScript <code>JsonLogicExpression | string</code>) for
+<code>"minExpr"</code>, <code>"maxExpr"</code>,
+<code>"valueExpr"</code>, <code>"equalsExpr"</code>, and
+<code>"labelExpr"</code>;</li>
+<li>Add <code>"minExclusive": { "type": "boolean" }</code>,
+<code>"maxExclusive": { "type": "boolean" }</code>, and
+<code>"ratioToTarget": { "type": "boolean" }</code>.</li>
+</ul></li>
+<li><strong>Tone Normalization Parity (<code>QuickFilterTone</code> vs
+<code>PraxisPresentationVisualizationTone</code>):</strong>
+<ul>
+<li><code>x-ui-field.schema.json</code> permits the 10-value
+<code>QuickFilterTone</code> set (<code>neutral</code>,
+<code>primary</code>, <code>secondary</code>, <code>info</code>,
+<code>success</code>, <code>warning</code>, <code>danger</code>,
+<code>critical</code>, <code>positive</code>, <code>negative</code>),
+whereas <code>@praxisui/core</code>’s <code>VISUALIZATION_TONES</code> /
+<code>STACKED_BAR_TONE_PAINT</code> supports the 6 visualization tones
+(<code>neutral</code>, <code>info</code>, <code>success</code>,
+<code>warning</code>, <code>danger</code>, <code>critical</code>).
+<code>@praxisui/core</code> MUST normalize alias tones deterministically
+(<code>positive -&gt; success</code>,
+<code>negative -&gt; danger</code>, <code>primary -&gt; info</code>,
+<code>secondary -&gt; neutral</code>, <code>muted -&gt; neutral</code>)
+rather than dropping unknown tones at runtime!</li>
+</ul></li>
+</ol>
+<h4 id="d.-praxisuicore-multi-package-angular-materialization">D.
+<code>@praxisui/core</code> &amp; Multi-Package Angular
+Materialization</h4>
+<ol type="1">
+<li><p><strong>Models &amp; Evaluator
+(<code>projects/praxis-core/src/lib/models/presentation-visualization.model.ts</code>
+&amp; <code>PraxisMicroVizHostComponent</code>):</strong></p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">interface</span> PraxisPresentationVisualizationThreshold {</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  label<span class="op">?:</span> <span class="dt">string</span><span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  labelExpr<span class="op">?:</span> JsonLogicExpression <span class="op">|</span> <span class="dt">string</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  value<span class="op">?:</span> <span class="dt">number</span><span class="op">;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  valueExpr<span class="op">?:</span> JsonLogicExpression <span class="op">|</span> <span class="dt">string</span><span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  min<span class="op">?:</span> <span class="dt">number</span><span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  minExpr<span class="op">?:</span> JsonLogicExpression <span class="op">|</span> <span class="dt">string</span><span class="op">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  minExclusive<span class="op">?:</span> <span class="dt">boolean</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  max<span class="op">?:</span> <span class="dt">number</span><span class="op">;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  maxExpr<span class="op">?:</span> JsonLogicExpression <span class="op">|</span> <span class="dt">string</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  maxExclusive<span class="op">?:</span> <span class="dt">boolean</span><span class="op">;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  equals<span class="op">?:</span> <span class="dt">unknown</span><span class="op">;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  equalsExpr<span class="op">?:</span> JsonLogicExpression <span class="op">|</span> <span class="dt">string</span><span class="op">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  ratioToTarget<span class="op">?:</span> <span class="dt">boolean</span><span class="op">;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  tone<span class="op">?:</span> PraxisPresentationVisualizationTone<span class="op">;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<ul>
+<li>Per-row threshold resolution pipeline:
+<ul>
+<li>First evaluate <code>minExpr</code>, <code>maxExpr</code>,
+<code>valueExpr</code>, <code>equalsExpr</code>, and
+<code>labelExpr</code> against the row context (including related row
+columns and environment variables) and normalize any alias tone
+(<code>positive -&gt; success</code>, etc.).</li>
+<li>Compute bound checks with explicit exclusivity:
+<ul>
+<li>Lower bound check:
+<code>t.minExclusive ? num &gt; t.min : num &gt;= t.min</code>;</li>
+<li>Upper bound check:
+<code>t.maxExclusive ? num &lt; t.max : num &lt;= t.max</code>.</li>
+</ul></li>
+<li>If <code>t.ratioToTarget === true</code>:
+<ul>
+<li><strong>Fail-closed denominator guard:</strong> resolve
+<code>effectiveTarget</code> from <code>targetExpr</code> /
+<code>target</code>; if
+<code>resolvedTarget === undefined || !Number.isFinite(resolvedTarget) || resolvedTarget &lt;= 0</code>,
+skip ratio evaluation for that threshold (never divide by <code>0</code>
+or emit <code>NaN</code>/<code>Infinity</code>; fall back to next
+matching threshold or <code>fallbackTone</code> /
+<code>'neutral'</code>).</li>
+<li>Otherwise compare <code>ratio = num / resolvedTarget</code> against
+the threshold’s bounds and convert <code>bullet</code> band endpoints
+(<code>min * resolvedTarget</code>, <code>max * resolvedTarget</code>)
+before computing scale percentages in
+<code>PraxisMicroVizHostComponent</code>.</li>
+</ul></li>
+</ul></li>
+</ul></li>
+<li><p><strong>Verified Table Row Signature Caching &amp; Consumer
+Parity (<code>praxis-ui-angular</code>):</strong></p>
+<ul>
+<li><code>projects/praxis-table/src/lib/praxis-table.ts</code> (lines
+26273-26335): update the micro-visualization signature dependency
+scanner (<code>signaturePaths</code>) to walk <code>thresholds[]</code>
+and
+<code>conditionalRenderers[].renderer.microVisualization.visualization.thresholds[]</code>
+(<code>minExpr</code>, <code>maxExpr</code>, <code>valueExpr</code>,
+<code>equalsExpr</code>, <code>labelExpr</code>) so table cell
+memoization invalidates whenever a referenced dynamic ceiling column
+(e.g., <code>row.prudentialAlertLimit</code>) changes!</li>
+<li>Propagate dynamic threshold evaluation consistently across sibling
+micro-visualization consumers that normalize
+<code>thresholdsExpr</code>:
+<ul>
+<li><code>projects/praxis-table/src/lib/components/praxis-analytical-drawer/praxis-analytical-drawer.component.ts</code>
+(line 5958
+<code>applyArrayExpr('thresholds', viz.thresholdsExpr)</code>)</li>
+<li><code>projects/praxis-crud/src/lib/components/praxis-kpi-band/praxis-kpi-band.component.ts</code>
+(line 1497)</li>
+<li><code>projects/praxis-rich-content/src/lib/praxis-rich-content.ts</code>
+(line 7513)</li>
+<li><code>projects/praxis-table/src/lib/columns-config-editor/columns-config-editor.component.ts</code>
+(lines 5281, 6136) and authoring schema/manifests
+(<code>praxis-table-authoring-manifest.ts</code>,
+<code>praxis-crud-authoring-manifest.ts</code>).</li>
+</ul></li>
+</ul></li>
+</ol>
+<h4 id="e.-neutral-example-payroll.fiscal-indicators">E. Neutral Example
+(<code>payroll.fiscal-indicators</code>)</h4>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@MicroVisualization</span><span class="op">(</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    kind <span class="op">=</span> MicroVisualizationKind<span class="op">.</span><span class="fu">BULLET</span><span class="op">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    valueExpr <span class="op">=</span> <span class="st">&quot;row.personnelSpendPct&quot;</span><span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    targetExpr <span class="op">=</span> <span class="st">&quot;row.statutoryCeilingPct&quot;</span><span class="op">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    maxExpr <span class="op">=</span> <span class="st">&quot;row.statutoryCeilingPct * 1.15&quot;</span><span class="op">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    valueSuffix <span class="op">=</span> <span class="st">&quot;%&quot;</span><span class="op">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    fallbackText <span class="op">=</span> <span class="st">&quot;Personnel expenditure ratio vs statutory ceiling&quot;</span><span class="op">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    thresholds <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Threshold</span><span class="op">(</span>max <span class="op">=</span> <span class="fl">0.90</span><span class="op">,</span> maxExclusive <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> ratioToTarget <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tone <span class="op">=</span> <span class="st">&quot;success&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Within compliant band (&lt;90%)&quot;</span><span class="op">),</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Threshold</span><span class="op">(</span>min <span class="op">=</span> <span class="fl">0.90</span><span class="op">,</span> max <span class="op">=</span> <span class="fl">0.95</span><span class="op">,</span> maxExclusive <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> ratioToTarget <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tone <span class="op">=</span> <span class="st">&quot;warning&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Alert threshold [90%, 95%)&quot;</span><span class="op">),</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Threshold</span><span class="op">(</span>min <span class="op">=</span> <span class="fl">0.95</span><span class="op">,</span> max <span class="op">=</span> <span class="fl">1.00</span><span class="op">,</span> maxExclusive <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> ratioToTarget <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tone <span class="op">=</span> <span class="st">&quot;danger&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Prudential zone [95%, 100%)&quot;</span><span class="op">),</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Threshold</span><span class="op">(</span>min <span class="op">=</span> <span class="fl">1.00</span><span class="op">,</span> ratioToTarget <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tone <span class="op">=</span> <span class="st">&quot;critical&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Statutory ceiling reached or exceeded (&gt;=100%)&quot;</span><span class="op">)</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">BigDecimal</span> personnelSpendPct<span class="op">;</span></span></code></pre></div>
+<p>For an entity with <code>statutoryCeilingPct = 49.0</code>,
+<code>48.0%</code> yields <code>ratio = 0.9796 -&gt; danger</code>;
+exact <code>49.0%</code> yields
+<code>ratio = 1.0000 -&gt; critical</code> (skipping the half-open
+<code>[0.95, 1.00)</code> band cleanly); whereas for an entity with
+<code>statutoryCeilingPct = 54.0</code>, <code>48.0%</code> yields
+<code>ratio = 0.8889 -&gt; success</code>. <em>(Alternatively, when
+limits vary independently of a linear ratio — e.g., absolute currency
+bands — hosts use
+<code>@Threshold(minExpr = "row.prudentialWarningLimit", maxExpr = "row.prudentialAlertLimit", maxExclusive = true, tone = "warning")</code>
+directly without <code>ratioToTarget</code>.)</em></p>
+<hr />
+<h3
+id="part-2-trailkind.distribution_quantiles-trailkind.ratio_comparison-in-calculationmemory">5.2
+Part 2 — <code>TrailKind.DISTRIBUTION_QUANTILES</code> &amp;
+<code>TrailKind.RATIO_COMPARISON</code> in
+<code>@CalculationMemory</code></h3>
+<h4
+id="a.-canonical-trailkind-extended-stepkind-org.praxisplatform.uischema.annotation">A.
+Canonical <code>TrailKind</code> &amp; Extended <code>StepKind</code>
+(<code>org.praxisplatform.uischema.annotation</code>)</h4>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">enum</span> TrailKind <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Classical deterministic decomposition<span class="co">:</span> Base <span class="co">(+</span> Additions<span class="co">)</span> <span class="co">(-</span> Deductions<span class="co">)</span> <span class="co">(*</span> Factor<span class="co">)</span> <span class="co">(</span><span class="er">&lt;</span><span class="co">=</span> Cap<span class="co">)</span> <span class="co">-&gt;</span> Result<span class="co">.</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ADDITIVE_WATERFALL</span><span class="op">(</span><span class="st">&quot;additive_waterfall&quot;</span><span class="op">),</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Non<span class="co">-</span>additive quantile or probabilistic envelope <span class="co">(</span>e<span class="co">.</span>g<span class="co">.,</span> P05 <span class="co">/</span> P25 <span class="co">/</span> P50 <span class="co">/</span> P75 <span class="co">/</span> P95 <span class="co">/</span> CVaR95<span class="co">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> exceedance probability<span class="co">,</span> and statutory benchmark markers<span class="co">).</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">DISTRIBUTION_QUANTILES</span><span class="op">(</span><span class="st">&quot;distribution_quantiles&quot;</span><span class="op">),</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Comparative ratios or pre<span class="co">/</span>post dispersion metrics <span class="co">(</span>e<span class="co">.</span>g<span class="co">.,</span> baseline vs simulated index<span class="co">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> concentration delta<span class="co">,</span> compliance headrooms<span class="co">)</span> that do not form a cumulative waterfall<span class="co">.</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">RATIO_COMPARISON</span><span class="op">(</span><span class="st">&quot;ratio_comparison&quot;</span><span class="op">);</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> <span class="bu">String</span> wireValue<span class="op">;</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="fu">TrailKind</span><span class="op">(</span><span class="bu">String</span> wireValue<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">wireValue</span> <span class="op">=</span> wireValue<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">wireValue</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> wireValue<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Extend <code>org.praxisplatform.uischema.annotation.StepKind</code>
+(already used by <code>@CalculationStep.kind()</code>):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">enum</span> StepKind <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="fu">BASE</span><span class="op">(</span><span class="st">&quot;base&quot;</span><span class="op">),</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">ADDITION</span><span class="op">(</span><span class="st">&quot;addition&quot;</span><span class="op">),</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">DEDUCTION</span><span class="op">(</span><span class="st">&quot;deduction&quot;</span><span class="op">),</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">FACTOR</span><span class="op">(</span><span class="st">&quot;factor&quot;</span><span class="op">),</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">CAP</span><span class="op">(</span><span class="st">&quot;cap&quot;</span><span class="op">),</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">SUBTOTAL</span><span class="op">(</span><span class="st">&quot;subtotal&quot;</span><span class="op">),</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">QUANTILE</span><span class="op">(</span><span class="st">&quot;quantile&quot;</span><span class="op">),</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">TAIL_RISK</span><span class="op">(</span><span class="st">&quot;tail_risk&quot;</span><span class="op">),</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">PROBABILITY</span><span class="op">(</span><span class="st">&quot;probability&quot;</span><span class="op">),</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">BENCHMARK</span><span class="op">(</span><span class="st">&quot;benchmark&quot;</span><span class="op">),</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">DELTA</span><span class="op">(</span><span class="st">&quot;delta&quot;</span><span class="op">),</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">METRIC</span><span class="op">(</span><span class="st">&quot;metric&quot;</span><span class="op">);</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// wireValue() unchanged</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Add <code>kind()</code> to <code>@CalculationTrail</code>:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>TrailKind <span class="fu">kind</span><span class="op">()</span> <span class="kw">default</span> TrailKind<span class="op">.</span><span class="fu">ADDITIVE_WATERFALL</span><span class="op">;</span></span></code></pre></div>
+<p>No speculative extra attributes are added to
+<code>@CalculationStep</code>; quantile role semantics rest cleanly on
+<code>TrailKind</code> + <code>StepKind.QUANTILE</code> (and siblings)
+paired with existing <code>label</code>, <code>expr</code>,
+<code>format</code>, <code>hintExpr</code>, and
+<code>legalBasis</code>.</p>
+<h4
+id="b.-serialization-calculationmemorymetadataresolver-json-schema">B.
+Serialization (<code>CalculationMemoryMetadataResolver</code>) &amp;
+JSON Schema</h4>
+<ul>
+<li><code>CalculationMemoryMetadataResolver.toTrailMap(...)</code> emits
+<code>"kind": (trail.kind() != null ? trail.kind() : TrailKind.ADDITIVE_WATERFALL).wireValue()</code>.</li>
+<li><code>toStepMap(...)</code> serializes new <code>StepKind</code>
+wire tokens (<code>"quantile"</code>, <code>"tail_risk"</code>,
+<code>"probability"</code>, <code>"benchmark"</code>,
+<code>"delta"</code>, <code>"metric"</code>) identically in
+<code>"kind"</code> and <code>"role"</code>.</li>
+<li>Publish <code>docs/spec/x-ui-calculation-memory.schema.json</code>
+formally documenting <code>x-ui.calculationMemory</code> (including
+<code>kind</code> enum
+<code>["additive_waterfall", "distribution_quantiles", "ratio_comparison"]</code>
+and all <code>StepKind</code> wire values), preventing undocumented
+contract drift.</li>
+</ul>
+<h4 id="c.-static-validation-rules-praxisexpressionstaticvalidator">C.
+Static Validation Rules
+(<code>PraxisExpressionStaticValidator</code>)</h4>
+<ol type="1">
+<li>If <code>kind == "additive_waterfall"</code> (or omitted): preserve
+existing checks, including duplicate <code>baseExpr</code> vs
+<code>additionExpr</code>/<code>deductionExpr</code> detection.</li>
+<li>If <code>kind == "distribution_quantiles"</code> or
+<code>"ratio_comparison"</code>:
+<ul>
+<li>Validate all header/result expressions (<code>visibleWhen</code>,
+<code>titleExpr</code>, <code>subtitleExpr</code>,
+<code>ruleCodeExpr</code>, <code>formulaExpr</code>,
+<code>capExpr</code>, <code>targetExpr</code>, <code>resultExpr</code>,
+<code>*HintExpr</code>, <code>legalBasisExpr</code>,
+<code>legalPurposeExpr</code>) and every
+<code>steps[s].{expr, hintExpr}</code> against DTO properties.</li>
+<li>Require <code>steps</code> to be <strong>non-empty</strong>
+(non-additive trails cannot be defined with only additive fixed
+parcels).</li>
+<li><strong>Forbid</strong> additive-only fixed parcel attributes
+(<code>baseExpr</code>, <code>additionExpr</code>,
+<code>deductionExpr</code>, <code>factorExpr</code>) on
+<code>DISTRIBUTION_QUANTILES</code> / <code>RATIO_COMPARISON</code>
+trails so authors do not mix incompatible paradigms (reference bounds
+use <code>capExpr</code>/<code>targetExpr</code> or steps with
+<code>StepKind.BENCHMARK</code>/<code>CAP</code>).</li>
+<li>Do <strong>not</strong> apply waterfall arithmetic duplication
+checks to <code>steps</code>.</li>
+</ul></li>
+</ol>
+<h4
+id="d.-coordinated-angular-materialization-praxisuicore-praxisuitable-praxisuicharts-praxisuiai">D.
+Coordinated Angular Materialization (<code>@praxisui/core</code>,
+<code>@praxisui/table</code>, <code>@praxisui/charts</code>,
+<code>@praxisui/ai</code>)</h4>
+<ol type="1">
+<li><strong><code>@praxisui/core</code>
+(<code>projects/praxis-core/src/lib/models/table-config-v2.model.ts</code>):</strong>
+<ul>
+<li>Update <code>PraxisAnalyticalDrawerCalculationStepRole</code> to
+include
+<code>'quantile' | 'tail_risk' | 'probability' | 'benchmark' | 'delta' | 'metric'</code>.</li>
+<li>Add
+<code>readonly kind?: 'additive_waterfall' | 'distribution_quantiles' | 'ratio_comparison';</code>
+to <code>PraxisAnalyticalDrawerCalculationTrail</code>.</li>
+</ul></li>
+<li><strong><code>@praxisui/table</code>
+(<code>PraxisAnalyticalDrawerComponent</code>, lines 4789-4834 &amp;
+4936-5416):</strong>
+<ul>
+<li>Default omitted <code>trail.kind</code> to
+<code>'additive_waterfall'</code>.</li>
+<li>When <code>trail.kind === 'distribution_quantiles'</code> or
+<code>'ratio_comparison'</code>:
+<ul>
+<li>In <code>resolveCalculationTrail</code> /
+<code>resolveTrailBridgeSteps</code> /
+<code>resolveTrailWaterfallSegments</code>: <strong>skip cumulative
+waterfall/bridge bar calculation</strong> (return empty
+<code>waterfallSegments</code> and <code>bridgeSteps</code> so
+misleading stacked addition bars are never rendered!).</li>
+<li>Render an ordered <strong>Quantile Ladder &amp; Percentile
+Band</strong> (for <code>DISTRIBUTION_QUANTILES</code>) or
+<strong>Comparative Ratio Strip</strong> (for
+<code>RATIO_COMPARISON</code>), plotting markers against declared
+<code>CAP</code> / <code>TARGET</code> benchmarks and highlighting the
+primary <code>resultExpr</code> headline callout <strong>without
+duplicating an identical step card when <code>resultExpr</code> points
+to one of the declared quantiles</strong> (e.g., highlight the matching
+quantile anchor in the ladder).</li>
+</ul></li>
+</ul></li>
+<li><strong><code>@praxisui/charts</code>
+(<code>PraxisCalculationWaterfallComponent</code> &amp;
+<code>normalizeCalculationWaterfallTrails</code>,
+<code>projects/praxis-charts/src/lib/components/praxis-calculation-waterfall/</code>):</strong>
+<ul>
+<li>Preserve
+<code>kind?: 'additive_waterfall' | 'distribution_quantiles' | 'ratio_comparison'</code>
+on <code>PraxisCalculationWaterfallTrail</code>.</li>
+<li>Update <code>normalizeCalculationWaterfallTrails(...)</code>
+(<code>praxis-calculation-waterfall.model.ts</code> lines 55-150): when
+<code>trail.kind === 'distribution_quantiles'</code> or
+<code>'ratio_comparison'</code>, <strong>do NOT accumulate
+<code>runningStart</code>/<code>runningEnd</code> across steps</strong>;
+emit a non-cumulative marker layout (point/band markers) or explicitly
+defer cumulative waterfall bars to <code>ADDITIVE_WATERFALL</code>
+trails.</li>
+</ul></li>
+<li><strong><code>@praxisui/ai</code>
+(<code>assistant-operational-block-list.component.ts</code>
+<code>calculationMemoryBlock</code>):</strong>
+<ul>
+<li>Pass through <code>kind</code> and support
+<code>DISTRIBUTION_QUANTILES</code> / <code>RATIO_COMPARISON</code>
+trails seamlessly without rendering synthetic addition chains in
+assistant chat cards.</li>
+</ul></li>
+</ol>
+<h4 id="e.-neutral-example-budget.stochastic-projections">E. Neutral
+Example (<code>budget.stochastic-projections</code>)</h4>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@CalculationMemory</span><span class="op">(</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Stochastic budget exposure envelope&quot;</span><span class="op">,</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    trails <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        <span class="at">@CalculationTrail</span><span class="op">(</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;spend-quantile-envelope&quot;</span><span class="op">,</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> TrailKind<span class="op">.</span><span class="fu">DISTRIBUTION_QUANTILES</span><span class="op">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Projected personnel ratio distribution&quot;</span><span class="op">,</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>            subtitle <span class="op">=</span> <span class="st">&quot;Monte Carlo terminal horizon percentiles vs statutory ceiling&quot;</span><span class="op">,</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>            ruleCode <span class="op">=</span> <span class="st">&quot;FIN-TETO-STOCHASTIC-01&quot;</span><span class="op">,</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>            capLabel <span class="op">=</span> <span class="st">&quot;Statutory ceiling&quot;</span><span class="op">,</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            capOperator <span class="op">=</span> <span class="st">&quot;≤&quot;</span><span class="op">,</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>            capExpr <span class="op">=</span> <span class="st">&quot;row.statutoryCeilingPct&quot;</span><span class="op">,</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>            capFormat <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">,</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>            resultLabel <span class="op">=</span> <span class="st">&quot;Central projection (Median P50)&quot;</span><span class="op">,</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>            resultExpr <span class="op">=</span> <span class="st">&quot;row.p50SpendRatioPct&quot;</span><span class="op">,</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>            resultFormat <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">,</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>            steps <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;P05 (Lower bound)&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.p05SpendRatioPct&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">QUANTILE</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">),</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;P25 (Lower quartile)&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.p25SpendRatioPct&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">QUANTILE</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">),</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;P50 (Median)&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.p50SpendRatioPct&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">QUANTILE</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">),</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;P75 (Upper quartile)&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.p75SpendRatioPct&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">QUANTILE</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">),</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;P95 (Stress bound)&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.p95SpendRatioPct&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">QUANTILE</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">),</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Tail Risk (CVaR95)&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.cvar95SpendRatioPct&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">TAIL_RISK</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">),</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>                <span class="at">@CalculationStep</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Ceiling breach probability&quot;</span><span class="op">,</span> expr <span class="op">=</span> <span class="st">&quot;row.breachProbability&quot;</span><span class="op">,</span> kind <span class="op">=</span> StepKind<span class="op">.</span><span class="fu">PROBABILITY</span><span class="op">,</span> format <span class="op">=</span> <span class="st">&quot;percent&quot;</span><span class="op">)</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+<p>Here <code>resultExpr</code> (<code>row.p50SpendRatioPct</code>)
+drives the trail’s top summary callout header, while <code>steps</code>
+declare the full ordered
+<code>P05 -&gt; P25 -&gt; P50 -&gt; P75 -&gt; P95</code> quantile ladder
+plus <code>TAIL_RISK</code> and <code>PROBABILITY</code> rows;
+<code>PraxisAnalyticalDrawerComponent</code> highlights the
+<code>P50</code> quantile anchor in the ladder rather than emitting a
+duplicate second <code>P50</code> card.</p>
+<hr />
+<h2 id="public-contract-impact-backward-compatibility-checklist">6.
+Public Contract Impact &amp; Backward Compatibility Checklist</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Impact</th>
+<th>Compatibility Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Threshold</code> &amp; <code>@MicroVisualization</code></td>
+<td>Additive optional attributes (<code>*Expr</code>,
+<code>minExclusive</code>, <code>maxExclusive</code>,
+<code>ratioToTarget</code>).</td>
+<td>100% source &amp; binary compatible (<code>*Exclusive</code> and
+<code>ratioToTarget</code> default to <code>false</code>).</td>
+</tr>
+<tr>
+<td><code>@CalculationTrail</code> &amp; <code>StepKind</code></td>
+<td>Additive <code>kind()</code> (<code>ADDITIVE_WATERFALL</code>,
+<code>DISTRIBUTION_QUANTILES</code>, <code>RATIO_COMPARISON</code>)
+defaulting to <code>ADDITIVE_WATERFALL</code>; additive
+<code>StepKind</code> enum constants (<code>QUANTILE</code>,
+<code>TAIL_RISK</code>, <code>PROBABILITY</code>,
+<code>BENCHMARK</code>, <code>DELTA</code>, <code>METRIC</code>).</td>
+<td>Backward compatible; omitted <code>"kind"</code> in JSON defaults to
+<code>'additive_waterfall'</code>.</td>
+</tr>
+<tr>
+<td><code>docs/spec/x-ui-field.schema.json</code></td>
+<td>Add <code>*Expr</code> (<code>oneOf</code> string/object),
+<code>minExclusive</code>, <code>maxExclusive</code>, and
+<code>ratioToTarget</code> inside
+<code>thresholds.items.properties</code>.</td>
+<td>Strict schema (<code>additionalProperties: false</code>)
+preserved.</td>
+</tr>
+<tr>
+<td><code>docs/spec/x-ui-calculation-memory.schema.json</code></td>
+<td>New formal JSON schema for <code>x-ui.calculationMemory</code>.</td>
+<td>Codifies runtime shape + <code>TrailKind</code> + new
+<code>StepKind</code> values.</td>
+</tr>
+<tr>
+<td><code>@praxisui/core</code>, <code>@praxisui/table</code>,
+<code>@praxisui/charts</code>, <code>@praxisui/crud</code>,
+<code>@praxisui/rich-content</code>, <code>@praxisui/ai</code></td>
+<td>Dynamic threshold <code>*Expr</code> + exclusivity + tone
+normalization + signature cache scan;
+<code>DISTRIBUTION_QUANTILES</code> / <code>RATIO_COMPARISON</code>
+rendering in drawer, waterfall model, AI block list, plus updates to
+<code>columns-config-editor</code> and authoring manifests
+(<code>praxis-table-authoring-manifest.ts</code>,
+<code>praxis-crud-authoring-manifest.ts</code>).</td>
+<td>Non-breaking TS contract extensions; requires coordinated starter +
+Angular RC release. Sync docs/examples/AI corpus manifests
+(<code>npm run docs:sync</code> / registry checks).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="phased-adoption-migration-workaround-removal-plan">7. Phased
+Adoption, Migration &amp; Workaround Removal Plan</h2>
+<ol type="1">
+<li><strong>Phase 1 — Backend Metadata &amp; Validation
+(<code>praxis-metadata-starter</code>):</strong>
+<ul>
+<li>Implement <code>@Threshold</code> extensions (<code>*Expr</code>,
+<code>minExclusive</code>, <code>maxExclusive</code>,
+<code>ratioToTarget</code>), <code>TrailKind</code>, expanded
+<code>StepKind</code>, <code>CustomOpenApiResolver</code>,
+<code>CalculationMemoryMetadataResolver</code>,
+<code>PraxisExpressionStaticValidator</code>, and JSON schema updates
+(<code>x-ui-field.schema.json</code> +
+<code>x-ui-calculation-memory.schema.json</code>).</li>
+</ul></li>
+<li><strong>Phase 2 — Frontend Materialization, Editors, Docs &amp; AI
+Registry (<code>praxis-ui-angular</code>):</strong>
+<ul>
+<li>Implement dynamic threshold evaluation + half-open exclusivity +
+alias tone normalization + <code>ratioToTarget</code> in
+<code>@praxisui/core</code>;</li>
+<li>Update row signature invalidation +
+<code>PraxisAnalyticalDrawerComponent</code> quantile/ratio layout in
+<code>@praxisui/table</code>,
+<code>normalizeCalculationWaterfallTrails</code> in
+<code>@praxisui/charts</code>, sibling consumers in
+<code>@praxisui/crud</code> / <code>@praxisui/rich-content</code> /
+<code>@praxisui/ai</code>, and <code>columns-config-editor</code> /
+authoring manifests / docs &amp; AI registry corpus.</li>
+</ul></li>
+<li><strong>Phase 3 — Consumer Proofs
+(<code>praxis-api-quickstart</code> &amp;
+<code>praxis-workforce-showcase</code>):</strong>
+<ul>
+<li>Migrate tiered-ceiling DTOs from pre-normalized percentage columns /
+static thresholds to <code>ratioToTarget = true</code> +
+<code>maxExclusive = true</code> + <code>targetExpr</code>.</li>
+<li>Replace tautological <code>P50 + (P90 - P50)</code> calculation
+trails with <code>TrailKind.DISTRIBUTION_QUANTILES</code>.</li>
+</ul></li>
+</ol>
+<hr />
+<h2 id="neutral-acceptance-criteria-focused-verification">8. Neutral
+Acceptance Criteria &amp; Focused Verification</h2>
+<ol type="1">
+<li><strong>OpenAPI &amp; Schema Conformance
+(<code>praxis-metadata-starter</code>):</strong>
+<ul>
+<li><code>CustomOpenApiResolver</code> emits <code>minExpr</code>,
+<code>maxExpr</code>, <code>valueExpr</code>, <code>equalsExpr</code>,
+<code>labelExpr</code>, <code>minExclusive</code>,
+<code>maxExclusive</code>, <code>ratioToTarget</code>, and
+<code>calculationMemory.trails[*].kind</code> cleanly; emitted payloads
+validate against <code>x-ui-field.schema.json</code> and
+<code>x-ui-calculation-memory.schema.json</code>.</li>
+</ul></li>
+<li><strong>Static Expression Validation
+(<code>PraxisExpressionStaticValidatorTest</code>):</strong>
+<ul>
+<li>Invalid property inside <code>thresholds[0].maxExpr</code> throws
+<code>InvalidDomainExpressionException</code> in strict mode.</li>
+<li><code>ratioToTarget = true</code> without <code>target</code> or
+<code>targetExpr</code> fails validation; static + dynamic conflict
+(<code>min</code> + <code>minExpr</code>) fails validation.</li>
+<li><code>TrailKind.DISTRIBUTION_QUANTILES</code> /
+<code>RATIO_COMPARISON</code> reject additive
+<code>additionExpr</code>/<code>deductionExpr</code> and empty
+<code>steps</code>, while accepting
+<code>QUANTILE</code>/<code>TAIL_RISK</code>/<code>PROBABILITY</code>/<code>BENCHMARK</code>/<code>DELTA</code>/<code>METRIC</code>
+steps referencing real DTO properties.</li>
+</ul></li>
+<li><strong>Angular Runtime Unit, Cache &amp; Accessibility Specs
+(<code>@praxisui/core</code>, <code>@praxisui/table</code>,
+<code>@praxisui/charts</code>):</strong>
+<ul>
+<li>Half-open ratio thresholds classify <code>48%</code>
+(<code>ratio = 0.9796</code>) as <code>danger</code>, exact
+<code>49%</code> (<code>ratio = 1.0000</code>) as <code>critical</code>
+(never trapped in <code>[0.95, 1.00)</code>),
+<code>target &lt;= 0</code>/<code>NaN</code> falls back cleanly, and
+updating a limit column referenced only in
+<code>thresholds[0].maxExpr</code> invalidates cell memoization in
+<code>PraxisTable</code>.</li>
+<li><code>PraxisAnalyticalDrawerComponent</code> and
+<code>normalizeCalculationWaterfallTrails</code> render
+<code>DISTRIBUTION_QUANTILES</code> without cumulative waterfall sums or
+duplicate <code>P50</code> cards, passing keyboard and forced-colors
+checks.</li>
+</ul></li>
+<li><strong>Success Metric:</strong> <code>0</code> synthetic normalized
+DTO ratio columns or fake additive quantile identities across
+<code>praxis-api-quickstart</code> and enterprise showcases.</li>
+</ol>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

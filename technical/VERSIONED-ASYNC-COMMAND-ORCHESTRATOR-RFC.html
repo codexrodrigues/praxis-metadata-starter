@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>RFC (`PLAT-EVO-E`) — `VersionedAsyncCommandOrchestrator`: Optimistic Concurrency &amp; Recoverable Two-Phase Async Execution</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">RFC (`PLAT-EVO-E`) —
+`VersionedAsyncCommandOrchestrator`: Optimistic Concurrency &amp;
+Recoverable Two-Phase Async Execution</h1>
+</header>
+<h1
+id="rfc-plat-evo-e-versionedasynccommandorchestrator-optimistic-concurrency-recoverable-two-phase-async-execution">RFC
+(<code>PLAT-EVO-E</code>) —
+<code>VersionedAsyncCommandOrchestrator</code>: Optimistic Concurrency
+&amp; Recoverable Two-Phase Async Execution</h1>
+<ul>
+<li><strong>ID:</strong> <code>PLAT-EVO-E</code></li>
+<li><strong>Status:</strong> <code>proposed</code></li>
+<li><strong>Date:</strong> <code>2026-11-30</code></li>
+<li><strong>Canonical Owner:</strong>
+<code>praxis-metadata-starter</code>
+(<code>org.praxisplatform.uischema.command.async</code>,
+<code>org.praxisplatform.uischema.concurrency</code>,
+<code>org.praxisplatform.uischema.controller.base</code>)</li>
+<li><strong>Affected Consumers:</strong>
+<code>praxis-api-quickstart</code>,
+<code>praxis-workforce-showcase</code>,
+<code>praxis-intelligence-starter</code>, <code>@praxisui/core</code>,
+<code>@praxisui/crud</code></li>
+<li><strong>Outcome Class:</strong> <code>platform-gap</code></li>
+<li><strong>Change Classification:</strong> <code>arquitetural</code> +
+<code>contrato-publico</code> (opt-in Java SPI, JDBC schema migration
+<code>db/praxis-async-commands.sql</code>, and
+<code>AbstractResourceQueryController</code> async command helper)</li>
+</ul>
+<hr />
+<h2 id="objective">1. Objective</h2>
+<p>Provide a canonical, host-neutral
+<code>VersionedAsyncCommandOrchestrator</code> in
+<code>praxis-metadata-starter</code> for long-running resource commands
+(<code>If-Match</code> validation -&gt; conditional atomic CAS claim
+clearing stale job pointers -&gt; out-of-transaction remote dispatch
+-&gt; fenced idempotent job-ID commit with lease/TTL -&gt; race-free
+reconciliation and explicit cancel/recovery transitions).</p>
+<p>Related baseline architecture: <a
+href="GOVERNED-RESOURCE-COMMAND-EXECUTION-RFC.md">GOVERNED-RESOURCE-COMMAND-EXECUTION-RFC.md</a>.</p>
+<hr />
+<h2 id="observed-evidence-affected-job-workaround-cost">2. Observed
+Evidence, Affected Job &amp; Workaround Cost</h2>
+<h3 id="affected-job">2.1 Affected Job</h3>
+<p>Corporate workflows frequently execute expensive computations or
+external system dispatches behind versioned <code>@WorkflowAction</code>
+endpoints (for instance, executing a multi-thousand-scenario stochastic
+simulation or submitting an external workflow approval job) that can run
+either synchronously when below a latency/volume threshold
+(<code>200 OK</code>) or asynchronously (<code>202 Accepted</code> with
+<code>jobId</code> + polling/reconciliation on
+<code>GET /{id}</code>).</p>
+<h3 id="concurrency-failure-gaps-observed-in-practice">2.2 Concurrency
+&amp; Failure Gaps Observed in Practice</h3>
+<p>When hosts hand-roll two-phase orchestration around
+<code>VersionedCreateUpdateResourceService</code> or
+<code>executeVersionedItemCommand</code>, 5 recurring bugs appear: 1.
+<strong>Lost <code>If-Match</code> / synchronous race:</strong>
+<code>expectedVersion</code> validated in a controller read helper is
+not propagated to the conditional update, or synchronous fast-paths skip
+the <code>IN_PROGRESS</code> claim entirely, letting two concurrent
+requests overwrite each other. 2. <strong>Stale <code>jobId</code>
+collision on re-execution:</strong> Tx1 transitions the domain row to
+<code>IN_PROGRESS</code> <strong>without clearing the previous
+<code>externalJobId</code></strong>, allowing a concurrent
+<code>GET /{id}</code> poll to reconcile an obsolete finished job onto
+the newly started execution! 3. <strong>Permanent
+<code>IN_PROGRESS</code> deadlock when Tx2 fails:</strong> If Tx1
+commits <code>IN_PROGRESS</code>, the external engine accepts the job,
+and Tx2 fails before persisting <code>externalJobId</code>, the domain
+row remains locked forever because update/delete guards reject
+<code>IN_PROGRESS</code> and no lease/recovery transition exists. 4.
+<strong>PostgreSQL <code>25P02</code> transaction abort on concurrent
+<code>Idempotency-Key</code>:</strong> Attempting an <code>INSERT</code>
+on <code>(scope, idempotency_key)</code> inside the outer business
+transaction aborts the PostgreSQL transaction on unique conflict
+(<code>SQLSTATE 25P02</code>), breaking recovery readback in the same
+transaction. 5. <strong>Reconciliation race vs new claim:</strong> A
+read reconciliation (<code>GET /{id}</code>) updates the entity without
+verifying the claiming <code>fenceEpoch</code>, risking late state
+corruption.</p>
+<h3 id="current-workaround-its-cost">2.3 Current Workaround &amp; Its
+Cost</h3>
+<p>Each enterprise host reimplements custom conditional JPQL
+<code>UPDATE</code>s, manual <code>REQUIRES_NEW</code> idempotency
+blocks, ad hoc <code>jobId</code> clearing, and bespoke recovery
+<code>@WorkflowAction</code>s per entity — duplicating fragile
+distributed-systems invariants across services.</p>
+<hr />
+<h2 id="native-platform-inventory-adherence-matrix">3. Native Platform
+Inventory &amp; Adherence Matrix</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Current Source in <code>praxis-metadata-starter</code></th>
+<th>Adherence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>If-Match</code> strong ETag parsing, HMAC binding &amp;
+<code>ResourceVersionUpdatePrecondition</code></td>
+<td><code>org.praxisplatform.uischema.concurrency.*</code>
+(<code>ResourceVersionEtagService</code>,
+<code>ResourceVersionPreconditions</code>,
+<code>ResourceVersionPreconditionException</code>)</td>
+<td><code>already-supported</code></td>
+</tr>
+<tr>
+<td>Synchronous single-tx <code>Idempotency-Key</code> receipt
+store</td>
+<td><code>ResourceCommandIdempotencyStore</code>,
+<code>JdbcResourceCommandReceiptStore</code>
+(<code>db/praxis-command-receipts.sql</code>),
+<code>ResourceCommandFingerprint</code></td>
+<td><code>supported-partially</code> (strictly sync, single
+<code>READ COMMITTED</code> tx; no lease/TTL or async polling)</td>
+</tr>
+<tr>
+<td><code>202 Accepted</code> HTTP response policy</td>
+<td><code>ResourceCommandResponsePolicy.ACCEPTED_ASYNC</code> &amp;
+<code>ResourceCommandOutcome.ACCEPTED</code> in
+<code>ResourceCommandHttpResponseAdapter</code></td>
+<td><code>supported-partially</code>
+(<code>executeVersionedItemCore</code> hardcodes
+<code>RETURN_COMMAND_RESULT</code> + <code>200 OK</code>)</td>
+</tr>
+<tr>
+<td>Durable multi-item worker with owner/epoch fencing</td>
+<td><code>JdbcBulkDurableExecution</code>
+(<code>org.praxisplatform.uischema.bulk</code>)</td>
+<td><code>supported-partially</code> (couples to
+<code>praxis_bulk.*</code>, <code>BulkProposal</code>,
+<code>BulkCapacityBinding</code> — unsuitable as general single-item
+<code>@WorkflowAction</code> coordinator)</td>
+</tr>
+<tr>
+<td>Generalized single/collection versioned 2-phase async command
+orchestrator</td>
+<td>Not present in <code>praxis-metadata-starter</code></td>
+<td><code>platform-gap</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="evaluated-alternatives-rejected-options">4. Evaluated
+Alternatives &amp; Rejected Options</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+<th>Decision &amp; Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Option 1 (Rejected)</strong></td>
+<td>Force all single-item <code>@WorkflowAction</code> commands onto
+<code>JdbcBulkDurableExecution</code>.</td>
+<td><strong>Rejected.</strong> <code>JdbcBulkDurableExecution</code>
+requires <code>BulkProposal</code>, <code>BulkCapacityBinding</code>,
+ordinal item queues, and <code>praxis_bulk</code> lifecycle fences
+designed for batch collection updates, imposing prohibitive
+schema/operational weight on a single resource action.</td>
+</tr>
+<tr>
+<td><strong>Option 2 (Rejected)</strong></td>
+<td>Extend <code>JdbcResourceCommandReceiptStore</code> with mutable
+pending rows without an explicit state machine or lease/fencing
+token.</td>
+<td><strong>Rejected.</strong> Mixing terminal immutable receipts with
+mutable in-flight job claims blurs <code>25P02</code> isolation
+boundaries and lacks <code>fenceEpoch</code> /
+<code>claimLeaseTtl</code> recovery.</td>
+</tr>
+<tr>
+<td><strong>Option 3 (Accepted)</strong></td>
+<td>Introduce <code>VersionedAsyncCommandOrchestrator</code> composing
+<code>ResourceVersionUpdatePrecondition</code> +
+<code>ResourceCommandFingerprint</code> +
+<code>GovernedResourceCommandExecutor</code> over a dedicated
+<code>VersionedAsyncCommandStore</code> SPI (with opt-in
+<code>JdbcVersionedAsyncCommandStore</code> +
+<code>db/praxis-async-commands.sql</code>).</td>
+<td><strong>Accepted.</strong> Cleanly separates versioned 2-phase
+command choreography, fencing, lease TTLs, and out-of-transaction
+external dispatch from multi-item bulk workers.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="proposed-canonical-architecture-contracts">5. Proposed Canonical
+Architecture &amp; Contracts</h2>
+<h3
+id="execution-lifecycle-state-machine-asynccommandexecutionstate">5.1
+Execution Lifecycle State Machine
+(<code>AsyncCommandExecutionState</code>)</h3>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; SUBMITTING: &quot;Tx1 (single writable READ COMMITTED tx): If-Match CAS + fenceEpoch++ + clear old jobId&quot;
+    SUBMITTING --&gt; SUCCEEDED: &quot;Sync fast-path commits inside Tx1&quot;
+    SUBMITTING --&gt; RUNNING: &quot;External submit ok -&gt; Tx2a binds externalJobId &amp; executionTtl&quot;
+    SUBMITTING --&gt; FAILED_DISPATCH: &quot;External submit failed -&gt; Tx2b compensation releases lock&quot;
+    SUBMITTING --&gt; RECONCILIATION_REQUIRED: &quot;claimLeaseTtl expired before Tx2a/Tx2b commit&quot;
+    RUNNING --&gt; SUCCEEDED: &quot;Tx3 fenced reconcile (epoch + jobId match)&quot;
+    RUNNING --&gt; FAILED_DISPATCH: &quot;External terminal failure&quot;
+    RUNNING --&gt; CANCEL_REQUESTED: &quot;Authorized user/admin cancel&quot;
+    CANCEL_REQUESTED --&gt; CANCELLED: &quot;External cancel confirmed&quot;
+    RUNNING --&gt; RECONCILIATION_REQUIRED: &quot;executionTtl expired&quot;
+    RECONCILIATION_REQUIRED --&gt; SUCCEEDED: &quot;Authorized reconcile&quot;
+    RECONCILIATION_REQUIRED --&gt; CANCELLED: &quot;Explicit recovery unlock&quot;</code></pre>
+<h3 id="five-mandatory-concurrency-recovery-invariants">5.2 Five
+Mandatory Concurrency &amp; Recovery Invariants</h3>
+<ol type="1">
+<li><strong>Invariant 1 — Single Atomic Tx1 Across Host Entity &amp;
+Execution Ledger (<code>PROPAGATION_REQUIRED</code> +
+<code>ISOLATION_READ_COMMITTED</code>):</strong>
+<ul>
+<li>Mirroring <code>JdbcResourceCommandReceiptStore</code>, Tx1
+<strong>MUST execute inside ONE single writable
+<code>READ COMMITTED</code> transaction bound to the exact same
+<code>DataSource</code> and
+<code>PlatformTransactionManager</code></strong> as the host JPA entity
+mutation — <strong>never</strong> a nested <code>REQUIRES_NEW</code>
+ledger write separated from the host entity’s <code>@Version</code>
+update! (A split transaction would cause split-brain corruption if the
+ledger claims cleanly while the host entity update rolls back, or vice
+versa.)</li>
+<li>Before touching state, Tx1 asserts the transaction is writable
+(<code>READ COMMITTED</code>), verifies a clean joined JPA persistence
+context (<code>!session.isDirty()</code>), acquires
+<code>pg_advisory_xact_lock(?)</code> derived from
+<code>scopeHash</code>, validates caller authorization
+(<code>authorize.run()</code>), and validates <code>If-Match</code> via
+<code>ResourceVersionUpdatePrecondition&lt;ID&gt;</code>
+(<code>428</code> if missing, <code>400</code> if malformed).</li>
+<li>Inside this same atomic Tx1, the host’s <code>prepareAndClaim</code>
+callback loads and locks/CAS-updates the entity
+(<code>expectedVersion</code> match -&gt;
+<code>412 STALE_RESOURCE_VERSION</code> on mismatch, active state -&gt;
+<code>409 EXECUTION_ALREADY_IN_PROGRESS</code>), increments
+<code>@Version</code> and <code>fenceEpoch</code>, <strong>clears any
+prior <code>externalJobId</code> to <code>null</code></strong>,
+transitions the entity to <code>SUBMITTING</code>, and inserts the
+<code>praxis_versioned_async_commands</code> ledger row
+(<code>state = SUBMITTING</code>,
+<code>claimLeaseExpiresAt = now + claimLeaseTtl</code>).</li>
+<li>If the command uses an inline sync fast-path,
+<code>prepareAndClaim</code> can finish inside Tx1 directly
+(<code>state = SUCCEEDED</code>) under the same CAS protection.</li>
+</ul></li>
+<li><strong>Invariant 2 — External Dispatch Strictly Outside DB
+Transactions:</strong>
+<ul>
+<li>The remote submit call
+(<code>callbacks.dispatchExternal(...)</code>) executes <strong>only
+after Tx1 has committed</strong>, holding ZERO JDBC connections or row
+locks across network I/O.</li>
+</ul></li>
+<li><strong>Invariant 3 — Fenced Tx2a Job Binding &amp; Tx2b Automatic
+Compensation:</strong>
+<ul>
+<li><strong>Tx2a (Dispatch succeeded):</strong> Upon receiving
+<code>externalJobId</code>, Tx2a executes in its own short writable
+transaction:
+<code>WHERE execution_id = :execId AND state = 'SUBMITTING' AND fence_epoch = :epoch</code>,
+binding <code>externalJobId</code>, transitioning to
+<code>RUNNING</code>, and setting
+<code>executionExpiresAt = now + executionTtl</code>.</li>
+<li><strong>Tx2b (Dispatch threw failure):</strong> A dedicated short
+writable transaction compensates atomically
+(<code>WHERE execution_id = :execId AND state = 'SUBMITTING' AND fence_epoch = :epoch</code>),
+setting <code>state = FAILED_DISPATCH</code>, releasing the active
+execution slot on the host entity, and rethrowing preserved
+<code>IntelligenceExecutionException</code>
+(<code>PLAT-EVO-A</code>).</li>
+<li><strong>Tx2a retry + Lease Failsafe:</strong> If Tx2a fails
+transiently after remote dispatch succeeded, bounded retries run; if
+still unrecoverable, best-effort
+<code>callbacks.cancelExternal(ctx)</code> + Tx2b marks
+<code>FAILED_DISPATCH</code>; if the JVM dies before Tx2a/Tx2b,
+<code>claimLeaseExpiresAt</code> guarantees deterministic recovery via
+<code>cancelOrRecover(...)</code>
+(<code>RECONCILIATION_REQUIRED</code>).</li>
+</ul></li>
+<li><strong>Invariant 4 — <code>25P02</code>-Safe Idempotency
+Deduplication Inside Tx1:</strong>
+<ul>
+<li>Within the serialized <code>pg_advisory_xact_lock(?)</code> critical
+section inside Tx1 (no conflicting concurrent <code>INSERT</code>
+causing PostgreSQL <code>25P02</code> abort!), lookup
+<code>(scope_hash, idempotency_key)</code> first via <code>SELECT</code>
+(using <code>INSERT ... ON CONFLICT DO NOTHING</code> as
+belt-and-suspenders on JDBC):
+<ul>
+<li>Same <code>idempotencyKey</code> + same <code>fingerprint</code>
+-&gt; returns existing <code>AsyncCommandDispatchResult</code>
+(<code>202 Accepted</code> while
+<code>SUBMITTING</code>/<code>RUNNING</code>/<code>CANCEL_REQUESTED</code>,
+or terminal replay <code>200 OK</code> / original version ETag);</li>
+<li>Same <code>idempotencyKey</code> + different
+<code>fingerprint</code> -&gt; throws
+<code>ResourceOperationFailureException(CONFLICT_DUPLICATE, "IDEMPOTENCY_KEY_CONFLICT", ...)</code>
+(<code>409 Conflict</code>) cleanly without corrupting the Postgres
+transaction.</li>
+</ul></li>
+</ul></li>
+<li><strong>Invariant 5 — Scope-Authorized &amp; Epoch-Fenced
+Reconciliation and Cancel/Recovery (No IDOR):</strong>
+<ul>
+<li>Both <code>reconcileIfPending(...)</code> and
+<code>cancelOrRecover(...)</code> MUST require
+<strong><code>ResourceVersionScope scope</code>,
+<code>String resourceKey</code>, <code>ID resourceId</code>, and
+<code>Runnable authorize</code></strong>, checking tenant/scope
+authorization AND asserting
+<code>(row.scopeKey, row.resourceKey, row.resourceId)</code> match
+before polling/cancelling externally or updating DB state (preventing
+cross-tenant IDOR on <code>executionId</code>).</li>
+<li>External status polling runs outside DB tx, then Tx3 commits
+terminal state <strong>only if <code>fenceEpoch</code> and
+<code>externalJobId</code> match</strong>.</li>
+</ul></li>
+</ol>
+<h3
+id="canonical-java-spi-storage-contract-org.praxisplatform.uischema.command.async">5.3
+Canonical Java SPI &amp; Storage Contract
+(<code>org.praxisplatform.uischema.command.async</code>)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">command</span><span class="op">.</span><span class="im">async</span><span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">enum</span> AsyncCommandExecutionState <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    SUBMITTING<span class="op">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    RUNNING<span class="op">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    SUCCEEDED<span class="op">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    FAILED_DISPATCH<span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    CANCEL_REQUESTED<span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    CANCELLED<span class="op">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    RECONCILIATION_REQUIRED<span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">isTerminal</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">this</span> <span class="op">==</span> SUCCEEDED <span class="op">||</span> <span class="kw">this</span> <span class="op">==</span> FAILED_DISPATCH <span class="op">||</span> <span class="kw">this</span> <span class="op">==</span> CANCELLED<span class="op">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> VersionedAsyncCommandRequest<span class="op">&lt;</span>ID<span class="op">,</span> P<span class="op">&gt;(</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        ResourceVersionScope scope<span class="op">,</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> resourceKey<span class="op">,</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> resourcePath<span class="op">,</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> commandId<span class="op">,</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        ID resourceId<span class="op">,</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> ifMatch<span class="op">,</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> idempotencyKey<span class="op">,</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        P payload<span class="op">,</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Duration</span> claimLeaseTtl<span class="op">,</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Duration</span> executionTtl</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> <span class="fu">AsyncCommandExecutionSnapshot</span><span class="op">(</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        <span class="bu">UUID</span> executionId<span class="op">,</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> scopeKey<span class="op">,</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> resourceKey<span class="op">,</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> resourceId<span class="op">,</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> commandId<span class="op">,</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> fenceEpoch<span class="op">,</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> claimedEntityVersion<span class="op">,</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>        AsyncCommandExecutionState state<span class="op">,</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> externalJobId<span class="op">,</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> resultPayloadJson<span class="op">,</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> failureCode<span class="op">,</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>        Instant claimLeaseExpiresAt<span class="op">,</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>        Instant executionExpiresAt</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> <span class="fu">ClaimCommand</span><span class="op">(</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>        <span class="bu">UUID</span> executionId<span class="op">,</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> scopeKey<span class="op">,</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> scopeHash<span class="op">,</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> resourceKey<span class="op">,</span></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> resourceId<span class="op">,</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> commandId<span class="op">,</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> idempotencyKey<span class="op">,</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> fingerprint<span class="op">,</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> nextFenceEpoch<span class="op">,</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> claimedEntityVersion<span class="op">,</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>        Instant claimLeaseExpiresAt<span class="op">,</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> completedSynchronously<span class="op">,</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> <span class="bu">String</span> syncResultJson</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">sealed</span> <span class="kw">interface</span> ClaimOutcome <span class="kw">permits</span> ClaimOutcome<span class="op">.</span><span class="fu">Claimed</span><span class="op">,</span> ClaimOutcome<span class="op">.</span><span class="fu">Replay</span><span class="op">,</span> ClaimOutcome<span class="op">.</span><span class="fu">Conflict</span> <span class="op">{</span></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>    <span class="kw">record</span> <span class="fu">Claimed</span><span class="op">(</span>AsyncCommandExecutionSnapshot snapshot<span class="op">)</span> <span class="kw">implements</span> ClaimOutcome <span class="op">{}</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>    <span class="kw">record</span> <span class="fu">Replay</span><span class="op">(</span>AsyncCommandExecutionSnapshot existingSnapshot<span class="op">,</span> <span class="dt">boolean</span> active<span class="op">)</span> <span class="kw">implements</span> ClaimOutcome <span class="op">{}</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>    <span class="kw">record</span> <span class="fu">Conflict</span><span class="op">(</span><span class="bu">String</span> code<span class="op">,</span> <span class="bu">String</span> message<span class="op">)</span> <span class="kw">implements</span> ClaimOutcome <span class="op">{}</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> AsyncCommandDispatchResult<span class="op">&lt;</span>R<span class="op">&gt;(</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>        AsyncCommandExecutionSnapshot snapshot<span class="op">,</span></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> acceptedAsync<span class="op">,</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> replayed<span class="op">,</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> R syncResult<span class="op">,</span></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> currentEntityVersion</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> AsyncCommandReconcileResult<span class="op">&lt;</span>R<span class="op">&gt;(</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>        AsyncCommandExecutionSnapshot snapshot<span class="op">,</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        <span class="dt">boolean</span> transitioned<span class="op">,</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Nullable</span> R result<span class="op">,</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>        <span class="dt">long</span> currentEntityVersion</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">sealed</span> <span class="kw">interface</span> ClaimStepResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="kw">permits</span> ClaimStepResult<span class="op">.</span><span class="fu">AsyncClaimed</span><span class="op">,</span> ClaimStepResult<span class="op">.</span><span class="fu">CompletedSync</span> <span class="op">{</span></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>    <span class="kw">record</span> AsyncClaimed<span class="op">&lt;</span>R<span class="op">&gt;(</span>ClaimCommand claim<span class="op">)</span> <span class="kw">implements</span> ClaimStepResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="op">{}</span></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>    <span class="kw">record</span> CompletedSync<span class="op">&lt;</span>R<span class="op">&gt;(</span>ClaimCommand claim<span class="op">,</span> R result<span class="op">)</span> <span class="kw">implements</span> ClaimStepResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="op">{}</span></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VersionedAsyncCommandCallbacks<span class="op">&lt;</span>ID<span class="op">,</span> P<span class="op">,</span> R<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Runs inside Tx1 under advisory lock AFTER authorization and BEFORE commit<span class="co">.</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Validates If<span class="co">-</span>Match precondition<span class="co">,</span> transitions entity to SUBMITTING <span class="co">(</span>clearing old externalJobId<span class="co">),</span></span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> and returns either an async claim token or inline sync result<span class="co">.</span></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>    ClaimStepResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="fu">prepareAndClaim</span><span class="op">(</span>ID resourceId<span class="op">,</span> P payload<span class="op">,</span> ResourceVersionUpdatePrecondition<span class="op">&lt;</span>ID<span class="op">&gt;</span> precondition<span class="op">,</span> <span class="bu">UUID</span> executionId<span class="op">,</span> <span class="dt">long</span> fenceEpoch<span class="op">);</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span> Runs OUTSIDE any DB transaction after Tx1 commits <span class="co">(</span>async path only<span class="co">). </span>Returns externalJobId<span class="co">.</span> <span class="co">*/</span></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">dispatchExternal</span><span class="op">(</span>AsyncCommandExecutionSnapshot claim<span class="op">,</span> P payload<span class="op">);</span></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span> Optional Tx2b host compensation running in a short writable tx when dispatch<span class="co">/</span>bind fails<span class="co">. */</span></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">compensateHostOnFailure</span><span class="op">(</span>ID resourceId<span class="op">,</span> <span class="dt">long</span> fenceEpoch<span class="op">,</span> <span class="bu">String</span> failureCode<span class="op">);</span></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span> Optional Tx2a host callback recording bound externalJobId on the entity alongside ledger RUNNING state<span class="co">. */</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> <span class="dt">void</span> <span class="fu">onExternalJobBound</span><span class="op">(</span>ID resourceId<span class="op">,</span> <span class="dt">long</span> fenceEpoch<span class="op">,</span> <span class="bu">String</span> externalJobId<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span> Best<span class="co">-</span>effort external cancel outside DB transaction during Tx2a exhaustion or cancelOrRecover<span class="co">. */</span></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> <span class="dt">void</span> <span class="fu">cancelExternal</span><span class="op">(</span>AsyncCommandExecutionSnapshot snapshot<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="at">@FunctionalInterface</span></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VersionedAsyncCommandReconciler<span class="op">&lt;</span>ID<span class="op">,</span> R<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span> Polls external job status OUTSIDE DB transaction<span class="co">,</span> then reconciles host state inside fenced Tx3<span class="co">. */</span></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>    AsyncCommandReconcileResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="fu">reconcile</span><span class="op">(</span>AsyncCommandExecutionSnapshot snapshot<span class="op">);</span></span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a><span class="at">@FunctionalInterface</span></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VersionedAsyncCommandCanceller<span class="op">&lt;</span>ID<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span> Performs best<span class="co">-</span>effort external cancel <span class="co">(</span>if needed<span class="co">)</span> and transitions entity cleanly inside fenced tx<span class="co">. */</span></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>    AsyncCommandExecutionSnapshot <span class="fu">cancelAndUnlock</span><span class="op">(</span>AsyncCommandExecutionSnapshot snapshot<span class="op">,</span> ResourceVersionUpdatePrecondition<span class="op">&lt;</span>ID<span class="op">&gt;</span> precondition<span class="op">);</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VersionedAsyncCommandStore <span class="op">{</span></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Must join caller<span class="co">&#39;</span>s writable READ COMMITTED transaction <span class="co">(</span>PROPAGATION_REQUIRED<span class="co">)</span> using the SAME</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> DataSource and PlatformTransactionManager as host JPA mutations<span class="co">,</span> holding pg_advisory_xact_lock<span class="co">.</span></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>    <span class="op">&lt;</span>R<span class="op">&gt;</span> ClaimOutcome <span class="fu">claimInJoinedTx</span><span class="op">(</span></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> scopeHash<span class="op">,</span></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Nullable</span> <span class="bu">String</span> idempotencyKey<span class="op">,</span></span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> fingerprint<span class="op">,</span></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Runnable</span> authorize<span class="op">,</span></span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>            Supplier<span class="op">&lt;</span>ClaimCommand<span class="op">&gt;</span> hostClaimAndLedgerCommand</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>    <span class="op">);</span></span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>    Optional<span class="op">&lt;</span>AsyncCommandExecutionSnapshot<span class="op">&gt;</span> <span class="fu">findById</span><span class="op">(</span><span class="bu">String</span> scopeKey<span class="op">,</span> <span class="bu">String</span> resourceKey<span class="op">,</span> <span class="bu">String</span> resourceId<span class="op">,</span> <span class="bu">UUID</span> executionId<span class="op">);</span></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">bindExternalJobTx2a</span><span class="op">(</span><span class="bu">UUID</span> executionId<span class="op">,</span> <span class="dt">long</span> fenceEpoch<span class="op">,</span> <span class="bu">String</span> externalJobId<span class="op">,</span> Instant nextLease<span class="op">);</span></span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">compensateDispatchFailureTx2b</span><span class="op">(</span><span class="bu">UUID</span> executionId<span class="op">,</span> <span class="dt">long</span> fenceEpoch<span class="op">,</span> <span class="bu">String</span> failureCode<span class="op">);</span></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">transitionFencedTx3</span><span class="op">(</span><span class="bu">UUID</span> executionId<span class="op">,</span> <span class="dt">long</span> fenceEpoch<span class="op">,</span> AsyncCommandExecutionState targetState<span class="op">,</span></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>                                <span class="at">@Nullable</span> <span class="bu">String</span> resultPayloadJson<span class="op">,</span> <span class="at">@Nullable</span> <span class="bu">String</span> failureCode<span class="op">);</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h4 id="orchestrator-controller-integration">Orchestrator &amp;
+Controller Integration</h4>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VersionedAsyncCommandOrchestrator <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="op">&lt;</span>ID<span class="op">,</span> P<span class="op">,</span> R<span class="op">&gt;</span> AsyncCommandDispatchResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="fu">execute</span><span class="op">(</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>            VersionedAsyncCommandRequest<span class="op">&lt;</span>ID<span class="op">,</span> P<span class="op">&gt;</span> request<span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>            ResourceVersionUpdatePrecondition<span class="op">&lt;</span>ID<span class="op">&gt;</span> precondition<span class="op">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Runnable</span> authorize<span class="op">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>            VersionedAsyncCommandCallbacks<span class="op">&lt;</span>ID<span class="op">,</span> P<span class="op">,</span> R<span class="op">&gt;</span> callbacks<span class="op">);</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="op">&lt;</span>ID<span class="op">,</span> R<span class="op">&gt;</span> AsyncCommandReconcileResult<span class="op">&lt;</span>R<span class="op">&gt;</span> <span class="fu">reconcileIfPending</span><span class="op">(</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>            ResourceVersionScope scope<span class="op">,</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> resourceKey<span class="op">,</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>            ID resourceId<span class="op">,</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>            <span class="bu">UUID</span> executionId<span class="op">,</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Runnable</span> authorize<span class="op">,</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>            VersionedAsyncCommandReconciler<span class="op">&lt;</span>ID<span class="op">,</span> R<span class="op">&gt;</span> reconciler<span class="op">);</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="op">&lt;</span>ID<span class="op">&gt;</span> AsyncCommandExecutionSnapshot <span class="fu">cancelOrRecover</span><span class="op">(</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>            ResourceVersionScope scope<span class="op">,</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> resourceKey<span class="op">,</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>            ID resourceId<span class="op">,</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>            <span class="bu">UUID</span> executionId<span class="op">,</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>            ResourceVersionUpdatePrecondition<span class="op">&lt;</span>ID<span class="op">&gt;</span> precondition<span class="op">,</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Runnable</span> authorize<span class="op">,</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>            VersionedAsyncCommandCanceller<span class="op">&lt;</span>ID<span class="op">&gt;</span> canceller<span class="op">);</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li><strong>Opt-in JDBC Persistence
+(<code>OpenApiUiSchemaAutoConfiguration</code>):</strong>
+<ul>
+<li>Activated via <code>praxis.command.async.jdbc.enabled=true</code>
+(mirroring <code>praxis.command.receipts.jdbc.enabled</code>).</li>
+<li>Validates same <code>DataSource</code> /
+<code>PlatformTransactionManager</code> binding at startup identically
+to <code>JdbcResourceCommandReceiptStore</code>.</li>
+<li>Ships opt-in DDL
+<code>src/main/resources/db/praxis-async-commands.sql</code>
+(<code>praxis_versioned_async_commands</code>, unique index on
+<code>(scope_hash, idempotency_key)</code> where non-null, partial
+unique index enforcing at most one active execution in
+<code>('SUBMITTING','RUNNING','CANCEL_REQUESTED')</code> per
+<code>(scope_key, resource_key, resource_id, command_id)</code>).</li>
+<li>Ships <code>InMemoryVersionedAsyncCommandStore</code> for fast unit
+testing.</li>
+</ul></li>
+<li><strong><code>AbstractResourceQueryController</code> Protected
+Helper:</strong>
+<ul>
+<li><code>protected &lt;P, R&gt; ResponseEntity&lt;?&gt; executeVersionedAsyncItemCommand(...)</code></li>
+<li>Returns <code>200 OK</code> (with updated <code>ETag</code>) when
+<code>callbacks</code> choose sync fast-path (<code>SUCCEEDED</code>),
+or <code>202 Accepted</code>
+(<code>RestApiResponse.success(receipt, links)</code> with
+<code>self</code>, <code>execution</code>, and <code>cancel</code>
+HATEOAS links + new <code>ETag</code>).</li>
+<li>Integrates seamlessly with <code>PLAT-EVO-A</code>
+(<code>IntelligenceExecutionException</code> preservation).</li>
+</ul></li>
+</ul>
+<h3 id="neutral-domain-example-payroll.stochastic-scenarios">5.4 Neutral
+Domain Example (<code>payroll.stochastic-scenarios</code>)</h3>
+<p>A <code>payroll.stochastic-scenarios</code> resource exposes
+<code>POST /api/payroll/stochastic-scenarios/{id}/actions/run-simulation</code>
+and <code>POST .../actions/cancel-simulation</code> plus read-time
+reconciliation on <code>GET /{id}</code>: - Scenarios with
+<code>&lt;= 10_000</code> iterations complete synchronously under atomic
+Tx1 claim + inline commit (<code>200 OK</code>, updated
+<code>ETag</code>). - Scenarios with <code>&gt; 10_000</code> iterations
+run atomic Tx1 (transitioning entity to <code>SUBMITTING</code>,
+clearing previous <code>externalJobId</code>, bumping
+<code>fenceEpoch</code>), submit the simulation job outside DB tx, bind
+<code>externalJobId</code> in fenced Tx2a (<code>RUNNING</code>), and
+return <code>202 Accepted</code>. - <code>GET /{id}</code> calls
+<code>orchestrator.reconcileIfPending(scope, resourceKey, id, executionId, authorize, ...)</code>
+safely: an unauthorized tenant is blocked by <code>authorize</code> +
+scope match, an obsolete job ID cannot pass the <code>fenceEpoch</code>
+check, and a stuck <code>SUBMITTING</code> record past
+<code>claimLeaseExpiresAt</code> can be recovered via
+<code>cancelOrRecover(...)</code>.</p>
+<hr />
+<h2 id="public-contract-impact-backward-compatibility-checklist">6.
+Public Contract Impact &amp; Backward Compatibility Checklist</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Impact</th>
+<th>Compatibility Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Existing <code>AbstractResourceQueryController</code> command
+helpers</td>
+<td>None; new <code>executeVersionedAsyncItemCommand(...)</code> helper
+is purely additive.</td>
+<td>100% backward compatible.</td>
+</tr>
+<tr>
+<td><code>JdbcResourceCommandReceiptStore</code> &amp;
+<code>db/praxis-command-receipts.sql</code></td>
+<td>Unchanged; remains canonical for single-tx sync idempotency.</td>
+<td>Non-breaking.</td>
+</tr>
+<tr>
+<td>Opt-in JDBC DDL <code>db/praxis-async-commands.sql</code></td>
+<td>New opt-in table
+(<code>praxis.command.async.jdbc.enabled=true</code>).</td>
+<td>Opt-in host migration, matching existing starter policy (never
+auto-executed without opt-in).</td>
+</tr>
+<tr>
+<td>OpenAPI / <code>x-ui</code></td>
+<td>Controllers declaring <code>@WorkflowAction</code> on
+<code>run</code> and <code>cancel</code>/<code>recover</code> publish
+standard
+<code>200</code>/<code>202</code>/<code>409</code>/<code>412</code>/<code>428</code>
++ HATEOAS <code>execution</code>/<code>cancel</code> links.</td>
+<td>Compatible with <code>@praxisui/crud</code> and
+<code>ResourceCommandHttpResponseAdapter</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="phased-adoption-migration-workaround-removal-plan">7. Phased
+Adoption, Migration &amp; Workaround Removal Plan</h2>
+<ol type="1">
+<li><strong>Phase 1 — Core Orchestrator &amp; In-Memory/JDBC Stores
+(<code>praxis-metadata-starter</code>):</strong>
+<ul>
+<li>Implement <code>org.praxisplatform.uischema.command.async.*</code>,
+<code>db/praxis-async-commands.sql</code>, auto-configuration
+(<code>praxis.command.async.*</code>), and
+<code>AbstractResourceQueryController.executeVersionedAsyncItemCommand</code>.</li>
+</ul></li>
+<li><strong>Phase 2 — Reference Host Proofs
+(<code>praxis-api-quickstart</code> &amp;
+<code>praxis-workforce-showcase</code>):</strong>
+<ul>
+<li>Add an async-capable <code>@WorkflowAction</code>
+simulation/batch-computation resource in
+<code>praxis-api-quickstart</code> proving <code>If-Match</code>,
+concurrent claim rejection, <code>externalJobId</code> clearing, and
+lease recovery.</li>
+<li>Replace bespoke host orchestrator services (<code>Tx1/Tx2</code>,
+manual <code>25P02</code> savepoints, manual recovery endpoints) in
+enterprise showcases.</li>
+</ul></li>
+</ol>
+<hr />
+<h2 id="neutral-acceptance-criteria-focused-verification">8. Neutral
+Acceptance Criteria &amp; Focused Verification</h2>
+<p>Reproducible inside <code>praxis-metadata-starter</code> (unit +
+Testcontainers/EmbeddedPostgres): 1. <strong>Concurrent
+<code>If-Match</code> / Sync Race:</strong> Two threads invoking
+<code>execute</code> simultaneously with identical <code>If-Match</code>
+result in 1 success (<code>200</code> or <code>202</code>) and 1
+<code>412 STALE_RESOURCE_VERSION</code> /
+<code>409 EXECUTION_ALREADY_IN_PROGRESS</code>. 2. <strong>Obsolete
+<code>jobId</code> Isolation:</strong> Re-executing an item clears prior
+<code>externalJobId</code> in Tx1; invoking
+<code>reconcileIfPending</code> with the old <code>fenceEpoch</code> /
+old <code>externalJobId</code> is rejected as a fenced no-op. 3.
+<strong>Tx2a Failure Compensation, Lease Recovery &amp; Scope
+Authorization:</strong> Fault injection failing Tx2a after
+<code>dispatchExternal()</code> returns either runs Tx2b
+(<code>FAILED_DISPATCH</code> after <code>cancelExternal</code>) or
+recovers after <code>claimLeaseTtl</code> via
+<code>cancelOrRecover(...)</code> — never stranding the resource
+permanently. Cross-tenant <code>reconcileIfPending</code> /
+<code>cancelOrRecover</code> calls with mismatched <code>scope</code> or
+<code>resourceId</code> fail closed (<code>403</code>/<code>404</code>)
+before external polling. 4. <strong>PostgreSQL <code>25P02</code> &amp;
+Single-Tx Safety:</strong> Concurrent identical
+<code>Idempotency-Key</code> submissions under advisory lock replay
+cleanly; conflicting <code>Idempotency-Key</code> + different payload
+returns <code>409 Conflict</code> without leaving the Postgres
+transaction aborted (<code>25P02</code>), and host entity rollback rolls
+back the ledger claim in the exact same Tx1. Also update starter async
+command guides &amp; <code>praxis-api-quickstart</code> reference
+actions. 5. <strong>Success Metric:</strong> <code>0</code> custom
+host-written <code>If-Match</code> + <code>jobId</code> + lease-recovery
+orchestrator state machines in new or migrated async
+<code>@WorkflowAction</code> resources.</p>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>
