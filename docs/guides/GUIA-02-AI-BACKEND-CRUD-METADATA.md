@@ -238,23 +238,13 @@ public class EmployeeService extends AbstractBaseResourceService<
     }
 
     @Override
-    public StatsSupportMode getGroupByStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getTimeSeriesStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getDistributionStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getComparisonStatsSupportMode() {
-        return StatsSupportMode.AUTO;
+    public StatsSupportConfig getStatsSupportConfig() {
+        return StatsSupportConfig.builder()
+                .groupBy(StatsSupportMode.AUTO)
+                .timeSeries(StatsSupportMode.AUTO)
+                .distribution(StatsSupportMode.AUTO)
+                .comparison(StatsSupportMode.AUTO)
+                .build();
     }
 }
 ```
@@ -523,7 +513,7 @@ Gere, nesta ordem:
 1. DTOs (ResponseDTO, CreateDTO, UpdateDTO, FilterDTO com @Schema de negocio em PT-BR, @UISchema com grupos/icones em snake_case minusculo/presets/@UiOption ou optionEnum sem options JSON legado, @DomainGovernance e @Filterable rico)
 2. repository (extends BaseResourceRepository<E, ID>)
 3. mapper (implements ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>)
-4. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e modos StatsSupportMode.AUTO)
+4. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig())
 5. controller (com getService() e getResponseId())
 
 Regras:
@@ -531,7 +521,7 @@ Regras:
 - nao derive DTO publico mecanicamente da entidade JPA; use a entidade apenas como grounding
 - FilterDTO deve implementar GenericFilterDTO e usar @Filterable (LIKE, EQUAL, IN, BETWEEN, IN_LAST_DAYS) + @UISchema
 - mapper deve implementar toResponse, newEntity, applyUpdate(E entity, UpdateDTO dto) (sem sobrescrever id) e extractId
-- service deve sobrescrever getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e StatsSupportMode.AUTO
+- service deve sobrescrever getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig() com StatsSupportMode.AUTO
 - controller deve sobrescrever getService() e getResponseId()
 - nao gere classes fora do baseline resource-oriented atual
 - entregue codigo compilavel na primeira tentativa, sem stubs

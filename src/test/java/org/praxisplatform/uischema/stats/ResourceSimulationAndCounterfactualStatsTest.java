@@ -45,6 +45,7 @@ import org.praxisplatform.intelligence.contracts.spi.StochasticSimulationOrchest
 import org.praxisplatform.intelligence.contracts.spi.TabularFrameSource;
 import org.praxisplatform.uischema.capability.ResourceStructuralCapabilities;
 import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
+import org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor;
 import org.praxisplatform.uischema.mapper.base.ResourceMapper;
 import org.praxisplatform.uischema.repository.base.BaseCrudRepository;
 import org.praxisplatform.uischema.rest.exceptionhandler.GlobalExceptionHandler;
@@ -52,9 +53,21 @@ import org.praxisplatform.uischema.rest.response.CustomProblemDetail;
 import org.praxisplatform.uischema.rest.response.RestApiResponse;
 import org.praxisplatform.uischema.security.PraxisMetadataRequestMatchers;
 import org.praxisplatform.uischema.service.base.AbstractBaseQueryResourceService;
+import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 import org.praxisplatform.uischema.service.base.ResourceFilterAccessScope;
+import org.praxisplatform.uischema.stats.dto.ComparisonPeriodRequest;
+import org.praxisplatform.uischema.stats.dto.ComparisonStatsRequest;
 import org.praxisplatform.uischema.stats.dto.CounterfactualStatsRequest;
+import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
+import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
+import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.StatsMetricRequest;
 import org.praxisplatform.uischema.stats.dto.StochasticSimulationStatsRequest;
+import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
+import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
+import org.praxisplatform.uischema.stats.service.ResolvedStatsMetric;
+import org.praxisplatform.uischema.stats.service.StatsQueryExecutor;
 import org.slf4j.MDC;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -75,10 +88,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -744,6 +759,236 @@ class ResourceSimulationAndCounterfactualStatsTest {
         StochasticSimulationResponse simRes = configDrivenService.stochasticSimulationStats(validSimRequest());
         assertEquals(500, simRes.scenarioCount());
         assertEquals(0, configDrivenService.counterfactualStats(validCfRequest()).candidates().size());
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void statsSupportConfigEliminatesSplitBrainAcrossAllEightAxesFailsClosedOnNullAndRespectsInterceptor501() {
+        BaseCrudRepository<SampleItem, Long> repo = mockRepository();
+        AtomicInteger registryCalls = new AtomicInteger();
+        StatsFieldRegistry richRegistry = StatsFieldRegistry.builder()
+                .categoricalGroupByBucket("department", "department")
+                .categoricalTermsBucket("departmentTerms", "department")
+                .temporalTimeSeriesField("referenceDate", "referenceDate")
+                .numericMeasureField("amount", "amount")
+                .build();
+        AtomicReference<StatsSupportConfig> dynamicConfig = new AtomicReference<>(
+                StatsSupportConfig.disabledBuilder()
+                        .groupBy(StatsSupportMode.AUTO)
+                        .timeSeries(StatsSupportMode.AUTO)
+                        .distribution(StatsSupportMode.DISABLED)
+                        .comparison(StatsSupportMode.AUTO)
+                        .inference(StatsSupportMode.AUTO)
+                        .anomaly(StatsSupportMode.DISABLED)
+                        .simulation(StatsSupportMode.AUTO)
+                        .counterfactual(StatsSupportMode.AUTO)
+                        .build()
+        );
+
+        AbstractBaseQueryResourceService<SampleItem, SampleResponse, Long, SampleFilter> configService =
+                new AbstractBaseQueryResourceService<>(repo, SampleItem.class) {
+                    @Override
+                    protected String resolveResourceKey() {
+                        return "workforce.budgets";
+                    }
+
+                    @Override
+                    protected ResourceMapper<SampleItem, SampleResponse, Void, Void, Long> getResourceMapper() {
+                        return new ResourceMapper<>() {
+                            @Override public SampleResponse toResponse(SampleItem entity) { return new SampleResponse(entity.id); }
+                            @Override public SampleItem newEntity(Void dto) { throw new UnsupportedOperationException(); }
+                            @Override public void applyUpdate(SampleItem entity, Void dto) { throw new UnsupportedOperationException(); }
+                            @Override public Long extractId(SampleItem entity) { return entity.id; }
+                        };
+                    }
+
+                    @Override
+                    public StatsFieldRegistry getStatsFieldRegistry() {
+                        registryCalls.incrementAndGet();
+                        return richRegistry;
+                    }
+
+                    @Override
+                    public StatsSupportConfig getStatsSupportConfig() {
+                        return dynamicConfig.get();
+                    }
+                };
+        StatsQueryExecutor stubQueryExecutor = new StatsQueryExecutor() {
+            @Override
+            public <E> GroupByStatsResponse executeGroupBy(
+                    jakarta.persistence.EntityManager em, Class<E> ec, Specification<E> spec,
+                    StatsFieldDescriptor d, List<ResolvedStatsMetric> m, GroupByStatsRequest<?> r, int maxBuckets) {
+                return new GroupByStatsResponse(d.field(), m.get(0).metric(), List.of(), List.of(), null, null);
+            }
+
+            @Override
+            public <E> TimeSeriesStatsResponse executeTimeSeries(
+                    jakarta.persistence.EntityManager em, Class<E> ec, Specification<E> spec,
+                    StatsFieldDescriptor d, List<ResolvedStatsMetric> m, TimeSeriesStatsRequest<?> r, int maxPoints) {
+                return new TimeSeriesStatsResponse(d.field(), r.granularity(), m.get(0).metric(), List.of(), List.of());
+            }
+
+            @Override
+            public <E> DistributionStatsResponse executeDistribution(
+                    jakarta.persistence.EntityManager em, Class<E> ec, Specification<E> spec,
+                    StatsFieldDescriptor d, StatsFieldDescriptor md, DistributionStatsRequest<?> r, int maxBuckets) {
+                return new DistributionStatsResponse(d.field(), r.mode(), r.metric(), List.of(), false, 0, 5);
+            }
+        };
+        ReflectionTestUtils.setField(configService, "statsQueryExecutor", stubQueryExecutor);
+        ReflectionTestUtils.setField(configService, "statsEligibility", new StatsEligibility());
+        ReflectionTestUtils.setField(configService, "statsProperties",
+                new StatsProperties(true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 5, 1000));
+        AtomicReference<StochasticSimulationRequest> capturedSim = new AtomicReference<>();
+        configService.setResourceIntelligenceExecutor(stubExecutor(
+                capturedSim,
+                req -> stubCounterfactualResponse(req, List.of())
+        ));
+        configService.setCounterfactualRuleValidator((req, cand) -> CounterfactualRuleVerdict.allow("Valid"));
+
+        // 1. All 8 legacy getters reflect getStatsSupportConfig() without split-brain
+        assertEquals(StatsSupportMode.AUTO, configService.getGroupByStatsSupportMode());
+        assertEquals(StatsSupportMode.AUTO, configService.getTimeSeriesStatsSupportMode());
+        assertEquals(StatsSupportMode.DISABLED, configService.getDistributionStatsSupportMode());
+        assertEquals(StatsSupportMode.AUTO, configService.getComparisonStatsSupportMode());
+        assertEquals(StatsSupportMode.AUTO, configService.getInferenceStatsSupportMode());
+        assertEquals(StatsSupportMode.DISABLED, configService.getAnomalyStatsSupportMode());
+        assertEquals(StatsSupportMode.AUTO, configService.getSimulationStatsSupportMode());
+        assertEquals(StatsSupportMode.AUTO, configService.getCounterfactualStatsSupportMode());
+
+        // 2. Call-count amplification bounds (<=1x on capabilities & descriptive, 0x on simulation/counterfactual)
+        registryCalls.set(0);
+        configService.getStructuralCapabilities();
+        assertEquals(1, registryCalls.get());
+
+        GroupByStatsRequest<SampleFilter> groupReq = new GroupByStatsRequest<>(
+                new SampleFilter(), "department", new StatsMetricRequest(StatsMetric.COUNT, null), 10, StatsBucketOrder.KEY_ASC);
+        TimeSeriesStatsRequest<SampleFilter> tsReq = new TimeSeriesStatsRequest<>(
+                new SampleFilter(), "referenceDate", TimeSeriesGranularity.MONTH,
+                new StatsMetricRequest(StatsMetric.COUNT, null),
+                LocalDate.of(2025, 1, 1), LocalDate.of(2025, 3, 1), false);
+        DistributionStatsRequest<SampleFilter> distReq = new DistributionStatsRequest<>(
+                new SampleFilter(), "departmentTerms", DistributionMode.TERMS,
+                new StatsMetricRequest(StatsMetric.COUNT, null), null, null, 10, StatsBucketOrder.KEY_ASC);
+        ComparisonStatsRequest<SampleFilter> compReq = new ComparisonStatsRequest<>(
+                new SampleFilter(), "department", "referenceDate",
+                List.of(new StatsMetricRequest(StatsMetric.COUNT, null)),
+                new ComparisonPeriodRequest(
+                        null, LocalDate.of(2025, 2, 1), LocalDate.of(2025, 2, 10), "UTC", ComparisonPeriodMode.PREVIOUS_ALIGNED),
+                10, StatsBucketOrder.KEY_ASC);
+
+        registryCalls.set(0);
+        configService.groupByStats(groupReq);
+        assertEquals(1, registryCalls.get());
+
+        registryCalls.set(0);
+        configService.timeSeriesStats(tsReq);
+        assertEquals(1, registryCalls.get());
+
+        registryCalls.set(0);
+        configService.comparisonStats(compReq);
+        assertEquals(1, registryCalls.get());
+
+        registryCalls.set(0);
+        configService.stochasticSimulationStats(validSimRequest());
+        configService.counterfactualStats(validCfRequest());
+        assertEquals(0, registryCalls.get());
+
+        // Subclasses delegating to super.getStatsSupportConfig() also evaluate registry <=1x without recursion
+        AtomicInteger superRegistryCalls = new AtomicInteger();
+        AbstractBaseQueryResourceService<SampleItem, SampleResponse, Long, SampleFilter> superDelegatingService =
+                new AbstractBaseQueryResourceService<>(repo, SampleItem.class) {
+                    @Override
+                    protected String resolveResourceKey() {
+                        return "workforce.budgets.super";
+                    }
+
+                    @Override
+                    protected ResourceMapper<SampleItem, SampleResponse, Void, Void, Long> getResourceMapper() {
+                        return new ResourceMapper<>() {
+                            @Override public SampleResponse toResponse(SampleItem entity) { return new SampleResponse(entity.id); }
+                            @Override public SampleItem newEntity(Void dto) { throw new UnsupportedOperationException(); }
+                            @Override public void applyUpdate(SampleItem entity, Void dto) { throw new UnsupportedOperationException(); }
+                            @Override public Long extractId(SampleItem entity) { return entity.id; }
+                        };
+                    }
+
+                    @Override
+                    public StatsFieldRegistry getStatsFieldRegistry() {
+                        superRegistryCalls.incrementAndGet();
+                        return richRegistry;
+                    }
+
+                    @Override
+                    public StatsSupportConfig getStatsSupportConfig() {
+                        return super.getStatsSupportConfig().toBuilder()
+                                .simulation(StatsSupportMode.AUTO)
+                                .build();
+                    }
+                };
+        ReflectionTestUtils.setField(superDelegatingService, "statsQueryExecutor", stubQueryExecutor);
+        ReflectionTestUtils.setField(superDelegatingService, "statsEligibility", new StatsEligibility());
+        ReflectionTestUtils.setField(superDelegatingService, "statsProperties",
+                new StatsProperties(true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 5, 1000));
+        superDelegatingService.setResourceIntelligenceExecutor(stubExecutor(
+                capturedSim, req -> stubCounterfactualResponse(req, List.of())));
+        ResourceStructuralCapabilities superCaps = superDelegatingService.getStructuralCapabilities();
+        assertTrue(superCaps.statsSimulation());
+        assertEquals(1, superRegistryCalls.get());
+
+        // Legacy getter style also avoids registry evaluation during simulation/counterfactual
+        AtomicInteger legacyRegistryCalls = new AtomicInteger();
+        SampleSimulationService legacyService = new SampleSimulationService(repo) {
+            @Override
+            public StatsFieldRegistry getStatsFieldRegistry() {
+                legacyRegistryCalls.incrementAndGet();
+                return richRegistry;
+            }
+        };
+        ReflectionTestUtils.setField(legacyService, "statsProperties",
+                new StatsProperties(true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 5, 1000));
+        legacyService.simulationMode = StatsSupportMode.AUTO;
+        legacyService.counterfactualMode = StatsSupportMode.AUTO;
+        legacyService.setResourceIntelligenceExecutor(stubExecutor(
+                capturedSim, req -> stubCounterfactualResponse(req, List.of())));
+        legacyService.setCounterfactualRuleValidator((req, cand) -> CounterfactualRuleVerdict.allow("Valid"));
+        legacyService.stochasticSimulationStats(validSimRequest());
+        legacyService.counterfactualStats(validCfRequest());
+        assertEquals(0, legacyRegistryCalls.get());
+
+        // 3. ResourceGovernanceInterceptor emptying registry causes 501 UnsupportedOperationException across all 4 descriptive endpoints (not 400)
+        dynamicConfig.set(StatsSupportConfig.defaults());
+        ResourceGovernanceInterceptor strippingInterceptor = new ResourceGovernanceInterceptor() {
+            @Override
+            public StatsFieldRegistry filterStatsRegistry(
+                    BaseResourceQueryService<?, ?, ?> service, StatsFieldRegistry registry) {
+                return StatsFieldRegistry.empty();
+            }
+        };
+        configService.setResourceGovernanceInterceptors(List.of(strippingInterceptor));
+        assertThrows(UnsupportedOperationException.class, () -> configService.groupByStats(groupReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.timeSeriesStats(tsReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.distributionStats(distReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.comparisonStats(compReq));
+        configService.setResourceGovernanceInterceptors(List.of());
+
+        // 4. Null getStatsSupportConfig() fails closed across capabilities and endpoints
+        dynamicConfig.set(null);
+        ResourceStructuralCapabilities nullCaps = configService.getStructuralCapabilities();
+        assertFalse(nullCaps.statsGroupBy());
+        assertFalse(nullCaps.statsTimeSeries());
+        assertFalse(nullCaps.statsDistribution());
+        assertFalse(nullCaps.statsComparison());
+        assertFalse(nullCaps.statsInference());
+        assertFalse(nullCaps.statsAnomalies());
+        assertFalse(nullCaps.statsSimulation());
+        assertFalse(nullCaps.statsCounterfactual());
+        assertThrows(UnsupportedOperationException.class, () -> configService.groupByStats(groupReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.timeSeriesStats(tsReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.distributionStats(distReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.comparisonStats(compReq));
+        assertThrows(UnsupportedOperationException.class, () -> configService.stochasticSimulationStats(validSimRequest()));
+        assertThrows(UnsupportedOperationException.class, () -> configService.counterfactualStats(validCfRequest()));
     }
 
     private static StochasticSimulationStatsRequest<SampleFilter> validSimRequest() {
