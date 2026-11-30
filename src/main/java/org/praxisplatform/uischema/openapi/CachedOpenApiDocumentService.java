@@ -176,7 +176,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                         OpenApiDocsSupport.FetchedOpenApiDocument fetched =
                                 openApiDocsSupport.fetchOpenApiDocumentWithProvenance(
                                         restTemplate, openApiBasePath, group, LOGGER);
-                        JsonNode groupDoc = fetched.document();
+                        JsonNode groupDoc = fetched != null ? fetched.document() : null;
                         if (groupDoc != null) {
                             if (LOGGER.isInfoEnabled()) {
                                 long sizeKB = estimateJsonSize(groupDoc) / 1024;
@@ -637,7 +637,8 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
     @Override
     public boolean isGovernedBulkOpenApiLifecycleInstalled() {
-        return publicationGuard != null
+        return bulkOpenApiServingContext != null
+                || publicationGuard != null
                 || bulkLifecycleInvalidationGuard != null
                 || publishedSnapshot != null
                 || publishedScope.get() != null

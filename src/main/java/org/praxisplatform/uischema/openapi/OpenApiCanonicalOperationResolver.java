@@ -127,7 +127,8 @@ public class OpenApiCanonicalOperationResolver implements BatchCanonicalOperatio
 
     private boolean shouldInspectAllPublishedGroups() {
         return bulkIdentityVerificationScope == BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS
-                || openApiDocumentService.isGovernedBulkOpenApiLifecycleInstalled();
+                || (openApiDocumentService != null
+                        && openApiDocumentService.isGovernedBulkOpenApiLifecycleInstalled());
     }
 
     @Override

@@ -437,6 +437,62 @@ class BulkIdentityVerificationScopeTest {
                 .isEqualTo(BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS);
     }
 
+    @Test
+    void targetGroupScopeStillVerifiesAllGroupsWhenGovernedServingIsInstalledBeforeGuard() throws Exception {
+        try (var context = new GenericWebApplicationContext();
+             var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(10))) {
+            context.registerBean(RubricasController.class);
+            context.refresh();
+            var handlerMapping = new RequestMappingHandlerMapping();
+            handlerMapping.setApplicationContext(context);
+            handlerMapping.afterPropertiesSet();
+            var bindings = BulkResourceOperationBindings.from(handlerMapping);
+
+            var recordingSource = new RecordingGroupSource("updateErgonRubricaFolha");
+            var service = new CachedOpenApiDocumentService(
+                    client, JSON, recordingSource, true, Duration.ofSeconds(10), BulkOpenApiGuardMode.GLOBAL_STRICT);
+            ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
+            // Simulate filter registration before publicationGuard/publishedSnapshot is attached.
+            service.markBulkOpenApiServingInstalled("");
+
+            assertThat(service.localPublishedBulkOpenApiPublicationToken()).isNull();
+            assertThat(service.isGovernedBulkOpenApiLifecycleInstalled()).isTrue();
+
+            var resolver = new OpenApiCanonicalOperationResolver(
+                    service,
+                    handlerMapping,
+                    bindings,
+                    () -> List.of("folha", "governanca", "api-ergon-rubricas"),
+                    BulkIdentityVerificationScope.TARGET_GROUP);
+
+            resolver.requireResourceRequestBody(
+                    "administracao-pessoal.rubricas",
+                    "updateErgonRubricaFolha",
+                    "PUT",
+                    JSON.getTypeFactory());
+
+            assertThat(recordingSource.strictFetchedGroups)
+                    .containsExactlyInAnyOrder("api-ergon-rubricas", "folha", "governanca");
+        }
+    }
+
+    @Test
+    void defaultIsGovernedBulkOpenApiLifecycleInstalledRemainsLockFreeWithoutCallingHasLocalPublished() {
+        OpenApiDocumentService unposted = mock(OpenApiDocumentService.class);
+        when(unposted.localPublishedBulkOpenApiPublicationToken()).thenReturn(null);
+        when(unposted.isGovernedBulkOpenApiLifecycleInstalled()).thenCallRealMethod();
+
+        assertThat(unposted.isGovernedBulkOpenApiLifecycleInstalled()).isFalse();
+        verify(unposted, never()).hasLocalPublishedBulkOpenApiPublication();
+
+        OpenApiDocumentService posted = mock(OpenApiDocumentService.class);
+        when(posted.localPublishedBulkOpenApiPublicationToken()).thenReturn(new Object());
+        when(posted.isGovernedBulkOpenApiLifecycleInstalled()).thenCallRealMethod();
+
+        assertThat(posted.isGovernedBulkOpenApiLifecycleInstalled()).isTrue();
+        verify(posted, never()).hasLocalPublishedBulkOpenApiPublication();
+    }
+
     private static final class RecordingGroupSource extends OpenApiDocsSupport {
         private final String rubricasOperationId;
         private final String extraOperationIdInFolha;
