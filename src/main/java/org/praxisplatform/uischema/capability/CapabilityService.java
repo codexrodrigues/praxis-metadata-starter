@@ -56,6 +56,11 @@ public interface CapabilityService {
         return collectionCapabilities(resourceKey, resourcePath, collectionExportSupported, collectionExportCapability);
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot collectionCapabilities(
             String resourceKey,
             String resourcePath,
@@ -75,6 +80,11 @@ public interface CapabilityService {
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot collectionCapabilities(
             String resourceKey, String resourcePath, boolean collectionExportSupported,
             CollectionExportCapability collectionExportCapability, StatsFieldRegistry statsFieldRegistry,
@@ -86,6 +96,11 @@ public interface CapabilityService {
                 comparisonStatsSupportMode, StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot collectionCapabilities(
             String resourceKey, String resourcePath, boolean collectionExportSupported,
             CollectionExportCapability collectionExportCapability, StatsFieldRegistry statsFieldRegistry,
@@ -99,6 +114,11 @@ public interface CapabilityService {
                 StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot collectionCapabilities(
             String resourceKey, String resourcePath, boolean collectionExportSupported,
             CollectionExportCapability collectionExportCapability, StatsFieldRegistry statsFieldRegistry,
@@ -114,6 +134,7 @@ public interface CapabilityService {
     /**
      * Resolve o snapshot de capabilities no escopo da colecao utilizando {@link StatsSupportConfig}.
      */
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot collectionCapabilities(
             String resourceKey,
             String resourcePath,
@@ -156,6 +177,11 @@ public interface CapabilityService {
         return itemCapabilities(resourceKey, resourcePath, resourceId);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot itemCapabilities(
             String resourceKey,
             String resourcePath,
@@ -168,6 +194,11 @@ public interface CapabilityService {
         return itemCapabilities(resourceKey, resourcePath, resourceId, statsFieldRegistry);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot itemCapabilities(
             String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
             StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
@@ -178,6 +209,11 @@ public interface CapabilityService {
                 comparisonStatsSupportMode, StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot itemCapabilities(
             String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
             StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
@@ -190,6 +226,11 @@ public interface CapabilityService {
                 StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot itemCapabilities(
             String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
             StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
@@ -204,6 +245,7 @@ public interface CapabilityService {
     /**
      * Resolve o snapshot de capabilities de um item utilizando {@link StatsSupportConfig}.
      */
+    @SuppressWarnings("deprecation")
     default CapabilitySnapshot itemCapabilities(
             String resourceKey,
             String resourcePath,

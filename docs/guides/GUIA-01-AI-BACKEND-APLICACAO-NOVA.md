@@ -788,6 +788,7 @@ import com.example.hr.employee.repository.EmployeeRepository;
 import org.praxisplatform.uischema.mapper.base.ResourceMapper;
 import org.praxisplatform.uischema.service.base.AbstractBaseResourceService;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.springframework.stereotype.Service;
 
@@ -831,23 +832,13 @@ public class EmployeeService extends AbstractBaseResourceService<
     }
 
     @Override
-    public StatsSupportMode getGroupByStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getTimeSeriesStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getDistributionStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getComparisonStatsSupportMode() {
-        return StatsSupportMode.AUTO;
+    public StatsSupportConfig getStatsSupportConfig() {
+        return StatsSupportConfig.builder()
+                .groupBy(StatsSupportMode.AUTO)
+                .timeSeries(StatsSupportMode.AUTO)
+                .distribution(StatsSupportMode.AUTO)
+                .comparison(StatsSupportMode.AUTO)
+                .build();
     }
 }
 ```
@@ -1015,7 +1006,7 @@ Regras importantes:
 - esquecer `@OptionLabel` na entidade (degradando `/options/filter` e `/options/by-ids`)
 - esquecer `extends BaseResourceRepository<Entidade, ID>` no repository
 - gerar `ResourceMapper` sem `extractId`, inverter `applyUpdate(E entity, UpdateDTO dto)` ou sobrescrever `entity.setId(...)` no update
-- gerar `Service` sem sobrescrever `getResourceMapper()`, `getDatasetVersion()`, `getStatsFieldRegistry()` e `StatsSupportMode.AUTO` (ou esquecer `praxis.stats.enabled: true` no `application.yml`)
+- gerar `Service` sem sobrescrever `getResourceMapper()`, `getDatasetVersion()`, `getStatsFieldRegistry()` e `getStatsSupportConfig()` (`StatsSupportMode.AUTO`) (ou esquecer `praxis.stats.enabled: true` no `application.yml`)
 - em bancos PostgreSQL com `spring.jpa.hibernate.ddl-auto=validate`, mapear colunas `CHAR(n)` (`character(1)` / `character(2)` / `bpchar`) como `String` sem `@JdbcTypeCode(SqlTypes.CHAR)`
 - em testes `@SpringBootTest` que validam `/schemas/filtered`, esquecer `webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT` + `request.setServerPort(port)` no MockMvc ou bloquear `/v3/api-docs/**` no `SecurityFilterChain` (pois `/schemas/filtered` consulta `/v3/api-docs` por loopback HTTP)
 - gerar `Controller` sem sobrescrever `getService()` e `getResponseId()`
@@ -1045,7 +1036,7 @@ Para recurso mutavel, gere nesta ordem:
 3. repository (extends BaseResourceRepository<E, ID>)
 4. DTOs (ResponseDTO, CreateDTO, UpdateDTO, FilterDTO)
 5. mapper (implements ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>)
-6. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e StatsSupportMode.AUTO)
+6. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig())
 7. controller (com getService() e getResponseId())
 
 Regras obrigatorias:
@@ -1053,7 +1044,7 @@ Regras obrigatorias:
 - nao gere classes fora do baseline resource-oriented atual
 - FilterDTO deve implementar GenericFilterDTO e usar @Filterable (LIKE, EQUAL, IN, BETWEEN, IN_LAST_DAYS) + @UISchema
 - Repository deve estender BaseResourceRepository<Entidade, ID>
-- Service deve sobrescrever getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e modos StatsSupportMode.AUTO
+- Service deve sobrescrever getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig() com StatsSupportMode.AUTO
 - Controller deve sobrescrever getService() e getResponseId()
 - ResourceMapper deve implementar toResponse, newEntity, applyUpdate(E entity, UpdateDTO dto) (sem sobrescrever id) e extractId
 

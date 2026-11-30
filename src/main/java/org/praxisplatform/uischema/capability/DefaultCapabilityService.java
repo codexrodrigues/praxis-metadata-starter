@@ -185,13 +185,16 @@ public class DefaultCapabilityService implements CapabilityService {
                 collectionExportSupported,
                 collectionExportCapability,
                 statsFieldRegistry,
-                StatsSupportMode.AUTO,
-                StatsSupportMode.AUTO,
-                StatsSupportMode.AUTO
+                StatsSupportConfig.defaults()
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
+    @SuppressWarnings("deprecation")
     public CapabilitySnapshot collectionCapabilities(
             String resourceKey,
             String resourcePath,
@@ -207,7 +210,12 @@ public class DefaultCapabilityService implements CapabilityService {
                 StatsSupportMode.AUTO);
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
+    @SuppressWarnings("deprecation")
     public CapabilitySnapshot collectionCapabilities(
             String resourceKey, String resourcePath, boolean collectionExportSupported,
             CollectionExportCapability collectionExportCapability, StatsFieldRegistry statsFieldRegistry,
@@ -219,6 +227,10 @@ public class DefaultCapabilityService implements CapabilityService {
                 comparisonStatsSupportMode, StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
     public CapabilitySnapshot collectionCapabilities(
             String resourceKey, String resourcePath, boolean collectionExportSupported,
@@ -233,7 +245,12 @@ public class DefaultCapabilityService implements CapabilityService {
                 StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #collectionCapabilities(String, String, boolean, CollectionExportCapability, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
+    @SuppressWarnings("deprecation")
     public CapabilitySnapshot collectionCapabilities(
             String resourceKey, String resourcePath, boolean collectionExportSupported,
             CollectionExportCapability collectionExportCapability, StatsFieldRegistry statsFieldRegistry,
@@ -389,13 +406,16 @@ public class DefaultCapabilityService implements CapabilityService {
                 resourcePath,
                 resourceId,
                 statsFieldRegistry,
-                StatsSupportMode.AUTO,
-                StatsSupportMode.AUTO,
-                StatsSupportMode.AUTO
+                StatsSupportConfig.defaults()
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
+    @SuppressWarnings("deprecation")
     public CapabilitySnapshot itemCapabilities(
             String resourceKey,
             String resourcePath,
@@ -409,7 +429,12 @@ public class DefaultCapabilityService implements CapabilityService {
                 groupByStatsSupportMode, timeSeriesStatsSupportMode, distributionStatsSupportMode, StatsSupportMode.AUTO);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
+    @SuppressWarnings("deprecation")
     public CapabilitySnapshot itemCapabilities(
             String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
             StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
@@ -420,7 +445,12 @@ public class DefaultCapabilityService implements CapabilityService {
                 comparisonStatsSupportMode, StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
+    @SuppressWarnings("deprecation")
     public CapabilitySnapshot itemCapabilities(
             String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
             StatsSupportMode groupByStatsSupportMode, StatsSupportMode timeSeriesStatsSupportMode,
@@ -433,6 +463,10 @@ public class DefaultCapabilityService implements CapabilityService {
                 StatsSupportMode.DISABLED, StatsSupportMode.DISABLED);
     }
 
+    /**
+     * @deprecated Prefira {@link #itemCapabilities(String, String, Object, StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
     @Override
     public CapabilitySnapshot itemCapabilities(
             String resourceKey, String resourcePath, Object resourceId, StatsFieldRegistry statsFieldRegistry,
@@ -574,7 +608,9 @@ public class DefaultCapabilityService implements CapabilityService {
         boolean supportsDistribution = effective.distribution() != StatsSupportMode.DISABLED
                 && registry.descriptors().stream().anyMatch(StatsFieldDescriptorPredicates::distribution);
         boolean supportsComparison = effective.comparison() != StatsSupportMode.DISABLED
-                && supportsGroupBy && supportsTimeSeries;
+                && supportsGroupBy
+                && supportsTimeSeries
+                && registry.descriptors().stream().anyMatch(StatsFieldDescriptorPredicates::comparisonPeriod);
         boolean supportsInference = !registry.isEmpty()
                 && effective.inference() != StatsSupportMode.DISABLED;
         boolean supportsAnomalies = !registry.isEmpty()
@@ -651,6 +687,10 @@ public class DefaultCapabilityService implements CapabilityService {
 
         static boolean timeSeries(StatsFieldDescriptor descriptor) {
             return descriptor.timeSeriesEligible();
+        }
+
+        static boolean comparisonPeriod(StatsFieldDescriptor descriptor) {
+            return descriptor.timeSeriesEligible() && !descriptor.isTemporalInterval();
         }
 
         static boolean distribution(StatsFieldDescriptor descriptor) {

@@ -1,12 +1,18 @@
 package org.praxisplatform.uischema.stats;
 
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
+import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
+import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class StatsSupportConfigTest {
 
@@ -97,4 +103,89 @@ class StatsSupportConfigTest {
         assertEquals(5, analyticalCap.defaultMinBucketCount());
         assertEquals(10_000, analyticalCap.maxInMemorySampleRows());
     }
+
+    @Test
+    void disabledBuilderNullGuardsAndControllerResolveFailClosedOnNullServiceOrConfig() {
+        StatsSupportConfig disabled = StatsSupportConfig.disabledBuilder().build();
+        assertEquals(StatsSupportConfig.disabled(), disabled);
+
+        StatsSupportConfig optInTwo = StatsSupportConfig.disabledBuilder()
+                .groupBy(StatsSupportMode.AUTO)
+                .comparison(StatsSupportMode.AUTO)
+                .build();
+        assertEquals(StatsSupportMode.AUTO, optInTwo.groupBy());
+        assertEquals(StatsSupportMode.DISABLED, optInTwo.timeSeries());
+        assertEquals(StatsSupportMode.DISABLED, optInTwo.distribution());
+        assertEquals(StatsSupportMode.AUTO, optInTwo.comparison());
+
+        StatsSupportConfig.Builder builder = StatsSupportConfig.disabledBuilder();
+        assertThrows(NullPointerException.class, () -> builder.groupBy(null));
+        assertThrows(NullPointerException.class, () -> builder.timeSeries(null));
+        assertThrows(NullPointerException.class, () -> builder.distribution(null));
+        assertThrows(NullPointerException.class, () -> builder.comparison(null));
+        assertThrows(NullPointerException.class, () -> builder.inference(null));
+        assertThrows(NullPointerException.class, () -> builder.anomaly(null));
+        assertThrows(NullPointerException.class, () -> builder.simulation(null));
+        assertThrows(NullPointerException.class, () -> builder.counterfactual(null));
+
+        AbstractResourceQueryController<SampleDto, Long, SampleFilter> noServiceController =
+                new AbstractResourceQueryController<>() {
+                    @Override
+                    protected BaseResourceQueryService<SampleDto, Long, SampleFilter> getService() {
+                        return null;
+                    }
+
+                    @Override
+                    protected Long getResponseId(SampleDto dto) {
+                        return dto.id();
+                    }
+                };
+        assertEquals(StatsSupportConfig.disabled(), noServiceController.resolveStatsSupportConfig());
+
+        @SuppressWarnings("unchecked")
+        BaseResourceQueryService<SampleDto, Long, SampleFilter> nullConfigService = mock(BaseResourceQueryService.class);
+        when(nullConfigService.getStatsSupportConfig()).thenReturn(null);
+        AbstractResourceQueryController<SampleDto, Long, SampleFilter> nullConfigController =
+                new AbstractResourceQueryController<>() {
+                    @Override
+                    protected BaseResourceQueryService<SampleDto, Long, SampleFilter> getService() {
+                        return nullConfigService;
+                    }
+
+                    @Override
+                    protected Long getResponseId(SampleDto dto) {
+                        return dto.id();
+                    }
+                };
+        assertEquals(StatsSupportConfig.disabled(), nullConfigController.resolveStatsSupportConfig());
+    }
+
+    @Test
+    @SuppressWarnings({"deprecation", "unchecked"})
+    void defaultGetStatsSupportConfigOnBaseServiceFailsClosedOnNullLegacyGetters() {
+        BaseResourceQueryService<SampleDto, Long, SampleFilter> serviceReturningNulls =
+                mock(BaseResourceQueryService.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+        when(serviceReturningNulls.getGroupByStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getTimeSeriesStatsSupportMode()).thenReturn(StatsSupportMode.AUTO);
+        when(serviceReturningNulls.getDistributionStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getComparisonStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getInferenceStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getAnomalyStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getSimulationStatsSupportMode()).thenReturn(null);
+        when(serviceReturningNulls.getCounterfactualStatsSupportMode()).thenReturn(null);
+
+        StatsSupportConfig resolved = serviceReturningNulls.getStatsSupportConfig();
+        assertEquals(StatsSupportMode.DISABLED, resolved.groupBy());
+        assertEquals(StatsSupportMode.AUTO, resolved.timeSeries());
+        assertEquals(StatsSupportMode.DISABLED, resolved.distribution());
+        assertEquals(StatsSupportMode.DISABLED, resolved.comparison());
+        assertEquals(StatsSupportMode.DISABLED, resolved.inference());
+        assertEquals(StatsSupportMode.DISABLED, resolved.anomaly());
+        assertEquals(StatsSupportMode.DISABLED, resolved.simulation());
+        assertEquals(StatsSupportMode.DISABLED, resolved.counterfactual());
+    }
+
+    private record SampleDto(Long id) { }
+
+    private static final class SampleFilter implements GenericFilterDTO { }
 }

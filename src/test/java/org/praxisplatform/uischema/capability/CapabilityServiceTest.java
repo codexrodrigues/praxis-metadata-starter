@@ -1151,6 +1151,30 @@ class CapabilityServiceTest {
         assertEquals(positionalItem, legacyStub.itemCapabilities(
                 "human-resources.employees", "/employees", 42L, registry, config));
         assertEquals(List.of("collection:AUTO:AUTO", "item:AUTO:AUTO"), invokedLegacy);
+
+        // Temporal-interval-only timeSeries descriptor keeps timeSeries enabled while disabling comparison
+        CapabilityService canonicalCompService = new DefaultCapabilityService(
+                new StaticCanonicalCapabilityResolver(Map.of(
+                        "statsGroupBy", true,
+                        "statsTimeSeries", true,
+                        "statsComparison", true
+                )),
+                emptySurfaceCatalogService(),
+                emptyActionCatalogService(),
+                new StaticOpenApiDocumentService("human-resources")
+        );
+        StatsFieldRegistry intervalOnlyRegistry = StatsFieldRegistry.builder()
+                .categoricalGroupByBucket("department", "department")
+                .add(new org.praxisplatform.uischema.stats.StatsFieldDescriptor(
+                        "employmentInterval", "hireDate", "hireDate",
+                        Set.of(org.praxisplatform.uischema.stats.StatsMetric.COUNT),
+                        false, true, false, false, false, "terminationDate", null))
+                .build();
+        CapabilitySnapshot intervalSnapshot = canonicalCompService.collectionCapabilities(
+                "human-resources.employees", "/employees", false, null, intervalOnlyRegistry, StatsSupportConfig.defaults());
+        assertTrue(intervalSnapshot.canonicalOperations().get("statsGroupBy"));
+        assertTrue(intervalSnapshot.canonicalOperations().get("statsTimeSeries"));
+        assertFalse(intervalSnapshot.canonicalOperations().get("statsComparison"));
     }
 
     private SurfaceCatalogService emptySurfaceCatalogService() {

@@ -17,7 +17,7 @@ Acelere telas baseadas em views do banco, relatorios analiticos ou entidades mar
 - `GET /by-ids` - multiplos registros por IDs na ordem solicitada
 - `POST /options/filter` - opcoes `OptionDTO{id,label}` paginadas para selects/autocompletes
 - `GET /options/by-ids` - reidratacao de opcoes por IDs com ordem preservada
-- `POST /stats/group-by`, `POST /stats/timeseries`, `POST /stats/distribution`, `POST /stats/comparison` - agregacoes analiticas automaticas quando `StatsFieldRegistry` + `StatsSupportMode.AUTO` estao ativos no service
+- `POST /stats/group-by`, `POST /stats/timeseries`, `POST /stats/distribution`, `POST /stats/comparison` - agregacoes analiticas automaticas quando `StatsFieldRegistry` + `getStatsSupportConfig()` (`StatsSupportMode.AUTO`) estao ativos no service
 - `GET /capabilities` e `GET /{id}/capabilities` - snapshot agregado de operacoes, surfaces, actions e stats/export
 - `GET /schemas` - redirect para `/schemas/filtered` do recurso
 
@@ -115,12 +115,13 @@ public interface VendaResumoMapper extends ResourceMapper<
 }
 ```
 
-### 4) Service Read-Only (com `StatsFieldRegistry` + `StatsSupportMode.AUTO`)
+### 4) Service Read-Only (com `StatsFieldRegistry` + `getStatsSupportConfig()`)
 
 ```java
 import org.praxisplatform.uischema.mapper.base.ResourceMapper;
 import org.praxisplatform.uischema.service.base.AbstractReadOnlyResourceService;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.springframework.stereotype.Service;
 
@@ -156,23 +157,13 @@ public class VendaResumoService extends AbstractReadOnlyResourceService<
     }
 
     @Override
-    public StatsSupportMode getGroupByStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getTimeSeriesStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getDistributionStatsSupportMode() {
-        return StatsSupportMode.AUTO;
-    }
-
-    @Override
-    public StatsSupportMode getComparisonStatsSupportMode() {
-        return StatsSupportMode.AUTO;
+    public StatsSupportConfig getStatsSupportConfig() {
+        return StatsSupportConfig.builder()
+                .groupBy(StatsSupportMode.AUTO)
+                .timeSeries(StatsSupportMode.AUTO)
+                .distribution(StatsSupportMode.AUTO)
+                .comparison(StatsSupportMode.AUTO)
+                .build();
     }
 }
 ```

@@ -167,6 +167,11 @@ public record StatsCapability(
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #from(StatsFieldRegistry, StatsSupportConfig)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     public static StatsCapability from(
             StatsFieldRegistry registry,
             StatsSupportMode groupByStatsSupportMode,
@@ -185,6 +190,11 @@ public record StatsCapability(
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #from(StatsFieldRegistry, StatsSupportConfig, int, int, int, int, int)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     public static StatsCapability from(
             StatsFieldRegistry registry,
             StatsSupportMode groupByStatsSupportMode,
@@ -205,6 +215,11 @@ public record StatsCapability(
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #from(StatsFieldRegistry, StatsSupportConfig, int, int, int, int, int)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     public static StatsCapability from(
             StatsFieldRegistry registry,
             StatsSupportMode groupByStatsSupportMode,
@@ -228,6 +243,11 @@ public record StatsCapability(
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #from(StatsFieldRegistry, StatsSupportConfig, int, int, int, int, int)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     public static StatsCapability from(
             StatsFieldRegistry registry,
             StatsSupportMode groupByStatsSupportMode,
@@ -254,6 +274,11 @@ public record StatsCapability(
         );
     }
 
+    /**
+     * @deprecated Prefira {@link #from(StatsFieldRegistry, StatsSupportConfig, int, int, int, int, int)}.
+     */
+    @Deprecated(forRemoval = false)
+    @SuppressWarnings("deprecation")
     public static StatsCapability from(
             StatsFieldRegistry registry,
             StatsSupportMode groupByStatsSupportMode,
@@ -315,49 +340,11 @@ public record StatsCapability(
             int maxInMemorySampleRows
     ) {
         StatsSupportConfig effective = config == null ? StatsSupportConfig.defaults() : config;
-        return from(
-                registry,
-                effective.groupBy(),
-                effective.timeSeries(),
-                effective.distribution(),
-                effective.inference(),
-                effective.anomaly(),
-                effective.simulation(),
-                effective.counterfactual(),
-                maxDimensions,
-                maxCells,
-                maxTimeSeriesWindowDays,
-                defaultMinBucketCount,
-                maxInMemorySampleRows
-        );
-    }
-
-    public static StatsCapability from(
-            StatsFieldRegistry registry,
-            StatsSupportMode groupByStatsSupportMode,
-            StatsSupportMode timeSeriesStatsSupportMode,
-            StatsSupportMode distributionStatsSupportMode,
-            StatsSupportMode inferenceStatsSupportMode,
-            StatsSupportMode anomalyStatsSupportMode,
-            StatsSupportMode simulationStatsSupportMode,
-            StatsSupportMode counterfactualStatsSupportMode,
-            int maxDimensions,
-            int maxCells,
-            int maxTimeSeriesWindowDays,
-            int defaultMinBucketCount,
-            int maxInMemorySampleRows
-    ) {
         boolean hasFields = registry != null && !registry.isEmpty();
-        boolean inferenceEnabled = hasFields
-                && inferenceStatsSupportMode != null
-                && inferenceStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean anomaliesEnabled = hasFields
-                && anomalyStatsSupportMode != null
-                && anomalyStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean simulationEnabled = simulationStatsSupportMode != null
-                && simulationStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean counterfactualEnabled = counterfactualStatsSupportMode != null
-                && counterfactualStatsSupportMode != StatsSupportMode.DISABLED;
+        boolean inferenceEnabled = hasFields && effective.inference() != StatsSupportMode.DISABLED;
+        boolean anomaliesEnabled = hasFields && effective.anomaly() != StatsSupportMode.DISABLED;
+        boolean simulationEnabled = effective.simulation() != StatsSupportMode.DISABLED;
+        boolean counterfactualEnabled = effective.counterfactual() != StatsSupportMode.DISABLED;
         if (!hasFields) {
             return new StatsCapability(
                     List.of(),
@@ -372,9 +359,9 @@ public record StatsCapability(
                     counterfactualEnabled
             );
         }
-        boolean groupByEnabled = groupByStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean timeSeriesEnabled = timeSeriesStatsSupportMode != StatsSupportMode.DISABLED;
-        boolean distributionEnabled = distributionStatsSupportMode != StatsSupportMode.DISABLED;
+        boolean groupByEnabled = effective.groupBy() != StatsSupportMode.DISABLED;
+        boolean timeSeriesEnabled = effective.timeSeries() != StatsSupportMode.DISABLED;
+        boolean distributionEnabled = effective.distribution() != StatsSupportMode.DISABLED;
         if (!groupByEnabled && !timeSeriesEnabled && !distributionEnabled
                 && !inferenceEnabled && !anomaliesEnabled
                 && !simulationEnabled && !counterfactualEnabled) {
@@ -418,6 +405,45 @@ public record StatsCapability(
                 anomaliesEnabled,
                 simulationEnabled,
                 counterfactualEnabled
+        );
+    }
+
+    /**
+     * @deprecated Prefira {@link #from(StatsFieldRegistry, StatsSupportConfig, int, int, int, int, int)}.
+     */
+    @Deprecated(forRemoval = false)
+    public static StatsCapability from(
+            StatsFieldRegistry registry,
+            StatsSupportMode groupByStatsSupportMode,
+            StatsSupportMode timeSeriesStatsSupportMode,
+            StatsSupportMode distributionStatsSupportMode,
+            StatsSupportMode inferenceStatsSupportMode,
+            StatsSupportMode anomalyStatsSupportMode,
+            StatsSupportMode simulationStatsSupportMode,
+            StatsSupportMode counterfactualStatsSupportMode,
+            int maxDimensions,
+            int maxCells,
+            int maxTimeSeriesWindowDays,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows
+    ) {
+        return from(
+                registry,
+                new StatsSupportConfig(
+                        groupByStatsSupportMode,
+                        timeSeriesStatsSupportMode,
+                        distributionStatsSupportMode,
+                        StatsSupportMode.AUTO,
+                        inferenceStatsSupportMode,
+                        anomalyStatsSupportMode,
+                        simulationStatsSupportMode,
+                        counterfactualStatsSupportMode
+                ),
+                maxDimensions,
+                maxCells,
+                maxTimeSeriesWindowDays,
+                defaultMinBucketCount,
+                maxInMemorySampleRows
         );
     }
 

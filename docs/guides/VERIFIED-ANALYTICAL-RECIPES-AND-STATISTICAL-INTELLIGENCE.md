@@ -89,7 +89,7 @@ Para receitas geradas programaticamente fora do controller (por exemplo a partir
 
 ## 3. Inferência Estatística e Varredura de Anomalias (`/stats/inference` e `/stats/anomalies`)
 
-Por padrão *fail-closed*, `AbstractBaseQueryResourceService#getInferenceStatsSupportMode()` e `#getAnomalyStatsSupportMode()` retornam **`StatsSupportMode.DISABLED`** (`501 Not Implemented` quando invocados). Para habilitar os endpoints em um recurso que já publica `StatsFieldRegistry` (e com `ResourceIntelligenceExecutor` configurado no host), o service deve sobrescrever explicitamente esses métodos retornando `StatsSupportMode.AUTO` ou `StatsSupportMode.ENABLED`.
+Por padrão *fail-closed*, `AbstractBaseQueryResourceService` publica `inference` e `anomaly` como **`StatsSupportMode.DISABLED`** (`501 Not Implemented` quando invocados). Para habilitar os endpoints em um recurso que já publica `StatsFieldRegistry` (e com `ResourceIntelligenceExecutor` configurado no host), o service deve sobrescrever canonicamente `getStatsSupportConfig()` (usando `StatsSupportConfig.builder()` com `.inference(StatsSupportMode.AUTO)` / `.anomaly(StatsSupportMode.AUTO)`, ou `StatsSupportConfig.disabledBuilder()` para opt-in granular por eixo — os getters legados individuais permanecem apenas por compatibilidade).
 
 ### Endpoints e contratos
 
@@ -111,7 +111,7 @@ Por padrão *fail-closed*, `AbstractBaseQueryResourceService#getInferenceStatsSu
 
 ## 4. Simulação Estocástica em Duas Camadas e Busca Contrafactual (`/stats/simulation` e `/stats/counterfactual`)
 
-Por padrão *fail-closed*, `AbstractBaseQueryResourceService#getSimulationStatsSupportMode()` e `#getCounterfactualStatsSupportMode()` retornam **`StatsSupportMode.DISABLED`**. Recursos neutros (ex.: `workforce.budgets`) habilitam os fluxos síncrono e assíncrono via `StatsSupportMode.AUTO` / `ENABLED` com os seguintes contratos:
+Por padrão *fail-closed*, `AbstractBaseQueryResourceService` também mantém `simulation` e `counterfactual` como **`StatsSupportMode.DISABLED`**. Recursos neutros (ex.: `workforce.budgets`) habilitam os fluxos síncrono e assíncrono via `getStatsSupportConfig()` (`StatsSupportConfig.builder().simulation(StatsSupportMode.AUTO).counterfactual(StatsSupportMode.AUTO).build()`) com os seguintes contratos:
 
 | Operação | Endpoint HTTP | Request DTO | Orquestrador / Validador SPI |
 | --- | --- | --- | --- |
