@@ -21,6 +21,12 @@ Para onboarding e narrativa pública atual, use primeiro:
 - [Roadmap de filtros - lotes 2 e 3](FILTROS-ROADMAP.md)
 - [RFC - GraphQL Support](GRAPHQL-SUPPORT-RFC.md)
 - [RFC - Governed Resource Command Execution](GOVERNED-RESOURCE-COMMAND-EXECUTION-RFC.md)
+- [RFC (`PLAT-EVO-A`) - Intelligence Exception Preservation in Governed Commands](INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.md)
+- [RFC (`PLAT-EVO-B`) - Request & Filter Context in Statistical Intelligence SPIs](STATS-SPI-REQUEST-CONTEXT-RFC.md)
+- [RFC (`PLAT-EVO-C`) - Dynamic `@Threshold` & Quantile `TrailKind.DISTRIBUTION_QUANTILES`](DYNAMIC-THRESHOLD-AND-DISTRIBUTION-TRAIL-RFC.md)
+- [RFC (`PLAT-EVO-D`) - Declarative `k-anonymity` in `AbstractReadOnlyResourceService`](READ-ONLY-K-ANONYMITY-RFC.md)
+- [RFC (`PLAT-EVO-E`) - `VersionedAsyncCommandOrchestrator`](VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.md)
+- [RFC (`PLAT-EVO-F`) - Cross-OS Private File Custody (`PrivateFileCustody`)](PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.md)
 
 ### Registros técnicos de rollout e piloto
 
