@@ -11,6 +11,7 @@ import org.praxisplatform.uischema.capability.ResourceOperationAvailabilityProvi
 import org.praxisplatform.uischema.capability.ResourceOperationAvailabilityRule;
 import org.praxisplatform.uischema.configuration.OpenApiUiSchemaAutoConfiguration;
 import org.praxisplatform.uischema.dto.CursorPage;
+import org.praxisplatform.uischema.dto.OptionDTO;
 import org.praxisplatform.uischema.exporting.CollectionExportField;
 import org.praxisplatform.uischema.exporting.CollectionExportFormat;
 import org.praxisplatform.uischema.exporting.CollectionExportRequest;
@@ -20,6 +21,15 @@ import org.praxisplatform.uischema.exporting.DefaultCollectionExportExecutor;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
 import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
 import org.praxisplatform.uischema.mapper.base.ResourceMapper;
+import org.praxisplatform.uischema.options.LookupFilterRequest;
+import org.praxisplatform.uischema.options.OptionSourceByIdsRequest;
+import org.praxisplatform.uischema.options.OptionSourceDescriptor;
+import org.praxisplatform.uischema.options.OptionSourceFilterRequest;
+import org.praxisplatform.uischema.options.OptionSourcePolicy;
+import org.praxisplatform.uischema.options.OptionSourceRegistry;
+import org.praxisplatform.uischema.options.OptionSourceType;
+import org.praxisplatform.uischema.options.service.OptionSourceOperation;
+import org.praxisplatform.uischema.options.service.OptionSourceQueryExecutor;
 import org.praxisplatform.uischema.repository.base.BaseCrudRepository;
 import org.praxisplatform.uischema.service.base.AbstractBaseResourceService;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
@@ -29,6 +39,7 @@ import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.Ordered;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -37,12 +48,14 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -250,6 +263,447 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("restricted");
         assertThat(CursorPage.class).isNotNull();
+    }
+
+    @Test
+    void optionSourceAndGenericOptionInterceptorsPreserveOrderAndWrapScopeAndExecutor() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        SampleEntity entityOne = new SampleEntity(1L, "Alice", "PUBLIC");
+        SampleEntity entityTwo = new SampleEntity(2L, "Bob", "INTERNAL");
+
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(entityOne, entityTwo), PageRequest.of(0, 10), 2));
+        when(repository.findAllById(any()))
+                .thenReturn(List.of(entityTwo, entityOne));
+
+        List<String> events = new ArrayList<>();
+
+        OptionSourceQueryExecutor baseExecutor = new OptionSourceQueryExecutor() {
+            @Override
+            public <E> Page<OptionDTO<Object>> filterOptions(
+                    EntityManager entityManager,
+                    Class<E> entityClass,
+                    Specification<E> specification,
+                    Object filterPayload,
+                    OptionSourceDescriptor descriptor,
+                    String search,
+                    List<LookupFilterRequest> filters,
+                    String sortKey,
+                    Pageable pageable,
+                    Collection<Object> includeIds
+            ) {
+                events.add("rawExecutor-filter");
+                return new PageImpl<>(List.of(new OptionDTO<>(1L, "Alice", Map.of())), pageable, 1);
+            }
+
+            @Override
+            public <E> Page<OptionDTO<Object>> filterOptions(
+                    EntityManager entityManager,
+                    Class<E> entityClass,
+                    Specification<E> specification,
+                    Object filterPayload,
+                    OptionSourceDescriptor descriptor,
+                    String search,
+                    String searchStrategy,
+                    List<LookupFilterRequest> filters,
+                    String sortKey,
+                    Pageable pageable,
+                    Collection<Object> includeIds
+            ) {
+                events.add("rawExecutor-filter");
+                return new PageImpl<>(List.of(new OptionDTO<>(1L, "Alice", Map.of())), pageable, 1);
+            }
+
+            @Override
+            public <E> List<OptionDTO<Object>> byIdsOptions(
+                    EntityManager entityManager,
+                    Class<E> entityClass,
+                    OptionSourceDescriptor descriptor,
+                    Collection<Object> ids
+            ) {
+                events.add("rawExecutor-byIds-simple");
+                return List.of(new OptionDTO<>(1L, "Alice", Map.of()));
+            }
+
+            @Override
+            public <E> List<OptionDTO<Object>> byIdsOptions(
+                    EntityManager entityManager,
+                    Class<E> entityClass,
+                    Specification<E> specification,
+                    Object filterPayload,
+                    OptionSourceDescriptor descriptor,
+                    List<LookupFilterRequest> filters,
+                    Collection<Object> ids
+            ) {
+                events.add("rawExecutor-byIds");
+                return List.of(new OptionDTO<>(1L, "Alice", Map.of()));
+            }
+        };
+
+        class FirstOptionInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 10;
+            }
+
+            @Override
+            public <E> ResourceFilterAccessScope<E> customizeFilterAccessScope(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceFilterAccessScope<E> baseScope
+            ) {
+                events.add("scope-1");
+                return ResourceFilterAccessScope.restricted((root, query, cb) -> cb.conjunction());
+            }
+
+            @Override
+            public <E> void verifyEntitiesAccess(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    Collection<E> entities,
+                    AccessMode mode
+            ) {
+                events.add("verifyEntitiesAccess-1-" + mode.name() + "-" + entities.size());
+            }
+
+            @Override
+            public <T> T executeOptions(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    String operation,
+                    Object filterPayload,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                String sortLabel = sort != null && sort.isSorted() ? sort.iterator().next().getProperty() : "unsorted";
+                events.add("executeOptions-enter-1-" + operation + "-" + sortLabel);
+                try {
+                    return invocation.get();
+                } finally {
+                    events.add("executeOptions-exit-1-" + operation);
+                }
+            }
+
+            @Override
+            public <T> T executeOptionSource(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    OptionSourceDescriptor descriptor,
+                    OptionSourceOperation operation,
+                    Object filterPayload,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                events.add("executeOptionSource-enter-1-" + operation.name());
+                try {
+                    return invocation.get();
+                } finally {
+                    events.add("executeOptionSource-exit-1-" + operation.name());
+                }
+            }
+
+            @Override
+            public OptionSourceQueryExecutor wrapOptionSourceQueryExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    OptionSourceQueryExecutor executor
+            ) {
+                return new OptionSourceQueryExecutor() {
+                    @Override
+                    public <E> Page<OptionDTO<Object>> filterOptions(
+                            EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                            Object filterPayload, OptionSourceDescriptor descriptor, String search,
+                            List<LookupFilterRequest> filters, String sortKey, Pageable pageable, Collection<Object> includeIds
+                    ) {
+                        events.add("wrapped1-filter");
+                        return executor.filterOptions(entityManager, entityClass, specification, filterPayload,
+                                descriptor, search, filters, sortKey, pageable, includeIds);
+                    }
+
+                    @Override
+                    public <E> Page<OptionDTO<Object>> filterOptions(
+                            EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                            Object filterPayload, OptionSourceDescriptor descriptor, String search, String searchStrategy,
+                            List<LookupFilterRequest> filters, String sortKey, Pageable pageable, Collection<Object> includeIds
+                    ) {
+                        events.add("wrapped1-filter");
+                        return executor.filterOptions(entityManager, entityClass, specification, filterPayload,
+                                descriptor, search, searchStrategy, filters, sortKey, pageable, includeIds);
+                    }
+
+                    @Override
+                    public <E> List<OptionDTO<Object>> byIdsOptions(
+                            EntityManager entityManager, Class<E> entityClass, OptionSourceDescriptor descriptor, Collection<Object> ids
+                    ) {
+                        events.add("wrapped1-byIds-simple");
+                        return executor.byIdsOptions(entityManager, entityClass, descriptor, ids);
+                    }
+
+                    @Override
+                    public <E> List<OptionDTO<Object>> byIdsOptions(
+                            EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                            Object filterPayload, OptionSourceDescriptor descriptor, List<LookupFilterRequest> filters, Collection<Object> ids
+                    ) {
+                        events.add("wrapped1-byIds");
+                        return executor.byIdsOptions(entityManager, entityClass, specification, filterPayload, descriptor, filters, ids);
+                    }
+                };
+            }
+
+            @Override
+            public <E, ID> List<OptionDTO<ID>> decorateOptions(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    List<E> entities,
+                    List<OptionDTO<ID>> options,
+                    String operation
+            ) {
+                events.add("decorateOptions-1-" + operation + "-" + entities.size());
+                return options.stream()
+                        .map(o -> new OptionDTO<>(o.id(), o.label() + "[g1]", o.extra()))
+                        .toList();
+            }
+        }
+
+        class SecondOptionInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 20;
+            }
+
+            @Override
+            public <E> ResourceFilterAccessScope<E> customizeFilterAccessScope(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceFilterAccessScope<E> baseScope
+            ) {
+                events.add("scope-2");
+                return baseScope;
+            }
+
+            @Override
+            public <T> T executeOptions(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    String operation,
+                    Object filterPayload,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                String sortLabel = sort != null && sort.isSorted() ? sort.iterator().next().getProperty() : "unsorted";
+                events.add("executeOptions-enter-2-" + operation + "-" + sortLabel);
+                try {
+                    return invocation.get();
+                } finally {
+                    events.add("executeOptions-exit-2-" + operation);
+                }
+            }
+
+            @Override
+            public <T> T executeOptionSource(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    OptionSourceDescriptor descriptor,
+                    OptionSourceOperation operation,
+                    Object filterPayload,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                events.add("executeOptionSource-enter-2-" + operation.name());
+                try {
+                    return invocation.get();
+                } finally {
+                    events.add("executeOptionSource-exit-2-" + operation.name());
+                }
+            }
+
+            @Override
+            public OptionSourceQueryExecutor wrapOptionSourceQueryExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    OptionSourceQueryExecutor executor
+            ) {
+                return new OptionSourceQueryExecutor() {
+                    @Override
+                    public <E> Page<OptionDTO<Object>> filterOptions(
+                            EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                            Object filterPayload, OptionSourceDescriptor descriptor, String search,
+                            List<LookupFilterRequest> filters, String sortKey, Pageable pageable, Collection<Object> includeIds
+                    ) {
+                        events.add("wrapped2-filter");
+                        Page<OptionDTO<Object>> page = executor.filterOptions(entityManager, entityClass, specification,
+                                filterPayload, descriptor, search, filters, sortKey, pageable, includeIds);
+                        return new PageImpl<>(
+                                page.getContent().stream().map(o -> new OptionDTO<>(o.id(), o.label() + "[w2]", o.extra())).toList(),
+                                page.getPageable(),
+                                page.getTotalElements()
+                        );
+                    }
+
+                    @Override
+                    public <E> Page<OptionDTO<Object>> filterOptions(
+                            EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                            Object filterPayload, OptionSourceDescriptor descriptor, String search, String searchStrategy,
+                            List<LookupFilterRequest> filters, String sortKey, Pageable pageable, Collection<Object> includeIds
+                    ) {
+                        events.add("wrapped2-filter");
+                        Page<OptionDTO<Object>> page = executor.filterOptions(entityManager, entityClass, specification,
+                                filterPayload, descriptor, search, searchStrategy, filters, sortKey, pageable, includeIds);
+                        return new PageImpl<>(
+                                page.getContent().stream().map(o -> new OptionDTO<>(o.id(), o.label() + "[w2]", o.extra())).toList(),
+                                page.getPageable(),
+                                page.getTotalElements()
+                        );
+                    }
+
+                    @Override
+                    public <E> List<OptionDTO<Object>> byIdsOptions(
+                            EntityManager entityManager, Class<E> entityClass, OptionSourceDescriptor descriptor, Collection<Object> ids
+                    ) {
+                        events.add("wrapped2-byIds-simple");
+                        return executor.byIdsOptions(entityManager, entityClass, descriptor, ids);
+                    }
+
+                    @Override
+                    public <E> List<OptionDTO<Object>> byIdsOptions(
+                            EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                            Object filterPayload, OptionSourceDescriptor descriptor, List<LookupFilterRequest> filters, Collection<Object> ids
+                    ) {
+                        events.add("wrapped2-byIds");
+                        return executor.byIdsOptions(entityManager, entityClass, specification, filterPayload, descriptor, filters, ids).stream()
+                                .map(o -> new OptionDTO<>(o.id(), o.label() + "[w2]", o.extra()))
+                                .toList();
+                    }
+                };
+            }
+
+            @Override
+            public <E, ID> List<OptionDTO<ID>> decorateOptions(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    List<E> entities,
+                    List<OptionDTO<ID>> options,
+                    String operation
+            ) {
+                events.add("decorateOptions-2-" + operation + "-" + entities.size());
+                return options.stream()
+                        .map(o -> new OptionDTO<>(o.id(), o.label() + "[g2]", o.extra()))
+                        .toList();
+            }
+        }
+
+        OptionSourceDescriptor descriptor = new OptionSourceDescriptor(
+                "sampleLookup",
+                OptionSourceType.LIGHT_LOOKUP,
+                "/api/workforce/sample",
+                "sampleId",
+                "name",
+                "name",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        );
+        SampleService service = new SampleService(repository) {
+            @Override
+            public Sort getDefaultSort() {
+                return Sort.by("name");
+            }
+
+            @Override
+            public OptionSourceRegistry getDeclaredOptionSourceRegistry() {
+                return OptionSourceRegistry.builder().add(SampleEntity.class, descriptor).build();
+            }
+        };
+        service.setResourceGovernanceInterceptors(List.of(new SecondOptionInterceptor(), new FirstOptionInterceptor()));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "optionSourceQueryExecutor", baseExecutor);
+
+        Page<OptionDTO<Object>> sourceFiltered = service.filterOptionSourceOptions(
+                "sampleLookup",
+                new OptionSourceFilterRequest<>(new SampleFilter(), List.of(), null, null, null),
+                PageRequest.of(0, 10)
+        );
+        assertThat(sourceFiltered.getContent()).singleElement().extracting(OptionDTO::label).isEqualTo("Alice[w2]");
+        assertThat(events).containsExactly(
+                "executeOptionSource-enter-1-FILTER",
+                "executeOptionSource-enter-2-FILTER",
+                "scope-1",
+                "scope-2",
+                "wrapped2-filter",
+                "wrapped1-filter",
+                "rawExecutor-filter",
+                "executeOptionSource-exit-2-FILTER",
+                "executeOptionSource-exit-1-FILTER"
+        );
+
+        events.clear();
+        List<OptionDTO<Object>> sourceByIdsSimple = service.byIdsOptionSourceOptions("sampleLookup", List.of(1L));
+        assertThat(sourceByIdsSimple).singleElement().extracting(OptionDTO::label).isEqualTo("Alice[w2]");
+        assertThat(events).containsExactly(
+                "executeOptionSource-enter-1-BY_IDS",
+                "executeOptionSource-enter-2-BY_IDS",
+                "scope-1",
+                "scope-2",
+                "wrapped2-byIds",
+                "wrapped1-byIds",
+                "rawExecutor-byIds",
+                "executeOptionSource-exit-2-BY_IDS",
+                "executeOptionSource-exit-1-BY_IDS"
+        );
+
+        events.clear();
+        List<OptionDTO<Object>> sourceByIdsRequest = service.byIdsOptionSourceOptions(
+                "sampleLookup",
+                new OptionSourceByIdsRequest<>(new SampleFilter(), List.of(), List.of(1L))
+        );
+        assertThat(sourceByIdsRequest).singleElement().extracting(OptionDTO::label).isEqualTo("Alice[w2]");
+        assertThat(events).containsExactly(
+                "executeOptionSource-enter-1-BY_IDS",
+                "executeOptionSource-enter-2-BY_IDS",
+                "scope-1",
+                "scope-2",
+                "wrapped2-byIds",
+                "wrapped1-byIds",
+                "rawExecutor-byIds",
+                "executeOptionSource-exit-2-BY_IDS",
+                "executeOptionSource-exit-1-BY_IDS"
+        );
+
+        events.clear();
+        Page<OptionDTO<Long>> genericFiltered = service.filterOptions(new SampleFilter(), PageRequest.of(0, 10));
+        assertThat(genericFiltered.getContent()).extracting(OptionDTO::label)
+                .containsExactly("Alice[g1][g2]", "Bob[g1][g2]");
+        assertThat(events).containsExactly(
+                "executeOptions-enter-1-filterOptions-name",
+                "executeOptions-enter-2-filterOptions-name",
+                "scope-1",
+                "scope-2",
+                "verifyEntitiesAccess-1-READ-2",
+                "decorateOptions-1-filterOptions-2",
+                "decorateOptions-2-filterOptions-2",
+                "executeOptions-exit-2-filterOptions",
+                "executeOptions-exit-1-filterOptions"
+        );
+
+        events.clear();
+        List<OptionDTO<Long>> genericByIds = service.byIdsOptions(List.of(1L, 2L));
+        assertThat(genericByIds).extracting(OptionDTO::id).containsExactly(1L, 2L);
+        assertThat(genericByIds).extracting(OptionDTO::label)
+                .containsExactly("Alice[g1][g2]", "Bob[g1][g2]");
+        assertThat(events).containsExactly(
+                "executeOptions-enter-1-byIdsOptions-unsorted",
+                "executeOptions-enter-2-byIdsOptions-unsorted",
+                "verifyEntitiesAccess-1-READ-2",
+                "decorateOptions-1-byIdsOptions-2",
+                "decorateOptions-2-byIdsOptions-2",
+                "executeOptions-exit-2-byIdsOptions",
+                "executeOptions-exit-1-byIdsOptions"
+        );
+
+        events.clear();
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
+        Page<OptionDTO<Long>> emptyFiltered = service.filterOptions(new SampleFilter(), PageRequest.of(0, 10));
+        assertThat(emptyFiltered.getContent()).isEmpty();
+        assertThat(events).containsExactly(
+                "executeOptions-enter-1-filterOptions-name",
+                "executeOptions-enter-2-filterOptions-name",
+                "scope-1",
+                "scope-2",
+                "decorateOptions-1-filterOptions-0",
+                "decorateOptions-2-filterOptions-0",
+                "executeOptions-exit-2-filterOptions",
+                "executeOptions-exit-1-filterOptions"
+        );
     }
 
     @Test

@@ -1662,10 +1662,94 @@ public abstract class AbstractBaseQueryResourceService<
         return selection;
     }
 
+    private List<OptionDTO<ID>> applyOptionsGovernance(
+            List<E> entities,
+            List<OptionDTO<ID>> options,
+            String operation
+    ) {
+        List<OptionDTO<ID>> safeOptions = options == null ? List.of() : List.copyOf(options);
+        List<ResourceGovernanceInterceptor> interceptors = getResourceGovernanceInterceptors();
+        if (interceptors.isEmpty()) {
+            return safeOptions;
+        }
+        List<E> safeEntities = entities == null ? List.of() : List.copyOf(entities);
+        List<OptionDTO<ID>> current = safeOptions;
+        for (ResourceGovernanceInterceptor interceptor : interceptors) {
+            List<OptionDTO<ID>> decorated = interceptor.decorateOptions(this, safeEntities, current, operation);
+            current = decorated == null ? List.of() : List.copyOf(decorated);
+        }
+        return current;
+    }
+
+    protected final OptionSourceQueryExecutor resolveEffectiveOptionSourceQueryExecutor() {
+        OptionSourceQueryExecutor current = optionSourceQueryExecutor;
+        if (current == null) {
+            return null;
+        }
+        for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
+            OptionSourceQueryExecutor wrapped = interceptor.wrapOptionSourceQueryExecutor(this, current);
+            if (wrapped != null) {
+                current = wrapped;
+            }
+        }
+        return current;
+    }
+
+    private <T> T executeWithOptionsInterceptors(
+            String operation,
+            Object filterPayload,
+            Sort sort,
+            Supplier<T> invocation
+    ) {
+        List<ResourceGovernanceInterceptor> interceptors = getResourceGovernanceInterceptors();
+        if (interceptors.isEmpty()) {
+            return invocation.get();
+        }
+        Supplier<T> chain = invocation;
+        for (int i = interceptors.size() - 1; i >= 0; i--) {
+            ResourceGovernanceInterceptor interceptor = interceptors.get(i);
+            Supplier<T> next = chain;
+            chain = () -> interceptor.executeOptions(this, operation, filterPayload, sort, next);
+        }
+        return chain.get();
+    }
+
+    private <T> T executeWithOptionSourceInterceptors(
+            OptionSourceDescriptor descriptor,
+            OptionSourceOperation operation,
+            Object filterPayload,
+            Sort sort,
+            Supplier<T> invocation
+    ) {
+        List<ResourceGovernanceInterceptor> interceptors = getResourceGovernanceInterceptors();
+        if (interceptors.isEmpty()) {
+            return invocation.get();
+        }
+        Supplier<T> chain = invocation;
+        for (int i = interceptors.size() - 1; i >= 0; i--) {
+            ResourceGovernanceInterceptor interceptor = interceptors.get(i);
+            Supplier<T> next = chain;
+            chain = () -> interceptor.executeOptionSource(this, descriptor, operation, filterPayload, sort, next);
+        }
+        return chain.get();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public Page<OptionDTO<ID>> filterOptions(FilterDTO filter, Pageable pageable) {
-        return filterEntities(filter, pageable).map(getOptionMapper()::toOption);
+        Sort effectiveSort = (pageable != null && pageable.getSort().isSorted())
+                ? pageable.getSort()
+                : (pageable != null && pageable.isPaged() ? getDefaultSort() : Sort.unsorted());
+        return executeWithOptionsInterceptors("filterOptions", filter, effectiveSort, () -> {
+            Page<E> page = filterEntities(filter, pageable);
+            List<E> entities = page.getContent().stream().map(this::unproxyEntity).toList();
+            enforceEntitiesAccessAllowed(entities, AccessMode.READ);
+            List<OptionDTO<ID>> rawOptions = entities.stream()
+                    .map(getOptionMapper()::toOption)
+                    .toList();
+            List<OptionDTO<ID>> governedOptions = applyOptionsGovernance(entities, rawOptions, "filterOptions");
+            return new PageImpl<>(governedOptions, page.getPageable(), page.getTotalElements());
+        });
     }
 
     @Override
@@ -1674,12 +1758,16 @@ public abstract class AbstractBaseQueryResourceService<
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        List<OptionDTO<ID>> list = findEntitiesById(ids).stream()
-                .map(getOptionMapper()::toOption)
-                .toList();
-        Map<ID, OptionDTO<ID>> byId = list.stream()
-                .collect(Collectors.toMap(OptionDTO::id, Function.identity(), (left, right) -> left));
-        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        return executeWithOptionsInterceptors("byIdsOptions", null, Sort.unsorted(), () -> {
+            List<E> entities = findEntitiesById(ids).stream().map(this::unproxyEntity).toList();
+            List<OptionDTO<ID>> rawOptions = entities.stream()
+                    .map(getOptionMapper()::toOption)
+                    .toList();
+            List<OptionDTO<ID>> list = applyOptionsGovernance(entities, rawOptions, "byIdsOptions");
+            Map<ID, OptionDTO<ID>> byId = list.stream()
+                    .collect(Collectors.toMap(OptionDTO::id, Function.identity(), (left, right) -> left));
+            return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
+        });
     }
 
     @Override
@@ -1710,47 +1798,41 @@ public abstract class AbstractBaseQueryResourceService<
                 OptionSourceOperation.FILTER,
                 sanitizeFilter(request == null ? null : request.filter(), descriptor)
         );
-        GenericSpecification<E> specification = effectiveFilter == null
-                ? null
-                : buildResourceSpecification(effectiveFilter, pageable);
-        return optionSourceQueryExecutor.filterOptions(
-                entityManager,
-                entityClass,
-                resolveEffectiveFilterAccessScope().specification()
-                        .and(specification == null ? null : specification.spec()),
-                providerFilterPayload == null ? effectiveFilter : providerFilterPayload,
+        Object filterPayload = providerFilterPayload == null ? effectiveFilter : providerFilterPayload;
+        Sort sort = pageable != null ? pageable.getSort() : null;
+        return executeWithOptionSourceInterceptors(
                 descriptor,
-                request == null ? null : request.search(),
-                request == null ? null : request.searchStrategy(),
-                request == null ? List.of() : request.filters(),
-                request == null ? null : request.sort(),
-                pageable,
-                request == null ? List.of() : request.includeIds()
+                OptionSourceOperation.FILTER,
+                filterPayload,
+                sort,
+                () -> {
+                    GenericSpecification<E> specification = effectiveFilter == null
+                            ? null
+                            : buildResourceSpecification(effectiveFilter, pageable);
+                    OptionSourceQueryExecutor effectiveExecutor = resolveEffectiveOptionSourceQueryExecutor();
+                    return effectiveExecutor.filterOptions(
+                            entityManager,
+                            entityClass,
+                            resolveEffectiveFilterAccessScope().specification()
+                                    .and(specification == null ? null : specification.spec()),
+                            filterPayload,
+                            descriptor,
+                            request == null ? null : request.search(),
+                            request == null ? null : request.searchStrategy(),
+                            request == null ? List.of() : request.filters(),
+                            request == null ? null : request.sort(),
+                            pageable,
+                            request == null ? List.of() : request.includeIds()
+                    );
+                }
         );
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<OptionDTO<Object>> byIdsOptionSourceOptions(String sourceKey, Collection<Object> ids) {
-        if (optionSourceQueryExecutor == null) {
-            resolveOptionSource(sourceKey);
-            throw new UnsupportedOperationException("Option source by-ids not implemented: " + sourceKey);
-        }
-        OptionSourceDescriptor descriptor = resolveEffectiveOptionSource(sourceKey);
-        FilterDTO effectiveFilter = normalizeOptionSourceFilter(descriptor, OptionSourceOperation.BY_IDS, null);
-        GenericSpecification<E> specification = effectiveFilter == null
-                ? null
-                : buildResourceSpecification(effectiveFilter, Pageable.unpaged());
-        return optionSourceQueryExecutor.byIdsOptions(
-                entityManager,
-                entityClass,
-                resolveEffectiveFilterAccessScope().specification()
-                        .and(specification == null ? null : specification.spec()),
-                effectiveFilter,
-                descriptor,
-                List.of(),
-                ids
-        );
+        Collection<Object> safeIds = ids == null ? List.of() : ids.stream().filter(Objects::nonNull).toList();
+        return byIdsOptionSourceOptions(sourceKey, new OptionSourceByIdsRequest<>(null, List.of(), safeIds), null);
     }
 
     @Override
@@ -1779,18 +1861,28 @@ public abstract class AbstractBaseQueryResourceService<
                 OptionSourceOperation.BY_IDS,
                 sanitizeFilter(request == null ? null : request.filter(), descriptor)
         );
-        GenericSpecification<E> specification = effectiveFilter == null
-                ? null
-                : buildResourceSpecification(effectiveFilter, Pageable.unpaged());
-        return optionSourceQueryExecutor.byIdsOptions(
-                entityManager,
-                entityClass,
-                resolveEffectiveFilterAccessScope().specification()
-                        .and(specification == null ? null : specification.spec()),
-                providerFilterPayload == null ? effectiveFilter : providerFilterPayload,
+        Object filterPayload = providerFilterPayload == null ? effectiveFilter : providerFilterPayload;
+        return executeWithOptionSourceInterceptors(
                 descriptor,
-                request == null ? List.of() : request.filters(),
-                request == null ? List.of() : request.ids()
+                OptionSourceOperation.BY_IDS,
+                filterPayload,
+                Sort.unsorted(),
+                () -> {
+                    GenericSpecification<E> specification = effectiveFilter == null
+                            ? null
+                            : buildResourceSpecification(effectiveFilter, Pageable.unpaged());
+                    OptionSourceQueryExecutor effectiveExecutor = resolveEffectiveOptionSourceQueryExecutor();
+                    return effectiveExecutor.byIdsOptions(
+                            entityManager,
+                            entityClass,
+                            resolveEffectiveFilterAccessScope().specification()
+                                    .and(specification == null ? null : specification.spec()),
+                            filterPayload,
+                            descriptor,
+                            request == null ? List.of() : request.filters(),
+                            request == null ? List.of() : request.ids()
+                    );
+                }
         );
     }
 

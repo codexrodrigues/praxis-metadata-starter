@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EntityLookupOptionMapperTest {
 
@@ -456,6 +457,64 @@ class EntityLookupOptionMapperTest {
         List<Map<String, Object>> richFields = (List<Map<String, Object>>) option.extra().get("richFields");
         assertThat(richFields).extracting(f -> (String) f.get("key")).containsExactly("taxCode");
         assertThat(richFields.get(0)).containsEntry("value", "***");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void executeUnderExternalGovernanceDefersDeclarativeMaskingAndRestoresScopeCleanly() {
+        EmployeePojo restrictedTarget = new EmployeePojo(
+                10L, "E-10", "Carla Dias", "11122233344", "secret-token",
+                "ACTIVE", "People Ops", "confidential note"
+        );
+        OptionSourceDescriptor descriptor = new OptionSourceDescriptor(
+                "externalGovEmployees",
+                OptionSourceType.RESOURCE_ENTITY,
+                "/api/workforce/employees",
+                "employeeId",
+                "id",
+                "fullName",
+                "id",
+                List.of(),
+                Map.of(),
+                OptionSourcePolicy.defaults(),
+                EntityLookupDescriptor.directoryBuilder("workforce.employees", "code", "fullName", "taxId")
+                        .build()
+        );
+
+        // Standalone AUTO mode masks richFields declaratively (code is ungoverned at index 0; fullName/taxId are at 1/2)
+        OptionDTO<Object> outsideBefore = EntityLookupOptionMapper.toOption(descriptor, restrictedTarget);
+        List<Map<String, Object>> outsideRichBefore =
+                (List<Map<String, Object>>) outsideBefore.extra().get("richFields");
+        assertThat(outsideRichBefore.get(0)).containsEntry("key", "code").containsEntry("value", "E-10");
+        assertThat(outsideRichBefore.get(1)).containsEntry("key", "fullName").containsEntry("value", "***");
+        assertThat(outsideRichBefore.get(2)).containsEntry("key", "taxId").containsEntry("value", "***");
+
+        // Explicit external governance skips declarative AUTO masking, including nested calls
+        OptionDTO<Object> inside = EntityLookupOptionMapper.executeUnderExternalGovernance(() -> {
+            OptionDTO<Object> nested = EntityLookupOptionMapper.executeUnderExternalGovernance(
+                    () -> EntityLookupOptionMapper.toOption(descriptor, restrictedTarget)
+            );
+            List<Map<String, Object>> nestedRich =
+                    (List<Map<String, Object>>) nested.extra().get("richFields");
+            assertThat(nestedRich.get(1)).containsEntry("key", "fullName").containsEntry("value", "Carla Dias");
+            return EntityLookupOptionMapper.toOption(descriptor, restrictedTarget);
+        });
+        List<Map<String, Object>> insideRich = (List<Map<String, Object>>) inside.extra().get("richFields");
+        assertThat(inside.label()).isEqualTo("Carla Dias");
+        assertThat(insideRich.get(1)).containsEntry("key", "fullName").containsEntry("value", "Carla Dias");
+        assertThat(insideRich.get(2)).containsEntry("key", "taxId").containsEntry("value", "11122233344");
+
+        // Scope also cleans up on exception
+        assertThatThrownBy(() -> EntityLookupOptionMapper.executeUnderExternalGovernance(() -> {
+            throw new IllegalStateException("boom");
+        })).isInstanceOf(IllegalStateException.class);
+
+        // Declarative AUTO masking is active again after exit/exception
+        OptionDTO<Object> outsideAfter = EntityLookupOptionMapper.toOption(descriptor, restrictedTarget);
+        List<Map<String, Object>> outsideRichAfter =
+                (List<Map<String, Object>>) outsideAfter.extra().get("richFields");
+        assertThat(outsideRichAfter.get(1)).containsEntry("key", "fullName").containsEntry("value", "***");
+        assertThat(outsideRichAfter.get(2)).containsEntry("key", "taxId").containsEntry("value", "***");
     }
 
     private static OptionSourceDescriptor lightDescriptorForLabel(String labelPath) {

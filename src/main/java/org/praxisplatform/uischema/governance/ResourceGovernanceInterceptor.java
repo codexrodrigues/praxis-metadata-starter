@@ -1,13 +1,19 @@
 package org.praxisplatform.uischema.governance;
 
+import org.praxisplatform.uischema.dto.OptionDTO;
 import org.praxisplatform.uischema.exporting.CollectionExportField;
 import org.praxisplatform.uischema.exporting.CollectionExportRequest;
+import org.praxisplatform.uischema.options.OptionSourceDescriptor;
+import org.praxisplatform.uischema.options.service.OptionSourceOperation;
+import org.praxisplatform.uischema.options.service.OptionSourceQueryExecutor;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 import org.praxisplatform.uischema.service.base.ResourceFilterAccessScope;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.springframework.data.domain.Sort;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * SPI extensivel de governanca transversal para servicos resource-oriented do starter.
@@ -96,6 +102,60 @@ public interface ResourceGovernanceInterceptor {
             BaseResourceQueryService<?, ?, ?> service,
             CollectionExportRequest<?> request
     ) {
+    }
+
+    /**
+     * Envolve a execucao completa dos endpoints genericos de opcoes ({@code /options/filter} e
+     * {@code /options/by-ids}), permitindo estabelecer checkpoints de contexto e escopo de filtros
+     * e ordenacoes antes da resolucao do acesso.
+     */
+    default <T> T executeOptions(
+            BaseResourceQueryService<?, ?, ?> service,
+            String operation,
+            Object filterPayload,
+            Sort sort,
+            Supplier<T> invocation
+    ) {
+        return invocation.get();
+    }
+
+    /**
+     * Envolve a execucao completa de uma consulta ou hidratacao de {@code option-sources},
+     * permitindo estabelecer checkpoints de contexto e escopo de campos antes da resolucao do acesso.
+     */
+    default <T> T executeOptionSource(
+            BaseResourceQueryService<?, ?, ?> service,
+            OptionSourceDescriptor descriptor,
+            OptionSourceOperation operation,
+            Object filterPayload,
+            Sort sort,
+            Supplier<T> invocation
+    ) {
+        return invocation.get();
+    }
+
+    /**
+     * Decora ou envolve o {@link OptionSourceQueryExecutor} utilizado para executar fontes nomeadas
+     * de lookup vinculadas a este servico.
+     */
+    default OptionSourceQueryExecutor wrapOptionSourceQueryExecutor(
+            BaseResourceQueryService<?, ?, ?> service,
+            OptionSourceQueryExecutor executor
+    ) {
+        return executor;
+    }
+
+    /**
+     * Decora (ou mascara) opcoes leves produzidas por endpoints genericos de opcoes
+     * ({@code /options/filter} e {@code /options/by-ids}).
+     */
+    default <E, ID> List<OptionDTO<ID>> decorateOptions(
+            BaseResourceQueryService<?, ?, ?> service,
+            List<E> entities,
+            List<OptionDTO<ID>> options,
+            String operation
+    ) {
+        return options;
     }
 
     /**

@@ -27,6 +27,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Shared mapper projecting JPA entities, DTOs, records, or pre-resolved lookup rows into
@@ -91,6 +92,7 @@ public final class EntityLookupOptionMapper {
     private static final String MASKED_VALUE = "***";
     private static final String AUTHZ_PROVIDER_CLASS =
             "org.praxisplatform.authz.host.metadata.AuthzGovernedOptionSourceProvider";
+    private static final ThreadLocal<Integer> EXTERNAL_GOVERNANCE_DEPTH = new ThreadLocal<>();
     private static final Set<String> FORBIDDEN_PATH_SEGMENTS = Set.of("class", "classLoader");
     private static final PropertyAccessor MISSING_ACCESSOR = target -> null;
 
@@ -470,7 +472,31 @@ public final class EntityLookupOptionMapper {
         return false;
     }
 
+    /**
+     * Executes {@code action} inside an explicit external-governance scope so
+     * {@link GovernanceMaskingMode#AUTO} defers dynamic field masking to the enclosing governance layer.
+     */
+    public static <T> T executeUnderExternalGovernance(Supplier<T> action) {
+        Objects.requireNonNull(action, "action is required");
+        Integer prev = EXTERNAL_GOVERNANCE_DEPTH.get();
+        int next = (prev == null ? 0 : prev) + 1;
+        EXTERNAL_GOVERNANCE_DEPTH.set(next);
+        try {
+            return action.get();
+        } finally {
+            if (prev == null || prev <= 0) {
+                EXTERNAL_GOVERNANCE_DEPTH.remove();
+            } else {
+                EXTERNAL_GOVERNANCE_DEPTH.set(prev);
+            }
+        }
+    }
+
     private static boolean isAuthzProviderGoverningCall() {
+        Integer depth = EXTERNAL_GOVERNANCE_DEPTH.get();
+        if (depth != null && depth > 0) {
+            return true;
+        }
         return StackWalker.getInstance().walk(frames ->
                 frames.anyMatch(frame -> AUTHZ_PROVIDER_CLASS.equals(frame.getClassName())));
     }
