@@ -2805,4 +2805,97 @@ class SemanticMetadataReviewerTest {
         assertTrue(codes.contains("option-source-filter-relation-mismatch"));
         assertTrue(codes.contains("option-source-filter-dependency-unknown"));
     }
+
+    private static class LayoutAndAffixWarningDTO {
+        @Schema(description = "Identificador operacional do registro no catalogo corporativo.")
+        @UISchema(label = "Codigo", preset = UISchemaPreset.ENTERPRISE_CODE, icon = "tag", group = "Identificacao", order = 10, colSpan = 4)
+        String code;
+
+        @Schema(description = "Codigo externo usado na integracao com outros sistemas.")
+        @UISchema(label = "Codigo externo", group = "Identificacao", order = 20)
+        String externalCode;
+
+        @Schema(description = "Percentual de alocacao aplicado ao contrato de trabalho.")
+        @UISchema(
+                label = "Percentual",
+                group = "Parametros",
+                order = 30,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "presentation.icon", value = "percent"),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "presentation.suffix", value = "%")
+                }
+        )
+        Double allocationPercent;
+    }
+
+    @Test
+    void warnsOnPartialColSpanRowPackingAndRedundantPresentationIconAffixes() {
+        SemanticMetadataReviewReport report = new SemanticMetadataReviewer().review(LayoutAndAffixWarningDTO.class);
+        assertFalse(report.hasErrors(), report.issues().toString());
+        List<SemanticMetadataReviewIssue> warnings = report.issues().stream()
+                .filter(i -> i.severity() == SemanticMetadataIssueSeverity.WARNING)
+                .toList();
+        assertTrue(warnings.stream().anyMatch(i ->
+                "uischema-group-colspan-partial-row".equals(i.code()) && "code".equals(i.fieldName())),
+                warnings.toString());
+        assertTrue(warnings.stream().anyMatch(i ->
+                "presentation-icon-affix-redundant".equals(i.code()) && "code".equals(i.fieldName())),
+                warnings.toString());
+        assertTrue(warnings.stream().anyMatch(i ->
+                "presentation-icon-affix-redundant".equals(i.code()) && "allocationPercent".equals(i.fieldName())),
+                warnings.toString());
+    }
+
+    private static class ExtendedAffixWarningDTO {
+        @Schema(description = "Codigo textual sem preset com prefixo cerquilha redundante.")
+        @UISchema(
+                label = "Codigo custom",
+                group = "Geral",
+                icon = "tag",
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "presentation.prefix", value = "#")
+                }
+        )
+        String nonPresetCode;
+
+        @Schema(description = "Taxa percentual com icone percent redundante.")
+        @UISchema(
+                label = "Aliquota",
+                group = "Geral",
+                numericFormat = org.praxisplatform.uischema.NumericFormat.PERCENT,
+                icon = "percent"
+        )
+        Double taxPercent;
+
+        @Schema(description = "Valor monetario com icone attach_money redundante.")
+        @UISchema(
+                label = "Teto",
+                group = "Geral",
+                numericFormat = org.praxisplatform.uischema.NumericFormat.CURRENCY,
+                icon = "attach_money"
+        )
+        java.math.BigDecimal currencyCap;
+
+        @Schema(description = "Taxa percentual usando preset sem icone explicito.")
+        @UISchema(
+                label = "Indice",
+                group = "Geral",
+                preset = UISchemaPreset.PERCENTAGE_RATE
+        )
+        Double cleanRate;
+    }
+
+    @Test
+    void presentationIconAffixRedundancyCoversNonPresetAndNumericFormatsWithoutFalsePositives() {
+        SemanticMetadataReviewReport report = new SemanticMetadataReviewer().review(ExtendedAffixWarningDTO.class);
+        assertFalse(report.hasErrors(), report.issues().toString());
+        List<String> redundantFields = report.issues().stream()
+                .filter(i -> "presentation-icon-affix-redundant".equals(i.code()))
+                .map(SemanticMetadataReviewIssue::fieldName)
+                .toList();
+        assertTrue(redundantFields.contains("nonPresetCode"), redundantFields.toString());
+        assertTrue(redundantFields.contains("taxPercent"), redundantFields.toString());
+        assertTrue(redundantFields.contains("currencyCap"), redundantFields.toString());
+        assertFalse(redundantFields.contains("cleanRate"), redundantFields.toString());
+    }
 }

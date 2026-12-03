@@ -345,9 +345,112 @@ class CustomOpenApiResolverTest {
 
         Map<String, Object> presentation = (Map<String, Object>) xui.get(FieldConfigProperties.PRESENTATION.getValue());
         assertEquals("iconValue", presentation.get("presenter"));
-        assertEquals("tag", presentation.get("icon"));
+        assertFalse(presentation.containsKey("icon"), "ENTERPRISE_CODE must not duplicate '#' via icon 'tag' alongside prefix '#'");
         assertEquals("#", presentation.get("prefix"));
         assertEquals("soft", presentation.get("appearance"));
+    }
+
+    private static class ExplicitIconPresetDummy {
+        @UISchema(label = "Code", preset = UISchemaPreset.ENTERPRISE_CODE, icon = "badge")
+        String codigo;
+
+        @UISchema(label = "Status", preset = UISchemaPreset.ENTERPRISE_STATUS, icon = "verified")
+        String status;
+
+        @UISchema(
+                label = "Status",
+                preset = UISchemaPreset.ENTERPRISE_STATUS,
+                icon = "verified",
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "presentation.icon",
+                                value = "shield"
+                        )
+                }
+        )
+        String statusWithExtra;
+    }
+
+    @org.praxisplatform.uischema.annotation.UiFormLayout(
+            mode = org.praxisplatform.uischema.annotation.LayoutMode.TABS,
+            sections = {
+                    @org.praxisplatform.uischema.annotation.UiSection(
+                            id = "general",
+                            title = "General",
+                            icon = "badge",
+                            order = 1,
+                            groups = {"General"}
+                    )
+            }
+    )
+    private abstract static class BaseUiFormLayoutDummy {
+        @UISchema(label = "Code", group = "General", order = 1)
+        String code;
+    }
+
+    private static class ChildUiFormLayoutDummy extends BaseUiFormLayoutDummy {
+        @UISchema(label = "Name", group = "General", order = 2)
+        String name;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void explicitUiSchemaIconOverridesPresetPresentationIconWhileExtraPropertiesStillWin() throws Exception {
+        CustomOpenApiResolver resolver = new CustomOpenApiResolver(new ObjectMapper());
+
+        Schema<?> codeSchema = new Schema<>().type("string");
+        codeSchema.setName("codigo");
+        resolver.applyBeanValidatorAnnotations(
+                codeSchema,
+                new Annotation[] { ExplicitIconPresetDummy.class.getDeclaredField("codigo").getAnnotation(UISchema.class) },
+                null,
+                false);
+        Map<String, Object> codeUi = getXui(codeSchema);
+        assertEquals("badge", codeUi.get(FieldConfigProperties.ICON.getValue()));
+        Map<String, Object> codePres = (Map<String, Object>) codeUi.get(FieldConfigProperties.PRESENTATION.getValue());
+        assertEquals("badge", codePres.get("icon"));
+        assertEquals("#", codePres.get("prefix"));
+
+        Schema<?> statusSchema = new Schema<>().type("string");
+        statusSchema.setName("status");
+        resolver.applyBeanValidatorAnnotations(
+                statusSchema,
+                new Annotation[] { ExplicitIconPresetDummy.class.getDeclaredField("status").getAnnotation(UISchema.class) },
+                null,
+                false);
+        Map<String, Object> statusUi = getXui(statusSchema);
+        assertEquals("verified", statusUi.get(FieldConfigProperties.ICON.getValue()));
+        Map<String, Object> statusPres = (Map<String, Object>) statusUi.get(FieldConfigProperties.PRESENTATION.getValue());
+        assertEquals("verified", statusPres.get("icon"));
+
+        Schema<?> extraSchema = new Schema<>().type("string");
+        extraSchema.setName("statusWithExtra");
+        resolver.applyBeanValidatorAnnotations(
+                extraSchema,
+                new Annotation[] { ExplicitIconPresetDummy.class.getDeclaredField("statusWithExtra").getAnnotation(UISchema.class) },
+                null,
+                false);
+        Map<String, Object> extraPres = (Map<String, Object>) getXui(extraSchema).get(FieldConfigProperties.PRESENTATION.getValue());
+        assertEquals("shield", extraPres.get("icon"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void subclassInheritsUiFormLayoutFromAbstractBaseDto() {
+        io.swagger.v3.core.converter.ModelConverters converters = new io.swagger.v3.core.converter.ModelConverters();
+        converters.addConverter(new CustomOpenApiResolver(new ObjectMapper()));
+        Schema<?> schema = converters.resolveAsResolvedSchema(
+                new io.swagger.v3.core.converter.AnnotatedType(ChildUiFormLayoutDummy.class).resolveAsRef(false)
+        ).schema;
+
+        Map<String, Object> rootUi = getXui(schema);
+        Object formLayoutObj = rootUi.get(FieldConfigProperties.FORM_LAYOUT.getValue());
+        assertInstanceOf(Map.class, formLayoutObj);
+        Map<String, Object> formLayout = (Map<String, Object>) formLayoutObj;
+        assertEquals("tabs", formLayout.get("mode"));
+        List<Map<String, Object>> sections = (List<Map<String, Object>>) formLayout.get("sections");
+        assertEquals(1, sections.size());
+        assertEquals("general", sections.get(0).get("id"));
     }
 
     @Test

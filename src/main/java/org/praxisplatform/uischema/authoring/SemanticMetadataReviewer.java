@@ -143,6 +143,7 @@ public class SemanticMetadataReviewer {
                 new java.util.LinkedHashMap<>();
         java.util.Map<String, java.util.Set<String>> groupsByLowerName = new java.util.LinkedHashMap<>();
         java.util.Map<String, String> firstPropertyByLowerGroup = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<GroupLayoutCandidate>> layoutCandidatesByGroup = new java.util.LinkedHashMap<>();
 
         for (Field field : fieldsByName.values()) {
             String propName = field.getName();
@@ -168,6 +169,12 @@ public class SemanticMetadataReviewer {
                     String groupKey = normalizeGroupKey(group);
                     groupsByLowerName.computeIfAbsent(groupKey, ignored -> new java.util.LinkedHashSet<>()).add(group);
                     firstPropertyByLowerGroup.putIfAbsent(groupKey, propName);
+                }
+                if (!ui.formHidden() && !ui.hidden() && !(schema != null && schema.hidden()) && jsonIgnore == null) {
+                    String layoutGroupKey = group.isBlank() ? "default" : normalizeGroupKey(group);
+                    layoutCandidatesByGroup
+                            .computeIfAbsent(layoutGroupKey, ignored -> new ArrayList<>())
+                            .add(new GroupLayoutCandidate(propName, ui.order(), ui.colSpan()));
                 }
             }
             org.praxisplatform.uischema.annotation.ResourceReference ref =
@@ -205,6 +212,12 @@ public class SemanticMetadataReviewer {
                     String groupKey = normalizeGroupKey(group);
                     groupsByLowerName.computeIfAbsent(groupKey, ignored -> new java.util.LinkedHashSet<>()).add(group);
                     firstPropertyByLowerGroup.putIfAbsent(groupKey, propName);
+                }
+                if (!ui.formHidden() && !ui.hidden() && !(schema != null && schema.hidden()) && jsonIgnore == null) {
+                    String layoutGroupKey = group.isBlank() ? "default" : normalizeGroupKey(group);
+                    layoutCandidatesByGroup
+                            .computeIfAbsent(layoutGroupKey, ignored -> new ArrayList<>())
+                            .add(new GroupLayoutCandidate(propName, ui.order(), ui.colSpan()));
                 }
             }
             org.praxisplatform.uischema.annotation.ResourceReference ref =
@@ -257,6 +270,7 @@ public class SemanticMetadataReviewer {
                     ));
                 }
             }
+            reviewGroupColSpanRowPacking(targetType, layoutCandidatesByGroup, issues);
         }
 
         reviewQuickViewAndResourceIdentity(
@@ -4995,6 +5009,159 @@ public class SemanticMetadataReviewer {
                 ));
             }
         }
+        reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, issues);
+    }
+
+    private record GroupLayoutCandidate(String propertyName, int order, int colSpan) {}
+
+    private record SimulatedRow(List<GroupLayoutCandidate> entries, int usedSpan) {}
+
+    private void reviewGroupColSpanRowPacking(
+            Class<?> targetType,
+            java.util.Map<String, List<GroupLayoutCandidate>> layoutCandidatesByGroup,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        for (var groupEntry : layoutCandidatesByGroup.entrySet()) {
+            List<GroupLayoutCandidate> candidates = groupEntry.getValue();
+            boolean hasPartialColSpan = candidates.stream()
+                    .anyMatch(c -> c.colSpan() >= 1 && c.colSpan() <= 11);
+            if (!hasPartialColSpan || candidates.size() < 2) {
+                continue;
+            }
+            List<GroupLayoutCandidate> sorted = new ArrayList<>(candidates);
+            sorted.sort((left, right) -> {
+                int leftOrder = left.order() == 0 ? Integer.MAX_VALUE : left.order();
+                int rightOrder = right.order() == 0 ? Integer.MAX_VALUE : right.order();
+                int byOrder = Integer.compare(leftOrder, rightOrder);
+                return byOrder != 0 ? byOrder : left.propertyName().compareTo(right.propertyName());
+            });
+
+            List<SimulatedRow> rows = new ArrayList<>();
+            List<GroupLayoutCandidate> currentEntries = new ArrayList<>();
+            int usedSpan = 0;
+            for (GroupLayoutCandidate candidate : sorted) {
+                int span = (candidate.colSpan() >= 1 && candidate.colSpan() <= 12) ? candidate.colSpan() : 6;
+                if (!currentEntries.isEmpty() && usedSpan + span > 12) {
+                    rows.add(new SimulatedRow(List.copyOf(currentEntries), usedSpan));
+                    currentEntries.clear();
+                    usedSpan = 0;
+                }
+                currentEntries.add(candidate);
+                usedSpan += span;
+                if (usedSpan >= 12) {
+                    rows.add(new SimulatedRow(List.copyOf(currentEntries), usedSpan));
+                    currentEntries.clear();
+                    usedSpan = 0;
+                }
+            }
+            if (!currentEntries.isEmpty()) {
+                rows.add(new SimulatedRow(List.copyOf(currentEntries), usedSpan));
+            }
+
+            for (int rIdx = 0; rIdx < rows.size(); rIdx++) {
+                SimulatedRow row = rows.get(rIdx);
+                boolean isLastRow = (rIdx == rows.size() - 1);
+                boolean incompleteMultiColumnRow = row.entries().size() >= 2 && row.usedSpan() < 12;
+                boolean orphanExplicitPartialRow = !isLastRow
+                        && row.entries().size() == 1
+                        && row.entries().get(0).colSpan() >= 1
+                        && row.entries().get(0).colSpan() < 12;
+                if (incompleteMultiColumnRow || orphanExplicitPartialRow) {
+                    GroupLayoutCandidate offending = row.entries().stream()
+                            .filter(entry -> entry.colSpan() >= 1 && entry.colSpan() < 12)
+                            .findFirst()
+                            .orElse(row.entries().get(0));
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.WARNING,
+                            "uischema-group-colspan-partial-row",
+                            targetType.getName(),
+                            offending.propertyName(),
+                            "@UISchema(colSpan) in group '" + groupEntry.getKey()
+                                    + "' produces an incomplete/orphan row summing " + row.usedSpan()
+                                    + "/12 columns (" + row.entries().stream().map(GroupLayoutCandidate::propertyName).toList()
+                                    + "); align colSpan values in the group to sum 12."
+                    ));
+                }
+            }
+        }
+    }
+
+    private void reviewPresentationIconAffixRedundancy(
+            Class<?> targetType,
+            String propertyName,
+            UISchema uiSchema,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String explicitPresIcon = extractExtraPropertyValue(uiSchema, "presentation.icon");
+        String explicitPresPrefix = extractExtraPropertyValue(uiSchema, "presentation.prefix");
+        String explicitPresSuffix = extractExtraPropertyValue(uiSchema, "presentation.suffix");
+
+        String effectivePrefix = !explicitPresPrefix.isBlank()
+                ? explicitPresPrefix
+                : (uiSchema.preset() == UISchemaPreset.ENTERPRISE_CODE ? "#" : "");
+        String effectiveIcon = !explicitPresIcon.isBlank()
+                ? explicitPresIcon
+                : normalize(uiSchema.icon());
+        String effectiveSuffix = explicitPresSuffix;
+
+        String normalizedIcon = stripIconFamilyPrefix(effectiveIcon).toLowerCase(java.util.Locale.ROOT);
+        if (normalizedIcon.isBlank()) {
+            return;
+        }
+        boolean hashRedundant = ("tag".equals(normalizedIcon) || "numbers".equals(normalizedIcon))
+                && effectivePrefix.trim().startsWith("#");
+        boolean isPercentFormat = uiSchema.preset() == UISchemaPreset.PERCENTAGE_RATE
+                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.PERCENT
+                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.FRACTION;
+        boolean percentRedundant = "percent".equals(normalizedIcon)
+                && (effectiveSuffix.contains("%") || isPercentFormat);
+        boolean isCurrencyFormat = uiSchema.preset() == UISchemaPreset.MONETARY_AMOUNT
+                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.CURRENCY;
+        boolean currencyRedundant = "attach_money".equals(normalizedIcon) && isCurrencyFormat;
+        if (hashRedundant || percentRedundant || currencyRedundant) {
+            String reasonDetail = hashRedundant
+                    ? "prefix='" + effectivePrefix + "'"
+                    : percentRedundant
+                            ? (effectiveSuffix.contains("%") ? "suffix='" + effectiveSuffix + "'" : "percentage format")
+                            : "currency format";
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.WARNING,
+                    "presentation-icon-affix-redundant",
+                    targetType.getName(),
+                    propertyName,
+                    "Presentation icon '" + effectiveIcon + "' duplicates the visual affix ("
+                            + reasonDetail
+                            + "); choose a distinct icon or remove the redundant icon/affix."
+            ));
+        }
+    }
+
+    private static String extractExtraPropertyValue(UISchema uiSchema, String targetKey) {
+        if (uiSchema == null || uiSchema.extraProperties() == null) {
+            return "";
+        }
+        for (io.swagger.v3.oas.annotations.extensions.ExtensionProperty prop : uiSchema.extraProperties()) {
+            if (prop != null && targetKey.equals(prop.name())) {
+                return prop.value() == null ? "" : prop.value().trim();
+            }
+        }
+        return "";
+    }
+
+    private static String stripIconFamilyPrefix(String icon) {
+        if (icon == null) {
+            return "";
+        }
+        String trimmed = icon.trim();
+        int colon = trimmed.indexOf(':');
+        if (colon > 0) {
+            String prefix = trimmed.substring(0, colon).toLowerCase(java.util.Locale.ROOT);
+            if ("mi".equals(prefix) || "ms".equals(prefix) || "mso".equals(prefix)
+                    || "msr".equals(prefix) || "mss".equals(prefix)) {
+                return trimmed.substring(colon + 1).trim();
+            }
+        }
+        return trimmed;
     }
 
     private void reviewFilterableProperty(

@@ -160,7 +160,8 @@ public class CustomOpenApiResolver extends ModelResolver {
             if (calculationMemory != null) {
                 getUIExtensionMap(schema).put("calculationMemory", calculationMemory);
             }
-            var uiFormLayout = rawClass.getAnnotation(org.praxisplatform.uischema.annotation.UiFormLayout.class);
+            var uiFormLayout = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(
+                    rawClass, org.praxisplatform.uischema.annotation.UiFormLayout.class);
             if (uiFormLayout != null) {
                 getUIExtensionMap(schema).put(
                         FieldConfigProperties.FORM_LAYOUT.getValue(),
@@ -1063,7 +1064,6 @@ public class CustomOpenApiResolver extends ModelResolver {
                 putPreset(uiExtension, FieldConfigProperties.ICON.getValue(), "tag");
                 putPreset(uiExtension, FieldConfigProperties.PRESENTATION.getValue(), new LinkedHashMap<>(Map.of(
                         "presenter", "iconValue",
-                        "icon", "tag",
                         "prefix", "#",
                         "appearance", "soft"
                 )));
@@ -1602,6 +1602,14 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
         if (!annotation.icon().isEmpty()) {
             uiExtension.put(FieldConfigProperties.ICON.getValue(), annotation.icon());
+            if (annotation.preset() != UISchemaPreset.NONE) {
+                Object existingPresentation = uiExtension.get(FieldConfigProperties.PRESENTATION.getValue());
+                if (existingPresentation instanceof Map<?, ?> rawPresentation) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> presentationMap = (Map<String, Object>) rawPresentation;
+                    presentationMap.put("icon", annotation.icon());
+                }
+            }
         }
         if (!annotation.iconSize().isEmpty()) {
             uiExtension.put(FieldConfigProperties.ICON_SIZE.getValue(), annotation.iconSize());
