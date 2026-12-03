@@ -550,6 +550,14 @@ class PraxisExpressionStaticValidatorTest {
         assertFalse(scalarToCompositeErrors.isEmpty());
         assertTrue(scalarToCompositeErrors.stream().anyMatch(err -> err.contains("compositeParentRef")));
 
+        List<String> orphanParentValueErrors = validator.validateControllerSurfaces(
+                List.of(OrphanParentValueFieldParentController.class, ChildTargetController.class));
+        assertFalse(orphanParentValueErrors.isEmpty());
+        assertTrue(orphanParentValueErrors.stream().anyMatch(err ->
+                err.contains("relatedParentValueField")
+                        && err.contains("employeeCode")
+                        && err.contains("relatedChildParentField")));
+
         List<String> strictMissingChild = validator.validateControllerSurfaces(
                 List.of(UnknownChildParentController.class), true);
         assertFalse(strictMissingChild.isEmpty());
@@ -707,6 +715,17 @@ class PraxisExpressionStaticValidatorTest {
         @UiSurface(id = "scalar-to-composite", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Scalar to Composite",
                 relatedChildResourceKey = "test.child-targets", relatedChildParentField = "compositeParentRef")
         public void scalarToCompositeSurface() {}
+    }
+
+    @ApiResource(value = "/api/test/parent-orphan-value-field", resourceKey = "test.parent-orphan-value-field")
+    public static class OrphanParentValueFieldParentController
+            extends AbstractResourceQueryController<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> {
+        @Override protected BaseResourceQueryService<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> getService() { return null; }
+        @Override protected CompositeKey getResponseId(ParentSurfaceDTO dto) { return dto.id; }
+
+        @UiSurface(id = "orphan-parent-val", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Orphan",
+                relatedParentValueField = "employeeCode")
+        public void orphanParentValueFieldSurface() {}
     }
 
     @ApiResource(value = "/api/test/parent-unknown-child", resourceKey = "test.parent-unknown-child")

@@ -432,6 +432,14 @@ public class PraxisExpressionStaticValidator {
             for (Method method : collectControllerMethods(parent.controllerClass())) {
                 UiSurface surface = AnnotatedElementUtils.findMergedAnnotation(method, UiSurface.class);
                 if (surface == null || surface.relatedChildParentField().isBlank()) {
+                    if (surface != null && !surface.relatedParentValueField().isBlank()) {
+                        String surfaceId = surface.id().isBlank() ? method.getName() : surface.id().trim();
+                        errors.add(String.format(
+                                "Controller %s @UiSurface(id='%s') declares relatedParentValueField '%s' without relatedChildParentField.",
+                                parent.controllerClass().getSimpleName(),
+                                surfaceId,
+                                surface.relatedParentValueField().trim()));
+                    }
                     continue;
                 }
                 validateRelatedSurfaceBinding(parent, method, surface, byResourceKey, byPath, strict, errors);

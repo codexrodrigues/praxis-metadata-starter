@@ -1,6 +1,7 @@
 package org.praxisplatform.uischema.surface;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.praxisplatform.uischema.capability.AvailabilityDecision;
 import org.praxisplatform.uischema.capability.CanonicalCapabilityResolver;
@@ -15,8 +16,11 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SurfaceCatalogServiceTest {
 
@@ -285,6 +289,61 @@ class SurfaceCatalogServiceTest {
         assertEquals("departmentCode", item.relatedResource().childParentField());
         assertEquals("paymentId", item.relatedResource().selectionKeyField());
         assertEquals(List.of(RelatedResourceChildOperation.LIST), item.relatedResource().childOperations());
+    }
+
+    @Test
+    void serializesAndDeserializesRelatedResourceSurfaceParentValueField() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+
+        RelatedResourceSurface withoutParentValueField = new RelatedResourceSurface(
+                "example.purchase-orders",
+                "id",
+                "example.payment-lines",
+                "/payment-lines",
+                "purchaseOrderId",
+                true,
+                "id",
+                List.of(RelatedResourceChildOperation.LIST)
+        );
+        String omittedJson = mapper.writeValueAsString(withoutParentValueField);
+        assertFalse(omittedJson.contains("parentValueField"), () -> "Unexpected null parentValueField in JSON: " + omittedJson);
+        RelatedResourceSurface restoredWithout = mapper.readValue(omittedJson, RelatedResourceSurface.class);
+        assertNull(restoredWithout.parentValueField());
+        assertEquals("id", restoredWithout.selectionKeyField());
+
+        RelatedResourceSurface withParentValueField = new RelatedResourceSurface(
+                "example.purchase-orders",
+                "id",
+                "example.payment-lines",
+                "/payment-lines",
+                "departmentCode",
+                true,
+                "paymentId",
+                List.of(RelatedResourceChildOperation.LIST),
+                "departmentCode"
+        );
+        String fullJson = mapper.writeValueAsString(withParentValueField);
+        assertTrue(fullJson.contains("\"parentValueField\":\"departmentCode\""), () -> "Missing parentValueField in JSON: " + fullJson);
+        assertTrue(fullJson.contains("\"selectionKeyField\":\"paymentId\""), () -> "Missing selectionKeyField in JSON: " + fullJson);
+        RelatedResourceSurface restoredWith = mapper.readValue(fullJson, RelatedResourceSurface.class);
+        assertEquals("departmentCode", restoredWith.parentValueField());
+        assertEquals("paymentId", restoredWith.selectionKeyField());
+
+        String legacyJson = """
+                {
+                  "parentResourceKey": "example.purchase-orders",
+                  "parentIdPathVariable": "id",
+                  "childResourceKey": "example.payment-lines",
+                  "childResourcePath": "/payment-lines",
+                  "childParentField": "purchaseOrderId",
+                  "selectable": false,
+                  "selectionKeyField": "id",
+                  "childOperations": ["FILTER"]
+                }
+                """;
+        RelatedResourceSurface restoredLegacy = mapper.readValue(legacyJson, RelatedResourceSurface.class);
+        assertNull(restoredLegacy.parentValueField());
+        assertEquals("purchaseOrderId", restoredLegacy.childParentField());
     }
 
     @Test

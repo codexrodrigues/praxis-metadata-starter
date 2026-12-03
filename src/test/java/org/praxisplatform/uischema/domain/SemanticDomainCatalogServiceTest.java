@@ -37,6 +37,7 @@ import org.praxisplatform.uischema.options.OptionSourcePolicy;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.options.OptionSourceType;
 import org.praxisplatform.uischema.schema.CanonicalSchemaRef;
+import org.praxisplatform.uischema.surface.RelatedResourceChildOperation;
 import org.praxisplatform.uischema.surface.RelatedResourceSurface;
 import org.praxisplatform.uischema.surface.SurfaceDefinition;
 import org.praxisplatform.uischema.surface.SurfaceDefinitionRegistry;
@@ -716,6 +717,124 @@ class SemanticDomainCatalogServiceTest {
                 .containsEntry("projectionRole", "REFERENCE")
                 .containsEntry("ownerServiceKey", "workforce-host")
                 .doesNotContainKeys("capabilities", "semanticRole", "readOnly");
+    }
+
+    @Test
+    void publishesRelatedParentValueFieldInSurfaceNodeMetadataOnlyWhenPresent() {
+        SurfaceDefinition withExplicitParentJoin = new SurfaceDefinition(
+                "department-lines",
+                "workforce.employees",
+                "/api/workforce/employees",
+                "workforce",
+                SurfaceKind.READ_PROJECTION,
+                SurfaceScope.ITEM,
+                "Department Items",
+                "Items scoped by department code.",
+                "department-lines",
+                "response",
+                SurfaceResponseCardinality.COLLECTION,
+                new CanonicalOperationRef("workforce", "listDepartmentLines", "/api/workforce/employees/{id}/department-lines", "GET"),
+                new CanonicalSchemaRef("DepartmentLineResponse", "response", "/schemas/filtered?schemaType=response"),
+                10,
+                List.of(),
+                List.of(),
+                List.of("workforce"),
+                new RelatedResourceSurface(
+                        "workforce.employees",
+                        "id",
+                        "workforce.department-lines",
+                        "/api/workforce/department-lines",
+                        "departmentCode",
+                        true,
+                        "lineItemId",
+                        List.of(RelatedResourceChildOperation.LIST),
+                        "departmentCode"
+                )
+        );
+        SurfaceDefinition withPrimaryIdJoin = new SurfaceDefinition(
+                "payments",
+                "workforce.employees",
+                "/api/workforce/employees",
+                "workforce",
+                SurfaceKind.READ_PROJECTION,
+                SurfaceScope.ITEM,
+                "Employee Payments",
+                "Payments scoped by primary id.",
+                "payments",
+                "response",
+                SurfaceResponseCardinality.COLLECTION,
+                new CanonicalOperationRef("workforce", "listEmployeePayments", "/api/workforce/employees/{id}/payments", "GET"),
+                new CanonicalSchemaRef("PaymentResponse", "response", "/schemas/filtered?schemaType=response"),
+                20,
+                List.of(),
+                List.of(),
+                List.of("workforce"),
+                new RelatedResourceSurface(
+                        "workforce.employees",
+                        "id",
+                        "workforce.payments",
+                        "/api/workforce/payments",
+                        "employeeId",
+                        true,
+                        "paymentId",
+                        List.of(RelatedResourceChildOperation.LIST)
+                )
+        );
+
+        SurfaceDefinitionRegistry registry = new SurfaceDefinitionRegistry() {
+            @Override
+            public List<SurfaceDefinition> findByResourceKey(String resourceKey) {
+                return "workforce.employees".equals(resourceKey)
+                        ? List.of(withExplicitParentJoin, withPrimaryIdJoin)
+                        : List.of();
+            }
+
+            @Override
+            public List<SurfaceDefinition> findByGroup(String group) {
+                return List.of(withExplicitParentJoin, withPrimaryIdJoin);
+            }
+        };
+        ActionDefinitionRegistry emptyActions = new ActionDefinitionRegistry() {
+            @Override public List<ActionDefinition> findByResourceKey(String resourceKey) { return List.of(); }
+            @Override public List<ActionDefinition> findByGroup(String group) { return List.of(); }
+        };
+        OpenApiDocumentService emptyOpenApi = new OpenApiDocumentService() {
+            private final ObjectMapper mapper = new ObjectMapper();
+            @Override public String resolveGroupFromPath(String path) { return "workforce"; }
+            @Override public JsonNode getDocumentForGroup(String groupName) {
+                return mapper.valueToTree(Map.of("paths", Map.of(), "components", Map.of("schemas", Map.of())));
+            }
+            @Override public JsonNode getDocumentForGroupStrict(String groupName) { return getDocumentForGroup(groupName); }
+            @Override public String getOrComputeSchemaHash(String schemaId, Supplier<JsonNode> payloadSupplier) { return "hash:" + schemaId; }
+            @Override public void clearCaches() {}
+        };
+        SemanticDomainCatalogService service = new SemanticDomainCatalogService(
+                emptyActions,
+                registry,
+                OptionSourceRegistry.empty(),
+                emptyOpenApi,
+                Clock.fixed(Instant.parse("2026-04-06T12:00:00Z"), ZoneOffset.UTC),
+                "workforce-host",
+                "Workforce Showcase",
+                "1.0.0"
+        );
+
+        DomainCatalogResponse catalog = service.findByGroup("workforce");
+        DomainCatalogResponse.DomainNodeItem explicitNode = catalog.nodes().stream()
+                .filter(node -> "workforce.employees.surface.department-lines".equals(node.nodeKey()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(explicitNode.metadata())
+                .containsEntry("relatedParentValueField", "departmentCode")
+                .containsEntry("relatedChildParentField", "departmentCode");
+
+        DomainCatalogResponse.DomainNodeItem primaryIdNode = catalog.nodes().stream()
+                .filter(node -> "workforce.employees.surface.payments".equals(node.nodeKey()))
+                .findFirst()
+                .orElseThrow();
+        assertThat(primaryIdNode.metadata())
+                .containsEntry("relatedChildParentField", "employeeId")
+                .doesNotContainKey("relatedParentValueField");
     }
 
     @Test
