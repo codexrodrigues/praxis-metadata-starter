@@ -186,6 +186,7 @@ class AnnotationDrivenSurfaceDefinitionRegistryTest {
         assertNotNull(paymentsSurface.relatedResource());
         assertEquals("registry.resources", paymentsSurface.relatedResource().parentResourceKey());
         assertEquals("id", paymentsSurface.relatedResource().parentIdPathVariable());
+        assertNull(paymentsSurface.relatedResource().parentValueField());
         assertEquals("registry.payments", paymentsSurface.relatedResource().childResourceKey());
         assertEquals("/registry-payments", paymentsSurface.relatedResource().childResourcePath());
         assertEquals("resourceId", paymentsSurface.relatedResource().childParentField());
@@ -720,6 +721,80 @@ class AnnotationDrivenSurfaceDefinitionRegistryTest {
                 title = "Aprovar"
         )
         public void approveAlias(@PathVariable Long id) {
+        }
+    }
+
+    @Test
+    void separatesRelatedParentValueFieldFromChildSelectionKeyField() throws Exception {
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        ApplicationContext applicationContext = mock(ApplicationContext.class);
+        CanonicalOperationResolver operationResolver = mock(CanonicalOperationResolver.class);
+        SchemaReferenceResolver schemaResolver = mock(SchemaReferenceResolver.class);
+
+        SeparateJoinKeyRegistryController controller = new SeparateJoinKeyRegistryController();
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = Map.of(
+                RequestMappingInfo.paths("/department-resources/{id}/department-items").methods(RequestMethod.GET).build(),
+                new HandlerMethod(controller, SeparateJoinKeyRegistryController.class.getMethod("departmentItems", Long.class))
+        );
+        when(handlerMapping.getHandlerMethods()).thenReturn(handlerMethods);
+        when(operationResolver.resolve(any(HandlerMethod.class), any(RequestMappingInfo.class)))
+                .thenReturn(new CanonicalOperationRef("registry-group", "listDepartmentItems", "/department-resources/{id}/department-items", "GET"));
+        when(schemaResolver.resolve(any(), any(), any(), any(Boolean.class), any(), any(), any(), any()))
+                .thenAnswer(invocation -> new CanonicalSchemaRef(
+                        "schema-" + invocation.getArgument(2, String.class),
+                        invocation.getArgument(2, String.class),
+                        "/schemas/filtered?path=" + invocation.getArgument(0, String.class)
+                                + "&idField=" + invocation.getArgument(6, String.class)
+                ));
+
+        AnnotationDrivenSurfaceDefinitionRegistry registry = new AnnotationDrivenSurfaceDefinitionRegistry(
+                handlerMapping,
+                applicationContext,
+                operationResolver,
+                schemaResolver,
+                AnnotationConflictMode.WARN
+        );
+
+        SurfaceDefinition surface = registry.findByResourceKey("registry.departments").get(0);
+        assertNotNull(surface.relatedResource());
+        assertEquals("departmentCode", surface.relatedResource().parentValueField());
+        assertEquals("departmentCode", surface.relatedResource().childParentField());
+        assertTrue(surface.relatedResource().selectable());
+        assertEquals("lineItemId", surface.relatedResource().selectionKeyField());
+        assertTrue(surface.schema().url().contains("idField=lineItemId"));
+    }
+
+    @ApiResource(value = "/department-resources", resourceKey = "registry.departments")
+    @ApiGroup("registry-group")
+    static class SeparateJoinKeyRegistryController
+            extends AbstractResourceQueryController<TestDto, Long, TestFilterDTO> {
+        @Override
+        protected BaseResourceQueryService<TestDto, Long, TestFilterDTO> getService() {
+            return null;
+        }
+
+        @Override
+        protected Long getResponseId(TestDto dto) {
+            return dto.id();
+        }
+
+        @GetMapping("/{id}/department-items")
+        @Operation(summary = "Consultar itens do departamento")
+        @UiSurface(
+                id = "department-items",
+                kind = SurfaceKind.READ_PROJECTION,
+                scope = SurfaceScope.ITEM,
+                title = "Itens do departamento",
+                relatedParentValueField = "departmentCode",
+                relatedChildResourceKey = "registry.items",
+                relatedChildResourcePath = "/registry-items",
+                relatedChildParentField = "departmentCode",
+                relatedSelectable = true,
+                relatedSelectionKeyField = "lineItemId",
+                relatedChildOperations = { RelatedResourceChildOperation.LIST }
+        )
+        public ResponseEntity<RestApiResponse<List<TestDto>>> departmentItems(@PathVariable Long id) {
+            return null;
         }
     }
 

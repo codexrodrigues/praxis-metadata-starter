@@ -1809,6 +1809,7 @@ public class SemanticDomainCatalogService {
                 "scope", surface.scope() != null ? surface.scope().name() : null,
                 "intent", surface.intent(),
                 "resourceKey", surface.resourceKey(),
+                "relatedParentValueField", hasRelatedChild ? blankToNull(relatedResource.parentValueField()) : null,
                 "relatedChildResourceKey", relatedChildKey,
                 "relatedChildResourcePath", hasRelatedChild ? blankToNull(relatedResource.childResourcePath()) : null,
                 "relatedChildParentField", hasRelatedChild ? blankToNull(relatedResource.childParentField()) : null,

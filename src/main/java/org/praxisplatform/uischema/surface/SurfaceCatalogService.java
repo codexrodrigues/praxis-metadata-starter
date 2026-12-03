@@ -328,7 +328,8 @@ public class SurfaceCatalogService {
                 related.childParentField(),
                 related.selectable(),
                 related.selectionKeyField(),
-                supportedOperations
+                supportedOperations,
+                related.parentValueField()
         );
     }
 

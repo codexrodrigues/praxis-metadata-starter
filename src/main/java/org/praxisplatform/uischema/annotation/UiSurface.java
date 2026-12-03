@@ -115,6 +115,13 @@ public @interface UiSurface {
     String relatedParentIdPathVariable() default "id";
 
     /**
+     * Campo publico do ResponseDTO pai cujo valor alimenta {@link #relatedChildParentField()}
+     * quando a relacao usa um atributo distinto da identidade primaria do item pai.
+     * Quando vazio, o runtime usa a identidade primaria do item pai ({@code id}).
+     */
+    String relatedParentValueField() default "";
+
+    /**
      * Campo publico do recurso filho que referencia o item pai.
      */
     String relatedChildParentField() default "";
@@ -125,7 +132,8 @@ public @interface UiSurface {
     boolean relatedSelectable() default false;
 
     /**
-     * Campo publico usado como chave de selecao das linhas filhas.
+     * Campo publico do ResponseDTO filho usado como chave de selecao e identidade das linhas filhas
+     * (nunca o campo de join do item pai; para isso use {@link #relatedParentValueField()}).
      */
     String relatedSelectionKeyField() default "id";
 

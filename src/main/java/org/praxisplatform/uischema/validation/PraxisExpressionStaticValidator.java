@@ -390,8 +390,9 @@ public class PraxisExpressionStaticValidator {
 
     /**
      * Valida estaticamente o binding de superfícies {@link UiSurface} relacionadas entre controllers,
-     * falhando quando {@code relatedChildParentField} é incompatível com a chave simples/composta
-     * do recurso pai ou não existe no {@code FilterDTO} filho. Usa modo estrito ({@code strict = true}).
+     * falhando quando {@code relatedParentValueField} ou {@code relatedChildParentField} é incompatível
+     * com o {@code FilterDTO} filho ou quando {@code relatedSelectionKeyField} não existe no
+     * {@code ResponseDTO} filho. Usa modo estrito ({@code strict = true}).
      */
     public List<String> validateControllerSurfaces(Collection<Class<?>> controllerClasses) {
         return validateControllerSurfaces(controllerClasses, true);
@@ -467,6 +468,18 @@ public class PraxisExpressionStaticValidator {
             return;
         }
 
+        validateRelatedParentJoin(parent, surfaceId, surface, child, errors);
+        validateRelatedChildSelectionKey(parent, surfaceId, surface, child, errors);
+    }
+
+    private void validateRelatedParentJoin(
+            ControllerSurfaceContract parent,
+            String surfaceId,
+            UiSurface surface,
+            ControllerSurfaceContract child,
+            List<String> errors
+    ) {
+        String parentField = surface.relatedChildParentField().trim();
         Class<?> childFilterType = child.filterDtoType();
         if (childFilterType == null) {
             errors.add(String.format(
@@ -483,35 +496,35 @@ public class PraxisExpressionStaticValidator {
             return;
         }
 
-        String selectionKeyField = surface.relatedSelectionKeyField().trim();
+        String parentValueField = surface.relatedParentValueField().trim();
         Class<?> parentWireKeyType;
         String parentKeySourceDesc;
-        if (selectionKeyField.isEmpty() || "id".equals(selectionKeyField)) {
+        if (parentValueField.isEmpty() || "id".equals(parentValueField)) {
             parentWireKeyType = parent.idType();
             if (parentWireKeyType == null && parent.responseDtoType() != null) {
                 ResolvableType idProp = resolvePropertyType(parent.responseDtoType(), "id");
                 parentWireKeyType = idProp != null ? idProp.resolve() : null;
             }
-            parentKeySourceDesc = "parent ID ('" + (selectionKeyField.isEmpty() ? "id" : selectionKeyField) + "')";
+            parentKeySourceDesc = "parent ID ('" + (parentValueField.isEmpty() ? "id" : parentValueField) + "')";
         } else {
             if (parent.responseDtoType() == null) {
                 errors.add(String.format(
-                        "Controller %s @UiSurface(id='%s') declares relatedSelectionKeyField '%s', but parent ResponseDTO type could not be resolved.",
-                        parent.controllerClass().getSimpleName(), surfaceId, selectionKeyField));
+                        "Controller %s @UiSurface(id='%s') declares relatedParentValueField '%s', but parent ResponseDTO type could not be resolved.",
+                        parent.controllerClass().getSimpleName(), surfaceId, parentValueField));
                 return;
             }
-            ResolvableType selectionProp = resolvePropertyType(parent.responseDtoType(), selectionKeyField);
-            if (selectionProp == null) {
+            ResolvableType parentValueProp = resolvePropertyType(parent.responseDtoType(), parentValueField);
+            if (parentValueProp == null) {
                 errors.add(String.format(
-                        "Controller %s @UiSurface(id='%s') declares relatedSelectionKeyField '%s', which does not exist in parent ResponseDTO %s.",
+                        "Controller %s @UiSurface(id='%s') declares relatedParentValueField '%s', which does not exist in parent ResponseDTO %s.",
                         parent.controllerClass().getSimpleName(),
                         surfaceId,
-                        selectionKeyField,
+                        parentValueField,
                         parent.responseDtoType().getSimpleName()));
                 return;
             }
-            parentWireKeyType = selectionProp.resolve();
-            parentKeySourceDesc = "relatedSelectionKeyField '" + selectionKeyField + "'";
+            parentWireKeyType = parentValueProp.resolve();
+            parentKeySourceDesc = "relatedParentValueField '" + parentValueField + "'";
         }
 
         if (parentWireKeyType == null) {
@@ -534,7 +547,7 @@ public class PraxisExpressionStaticValidator {
                     || childElementType.isAssignableFrom(parentWireKeyType);
             if (!compatible) {
                 errors.add(String.format(
-                        "Controller %s @UiSurface(id='%s') uses composite %s (%s, serialized on the wire as 'a:b'), which is incompatible with %s.%s of type %s. Use String, a compatible composite ID type, or declare a scalar relatedSelectionKeyField.",
+                        "Controller %s @UiSurface(id='%s') uses composite %s (%s, serialized on the wire as 'a:b'), which is incompatible with %s.%s of type %s. Use String, a compatible composite ID type, or declare a scalar relatedParentValueField.",
                         parent.controllerClass().getSimpleName(),
                         surfaceId,
                         parentKeySourceDesc,
@@ -553,6 +566,32 @@ public class PraxisExpressionStaticValidator {
                     childFilterType.getSimpleName(),
                     parentField,
                     childElementType.getSimpleName()));
+        }
+    }
+
+    private void validateRelatedChildSelectionKey(
+            ControllerSurfaceContract parent,
+            String surfaceId,
+            UiSurface surface,
+            ControllerSurfaceContract child,
+            List<String> errors
+    ) {
+        String selectionKeyField = surface.relatedSelectionKeyField().trim();
+        if (selectionKeyField.isEmpty() || ("id".equals(selectionKeyField) && !surface.relatedSelectable())) {
+            return;
+        }
+        Class<?> childResponseType = child.responseDtoType();
+        if (childResponseType == null) {
+            return;
+        }
+        ResolvableType selectionProp = resolvePropertyType(childResponseType, selectionKeyField);
+        if (selectionProp == null) {
+            errors.add(String.format(
+                    "Controller %s @UiSurface(id='%s') declares relatedSelectionKeyField '%s', which does not exist in child ResponseDTO %s. To join on a non-ID field of the parent record, declare relatedParentValueField instead.",
+                    parent.controllerClass().getSimpleName(),
+                    surfaceId,
+                    selectionKeyField,
+                    childResponseType.getSimpleName()));
         }
     }
 

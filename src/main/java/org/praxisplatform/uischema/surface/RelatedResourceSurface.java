@@ -1,5 +1,7 @@
 package org.praxisplatform.uischema.surface;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.List;
 
 /**
@@ -13,11 +15,36 @@ public record RelatedResourceSurface(
         String childParentField,
         boolean selectable,
         String selectionKeyField,
-        List<RelatedResourceChildOperation> childOperations
+        List<RelatedResourceChildOperation> childOperations,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String parentValueField
 ) {
+    public RelatedResourceSurface(
+            String parentResourceKey,
+            String parentIdPathVariable,
+            String childResourceKey,
+            String childResourcePath,
+            String childParentField,
+            boolean selectable,
+            String selectionKeyField,
+            List<RelatedResourceChildOperation> childOperations
+    ) {
+        this(
+                parentResourceKey,
+                parentIdPathVariable,
+                childResourceKey,
+                childResourcePath,
+                childParentField,
+                selectable,
+                selectionKeyField,
+                childOperations,
+                null
+        );
+    }
+
     public RelatedResourceSurface {
         parentResourceKey = normalize(parentResourceKey);
         parentIdPathVariable = normalize(parentIdPathVariable);
+        parentValueField = normalize(parentValueField);
         childResourceKey = normalize(childResourceKey);
         childResourcePath = normalizePath(childResourcePath);
         childParentField = normalize(childParentField);
@@ -26,7 +53,8 @@ public record RelatedResourceSurface(
             selectionKeyField = "id";
         }
         childOperations = childOperations == null ? List.of() : List.copyOf(childOperations);
-        boolean hasAnyRelatedMetadata = childResourceKey != null
+        boolean hasAnyRelatedMetadata = parentValueField != null
+                || childResourceKey != null
                 || childResourcePath != null
                 || childParentField != null
                 || selectable

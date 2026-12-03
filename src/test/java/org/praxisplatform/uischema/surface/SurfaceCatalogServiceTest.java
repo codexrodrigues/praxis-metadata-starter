@@ -213,6 +213,78 @@ class SurfaceCatalogServiceTest {
                 "id",
                 List.of(RelatedResourceChildOperation.LIST)
         ));
+        assertThrows(IllegalArgumentException.class, () -> new RelatedResourceSurface(
+                "example.purchase-orders",
+                "id",
+                "example.payment-lines",
+                null,
+                "departmentCode",
+                true,
+                "id",
+                List.of(RelatedResourceChildOperation.LIST),
+                "departmentCode"
+        ));
+    }
+
+    @Test
+    void preservesRelatedParentValueFieldAcrossCapabilityFiltering() {
+        SurfaceDefinition related = new SurfaceDefinition(
+                "department-payments",
+                "example.purchase-orders",
+                "/purchase-orders",
+                "example",
+                SurfaceKind.READ_PROJECTION,
+                SurfaceScope.ITEM,
+                "Department payment lines",
+                "",
+                "department-payments",
+                "response",
+                SurfaceResponseCardinality.COLLECTION,
+                new CanonicalOperationRef("example", "listDepartmentPayments", "/purchase-orders/{id}/department-payments", "GET"),
+                new CanonicalSchemaRef("payment-line-response", "response", "/schemas/filtered?path=/payment-lines"),
+                20,
+                List.of(),
+                List.of(),
+                List.of("related"),
+                new RelatedResourceSurface(
+                        "example.purchase-orders",
+                        "id",
+                        "example.payment-lines",
+                        "/payment-lines",
+                        "departmentCode",
+                        true,
+                        "paymentId",
+                        List.of(RelatedResourceChildOperation.LIST, RelatedResourceChildOperation.DELETE),
+                        "departmentCode"
+                )
+        );
+        SurfaceDefinitionRegistry registry = new MapSurfaceDefinitionRegistry(
+                Map.of("example.purchase-orders", List.of(related)),
+                Map.of()
+        );
+        CanonicalCapabilityResolver childCapabilities = new StaticCanonicalCapabilityResolver(
+                Map.of("all", true, "filter", false),
+                Map.of(
+                        "create", operation("create", false),
+                        "edit", operation("edit", false),
+                        "delete", operation("delete", false),
+                        "duplicate-draft", operation("duplicate-draft", false)
+                )
+        );
+        SurfaceCatalogService service = new SurfaceCatalogService(
+                registry,
+                allowAllEvaluator(),
+                contextualResolver(),
+                childCapabilities
+        );
+
+        SurfaceCatalogItem item = service.findItemSurfaces("example.purchase-orders", 7L).surfaces().get(0);
+
+        assertNotNull(item.relatedResource());
+        assertEquals("departmentCode", item.relatedResource().parentValueField());
+        assertEquals("departmentCode", item.relatedResource().childParentField());
+        assertEquals("paymentId", item.relatedResource().selectionKeyField());
+        assertEquals(List.of(RelatedResourceChildOperation.LIST), item.relatedResource().childOperations());
     }
 
     @Test

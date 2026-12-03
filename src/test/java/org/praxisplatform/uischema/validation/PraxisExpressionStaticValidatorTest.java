@@ -494,7 +494,9 @@ class PraxisExpressionStaticValidatorTest {
                 List.of(IncompatibleCompositeParentController.class, ChildTargetController.class));
         assertFalse(incompatibleErrors.isEmpty());
         assertTrue(incompatibleErrors.stream().anyMatch(err ->
-                err.contains("CompositeKey") && err.contains("numericParentRef")));
+                err.contains("CompositeKey")
+                        && err.contains("numericParentRef")
+                        && err.contains("relatedParentValueField")));
 
         List<String> validStringErrors = validator.validateControllerSurfaces(
                 List.of(ValidCompositeToStringParentController.class, ChildTargetController.class));
@@ -508,15 +510,40 @@ class PraxisExpressionStaticValidatorTest {
                 List.of(ValidScalarSelectionParentController.class, ChildTargetController.class));
         assertTrue(validScalarSelectionErrors.isEmpty(), () -> "Expected no errors but got: " + validScalarSelectionErrors);
 
+        List<String> validChildSelectionDefaultIdErrors = validator.validateControllerSurfaces(
+                List.of(ValidChildSelectionOnDefaultIdParentController.class, ChildTargetController.class));
+        assertTrue(validChildSelectionDefaultIdErrors.isEmpty(),
+                () -> "Expected no errors when joining by default id and selecting child paymentId, got: " + validChildSelectionDefaultIdErrors);
+
         List<String> missingChildFieldErrors = validator.validateControllerSurfaces(
                 List.of(MissingChildFilterFieldParentController.class, ChildTargetController.class));
         assertFalse(missingChildFieldErrors.isEmpty());
         assertTrue(missingChildFieldErrors.stream().anyMatch(err -> err.contains("campoFantasma")));
 
+        List<String> missingParentValueErrors = validator.validateControllerSurfaces(
+                List.of(MissingParentValueFieldParentController.class, ChildTargetController.class));
+        assertFalse(missingParentValueErrors.isEmpty());
+        assertTrue(missingParentValueErrors.stream().anyMatch(err ->
+                err.contains("relatedParentValueField") && err.contains("missingParentField")));
+
         List<String> missingSelectionErrors = validator.validateControllerSurfaces(
                 List.of(MissingSelectionKeyParentController.class, ChildTargetController.class));
         assertFalse(missingSelectionErrors.isEmpty());
-        assertTrue(missingSelectionErrors.stream().anyMatch(err -> err.contains("selectionInexistente")));
+        assertTrue(missingSelectionErrors.stream().anyMatch(err ->
+                err.contains("relatedSelectionKeyField")
+                        && err.contains("selectionInexistente")
+                        && err.contains("ChildSurfaceDTO")
+                        && err.contains("relatedParentValueField")));
+
+        List<String> ambiguousLegacyErrors = validator.validateControllerSurfaces(
+                List.of(AmbiguousLegacySelectionForParentController.class, ChildTargetController.class));
+        assertEquals(2, ambiguousLegacyErrors.size(), () -> "Expected 2 errors but got: " + ambiguousLegacyErrors);
+        assertTrue(ambiguousLegacyErrors.stream().anyMatch(err ->
+                err.contains("CompositeKey") && err.contains("relatedParentValueField")));
+        assertTrue(ambiguousLegacyErrors.stream().anyMatch(err ->
+                err.contains("relatedSelectionKeyField")
+                        && err.contains("employeeCode")
+                        && err.contains("ChildSurfaceDTO")));
 
         List<String> scalarToCompositeErrors = validator.validateControllerSurfaces(
                 List.of(ScalarToCompositeChildParentController.class, ChildTargetController.class));
@@ -537,10 +564,12 @@ class PraxisExpressionStaticValidatorTest {
     public static class ParentSurfaceDTO {
         public CompositeKey id;
         public Long numfunc;
+        public Long employeeCode;
     }
 
     public static class ChildSurfaceDTO {
         public Long id;
+        public String paymentId;
     }
 
     public static class ChildSurfaceFilterDTO implements GenericFilterDTO {
@@ -597,9 +626,25 @@ class PraxisExpressionStaticValidatorTest {
 
         @UiSurface(id = "good-scalar-sel", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Good Scalar Sel",
                 relatedChildResourceKey = "test.child-targets",
-                relatedSelectionKeyField = "numfunc",
+                relatedParentValueField = "employeeCode",
+                relatedSelectable = true,
+                relatedSelectionKeyField = "paymentId",
                 relatedChildParentField = "numericParentRef")
         public void goodScalarSelectionSurface() {}
+    }
+
+    @ApiResource(value = "/api/test/parent-valid-child-sel", resourceKey = "test.parent-valid-child-sel")
+    public static class ValidChildSelectionOnDefaultIdParentController
+            extends AbstractResourceQueryController<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> {
+        @Override protected BaseResourceQueryService<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> getService() { return null; }
+        @Override protected CompositeKey getResponseId(ParentSurfaceDTO dto) { return dto.id; }
+
+        @UiSurface(id = "good-child-sel", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Good Child Sel",
+                relatedChildResourceKey = "test.child-targets",
+                relatedSelectable = true,
+                relatedSelectionKeyField = "paymentId",
+                relatedChildParentField = "compositeParentWire")
+        public void goodChildSelectionSurface() {}
     }
 
     @ApiResource(value = "/api/test/parent-missing-child-field", resourceKey = "test.parent-missing-child-field")
@@ -613,6 +658,19 @@ class PraxisExpressionStaticValidatorTest {
         public void missingChildFieldSurface() {}
     }
 
+    @ApiResource(value = "/api/test/parent-missing-val", resourceKey = "test.parent-missing-val")
+    public static class MissingParentValueFieldParentController
+            extends AbstractResourceQueryController<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> {
+        @Override protected BaseResourceQueryService<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> getService() { return null; }
+        @Override protected CompositeKey getResponseId(ParentSurfaceDTO dto) { return dto.id; }
+
+        @UiSurface(id = "missing-parent-val", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Missing Parent Value",
+                relatedChildResourceKey = "test.child-targets",
+                relatedParentValueField = "missingParentField",
+                relatedChildParentField = "numericParentRef")
+        public void missingParentValueFieldSurface() {}
+    }
+
     @ApiResource(value = "/api/test/parent-missing-sel", resourceKey = "test.parent-missing-sel")
     public static class MissingSelectionKeyParentController
             extends AbstractResourceQueryController<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> {
@@ -621,9 +679,23 @@ class PraxisExpressionStaticValidatorTest {
 
         @UiSurface(id = "missing-sel", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Missing Sel",
                 relatedChildResourceKey = "test.child-targets",
+                relatedParentValueField = "employeeCode",
                 relatedSelectionKeyField = "selectionInexistente",
                 relatedChildParentField = "numericParentRef")
         public void missingSelectionKeySurface() {}
+    }
+
+    @ApiResource(value = "/api/test/parent-ambiguous-sel", resourceKey = "test.parent-ambiguous-sel")
+    public static class AmbiguousLegacySelectionForParentController
+            extends AbstractResourceQueryController<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> {
+        @Override protected BaseResourceQueryService<ParentSurfaceDTO, CompositeKey, ChildSurfaceFilterDTO> getService() { return null; }
+        @Override protected CompositeKey getResponseId(ParentSurfaceDTO dto) { return dto.id; }
+
+        @UiSurface(id = "ambiguous-sel", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Ambiguous Sel",
+                relatedChildResourceKey = "test.child-targets",
+                relatedSelectionKeyField = "employeeCode",
+                relatedChildParentField = "numericParentRef")
+        public void ambiguousLegacySurface() {}
     }
 
     @ApiResource(value = "/api/test/parent-scalar-to-composite", resourceKey = "test.parent-scalar-to-composite")

@@ -340,7 +340,8 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
                 surface.relatedChildParentField(),
                 surface.relatedSelectable(),
                 surface.relatedSelectionKeyField(),
-                List.copyOf(Arrays.asList(surface.relatedChildOperations()))
+                List.copyOf(Arrays.asList(surface.relatedChildOperations())),
+                surface.relatedParentValueField()
         );
         return related.present() ? related : null;
     }
