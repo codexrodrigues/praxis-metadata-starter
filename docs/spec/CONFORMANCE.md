@@ -14,7 +14,10 @@
 - Exemplos de execucao:
   - Validar x-ui de campo:
     - `npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field.valid.json -c ajv-formats`
+    - `npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field-date-granularity.valid.json -c ajv-formats`
     - `npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field.invalid.json -c ajv-formats || echo "(esperado: invalido)"`
+    - `npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field-date-granularity.invalid.json -c ajv-formats || echo "(esperado: invalido)"`
+    - Em hosts Java/Spring Boot, `XUiFieldSchemaRegistry` (`META-INF/praxis/spec/x-ui-field.schema.json` empacotado no classpath do starter) expoe o mesmo contrato para validacao programatica em testes de contrato (`loadSchema(...)`, `allowedTopLevelKeys()`, `findUnknownTopLevelKeys(...)`).
   - Validar x-ui de operacao:
     - `npx ajv --spec=draft2020 -s ./x-ui-operation.schema.json -d ./examples/x-ui-operation.valid.json`
   - Validar x-ui.resource:
@@ -88,6 +91,7 @@
   - validacoes (`required`, `minLength`, `maxLength`, `pattern`, `min`, `max`, `range`, `*Message`) -> helpers de validacao
   - selecao (`options`, `endpoint`, `valueField`, `displayField`, `multiple`, `emptyOptionText`) -> componentes de selecao
   - atalhos de periodo (`shortcuts`, `inlineQuickPresets`, `inlineOverlay`) -> `dateRange` e `inlineDateRange`; o backend publica ids built-in ou periodos corporativos estaticos ja resolvidos, e o runtime Angular materializa sem executar `calculateRange` vindo de JSON
+  - granularidade temporal (`defaultGranularity`: `"day" | "month" | "year"`, via `@UISchema(defaultGranularity = DateGranularity.*)`) -> `date`, `dateRange`, `inlineDate` e `inlineDateRange` (abertura direta no seletor de mes/ano `MM/yyyy` ou ano `yyyy` preservando payloads ISO de data)
   - numerico (`numericFormat`, `numeric*`) -> componentes numericos
   - faixas monetarias (`currency`, `inlinePanelTitle`, `inlinePanelIcon`, `inlinePanelIconColor`, `showAnchors`, `operatorModes`, `defaultOperatorMode`, `marks`, `semanticBands`, `inlineDistribution`, `quickPresets`) -> `priceRange` e `inlineCurrencyRange` com ancora clicavel, histograma opcional e seletores tipados de operador
   - `valuePresentation` -> formatacao escalar readonly/display

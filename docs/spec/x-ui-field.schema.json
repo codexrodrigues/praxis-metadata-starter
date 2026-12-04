@@ -434,6 +434,11 @@
       "$ref": "#/definitions/inlineOverlay",
       "description": "Inline overlay commit/action metadata. It controls UI materialization only; submitted filters still use their canonical value shape."
     },
+    "defaultGranularity": {
+      "type": "string",
+      "enum": ["day", "month", "year"],
+      "description": "Initial selection granularity for temporal controls (date, dateRange, inlineDate, inlineDateRange). Enables month-year or year-first selection on standard ISO date payloads."
+    },
     "optionGroups": {
       "type": "array",
       "items": { "$ref": "#/definitions/optionItem" }

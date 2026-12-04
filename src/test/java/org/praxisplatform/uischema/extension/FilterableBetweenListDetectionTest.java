@@ -108,6 +108,7 @@ class FilterableBetweenListDetectionTest {
             @Override public String filter() { return ""; }
             @Override public String filterOptions() { return ""; }
             @Override public org.praxisplatform.uischema.NumericFormat numericFormat() { return numericFormat; }
+            @Override public org.praxisplatform.uischema.DateGranularity defaultGranularity() { return org.praxisplatform.uischema.DateGranularity.AUTO; }
             @Override public int colSpan() { return 0; }
             @Override public String numericStep() { return ""; }
             @Override public String numericMin() { return ""; }
@@ -690,6 +691,7 @@ class FilterableBetweenListDetectionTest {
             @Override public String filter() { return base.filter(); }
             @Override public String filterOptions() { return base.filterOptions(); }
             @Override public org.praxisplatform.uischema.NumericFormat numericFormat() { return base.numericFormat(); }
+            @Override public org.praxisplatform.uischema.DateGranularity defaultGranularity() { return base.defaultGranularity(); }
             @Override public int colSpan() { return base.colSpan(); }
             @Override public String numericStep() { return base.numericStep(); }
             @Override public String numericMin() { return base.numericMin(); }

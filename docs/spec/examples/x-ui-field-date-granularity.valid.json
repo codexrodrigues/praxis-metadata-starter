@@ -1,0 +1,7 @@
+{
+  "label": "Accounting Period",
+  "name": "accountingPeriod",
+  "type": "date",
+  "controlType": "inlineDateRange",
+  "defaultGranularity": "month"
+}

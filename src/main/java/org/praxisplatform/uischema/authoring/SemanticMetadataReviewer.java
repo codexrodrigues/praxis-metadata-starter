@@ -1,6 +1,9 @@
 package org.praxisplatform.uischema.authoring;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.praxisplatform.uischema.DateGranularity;
+import org.praxisplatform.uischema.FieldControlType;
+import org.praxisplatform.uischema.FieldDataType;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.annotation.DomainLineage;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
@@ -13,12 +16,19 @@ import org.praxisplatform.uischema.stats.StatsFieldRegistry;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
+import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -225,7 +235,7 @@ public class SemanticMetadataReviewer {
             if (ref != null) {
                 resourceReferencesByProperty.putIfAbsent(propName, ref);
             }
-            reviewGetterProperty(targetType, propName, issues);
+            reviewGetterProperty(targetType, propName, entry.getValue(), issues);
         }
 
         for (var groupEntry : groupsByLowerName.entrySet()) {
@@ -1000,7 +1010,9 @@ public class SemanticMetadataReviewer {
                     ? DomainLineageResolver.resolveTypeGovernance(effectiveFilterDto)
                     : null;
             Set<String> seenQuickFilterIds = new java.util.LinkedHashSet<>();
+            Set<String> distinctQuickFilterFields = new java.util.LinkedHashSet<>();
             int defaultActiveCount = 0;
+            int resolvedQuickFilterCount = 0;
 
             if (quickFilters != null) {
                 for (org.praxisplatform.uischema.annotation.QuickFilter qf : quickFilters) {
@@ -1035,7 +1047,7 @@ public class SemanticMetadataReviewer {
                         continue;
                     }
                     if (hasCriteria) {
-                        validateQuickFilterCriteria(
+                        if (validateQuickFilterCriteria(
                                 controllerClass,
                                 memberName,
                                 criteria,
@@ -1043,8 +1055,11 @@ public class SemanticMetadataReviewer {
                                 allFilterFields,
                                 filterableFields,
                                 filterDtoTypeGov,
+                                distinctQuickFilterFields,
                                 issues
-                        );
+                        )) {
+                            resolvedQuickFilterCount++;
+                        }
                         continue;
                     }
                     if (!hasLegacyFilter) {
@@ -1058,7 +1073,7 @@ public class SemanticMetadataReviewer {
                         continue;
                     }
                     if (expr.startsWith("{") || expr.endsWith("}")) {
-                        validateJsonQuickFilterExpression(
+                        if (validateJsonQuickFilterExpression(
                                 controllerClass,
                                 memberName,
                                 expr,
@@ -1066,11 +1081,15 @@ public class SemanticMetadataReviewer {
                                 allFilterFields,
                                 filterableFields,
                                 filterDtoTypeGov,
+                                distinctQuickFilterFields,
                                 issues
-                        );
+                        )) {
+                            resolvedQuickFilterCount++;
+                        }
                         continue;
                     }
                     String[] clauses = expr.split("&", -1);
+                    boolean resolvedAnyFieldInClause = false;
                     for (String rawClause : clauses) {
                         String clause = rawClause.trim();
                         int eq = clause.indexOf('=');
@@ -1103,6 +1122,8 @@ public class SemanticMetadataReviewer {
                         if (targetField == null) {
                             continue;
                         }
+                        distinctQuickFilterFields.add(targetField.getName());
+                        resolvedAnyFieldInClause = true;
                         Class<?> valueType = resolveFilterFieldScalarType(targetField);
                         String[] tokens = org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver
                                 .isCollectionOrArrayField(targetField)
@@ -1139,6 +1160,9 @@ public class SemanticMetadataReviewer {
                                     issues
                             );
                         }
+                    }
+                    if (resolvedAnyFieldInClause) {
+                        resolvedQuickFilterCount++;
                     }
                 }
             }
@@ -1211,6 +1235,7 @@ public class SemanticMetadataReviewer {
                         continue;
                     }
                     if (effectiveFilterDto != null) {
+                        boolean resolvedAnyFieldInProgrammatic = false;
                         for (java.util.Map.Entry<?, ?> entry : filterMap.entrySet()) {
                             String fieldName = normalize(String.valueOf(entry.getKey()));
                             Object rawValObj = entry.getValue();
@@ -1235,6 +1260,8 @@ public class SemanticMetadataReviewer {
                                     issues
                             );
                             if (targetField != null) {
+                                distinctQuickFilterFields.add(targetField.getName());
+                                resolvedAnyFieldInProgrammatic = true;
                                 validateProgrammaticQuickFilterEntryValue(
                                         controllerClass,
                                         memberName,
@@ -1245,6 +1272,9 @@ public class SemanticMetadataReviewer {
                                         issues
                                 );
                             }
+                        }
+                        if (resolvedAnyFieldInProgrammatic) {
+                            resolvedQuickFilterCount++;
                         }
                     }
                 }
@@ -1258,6 +1288,27 @@ public class SemanticMetadataReviewer {
                         "@ApiResource.quickFilters",
                         controllerClass.getSimpleName() + " declares " + defaultActiveCount
                                 + " quick filters with defaultActive=true; at most one default quick filter is allowed per resource."
+                ));
+            }
+            long eligibleFilterableFieldCount = countEligibleQuickFilterFields(
+                    effectiveFilterDto,
+                    filterableFields,
+                    filterDtoTypeGov
+            );
+            if (!hasUninstantiableProgrammaticOverride
+                    && resolvedQuickFilterCount >= 3
+                    && distinctQuickFilterFields.size() == 1
+                    && eligibleFilterableFieldCount >= 3) {
+                String concentratedField = distinctQuickFilterFields.iterator().next();
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "quick-filter-single-field-concentration",
+                        controllerClass.getName(),
+                        "@ApiResource.quickFilters",
+                        controllerClass.getSimpleName() + " concentrates all " + resolvedQuickFilterCount
+                                + " resolved quick filters on a single field '" + concentratedField
+                                + "' despite exposing " + eligibleFilterableFieldCount
+                                + " eligible filterable dimensions; consider diversifying operational exception or priority shortcuts."
                 ));
             }
         }
@@ -1929,11 +1980,7 @@ public class SemanticMetadataReviewer {
             ));
             return null;
         }
-        DomainGovernance memberGov = findMemberAnnotation(effectiveFilterDto, targetField, DomainGovernance.class);
-        DomainLineage lineage = findMemberAnnotation(effectiveFilterDto, targetField, DomainLineage.class);
-        com.fasterxml.jackson.databind.node.ObjectNode effectiveGov =
-                resolveEffectiveGovernanceQuietly(lineage, memberGov, filterDtoTypeGov);
-        if (effectiveGov != null && "credential".equals(effectiveGov.path("dataCategory").asText(""))) {
+        if (isCredentialField(effectiveFilterDto, targetField, filterDtoTypeGov)) {
             issues.add(new SemanticMetadataReviewIssue(
                     SemanticMetadataIssueSeverity.ERROR,
                     "quick-filter-target-field-governance-denied",
@@ -1948,7 +1995,36 @@ public class SemanticMetadataReviewer {
         return targetField;
     }
 
-    private void validateQuickFilterCriteria(
+    private boolean isCredentialField(
+            Class<?> ownerType,
+            Field field,
+            com.fasterxml.jackson.databind.node.ObjectNode typeGovernance
+    ) {
+        DomainGovernance memberGov = findMemberAnnotation(ownerType, field, DomainGovernance.class);
+        DomainLineage lineage = findMemberAnnotation(ownerType, field, DomainLineage.class);
+        com.fasterxml.jackson.databind.node.ObjectNode effectiveGov =
+                resolveEffectiveGovernanceQuietly(lineage, memberGov, typeGovernance);
+        return effectiveGov != null && "credential".equals(effectiveGov.path("dataCategory").asText(""));
+    }
+
+    private long countEligibleQuickFilterFields(
+            Class<?> effectiveFilterDto,
+            java.util.Map<String, Field> filterableFields,
+            com.fasterxml.jackson.databind.node.ObjectNode filterDtoTypeGov
+    ) {
+        if (effectiveFilterDto == null || filterableFields == null || filterableFields.isEmpty()) {
+            return 0;
+        }
+        long count = 0;
+        for (Field candidate : filterableFields.values()) {
+            if (!isCredentialField(effectiveFilterDto, candidate, filterDtoTypeGov)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private boolean validateQuickFilterCriteria(
             Class<?> controllerClass,
             String memberName,
             org.praxisplatform.uischema.annotation.FilterCriterion[] criteria,
@@ -1956,8 +2032,10 @@ public class SemanticMetadataReviewer {
             java.util.Map<String, Field> allFilterFields,
             java.util.Map<String, Field> filterableFields,
             com.fasterxml.jackson.databind.node.ObjectNode filterDtoTypeGov,
+            Set<String> distinctQuickFilterFields,
             List<SemanticMetadataReviewIssue> issues
     ) {
+        boolean resolvedAnyField = false;
         Set<String> seenFields = new java.util.LinkedHashSet<>();
         for (org.praxisplatform.uischema.annotation.FilterCriterion criterion : criteria) {
             if (criterion == null) {
@@ -2051,6 +2129,8 @@ public class SemanticMetadataReviewer {
             if (targetField == null) {
                 continue;
             }
+            distinctQuickFilterFields.add(targetField.getName());
+            resolvedAnyField = true;
 
             boolean isCollection = org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver.isCollectionOrArrayField(targetField);
             if (!isCollection && valueLength > 1) {
@@ -2164,6 +2244,7 @@ public class SemanticMetadataReviewer {
                 }
             }
         }
+        return resolvedAnyField;
     }
 
     private boolean isIntegralValueType(Class<?> valueType) {
@@ -2181,7 +2262,7 @@ public class SemanticMetadataReviewer {
                 || valueType == Number.class;
     }
 
-    private void validateJsonQuickFilterExpression(
+    private boolean validateJsonQuickFilterExpression(
             Class<?> controllerClass,
             String memberName,
             String expr,
@@ -2189,8 +2270,10 @@ public class SemanticMetadataReviewer {
             java.util.Map<String, Field> allFilterFields,
             java.util.Map<String, Field> filterableFields,
             com.fasterxml.jackson.databind.node.ObjectNode filterDtoTypeGov,
+            Set<String> distinctQuickFilterFields,
             List<SemanticMetadataReviewIssue> issues
     ) {
+        boolean resolvedAnyField = false;
         if (!expr.startsWith("{") || !expr.endsWith("}")) {
             issues.add(new SemanticMetadataReviewIssue(
                     SemanticMetadataIssueSeverity.ERROR,
@@ -2199,7 +2282,7 @@ public class SemanticMetadataReviewer {
                     memberName,
                     memberName + " declares malformed JSON filter expression '" + expr + "'."
             ));
-            return;
+            return false;
         }
         java.util.Map<String, Object> parsed;
         try {
@@ -2215,7 +2298,7 @@ public class SemanticMetadataReviewer {
                     memberName,
                     memberName + " declares malformed JSON filter expression '" + expr + "'."
             ));
-            return;
+            return false;
         }
         if (parsed == null || parsed.isEmpty()) {
             issues.add(new SemanticMetadataReviewIssue(
@@ -2225,7 +2308,7 @@ public class SemanticMetadataReviewer {
                     memberName,
                     memberName + " declares empty JSON filter expression '" + expr + "'."
             ));
-            return;
+            return false;
         }
         for (java.util.Map.Entry<String, Object> entry : parsed.entrySet()) {
             String fieldName = normalize(entry.getKey());
@@ -2256,6 +2339,8 @@ public class SemanticMetadataReviewer {
             if (targetField == null) {
                 continue;
             }
+            distinctQuickFilterFields.add(targetField.getName());
+            resolvedAnyField = true;
             Class<?> valueType = resolveFilterFieldScalarType(targetField);
             if (rawValObj instanceof java.util.Collection<?> col) {
                 if (!org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver.isCollectionOrArrayField(targetField)
@@ -2353,6 +2438,7 @@ public class SemanticMetadataReviewer {
                 );
             }
         }
+        return resolvedAnyField;
     }
 
     private boolean isRelativePeriodPresetField(Class<?> effectiveFilterDto, Field field) {
@@ -4096,7 +4182,7 @@ public class SemanticMetadataReviewer {
             ));
         }
         reviewUiSchemaOptions(targetType, field.getName(), uiSchema, issues);
-        reviewUiSchemaStructuralContracts(targetType, field.getName(), uiSchema, issues);
+        reviewUiSchemaStructuralContracts(targetType, field.getName(), field.getGenericType(), uiSchema, issues);
         reviewFilterableProperty(
                 targetType,
                 field.getName(),
@@ -4124,7 +4210,12 @@ public class SemanticMetadataReviewer {
         return null;
     }
 
-    private void reviewGetterProperty(Class<?> targetType, String propertyName, List<SemanticMetadataReviewIssue> issues) {
+    private void reviewGetterProperty(
+            Class<?> targetType,
+            String propertyName,
+            Method getterMethod,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
         Schema schema = findGetterAnnotation(targetType, propertyName, Schema.class);
         var ignored = findGetterAnnotation(targetType, propertyName, com.fasterxml.jackson.annotation.JsonIgnore.class);
         if (schema != null && schema.hidden() && ignored != null && ignored.value()) {
@@ -4192,7 +4283,13 @@ public class SemanticMetadataReviewer {
             ));
         }
         reviewUiSchemaOptions(targetType, propertyName, uiSchema, issues);
-        reviewUiSchemaStructuralContracts(targetType, propertyName, uiSchema, issues);
+        reviewUiSchemaStructuralContracts(
+                targetType,
+                propertyName,
+                getterMethod != null ? getterMethod.getGenericReturnType() : null,
+                uiSchema,
+                issues
+        );
         reviewFilterableProperty(
                 targetType,
                 propertyName,
@@ -4978,6 +5075,7 @@ public class SemanticMetadataReviewer {
     private void reviewUiSchemaStructuralContracts(
             Class<?> targetType,
             String propertyName,
+            Type memberGenericType,
             UISchema uiSchema,
             List<SemanticMetadataReviewIssue> issues
     ) {
@@ -5009,7 +5107,166 @@ public class SemanticMetadataReviewer {
                 ));
             }
         }
+        reviewDefaultGranularity(targetType, propertyName, memberGenericType, uiSchema, issues);
         reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, issues);
+    }
+
+    private void reviewDefaultGranularity(
+            Class<?> targetType,
+            String propertyName,
+            Type memberGenericType,
+            UISchema uiSchema,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        DateGranularity typedGranularity = uiSchema.defaultGranularity();
+        boolean hasExtraGranularity = false;
+        String extraRawValue = null;
+        if (uiSchema.extraProperties() != null) {
+            for (io.swagger.v3.oas.annotations.extensions.ExtensionProperty prop : uiSchema.extraProperties()) {
+                if (prop != null && "defaultGranularity".equals(normalize(prop.name()))) {
+                    hasExtraGranularity = true;
+                    extraRawValue = prop.value();
+                }
+            }
+        }
+
+        DateGranularity extraGranularity = null;
+        if (hasExtraGranularity) {
+            Optional<DateGranularity> parsedExtra = DateGranularity.fromWireValue(extraRawValue);
+            if (parsedExtra.isEmpty()) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uischema-default-granularity-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        "@UISchema.extraProperties('defaultGranularity') must be 'day', 'month', or 'year' (found '"
+                                + extraRawValue + "')."
+                ));
+            } else {
+                extraGranularity = parsedExtra.get();
+                if (typedGranularity != null && typedGranularity.isExplicit()) {
+                    if (typedGranularity != extraGranularity) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uischema-default-granularity-conflict",
+                                targetType.getName(),
+                                propertyName,
+                                "@UISchema declares conflicting defaultGranularity values between attribute '"
+                                        + typedGranularity.getValue() + "' and extraProperties '"
+                                        + extraGranularity.getValue() + "'."
+                        ));
+                    } else {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.WARNING,
+                                "uischema-default-granularity-prefer-typed-attribute",
+                                targetType.getName(),
+                                propertyName,
+                                "@ExtensionProperty(name = \"defaultGranularity\") is redundant with @UISchema(defaultGranularity = DateGranularity."
+                                        + typedGranularity.name() + "); remove the duplicate extraProperties entry."
+                        ));
+                    }
+                } else {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.WARNING,
+                            "uischema-default-granularity-prefer-typed-attribute",
+                            targetType.getName(),
+                            propertyName,
+                            "Prefer @UISchema(defaultGranularity = DateGranularity." + extraGranularity.name()
+                                    + ") instead of @ExtensionProperty(name = \"defaultGranularity\")."
+                    ));
+                }
+            }
+        }
+
+        DateGranularity effectiveGranularity = extraGranularity != null
+                ? extraGranularity
+                : (typedGranularity != null && typedGranularity.isExplicit() ? typedGranularity : null);
+        if (effectiveGranularity == null) {
+            return;
+        }
+
+        FieldControlType controlType = uiSchema.controlType();
+        boolean compatible;
+        if (controlType != null && controlType != FieldControlType.AUTO) {
+            compatible = controlType == FieldControlType.DATE_PICKER
+                    || controlType == FieldControlType.DATE_RANGE
+                    || controlType == FieldControlType.INLINE_DATE
+                    || controlType == FieldControlType.INLINE_DATE_RANGE;
+        } else if (uiSchema.preset() != null && uiSchema.preset() != UISchemaPreset.NONE) {
+            compatible = uiSchema.preset() == UISchemaPreset.LOCAL_DATE
+                    || uiSchema.preset() == UISchemaPreset.DATE_RANGE;
+        } else if (isDateTimeJavaMemberType(memberGenericType)) {
+            compatible = false;
+        } else {
+            compatible = uiSchema.type() == FieldDataType.DATE
+                    || memberGenericType == null
+                    || isDateOnlyJavaMemberType(memberGenericType);
+        }
+
+        if (!compatible) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uischema-default-granularity-control-type-incompatible",
+                    targetType.getName(),
+                    propertyName,
+                    "@UISchema(defaultGranularity='" + effectiveGranularity.getValue()
+                            + "') is only compatible with temporal controls (date, dateRange, inlineDate, inlineDateRange)."
+            ));
+        }
+    }
+
+    private static boolean isDateOnlyJavaMemberType(Type type) {
+        return matchesMemberLeafClass(type, cls ->
+                cls == java.time.LocalDate.class
+                        || cls == java.sql.Date.class
+                        || cls == java.time.YearMonth.class
+        );
+    }
+
+    private static boolean isDateTimeJavaMemberType(Type type) {
+        return matchesMemberLeafClass(type, cls ->
+                cls == java.time.LocalDateTime.class
+                        || cls == java.time.OffsetDateTime.class
+                        || cls == java.time.ZonedDateTime.class
+                        || cls == java.time.Instant.class
+                        || java.util.Calendar.class.isAssignableFrom(cls)
+                        || (java.util.Date.class.isAssignableFrom(cls) && cls != java.sql.Date.class)
+        );
+    }
+
+    private static boolean matchesMemberLeafClass(
+            Type type,
+            java.util.function.Predicate<Class<?>> leafPredicate
+    ) {
+        if (type == null) {
+            return false;
+        }
+        if (type instanceof WildcardType wildcard) {
+            Type[] upperBounds = wildcard.getUpperBounds();
+            return upperBounds.length > 0 && matchesMemberLeafClass(upperBounds[0], leafPredicate);
+        }
+        if (type instanceof TypeVariable<?> typeVar) {
+            Type[] bounds = typeVar.getBounds();
+            return bounds.length > 0 && matchesMemberLeafClass(bounds[0], leafPredicate);
+        }
+        if (type instanceof GenericArrayType genericArray) {
+            return matchesMemberLeafClass(genericArray.getGenericComponentType(), leafPredicate);
+        }
+        if (type instanceof ParameterizedType parameterized) {
+            Type rawType = parameterized.getRawType();
+            if (rawType instanceof Class<?> rawClass && Collection.class.isAssignableFrom(rawClass)) {
+                Type[] args = parameterized.getActualTypeArguments();
+                return args.length == 1 && matchesMemberLeafClass(args[0], leafPredicate);
+            }
+            return matchesMemberLeafClass(rawType, leafPredicate);
+        }
+        if (type instanceof Class<?> cls) {
+            if (cls.isArray()) {
+                return matchesMemberLeafClass(cls.getComponentType(), leafPredicate);
+            }
+            return leafPredicate.test(cls);
+        }
+        return false;
     }
 
     private record GroupLayoutCandidate(String propertyName, int order, int colSpan) {}

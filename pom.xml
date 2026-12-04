@@ -209,6 +209,18 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>docs/spec</directory>
+                <includes>
+                    <include>x-ui-field.schema.json</include>
+                </includes>
+                <targetPath>META-INF/praxis/spec</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <!-- Pin genuine published V15/V16/V17/V19 bytes independently of this reactor's current GAV. -->
             <plugin>

@@ -283,8 +283,18 @@ public @interface UISchema {
     String filter() default "";
     String filterOptions() default "";
 
-    // 11. Propriedades Específicas para Input Numérico e Layout
+    // 11. Propriedades Específicas para Input Numérico, Temporal e Layout
     NumericFormat numericFormat() default NumericFormat.AUTO;
+
+    /**
+     * Granularidade inicial de selecao para controles temporais ({@code date}, {@code dateRange},
+     * {@code inlineDate}, {@code inlineDateRange}).
+     *
+     * <p>Valores suportados: {@link DateGranularity#DAY}, {@link DateGranularity#MONTH},
+     * {@link DateGranularity#YEAR} e o sentinela padrao {@link DateGranularity#AUTO}.
+     * Prefira este atributo tipado a {@code @ExtensionProperty(name = "defaultGranularity", ...)}.</p>
+     */
+    DateGranularity defaultGranularity() default DateGranularity.AUTO;
 
     /** Largura em colunas (1..12) do campo no grid de formulario; 0 indica automatico. */
     int colSpan() default 0;
