@@ -1367,13 +1367,23 @@
         "icon": { "type": "string", "minLength": 1 },
         "presentation": {
           "type": "string",
-          "enum": ["text", "chip", "badge", "date", "currency", "metric"]
+          "enum": ["text", "chip", "badge", "date", "datetime", "currency", "metric"]
         },
         "tone": {
           "type": "string",
           "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"]
         },
-        "format": { "type": "string", "minLength": 1 }
+        "format": { "type": "string", "minLength": 1 },
+        "labelTrue": { "type": "string", "minLength": 1 },
+        "labelFalse": { "type": "string", "minLength": 1 },
+        "toneTrue": {
+          "type": "string",
+          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"]
+        },
+        "toneFalse": {
+          "type": "string",
+          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"]
+        }
       }
     },
     "lookupFiltering": {

@@ -104,6 +104,60 @@ class PlatformStructuralEvolutionsTest {
                 .hasMessageContaining("inexistente");
     }
 
+    static class SampleBooleanLookupDto {
+        @UISchema(
+                label = "Impacta contagem",
+                icon = "schedule",
+                type = org.praxisplatform.uischema.FieldDataType.BOOLEAN,
+                labelTrue = "Impacta contagem",
+                labelFalse = "Neutro",
+                toneTrue = "warning",
+                toneFalse = "neutral")
+        private Boolean influiConta;
+
+        @UISchema(label = "Atualizado em", icon = "history")
+        private java.time.LocalDateTime updatedAt;
+
+        public Boolean getInfluiConta() { return influiConta; }
+        public java.time.LocalDateTime getUpdatedAt() { return updatedAt; }
+    }
+
+    @Test
+    void lookupDisplayDescriptorPropagatesBooleanPresentationDatetimeAndStatusToneMap() {
+        List<LookupDisplayFieldDescriptor> fields = LookupDisplayDescriptor.fieldsFromDto(
+                SampleBooleanLookupDto.class, List.of("influiConta", "updatedAt"));
+        assertThat(fields).hasSize(2);
+
+        LookupDisplayFieldDescriptor booleanField = fields.get(0);
+        assertThat(booleanField.presentation()).isEqualTo("badge");
+        assertThat(booleanField.format()).isEqualTo("boolean");
+        assertThat(booleanField.labelTrue()).isEqualTo("Impacta contagem");
+        assertThat(booleanField.labelFalse()).isEqualTo("Neutro");
+        assertThat(booleanField.toneTrue()).isEqualTo("warning");
+        assertThat(booleanField.toneFalse()).isEqualTo("neutral");
+        assertThat(booleanField.toMetadataMap())
+                .containsEntry("format", "boolean")
+                .containsEntry("labelTrue", "Impacta contagem")
+                .containsEntry("labelFalse", "Neutro")
+                .containsEntry("toneTrue", "warning")
+                .containsEntry("toneFalse", "neutral");
+
+        LookupDisplayFieldDescriptor datetimeField = fields.get(1);
+        assertThat(datetimeField.presentation()).isEqualTo("datetime");
+        assertThat(datetimeField.format()).isEqualTo("dd/MM/yyyy HH:mm");
+
+        LookupDisplayDescriptor withStatusTone = new LookupDisplayDescriptor(
+                "directory", "form", "comfortable", "inline", "list",
+                "codigo", fields, List.of("influiConta"), List.of(), null,
+                false, true, true, true, false, true,
+                Map.of("true", "Ativo", "false", "Inativo"),
+                Map.of("true", "success", "false", "danger"),
+                0);
+        assertThat(withStatusTone.toMetadataMap())
+                .containsEntry("statusLabelMap", Map.of("true", "Ativo", "false", "Inativo"))
+                .containsEntry("statusToneMap", Map.of("true", "success", "false", "danger"));
+    }
+
     @Test
     void resourceStateCopySupportSnapshotsScalarFieldsAndDetachesElementCollections() {
         ParentEntity parent = new ParentEntity();

@@ -29,6 +29,7 @@ public record LookupDisplayDescriptor(
         Boolean showBadges,
         Boolean showResultCount,
         Map<String, String> statusLabelMap,
+        Map<String, String> statusToneMap,
         Integer maxVisibleBadges
 ) {
 
@@ -69,6 +70,50 @@ public record LookupDisplayDescriptor(
                 showBadges,
                 showResultCount,
                 null,
+                null,
+                maxVisibleBadges
+        );
+    }
+
+    public LookupDisplayDescriptor(
+            String preset,
+            String usage,
+            String density,
+            String selectedLayout,
+            String resultLayout,
+            String primaryPropertyPath,
+            List<LookupDisplayFieldDescriptor> fields,
+            List<String> secondaryPropertyPaths,
+            List<String> badgePropertyPaths,
+            String avatarPropertyPath,
+            Boolean showAvatar,
+            Boolean showCode,
+            Boolean showDescription,
+            Boolean showStatus,
+            Boolean showBadges,
+            Boolean showResultCount,
+            Map<String, String> statusLabelMap,
+            Integer maxVisibleBadges
+    ) {
+        this(
+                preset,
+                usage,
+                density,
+                selectedLayout,
+                resultLayout,
+                primaryPropertyPath,
+                fields,
+                secondaryPropertyPaths,
+                badgePropertyPaths,
+                avatarPropertyPath,
+                showAvatar,
+                showCode,
+                showDescription,
+                showStatus,
+                showBadges,
+                showResultCount,
+                statusLabelMap,
+                null,
                 maxVisibleBadges
         );
     }
@@ -85,6 +130,7 @@ public record LookupDisplayDescriptor(
         badgePropertyPaths = normalizeList(badgePropertyPaths);
         avatarPropertyPath = normalize(avatarPropertyPath);
         statusLabelMap = normalizeMap(statusLabelMap);
+        statusToneMap = normalizeMap(statusToneMap);
     }
 
     /**
@@ -167,6 +213,7 @@ public record LookupDisplayDescriptor(
                 && showBadges == null
                 && showResultCount == null
                 && statusLabelMap.isEmpty()
+                && statusToneMap.isEmpty()
                 && maxVisibleBadges == null;
     }
 
@@ -198,6 +245,9 @@ public record LookupDisplayDescriptor(
         putIfNotNull(metadata, "showResultCount", showResultCount);
         if (!statusLabelMap.isEmpty()) {
             metadata.put("statusLabelMap", statusLabelMap);
+        }
+        if (!statusToneMap.isEmpty()) {
+            metadata.put("statusToneMap", statusToneMap);
         }
         putIfNotNull(metadata, "maxVisibleBadges", maxVisibleBadges);
         return metadata;

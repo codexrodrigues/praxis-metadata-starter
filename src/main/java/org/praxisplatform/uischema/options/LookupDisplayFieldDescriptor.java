@@ -15,8 +15,24 @@ public record LookupDisplayFieldDescriptor(
         String icon,
         String presentation,
         String tone,
-        String format
+        String format,
+        String labelTrue,
+        String labelFalse,
+        String toneTrue,
+        String toneFalse
 ) {
+
+    public LookupDisplayFieldDescriptor(
+            String key,
+            String propertyPath,
+            String label,
+            String icon,
+            String presentation,
+            String tone,
+            String format
+    ) {
+        this(key, propertyPath, label, icon, presentation, tone, format, null, null, null, null);
+    }
 
     /**
      * Resolves a {@link LookupDisplayFieldDescriptor} by introspecting {@link UISchema} on {@code dtoClass}
@@ -66,8 +82,22 @@ public record LookupDisplayFieldDescriptor(
         String icon = ui != null && !ui.icon().isBlank() ? ui.icon().trim() : "label";
         String presentation = inferPresentation(propertyType, ui);
         String format = inferFormat(propertyType, ui, presentation);
+        String labelTrue = ui != null ? normalize(ui.labelTrue()) : null;
+        String labelFalse = ui != null ? normalize(ui.labelFalse()) : null;
+        String toneTrue = ui != null ? normalize(ui.toneTrue()) : null;
+        String toneFalse = ui != null ? normalize(ui.toneFalse()) : null;
         return new LookupDisplayFieldDescriptor(
-                dtoField, entityPropertyPath, label, icon, presentation, "neutral", format);
+                dtoField,
+                entityPropertyPath,
+                label,
+                icon,
+                presentation,
+                "neutral",
+                format,
+                labelTrue,
+                labelFalse,
+                toneTrue,
+                toneFalse);
     }
 
     private static String inferPresentation(Class<?> fieldType, UISchema ui) {
@@ -113,6 +143,11 @@ public record LookupDisplayFieldDescriptor(
         if ("datetime".equals(presentation)) {
             return "dd/MM/yyyy HH:mm";
         }
+        if (fieldType == Boolean.class
+                || fieldType == boolean.class
+                || (ui != null && ui.type() == org.praxisplatform.uischema.FieldDataType.BOOLEAN)) {
+            return "boolean";
+        }
         return null;
     }
 
@@ -124,6 +159,10 @@ public record LookupDisplayFieldDescriptor(
         presentation = normalize(presentation);
         tone = normalize(tone);
         format = normalize(format);
+        labelTrue = normalize(labelTrue);
+        labelFalse = normalize(labelFalse);
+        toneTrue = normalize(toneTrue);
+        toneFalse = normalize(toneFalse);
     }
 
     public boolean isEmpty() {
@@ -133,7 +172,11 @@ public record LookupDisplayFieldDescriptor(
                 && icon == null
                 && presentation == null
                 && tone == null
-                && format == null;
+                && format == null
+                && labelTrue == null
+                && labelFalse == null
+                && toneTrue == null
+                && toneFalse == null;
     }
 
     public Map<String, Object> toMetadataMap() {
@@ -145,6 +188,10 @@ public record LookupDisplayFieldDescriptor(
         putIfNotNull(metadata, "presentation", presentation);
         putIfNotNull(metadata, "tone", tone);
         putIfNotNull(metadata, "format", format);
+        putIfNotNull(metadata, "labelTrue", labelTrue);
+        putIfNotNull(metadata, "labelFalse", labelFalse);
+        putIfNotNull(metadata, "toneTrue", toneTrue);
+        putIfNotNull(metadata, "toneFalse", toneFalse);
         return metadata;
     }
 

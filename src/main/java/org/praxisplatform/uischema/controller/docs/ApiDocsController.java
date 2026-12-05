@@ -237,7 +237,11 @@ public class ApiDocsController {
                     "icon",
                     "presentation",
                     "tone",
-                    "format"
+                    "format",
+                    "labelTrue",
+                    "labelFalse",
+                    "toneTrue",
+                    "toneFalse"
             ),
             "filtering.availableFilters", Set.of(
                     "field",
