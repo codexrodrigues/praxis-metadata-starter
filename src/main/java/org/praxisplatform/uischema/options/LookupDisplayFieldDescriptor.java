@@ -111,7 +111,10 @@ public record LookupDisplayFieldDescriptor(
                     || fieldType == java.time.LocalDate.class) {
                 return "date";
             }
-            if (fieldType == java.time.LocalDateTime.class || fieldType == java.time.OffsetDateTime.class) {
+            if (fieldType == java.time.LocalDateTime.class
+                    || fieldType == java.time.OffsetDateTime.class
+                    || fieldType == java.time.Instant.class
+                    || fieldType == java.time.ZonedDateTime.class) {
                 return "datetime";
             }
             if (ui.type() == org.praxisplatform.uischema.FieldDataType.BOOLEAN
@@ -123,7 +126,10 @@ public record LookupDisplayFieldDescriptor(
             if (fieldType == java.time.LocalDate.class) {
                 return "date";
             }
-            if (fieldType == java.time.LocalDateTime.class || fieldType == java.time.OffsetDateTime.class) {
+            if (fieldType == java.time.LocalDateTime.class
+                    || fieldType == java.time.OffsetDateTime.class
+                    || fieldType == java.time.Instant.class
+                    || fieldType == java.time.ZonedDateTime.class) {
                 return "datetime";
             }
             if (fieldType == Boolean.class || fieldType == boolean.class) {

@@ -118,15 +118,23 @@ class PlatformStructuralEvolutionsTest {
         @UISchema(label = "Atualizado em", icon = "history")
         private java.time.LocalDateTime updatedAt;
 
+        @UISchema(label = "Criado em (Instant)", icon = "schedule")
+        private java.time.Instant createdAt;
+
+        @UISchema(label = "Homologado em", icon = "event_available")
+        private java.time.ZonedDateTime approvedAt;
+
         public Boolean getInfluiConta() { return influiConta; }
         public java.time.LocalDateTime getUpdatedAt() { return updatedAt; }
+        public java.time.Instant getCreatedAt() { return createdAt; }
+        public java.time.ZonedDateTime getApprovedAt() { return approvedAt; }
     }
 
     @Test
     void lookupDisplayDescriptorPropagatesBooleanPresentationDatetimeAndStatusToneMap() {
         List<LookupDisplayFieldDescriptor> fields = LookupDisplayDescriptor.fieldsFromDto(
-                SampleBooleanLookupDto.class, List.of("influiConta", "updatedAt"));
-        assertThat(fields).hasSize(2);
+                SampleBooleanLookupDto.class, List.of("influiConta", "updatedAt", "createdAt", "approvedAt"));
+        assertThat(fields).hasSize(4);
 
         LookupDisplayFieldDescriptor booleanField = fields.get(0);
         assertThat(booleanField.presentation()).isEqualTo("badge");
@@ -142,9 +150,11 @@ class PlatformStructuralEvolutionsTest {
                 .containsEntry("toneTrue", "warning")
                 .containsEntry("toneFalse", "neutral");
 
-        LookupDisplayFieldDescriptor datetimeField = fields.get(1);
-        assertThat(datetimeField.presentation()).isEqualTo("datetime");
-        assertThat(datetimeField.format()).isEqualTo("dd/MM/yyyy HH:mm");
+        for (int i = 1; i <= 3; i++) {
+            LookupDisplayFieldDescriptor datetimeField = fields.get(i);
+            assertThat(datetimeField.presentation()).isEqualTo("datetime");
+            assertThat(datetimeField.format()).isEqualTo("dd/MM/yyyy HH:mm");
+        }
 
         LookupDisplayDescriptor withStatusTone = new LookupDisplayDescriptor(
                 "directory", "form", "comfortable", "inline", "list",
