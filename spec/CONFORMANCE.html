@@ -298,7 +298,15 @@ CLI)</h2>
 <li>Validar x-ui de campo:
 <ul>
 <li><code>npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field.valid.json -c ajv-formats</code></li>
+<li><code>npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field-date-granularity.valid.json -c ajv-formats</code></li>
 <li><code>npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field.invalid.json -c ajv-formats || echo "(esperado: invalido)"</code></li>
+<li><code>npx ajv --spec=draft2020 -s ./x-ui-field.schema.json -d ./examples/x-ui-field-date-granularity.invalid.json -c ajv-formats || echo "(esperado: invalido)"</code></li>
+<li>Em hosts Java/Spring Boot, <code>XUiFieldSchemaRegistry</code>
+(<code>META-INF/praxis/spec/x-ui-field.schema.json</code> empacotado no
+classpath do starter) expoe o mesmo contrato para validacao programatica
+em testes de contrato (<code>loadSchema(...)</code>,
+<code>allowedTopLevelKeys()</code>,
+<code>findUnknownTopLevelKeys(...)</code>).</li>
 </ul></li>
 <li>Validar x-ui de operacao:
 <ul>
@@ -466,6 +474,13 @@ de selecao</li>
 ids built-in ou periodos corporativos estaticos ja resolvidos, e o
 runtime Angular materializa sem executar <code>calculateRange</code>
 vindo de JSON</li>
+<li>granularidade temporal (<code>defaultGranularity</code>:
+<code>"day" | "month" | "year"</code>, via
+<code>@UISchema(defaultGranularity = DateGranularity.*)</code>) -&gt;
+<code>date</code>, <code>dateRange</code>, <code>inlineDate</code> e
+<code>inlineDateRange</code> (abertura direta no seletor de mes/ano
+<code>MM/yyyy</code> ou ano <code>yyyy</code> preservando payloads ISO
+de data)</li>
 <li>numerico (<code>numericFormat</code>, <code>numeric*</code>) -&gt;
 componentes numericos</li>
 <li>faixas monetarias (<code>currency</code>,

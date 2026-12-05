@@ -1620,13 +1620,21 @@ linhas) e reutilizando <code>LEFT JOIN</code>s
 <code>STARTS_WITH</code> (prefixo hierárquico/código),
 <code>EQUAL</code> (exato) e <code>IN</code> (lista de códigos em
 lote);</p></li>
-<li><p><strong>Datas e Vigências:</strong> combinar <code>BETWEEN</code>
-(<code>DATE_RANGE</code>), <code>ON_DATE</code>,
+<li><p><strong>Datas, Vigências e Períodos Mensais/Anuais:</strong>
+combinar <code>BETWEEN</code> (<code>DATE_RANGE</code> /
+<code>INLINE_DATE_RANGE</code>), <code>ON_DATE</code>,
 <code>GREATER_OR_EQUAL</code>/<code>LESS_OR_EQUAL</code>,
 <strong><code>IN_LAST_DAYS</code></strong> (eventos recentes:
 admitidos/criados nos últimos N dias) e
 <strong><code>IN_NEXT_DAYS</code></strong> (radar preventivo:
-contratos/avaliações/férias vencendo nos próximos N dias);</p></li>
+contratos/avaliações/férias vencendo nos próximos N dias). Para faixas
+ou seletores de competência contábil, folha ou período fiscal em escala
+mensal (<code>MM/yyyy</code>) ou anual (<code>yyyy</code>), declarar
+<code>@UISchema(controlType = FieldControlType.DATE_RANGE, defaultGranularity = DateGranularity.MONTH)</code>
+(ou <code>YEAR</code>, ou <code>INLINE_DATE</code> /
+<code>DATE_PICKER</code> quando o campo persistido usar data normalizada
+ao dia <code>01</code>), mantendo payloads ISO padrão
+(<code>YYYY-MM-DD</code>);</p></li>
 <li><p><strong>Valores e Quantidades (<code>BETWEEN</code> com
 <code>PRICE_RANGE</code> / <code>INLINE_CURRENCY_RANGE</code>):</strong>
 um único campo <code>List&lt;BigDecimal&gt;</code> anotado com
