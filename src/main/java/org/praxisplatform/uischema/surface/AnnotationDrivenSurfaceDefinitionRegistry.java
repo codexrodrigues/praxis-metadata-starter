@@ -112,8 +112,9 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
 
     private SurfaceRegistrySnapshot buildSnapshot() {
         Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
+        Map<String, String> resourceIconsByKey = indexResourceIconsByKey(handlerMethods);
         List<SurfaceDefinition> definitions = handlerMethods.entrySet().stream()
-                .flatMap(entry -> toDefinitions(entry, handlerMethods).stream())
+                .flatMap(entry -> toDefinitions(entry, handlerMethods, resourceIconsByKey).stream())
                 .sorted(Comparator
                         .comparing(SurfaceDefinition::resourceKey, Comparator.nullsLast(String::compareTo))
                         .thenComparingInt(SurfaceDefinition::order)
@@ -125,9 +126,29 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
         return new SurfaceRegistrySnapshot(definitions, byResourceKey, byGroup);
     }
 
+    private Map<String, String> indexResourceIconsByKey(
+            Map<RequestMappingInfo, HandlerMethod> handlerMethods
+    ) {
+        if (handlerMethods == null || handlerMethods.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> iconsByKey = new LinkedHashMap<>();
+        for (HandlerMethod method : handlerMethods.values()) {
+            Class<?> beanType = org.springframework.util.ClassUtils.getUserClass(method.getBeanType());
+            ApiResource targetResource = AnnotationUtils.findAnnotation(beanType, ApiResource.class);
+            if (targetResource != null
+                    && StringUtils.hasText(targetResource.resourceKey())
+                    && StringUtils.hasText(targetResource.icon())) {
+                iconsByKey.putIfAbsent(targetResource.resourceKey().trim(), targetResource.icon().trim());
+            }
+        }
+        return iconsByKey;
+    }
+
     private List<SurfaceDefinition> toDefinitions(
             Map.Entry<RequestMappingInfo, HandlerMethod> entry,
-            Map<RequestMappingInfo, HandlerMethod> handlerMethods
+            Map<RequestMappingInfo, HandlerMethod> handlerMethods,
+            Map<String, String> resourceIconsByKey
     ) {
         HandlerMethod handlerMethod = entry.getValue();
         Class<?> controllerClass = handlerMethod.getBeanType();
@@ -151,12 +172,12 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
         }
         if (explicitSurface != null) {
             SurfaceDefinition definition = buildExplicitSurface(
-                    entry.getKey(), handlerMethod, resource, explicitSurface, handlerMethods);
+                    entry.getKey(), handlerMethod, resource, explicitSurface, handlerMethods, resourceIconsByKey);
             return definition != null ? List.of(definition) : List.of();
         }
 
         SurfaceDefinition automatic = buildAutomaticSurface(
-                entry.getKey(), handlerMethod, resource, handlerMethods);
+                entry.getKey(), handlerMethod, resource, handlerMethods, resourceIconsByKey);
         return automatic != null ? List.of(automatic) : List.of();
     }
 
@@ -185,7 +206,8 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
             HandlerMethod handlerMethod,
             ResourceDescriptor resource,
             UiSurface surface,
-            Map<RequestMappingInfo, HandlerMethod> handlerMethods
+            Map<RequestMappingInfo, HandlerMethod> handlerMethods,
+            Map<String, String> resourceIconsByKey
     ) {
         CanonicalOperationRef operationRef = canonicalOperationResolver.resolve(handlerMethod, mappingInfo);
         String schemaType = schemaTypeFor(surface.kind());
@@ -212,7 +234,13 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
                 surface.title(),
                 surface.description(),
                 StringUtils.hasText(surface.intent()) ? surface.intent() : surface.id(),
-                StringUtils.hasText(surface.icon()) ? surface.icon().trim() : resource.icon(),
+                resolveSurfaceIcon(
+                        surface.icon(),
+                        surface.kind(),
+                        surface.id(),
+                        resource,
+                        relatedResource,
+                        resourceIconsByKey),
                 schemaType,
                 responseCardinality,
                 operationRef,
@@ -229,6 +257,34 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
                 contextualReadPath(
                         resource, surface, operationRef, responseCardinality, relatedResource, handlerMethod, handlerMethods)
         );
+    }
+
+    private String resolveSurfaceIcon(
+            String explicitIcon,
+            SurfaceKind kind,
+            String surfaceId,
+            ResourceDescriptor resource,
+            RelatedResourceSurface relatedResource,
+            Map<String, String> resourceIconsByKey
+    ) {
+        if (StringUtils.hasText(explicitIcon)) {
+            return explicitIcon.trim();
+        }
+        if (relatedResource != null
+                && StringUtils.hasText(relatedResource.childResourceKey())
+                && resourceIconsByKey != null) {
+            String targetIcon = resourceIconsByKey.get(relatedResource.childResourceKey().trim());
+            if (StringUtils.hasText(targetIcon)) {
+                return targetIcon;
+            }
+        }
+        if (kind == SurfaceKind.PARTIAL_FORM) {
+            return "tune";
+        }
+        if (kind == SurfaceKind.FORM) {
+            return "create".equals(surfaceId) ? "add" : "edit";
+        }
+        return resource != null ? resource.icon() : null;
     }
 
     private String contextualReadPath(
@@ -350,7 +406,8 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
             RequestMappingInfo mappingInfo,
             HandlerMethod handlerMethod,
             ResourceDescriptor resource,
-            Map<RequestMappingInfo, HandlerMethod> handlerMethods
+            Map<RequestMappingInfo, HandlerMethod> handlerMethods,
+            Map<String, String> resourceIconsByKey
     ) {
         AutomaticSurface automaticSurface = resolveAutomaticSurface(handlerMethod, resource.readOnly());
         if (automaticSurface == null) {
@@ -378,7 +435,13 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
                 title,
                 description,
                 automaticSurface.intent(),
-                resource.icon(),
+                resolveSurfaceIcon(
+                        null,
+                        automaticSurface.kind(),
+                        automaticSurface.id(),
+                        resource,
+                        null,
+                        resourceIconsByKey),
                 automaticSurface.schemaType(),
                 responseCardinality,
                 operationRef,
