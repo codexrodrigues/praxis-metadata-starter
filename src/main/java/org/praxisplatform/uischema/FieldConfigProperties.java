@@ -208,6 +208,8 @@ public enum FieldConfigProperties {
     OPTIONS("options"),
     /** Catalogo ordenado de atalhos de periodo para controles dateRange e inlineDateRange */
     SHORTCUTS("shortcuts"),
+    /** Granularidade inicial de selecao temporal ({@link DateGranularity}) para controles date/dateRange/inlineDate/inlineDateRange */
+    DEFAULT_GRANULARITY("defaultGranularity"),
     /** Configuracao de materializacao inline do catalogo de atalhos de periodo */
     INLINE_QUICK_PRESETS("inlineQuickPresets"),
     /** Configuracao do overlay inline, incluindo modo de aplicacao e acoes */

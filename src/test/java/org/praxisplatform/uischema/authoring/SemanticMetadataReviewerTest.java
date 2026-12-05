@@ -2898,4 +2898,461 @@ class SemanticMetadataReviewerTest {
         assertTrue(redundantFields.contains("currencyCap"), redundantFields.toString());
         assertFalse(redundantFields.contains("cleanRate"), redundantFields.toString());
     }
+
+    private static class ValidDefaultGranularityDTO {
+        @Schema(description = "Faixa de competencia contabil selecionada no calendario mensal.")
+        @UISchema(
+                label = "Competencia contabil",
+                controlType = FieldControlType.DATE_RANGE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        List<java.time.LocalDate> accountingPeriodBetween;
+
+        @Schema(description = "Intervalo inline exibido em escala anual.")
+        @UISchema(
+                label = "Exercicio fiscal",
+                controlType = FieldControlType.INLINE_DATE_RANGE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.YEAR
+        )
+        List<java.time.LocalDate> fiscalYearsBetween;
+
+        @Schema(description = "Data de referencia mensal utilizando seletor inline unico.")
+        @UISchema(
+                label = "Mes de referencia",
+                controlType = FieldControlType.INLINE_DATE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        java.time.LocalDate referenceMonth;
+
+        @Schema(description = "Periodo selecionado automaticamente via preset de intervalo.")
+        @UISchema(
+                label = "Periodo por preset",
+                preset = UISchemaPreset.DATE_RANGE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        List<java.time.LocalDate> presetPeriodBetween;
+
+        @Schema(description = "Periodo inferido pelo tipo Java List de datas.")
+        @UISchema(
+                label = "Periodo inferido",
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        List<java.time.LocalDate> inferredTemporalList;
+
+        @Schema(description = "Intervalo de datas diario sem granularidade explicita.")
+        @UISchema(label = "Data evento", controlType = FieldControlType.DATE_PICKER)
+        java.time.LocalDate eventDate;
+    }
+
+    private static class InvalidDefaultGranularityDTO {
+        @Schema(description = "Campo com valor invalido em extraProperties para defaultGranularity.")
+        @UISchema(
+                label = "Trimestre invalido",
+                controlType = FieldControlType.DATE_RANGE,
+                extraProperties = @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                        name = "defaultGranularity",
+                        value = "quarter"
+                )
+        )
+        List<java.time.LocalDate> invalidWireValue;
+
+        @Schema(description = "Campo com conflito entre atributo tipado e extraProperties.")
+        @UISchema(
+                label = "Conflito granularidade",
+                controlType = FieldControlType.DATE_RANGE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH,
+                extraProperties = @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                        name = "defaultGranularity",
+                        value = "year"
+                )
+        )
+        List<java.time.LocalDate> conflictingValues;
+
+        @Schema(description = "Campo legado usando extraProperties quando deveria usar DateGranularity.")
+        @UISchema(
+                label = "Legado extra",
+                controlType = FieldControlType.DATE_RANGE,
+                extraProperties = @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                        name = "defaultGranularity",
+                        value = "month"
+                )
+        )
+        List<java.time.LocalDate> legacyExtraOnly;
+
+        @Schema(description = "Controle inlineMonthRange nao aceita defaultGranularity.")
+        @UISchema(
+                label = "Slider mensal",
+                controlType = FieldControlType.INLINE_MONTH_RANGE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        List<Integer> incompatibleControl;
+
+        @Schema(description = "Preset monetario incompativel com defaultGranularity.")
+        @UISchema(
+                label = "Valor monetario",
+                preset = UISchemaPreset.MONETARY_AMOUNT,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        java.math.BigDecimal incompatiblePreset;
+
+        @Schema(description = "Campo textual simples incompativel com defaultGranularity.")
+        @UISchema(
+                label = "Codigo textual",
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        String incompatibleTextField;
+
+        @Schema(description = "Carimbo de data e hora incompatível no modo AUTO por resolver dateTime.")
+        @UISchema(
+                label = "Instante padrao",
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        java.time.LocalDateTime incompatibleDateTimeDefault;
+
+        @Schema(description = "Carimbo de data e hora com type DATE ainda resolve dateTime no modo AUTO.")
+        @UISchema(
+                label = "Instante com type DATE",
+                type = org.praxisplatform.uischema.FieldDataType.DATE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH
+        )
+        java.time.LocalDateTime incompatibleDateTimeWithDateType;
+
+        @Schema(description = "Duplicacao redundante do mesmo valor entre atributo tipado e extraProperties.")
+        @UISchema(
+                label = "Duplicidade mes",
+                controlType = FieldControlType.DATE_RANGE,
+                defaultGranularity = org.praxisplatform.uischema.DateGranularity.MONTH,
+                extraProperties = @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                        name = "defaultGranularity",
+                        value = "month"
+                )
+        )
+        List<java.time.LocalDate> redundantTypedAndExtra;
+    }
+
+    @Test
+    void validatesDefaultGranularityContractsWithoutFalsePositives() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+
+        SemanticMetadataReviewReport validReport = reviewer.review(ValidDefaultGranularityDTO.class);
+        assertTrue(validReport.issues().isEmpty(), validReport.issues().toString());
+
+        SemanticMetadataReviewReport invalidReport = reviewer.review(InvalidDefaultGranularityDTO.class);
+        assertTrue(invalidReport.hasErrors(), invalidReport.issues().toString());
+
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-invalid".equals(i.code())
+                        && "invalidWireValue".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-conflict".equals(i.code())
+                        && "conflictingValues".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.WARNING
+                        && "uischema-default-granularity-prefer-typed-attribute".equals(i.code())
+                        && "legacyExtraOnly".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.WARNING
+                        && "uischema-default-granularity-prefer-typed-attribute".equals(i.code())
+                        && "redundantTypedAndExtra".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-control-type-incompatible".equals(i.code())
+                        && "incompatibleControl".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-control-type-incompatible".equals(i.code())
+                        && "incompatiblePreset".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-control-type-incompatible".equals(i.code())
+                        && "incompatibleTextField".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-control-type-incompatible".equals(i.code())
+                        && "incompatibleDateTimeDefault".equals(i.fieldName())),
+                invalidReport.issues().toString());
+        assertTrue(invalidReport.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "uischema-default-granularity-control-type-incompatible".equals(i.code())
+                        && "incompatibleDateTimeWithDateType".equals(i.fieldName())),
+                invalidReport.issues().toString());
+    }
+
+    @org.praxisplatform.uischema.annotation.ApiResource(
+            value = "/api/sample/items",
+            resourceKey = "sample.items",
+            identity = @org.praxisplatform.uischema.annotation.ResourceIdentity(
+                    keyField = "id",
+                    titleField = "nomeCompleto",
+                    subtitleField = "email",
+                    metadataFields = {"cargoNome", "departamentoNome"}
+            ),
+            quickFilters = {
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "ativos",
+                            label = "Ativos",
+                            icon = "check_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "ATIVO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "suspensos",
+                            label = "Suspensos",
+                            icon = "pause_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "SUSPENSO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "todos-estados",
+                            label = "Todos os estados",
+                            icon = "list",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = {"ATIVO", "SUSPENSO"})
+                    )
+            }
+    )
+    private static class ConcentratedQuickFilterController
+            extends GenericBaseController<ValidQuickView360DTO, Long, SampleControllerFilterDTO> {
+        @org.praxisplatform.uischema.annotation.UiSurface(
+                id = "detail",
+                kind = org.praxisplatform.uischema.surface.SurfaceKind.VIEW,
+                scope = org.praxisplatform.uischema.surface.SurfaceScope.ITEM,
+                title = "Detalhe",
+                description = "Ficha 360° do item."
+        )
+        public void getById() {
+        }
+    }
+
+    @org.praxisplatform.uischema.annotation.ApiResource(
+            value = "/api/sample/items",
+            resourceKey = "sample.items",
+            identity = @org.praxisplatform.uischema.annotation.ResourceIdentity(
+                    keyField = "id",
+                    titleField = "nomeCompleto",
+                    subtitleField = "email",
+                    metadataFields = {"cargoNome", "departamentoNome"}
+            ),
+            quickFilters = {
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "ativos",
+                            label = "Ativos",
+                            icon = "check_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "ATIVO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "suspensos",
+                            label = "Suspensos",
+                            icon = "pause_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "SUSPENSO")
+                    )
+            }
+    )
+    private static class TwoMonoFieldQuickFilterController
+            extends GenericBaseController<ValidQuickView360DTO, Long, SampleControllerFilterDTO> {
+        @org.praxisplatform.uischema.annotation.UiSurface(
+                id = "detail",
+                kind = org.praxisplatform.uischema.surface.SurfaceKind.VIEW,
+                scope = org.praxisplatform.uischema.surface.SurfaceScope.ITEM,
+                title = "Detalhe",
+                description = "Ficha 360° do item."
+        )
+        public void getById() {
+        }
+    }
+
+    @org.praxisplatform.uischema.annotation.ApiResource(
+            value = "/api/sample/items",
+            resourceKey = "sample.items",
+            identity = @org.praxisplatform.uischema.annotation.ResourceIdentity(
+                    keyField = "id",
+                    titleField = "nomeCompleto",
+                    subtitleField = "email",
+                    metadataFields = {"cargoNome", "departamentoNome"}
+            ),
+            quickFilters = {
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "ativos",
+                            label = "Ativos",
+                            icon = "check_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "ATIVO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "suspensos",
+                            label = "Suspensos",
+                            icon = "pause_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "SUSPENSO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "prioritarios",
+                            label = "Prioritarios",
+                            icon = "priority_high",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "prioritario", bool = true)
+                    )
+            }
+    )
+    private static class DiversifiedQuickFilterController
+            extends GenericBaseController<ValidQuickView360DTO, Long, SampleControllerFilterDTO> {
+        @org.praxisplatform.uischema.annotation.UiSurface(
+                id = "detail",
+                kind = org.praxisplatform.uischema.surface.SurfaceKind.VIEW,
+                scope = org.praxisplatform.uischema.surface.SurfaceScope.ITEM,
+                title = "Detalhe",
+                description = "Ficha 360° do item."
+        )
+        public void getById() {
+        }
+    }
+
+    private static class TwoEligiblePlusCredentialFilterDTO implements org.praxisplatform.uischema.filter.dto.GenericFilterDTO {
+        @org.praxisplatform.uischema.filter.annotation.Filterable
+        private List<SampleFilterStatus> statuses;
+
+        @org.praxisplatform.uischema.filter.annotation.Filterable
+        private Boolean prioritario;
+
+        @org.praxisplatform.uischema.filter.annotation.Filterable
+        @DomainGovernance(preset = DomainGovernancePreset.SECURITY_CREDENTIAL, reason = "Token tecnico secreto")
+        private String apiSecretToken;
+    }
+
+    @org.praxisplatform.uischema.annotation.ApiResource(
+            value = "/api/sample/items",
+            resourceKey = "sample.items",
+            identity = @org.praxisplatform.uischema.annotation.ResourceIdentity(
+                    keyField = "id",
+                    titleField = "nomeCompleto",
+                    subtitleField = "email",
+                    metadataFields = {"cargoNome", "departamentoNome"}
+            ),
+            quickFilters = {
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "ativos",
+                            label = "Ativos",
+                            icon = "check_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "ATIVO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "suspensos",
+                            label = "Suspensos",
+                            icon = "pause_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "SUSPENSO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "quebrado",
+                            label = "Campo ausente",
+                            icon = "error",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "campoInexistente", values = "X")
+                    )
+            }
+    )
+    private static class TwoValidPlusBrokenQuickFilterController
+            extends GenericBaseController<ValidQuickView360DTO, Long, SampleControllerFilterDTO> {
+        @org.praxisplatform.uischema.annotation.UiSurface(
+                id = "detail",
+                kind = org.praxisplatform.uischema.surface.SurfaceKind.VIEW,
+                scope = org.praxisplatform.uischema.surface.SurfaceScope.ITEM,
+                title = "Detalhe",
+                description = "Ficha 360° do item."
+        )
+        public void getById() {
+        }
+    }
+
+    @org.praxisplatform.uischema.annotation.ApiResource(
+            value = "/api/sample/items",
+            resourceKey = "sample.items",
+            identity = @org.praxisplatform.uischema.annotation.ResourceIdentity(
+                    keyField = "id",
+                    titleField = "nomeCompleto",
+                    subtitleField = "email",
+                    metadataFields = {"cargoNome", "departamentoNome"}
+            ),
+            quickFilters = {
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "ativos",
+                            label = "Ativos",
+                            icon = "check_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "ATIVO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "suspensos",
+                            label = "Suspensos",
+                            icon = "pause_circle",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = "SUSPENSO")
+                    ),
+                    @org.praxisplatform.uischema.annotation.QuickFilter(
+                            id = "todos-estados",
+                            label = "Todos os estados",
+                            icon = "list",
+                            criteria = @org.praxisplatform.uischema.annotation.FilterCriterion(field = "statuses", values = {"ATIVO", "SUSPENSO"})
+                    )
+            }
+    )
+    private static class LimitedEligibleFilterDtoController
+            extends GenericBaseController<ValidQuickView360DTO, Long, TwoEligiblePlusCredentialFilterDTO> {
+        @org.praxisplatform.uischema.annotation.UiSurface(
+                id = "detail",
+                kind = org.praxisplatform.uischema.surface.SurfaceKind.VIEW,
+                scope = org.praxisplatform.uischema.surface.SurfaceScope.ITEM,
+                title = "Detalhe",
+                description = "Ficha 360° do item."
+        )
+        public void getById() {
+        }
+    }
+
+    @Test
+    void warnsWhenThreeOrMoreQuickFiltersTargetASingleFieldDespiteMultipleFilterDimensions() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+
+        SemanticMetadataReviewReport concentrated = reviewer.reviewResourceController(
+                ConcentratedQuickFilterController.class
+        );
+        assertFalse(concentrated.hasErrors(), concentrated.issues().toString());
+        assertTrue(concentrated.issues().stream().anyMatch(i ->
+                i.severity() == SemanticMetadataIssueSeverity.WARNING
+                        && "quick-filter-single-field-concentration".equals(i.code())),
+                concentrated.issues().toString());
+
+        SemanticMetadataReviewReport diversified = reviewer.reviewResourceController(
+                DiversifiedQuickFilterController.class
+        );
+        assertFalse(diversified.hasErrors(), diversified.issues().toString());
+        assertFalse(diversified.issues().stream().anyMatch(i ->
+                "quick-filter-single-field-concentration".equals(i.code())),
+                diversified.issues().toString());
+
+        SemanticMetadataReviewReport twoMonoField = reviewer.reviewResourceController(
+                TwoMonoFieldQuickFilterController.class
+        );
+        assertFalse(twoMonoField.hasErrors(), twoMonoField.issues().toString());
+        assertFalse(twoMonoField.issues().stream().anyMatch(i ->
+                "quick-filter-single-field-concentration".equals(i.code())),
+                twoMonoField.issues().toString());
+
+        SemanticMetadataReviewReport twoPlusBroken = reviewer.reviewResourceController(
+                TwoValidPlusBrokenQuickFilterController.class
+        );
+        assertTrue(twoPlusBroken.hasErrors());
+        assertTrue(twoPlusBroken.issues().stream().anyMatch(i ->
+                "quick-filter-target-field-missing".equals(i.code())));
+        assertFalse(twoPlusBroken.issues().stream().anyMatch(i ->
+                "quick-filter-single-field-concentration".equals(i.code())),
+                twoPlusBroken.issues().toString());
+
+        SemanticMetadataReviewReport onlyTwoEligible = reviewer.reviewResourceController(
+                LimitedEligibleFilterDtoController.class
+        );
+        assertFalse(onlyTwoEligible.hasErrors(), onlyTwoEligible.issues().toString());
+        assertFalse(onlyTwoEligible.issues().stream().anyMatch(i ->
+                "quick-filter-single-field-concentration".equals(i.code())),
+                onlyTwoEligible.issues().toString());
+    }
 }

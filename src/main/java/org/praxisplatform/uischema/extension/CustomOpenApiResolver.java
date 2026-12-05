@@ -1866,6 +1866,12 @@ public class CustomOpenApiResolver extends ModelResolver {
         if (annotation.numericFormat() != NumericFormat.AUTO) {
             uiExtension.put(FieldConfigProperties.NUMERIC_FORMAT.getValue(), annotation.numericFormat().getValue());
         }
+        // DateGranularity explicito (diferente do sentinela AUTO)
+        if (annotation.defaultGranularity() != null && annotation.defaultGranularity().isExplicit()) {
+            uiExtension.put(
+                    FieldConfigProperties.DEFAULT_GRANULARITY.getValue(),
+                    annotation.defaultGranularity().getValue());
+        }
         if (!annotation.numericStep().isEmpty()) {
             uiExtension.put(FieldConfigProperties.NUMERIC_STEP.getValue(), annotation.numericStep());
         }
@@ -2224,12 +2230,13 @@ public class CustomOpenApiResolver extends ModelResolver {
         if (annotation.extraProperties() != null && annotation.extraProperties().length > 0) {
             for (ExtensionProperty p : annotation.extraProperties()) {
                 Object parsedValue = parseXuiExtraPropertyValue(p.name(), p.value());
+                String key = p.name() != null ? p.name().trim() : null;
                 // extraProperties sobrescreve TUDO (precedência máxima)
-                if (p.name() != null && p.name().contains(".")) {
-                    putNestedExtraProperty(uiExtension, p.name(), parsedValue);
+                if (key != null && key.contains(".")) {
+                    putNestedExtraProperty(uiExtension, key, parsedValue);
                     continue;
                 }
-                uiExtension.put(p.name(), parsedValue);
+                uiExtension.put(key, parsedValue);
             }
         }
     }
@@ -2654,6 +2661,19 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
 
         String normalizedName = propertyName.trim();
+        if (FieldConfigProperties.DEFAULT_GRANULARITY.getValue().equals(normalizedName)) {
+            if (!(parsedValue instanceof String rawGranularity)) {
+                throw new IllegalArgumentException(
+                        "@UISchema.extraProperties('defaultGranularity') must be 'day', 'month', or 'year' (got "
+                                + parsedValue + ")");
+            }
+            DateGranularity granularity = DateGranularity.fromWireValue(rawGranularity)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "@UISchema.extraProperties('defaultGranularity') must be 'day', 'month', or 'year' (got "
+                                    + parsedValue + ")"));
+            return granularity.getValue();
+        }
+
         if (isJsonLogicConditionProperty(normalizedName)) {
             validateJsonLogicCondition(parsedValue, normalizedName, true);
             return parsedValue;

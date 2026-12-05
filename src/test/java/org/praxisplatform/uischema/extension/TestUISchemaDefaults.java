@@ -83,6 +83,7 @@ public final class TestUISchemaDefaults {
         @Override public String filter() { return ""; }
         @Override public String filterOptions() { return ""; }
         @Override public NumericFormat numericFormat() { return NumericFormat.AUTO; }
+        @Override public DateGranularity defaultGranularity() { return DateGranularity.AUTO; }
         @Override public int colSpan() { return 0; }
         @Override public String numericStep() { return ""; }
         @Override public String numericMin() { return ""; }

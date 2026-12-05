@@ -113,6 +113,7 @@ class DateFieldUISchemaTest {
             @Override public String filter() { return ""; }
             @Override public String filterOptions() { return ""; }
             @Override public org.praxisplatform.uischema.NumericFormat numericFormat() { return org.praxisplatform.uischema.NumericFormat.AUTO; }
+            @Override public org.praxisplatform.uischema.DateGranularity defaultGranularity() { return org.praxisplatform.uischema.DateGranularity.AUTO; }
             @Override public int colSpan() { return 0; }
             @Override public String numericStep() { return ""; }
             @Override public String numericMin() { return ""; }
