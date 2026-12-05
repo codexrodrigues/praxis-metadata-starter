@@ -1544,6 +1544,72 @@ class CustomOpenApiResolverTest {
         assertEquals("Brasileira Nata", intOpts.get(0).path("label").asText());
     }
 
+    private static class AutoPromotedScalarOptionsDummy {
+        @UISchema(
+                label = "Regime",
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "STATUTORY", label = "Statutory"),
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "CONTRACT", label = "Contract")
+                }
+        )
+        public String employmentRegime;
+
+        @UISchema(
+                label = "Grade Code",
+                type = FieldDataType.NUMBER,
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "1", label = "Grade I"),
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "2", label = "Grade II")
+                }
+        )
+        public Integer gradeCode;
+
+        @UISchema(
+                label = "Explicit Radio",
+                controlType = FieldControlType.RADIO,
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "A", label = "Alpha"),
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "B", label = "Beta")
+                }
+        )
+        public String explicitRadio;
+
+        @UISchema(
+                label = "Explicit Input",
+                controlType = FieldControlType.INPUT,
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "X", label = "Option X")
+                }
+        )
+        public String explicitInput;
+    }
+
+    @Test
+    void shouldPromoteScalarWithExplicitStaticOptionsToSelectWhenControlTypeIsAuto() {
+        io.swagger.v3.core.converter.ModelConverters converters = new io.swagger.v3.core.converter.ModelConverters();
+        converters.addConverter(new CustomOpenApiResolver(new ObjectMapper()));
+        Schema<?> schema = converters.resolveAsResolvedSchema(
+                new io.swagger.v3.core.converter.AnnotatedType(AutoPromotedScalarOptionsDummy.class).resolveAsRef(false)
+        ).schema;
+
+        assertEquals(
+                FieldControlType.SELECT.getValue(),
+                getXui((Schema<?>) schema.getProperties().get("employmentRegime")).get("controlType")
+        );
+        assertEquals(
+                FieldControlType.SELECT.getValue(),
+                getXui((Schema<?>) schema.getProperties().get("gradeCode")).get("controlType")
+        );
+        assertEquals(
+                FieldControlType.RADIO.getValue(),
+                getXui((Schema<?>) schema.getProperties().get("explicitRadio")).get("controlType")
+        );
+        assertEquals(
+                FieldControlType.INPUT.getValue(),
+                getXui((Schema<?>) schema.getProperties().get("explicitInput")).get("controlType")
+        );
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> getXui(Schema<?> property) {
         assertNotNull(property.getExtensions(), "Extensions should not be null");

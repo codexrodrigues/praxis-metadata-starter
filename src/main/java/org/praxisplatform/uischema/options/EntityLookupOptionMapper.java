@@ -608,6 +608,10 @@ public final class EntityLookupOptionMapper {
             putIfNotBlank(entry, "presentation", fieldDesc.presentation());
             putIfNotBlank(entry, "tone", fieldDesc.tone());
             putIfNotBlank(entry, "format", fieldDesc.format());
+            putIfNotBlank(entry, "labelTrue", fieldDesc.labelTrue());
+            putIfNotBlank(entry, "labelFalse", fieldDesc.labelFalse());
+            putIfNotBlank(entry, "toneTrue", fieldDesc.toneTrue());
+            putIfNotBlank(entry, "toneFalse", fieldDesc.toneFalse());
             entry.put("value", text);
             fields.add(entry);
         }

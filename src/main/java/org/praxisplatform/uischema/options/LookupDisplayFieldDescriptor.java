@@ -81,6 +81,7 @@ public record LookupDisplayFieldDescriptor(
         String label = ui != null && !ui.label().isBlank() ? ui.label().trim() : dtoField;
         String icon = ui != null && !ui.icon().isBlank() ? ui.icon().trim() : "label";
         String presentation = inferPresentation(propertyType, ui);
+        String tone = ui != null && !ui.tone().isBlank() ? ui.tone().trim() : "neutral";
         String format = inferFormat(propertyType, ui, presentation);
         String labelTrue = ui != null ? normalize(ui.labelTrue()) : null;
         String labelFalse = ui != null ? normalize(ui.labelFalse()) : null;
@@ -92,7 +93,7 @@ public record LookupDisplayFieldDescriptor(
                 label,
                 icon,
                 presentation,
-                "neutral",
+                tone,
                 format,
                 labelTrue,
                 labelFalse,
@@ -107,15 +108,15 @@ public record LookupDisplayFieldDescriptor(
                     || ui.numericFormat() == org.praxisplatform.uischema.NumericFormat.CURRENCY) {
                 return "currency";
             }
-            if (ui.type() == org.praxisplatform.uischema.FieldDataType.DATE
-                    || fieldType == java.time.LocalDate.class) {
-                return "date";
-            }
             if (fieldType == java.time.LocalDateTime.class
                     || fieldType == java.time.OffsetDateTime.class
                     || fieldType == java.time.Instant.class
                     || fieldType == java.time.ZonedDateTime.class) {
                 return "datetime";
+            }
+            if (ui.type() == org.praxisplatform.uischema.FieldDataType.DATE
+                    || fieldType == java.time.LocalDate.class) {
+                return "date";
             }
             if (ui.type() == org.praxisplatform.uischema.FieldDataType.BOOLEAN
                     || fieldType == Boolean.class

@@ -179,6 +179,7 @@ public class ApiDocsController {
                     "badgeKeys",
                     "maxVisibleBadges",
                     "detailActionLabel",
+                    "quickViewActionLabel",
                     "changeActionLabel",
                     "copyCodeActionLabel",
                     "copyIdActionLabel",
@@ -224,6 +225,7 @@ public class ApiDocsController {
     private static final Map<String, Set<String>> OPTION_SOURCE_PUBLIC_DEEP_KEYS = Map.of(
             "display.actions", Set.of(
                     "showDetail",
+                    "showQuickView",
                     "showChange",
                     "showCopyCode",
                     "showCopyId",

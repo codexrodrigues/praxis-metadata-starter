@@ -447,4 +447,34 @@ class OptionSourceDescriptorTest {
         assertEquals(List.of("code", "legalName"), filtering.get("quickFilterFields"));
         assertEquals("Buscar empresa por codigo, nome ou documento", filtering.get("searchPlaceholder"));
     }
+
+    static class TimestampAndToneDto {
+        @org.praxisplatform.uischema.extension.annotation.UISchema(
+                label = "Created At",
+                type = org.praxisplatform.uischema.FieldDataType.DATE,
+                tone = "warning"
+        )
+        private java.time.LocalDateTime createdAt;
+
+        @org.praxisplatform.uischema.extension.annotation.UISchema(
+                label = "Reference Date",
+                type = org.praxisplatform.uischema.FieldDataType.DATE
+        )
+        private java.time.LocalDate referenceDate;
+    }
+
+    @Test
+    void lookupDisplayFieldDescriptorPrioritizesTimestampAndRespectsUiTone() {
+        LookupDisplayFieldDescriptor timestampField =
+                LookupDisplayFieldDescriptor.fromDtoField(TimestampAndToneDto.class, "createdAt");
+        assertEquals("datetime", timestampField.presentation());
+        assertEquals("dd/MM/yyyy HH:mm", timestampField.format());
+        assertEquals("warning", timestampField.tone());
+
+        LookupDisplayFieldDescriptor dateField =
+                LookupDisplayFieldDescriptor.fromDtoField(TimestampAndToneDto.class, "referenceDate");
+        assertEquals("date", dateField.presentation());
+        assertEquals("dd/MM/yyyy", dateField.format());
+        assertEquals("neutral", dateField.tone());
+    }
 }
