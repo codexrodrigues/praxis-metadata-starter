@@ -26,6 +26,7 @@ import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.ClassUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.method.HandlerMethod;
@@ -454,30 +455,54 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
         if (relatedResource.selectable()) {
             return relatedResource.selectionKeyField();
         }
-        if (StringUtils.hasText(relatedResource.childResourcePath())) {
-            String childPath = normalizePath(relatedResource.childResourcePath());
-            for (HandlerMethod method : handlerMethods.values()) {
-                Class<?> beanType = method.getBeanType();
-                String basePath = extractControllerBasePath(beanType);
-                if (StringUtils.hasText(basePath) && childPath.equals(normalizePath(basePath))) {
-                    ApiResource childApiResource = AnnotationUtils.findAnnotation(beanType, ApiResource.class);
-                    if (childApiResource != null && StringUtils.hasText(childApiResource.identity().keyField())) {
-                        return childApiResource.identity().keyField().trim();
-                    }
-                    ResourceIdentity childIdentity = AnnotationUtils.findAnnotation(beanType, ResourceIdentity.class);
-                    if (childIdentity != null && StringUtils.hasText(childIdentity.keyField())) {
-                        return childIdentity.keyField().trim();
-                    }
-                    String dtoKeyField = resolveResponseDtoIdentityKeyField(beanType, handlerMethods);
-                    if (StringUtils.hasText(dtoKeyField)) {
-                        return dtoKeyField;
-                    }
-                    Object bean = resolveControllerBean(method);
-                    return resolveIdField(bean);
-                }
+        if (!StringUtils.hasText(relatedResource.childResourcePath())) {
+            return null;
+        }
+        String childPath = normalizePath(relatedResource.childResourcePath());
+        Map<Class<?>, HandlerMethod> candidatesByController = new LinkedHashMap<>();
+        for (HandlerMethod method : handlerMethods.values()) {
+            Class<?> beanType = method.getBeanType();
+            String basePath = extractControllerBasePath(beanType);
+            if (StringUtils.hasText(basePath) && childPath.equals(normalizePath(basePath))) {
+                candidatesByController.putIfAbsent(ClassUtils.getUserClass(beanType), method);
             }
         }
-        return null;
+        if (candidatesByController.isEmpty()) {
+            return null;
+        }
+        List<HandlerMethod> sortedCandidates = new ArrayList<>(candidatesByController.values());
+        sortedCandidates.sort(childControllerPriorityComparator());
+        String fallbackIdField = null;
+        for (HandlerMethod method : sortedCandidates) {
+            Class<?> beanType = method.getBeanType();
+            ApiResource childApiResource = AnnotationUtils.findAnnotation(beanType, ApiResource.class);
+            if (childApiResource != null && StringUtils.hasText(childApiResource.identity().keyField())) {
+                return childApiResource.identity().keyField().trim();
+            }
+            ResourceIdentity childIdentity = AnnotationUtils.findAnnotation(beanType, ResourceIdentity.class);
+            if (childIdentity != null && StringUtils.hasText(childIdentity.keyField())) {
+                return childIdentity.keyField().trim();
+            }
+            String dtoKeyField = resolveResponseDtoIdentityKeyField(beanType, handlerMethods);
+            if (StringUtils.hasText(dtoKeyField)) {
+                return dtoKeyField;
+            }
+            Object bean = resolveControllerBean(method);
+            if (bean instanceof AbstractResourceQueryController<?, ?, ?>) {
+                return resolveIdField(bean);
+            }
+            fallbackIdField = "id";
+        }
+        return fallbackIdField;
+    }
+
+    private static Comparator<HandlerMethod> childControllerPriorityComparator() {
+        return Comparator
+                .<HandlerMethod, Boolean>comparing(method ->
+                        AnnotationUtils.findAnnotation(ClassUtils.getUserClass(method.getBeanType()), ApiResource.class) == null)
+                .thenComparing(method ->
+                        !AbstractResourceQueryController.class.isAssignableFrom(ClassUtils.getUserClass(method.getBeanType())))
+                .thenComparing(method -> ClassUtils.getUserClass(method.getBeanType()).getName());
     }
 
     private String resolveResponseDtoIdentityKeyField(
@@ -568,13 +593,13 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
     }
 
     private String resolveIdField(Object controllerBean) {
-        if (controllerBean == null) {
+        if (!(controllerBean instanceof AbstractResourceQueryController<?, ?, ?>)) {
             return "id";
         }
-        if (!GET_ID_FIELD_METHOD.canAccess(controllerBean)) {
-            GET_ID_FIELD_METHOD.setAccessible(true);
-        }
         try {
+            if (!GET_ID_FIELD_METHOD.canAccess(controllerBean)) {
+                GET_ID_FIELD_METHOD.setAccessible(true);
+            }
             Object value = GET_ID_FIELD_METHOD.invoke(controllerBean);
             return value instanceof String stringValue && StringUtils.hasText(stringValue)
                     ? stringValue
