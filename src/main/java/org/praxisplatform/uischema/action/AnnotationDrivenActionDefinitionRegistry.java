@@ -313,10 +313,10 @@ public class AnnotationDrivenActionDefinitionRegistry implements ActionDefinitio
         if (!(controllerBean instanceof AbstractResourceQueryController<?, ?, ?>)) {
             return "id";
         }
-        if (!GET_ID_FIELD_METHOD.canAccess(controllerBean)) {
-            GET_ID_FIELD_METHOD.setAccessible(true);
-        }
         try {
+            if (!GET_ID_FIELD_METHOD.canAccess(controllerBean)) {
+                GET_ID_FIELD_METHOD.setAccessible(true);
+            }
             Object value = GET_ID_FIELD_METHOD.invoke(controllerBean);
             return value instanceof String stringValue && StringUtils.hasText(stringValue)
                     ? stringValue

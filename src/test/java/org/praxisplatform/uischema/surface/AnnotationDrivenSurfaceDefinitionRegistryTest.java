@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -486,6 +487,220 @@ class AnnotationDrivenSurfaceDefinitionRegistryTest {
                 .orElseThrow();
         assertTrue(childSurface.schema().url().contains("idField=childDtoKey"));
         verify(handlerMapping, times(1)).getHandlerMethods();
+    }
+
+    @Test
+    void relatedChildSurfacePrefersAuthoritativeQueryControllerOverAuxiliaryControllerRegardlessOfOrder() throws Exception {
+        for (boolean auxiliaryFirst : new boolean[]{true, false}) {
+            RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+            ApplicationContext applicationContext = mock(ApplicationContext.class);
+            CanonicalOperationResolver operationResolver = mock(CanonicalOperationResolver.class);
+            SchemaReferenceResolver schemaResolver = mock(SchemaReferenceResolver.class);
+
+            AuxiliarySharedChildController auxiliaryController = new AuxiliarySharedChildController();
+            AuthoritativeSharedChildController authoritativeController = new AuthoritativeSharedChildController();
+            ParentOfSharedChildController parentController = new ParentOfSharedChildController();
+
+            Map<RequestMappingInfo, HandlerMethod> handlerMethods = new LinkedHashMap<>();
+            if (auxiliaryFirst) {
+                handlerMethods.put(
+                        RequestMappingInfo.paths("/shared-child/catalog").methods(RequestMethod.GET).build(),
+                        new HandlerMethod(auxiliaryController, AuxiliarySharedChildController.class.getDeclaredMethod("catalog"))
+                );
+            }
+            handlerMethods.put(
+                    RequestMappingInfo.paths("/shared-parent/{id}/shared-children").methods(RequestMethod.GET).build(),
+                    new HandlerMethod(parentController, ParentOfSharedChildController.class.getDeclaredMethod("sharedChildren", Long.class))
+            );
+            handlerMethods.put(
+                    RequestMappingInfo.paths("/shared-child/all").methods(RequestMethod.GET).build(),
+                    new HandlerMethod(authoritativeController, AbstractResourceQueryController.class.getMethod("getAll"))
+            );
+            if (!auxiliaryFirst) {
+                handlerMethods.put(
+                        RequestMappingInfo.paths("/shared-child/catalog").methods(RequestMethod.GET).build(),
+                        new HandlerMethod(auxiliaryController, AuxiliarySharedChildController.class.getDeclaredMethod("catalog"))
+                );
+            }
+
+            when(handlerMapping.getHandlerMethods()).thenReturn(handlerMethods);
+            when(operationResolver.resolve(any(HandlerMethod.class), any(RequestMappingInfo.class)))
+                    .thenAnswer(invocation -> {
+                        HandlerMethod hm = invocation.getArgument(0);
+                        RequestMappingInfo mappingInfo = invocation.getArgument(1);
+                        String path = mappingInfo.getPatternValues().iterator().next();
+                        return new CanonicalOperationRef("registry-group", hm.getMethod().getName(), path, "GET");
+                    });
+            when(schemaResolver.resolve(any(), any(), any(), any(Boolean.class), any(), any(), any(), any()))
+                    .thenAnswer(invocation -> new CanonicalSchemaRef(
+                            "schema-" + invocation.getArgument(2, String.class),
+                            invocation.getArgument(2, String.class),
+                            "/schemas/filtered?path=" + invocation.getArgument(0, String.class)
+                                    + "&idField=" + invocation.getArgument(6, String.class)
+                    ));
+
+            AnnotationDrivenSurfaceDefinitionRegistry registry = new AnnotationDrivenSurfaceDefinitionRegistry(
+                    handlerMapping,
+                    applicationContext,
+                    operationResolver,
+                    schemaResolver,
+                    AnnotationConflictMode.WARN
+            );
+
+            SurfaceDefinition sharedSurface = registry.findByResourceKey("registry.shared-parent").stream()
+                    .filter(surface -> "shared-children".equals(surface.id()))
+                    .findFirst()
+                    .orElseThrow();
+            assertTrue(
+                    sharedSurface.schema().url().contains("idField=customChildCode"),
+                    "Expected authoritative idField=customChildCode when auxiliaryFirst=" + auxiliaryFirst
+                            + ", got " + sharedSurface.schema().url()
+            );
+        }
+    }
+
+    @Test
+    void surfaceWithAuxiliaryOnlyRelatedChildControllerFallsBackToId() throws Exception {
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        ApplicationContext applicationContext = mock(ApplicationContext.class);
+        CanonicalOperationResolver operationResolver = mock(CanonicalOperationResolver.class);
+        SchemaReferenceResolver schemaResolver = mock(SchemaReferenceResolver.class);
+
+        AuxiliaryChildParentController ownerController = new AuxiliaryChildParentController();
+        PlainOnlyChildController childController = new PlainOnlyChildController();
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = new LinkedHashMap<>();
+        handlerMethods.put(
+                RequestMappingInfo.paths("/plain-surface-owner/{id}/plain-children").methods(RequestMethod.GET).build(),
+                new HandlerMethod(ownerController, AuxiliaryChildParentController.class.getDeclaredMethod("plainChildren", Long.class))
+        );
+        handlerMethods.put(
+                RequestMappingInfo.paths("/plain-child-only/items").methods(RequestMethod.GET).build(),
+                new HandlerMethod(childController, PlainOnlyChildController.class.getDeclaredMethod("items"))
+        );
+
+        when(handlerMapping.getHandlerMethods()).thenReturn(handlerMethods);
+        when(operationResolver.resolve(any(HandlerMethod.class), any(RequestMappingInfo.class)))
+                .thenAnswer(invocation -> {
+                    HandlerMethod hm = invocation.getArgument(0);
+                    RequestMappingInfo mappingInfo = invocation.getArgument(1);
+                    String path = mappingInfo.getPatternValues().iterator().next();
+                    return new CanonicalOperationRef("plain-group", hm.getMethod().getName(), path, "GET");
+                });
+        when(schemaResolver.resolve(any(), any(), any(), any(Boolean.class), any(), any(), any(), any()))
+                .thenAnswer(invocation -> new CanonicalSchemaRef(
+                        "schema-" + invocation.getArgument(2, String.class),
+                        invocation.getArgument(2, String.class),
+                        "/schemas/filtered?path=" + invocation.getArgument(0, String.class)
+                                + "&idField=" + invocation.getArgument(6, String.class)
+                ));
+
+        AnnotationDrivenSurfaceDefinitionRegistry registry = new AnnotationDrivenSurfaceDefinitionRegistry(
+                handlerMapping,
+                applicationContext,
+                operationResolver,
+                schemaResolver,
+                AnnotationConflictMode.WARN
+        );
+
+        SurfaceDefinition plainSurface = registry.findByResourceKey("plain.surface.owner").stream()
+                .filter(surface -> "plain-children".equals(surface.id()))
+                .findFirst()
+                .orElseThrow();
+        assertTrue(plainSurface.schema().url().contains("idField=id"));
+    }
+
+    @RequestMapping("/shared-child")
+    static class AuxiliarySharedChildController {
+        @GetMapping("/catalog")
+        public ResponseEntity<List<String>> catalog() {
+            return ResponseEntity.ok(List.of());
+        }
+    }
+
+    @ApiResource(value = "/shared-child", resourceKey = "registry.shared-child")
+    @ApiGroup("registry-group")
+    static class AuthoritativeSharedChildController
+            extends AbstractReadOnlyResourceController<TestDto, Long, TestFilterDTO> {
+        @Override
+        protected BaseResourceQueryService<TestDto, Long, TestFilterDTO> getService() {
+            return null;
+        }
+
+        @Override
+        protected Long getResponseId(TestDto dto) {
+            return dto == null ? null : dto.id();
+        }
+
+        @Override
+        protected String getIdFieldName() {
+            return "customChildCode";
+        }
+    }
+
+    @ApiResource(value = "/shared-parent", resourceKey = "registry.shared-parent")
+    @ApiGroup("registry-group")
+    static class ParentOfSharedChildController
+            extends AbstractReadOnlyResourceController<TestDto, Long, TestFilterDTO> {
+        @Override
+        protected BaseResourceQueryService<TestDto, Long, TestFilterDTO> getService() {
+            return null;
+        }
+
+        @Override
+        protected Long getResponseId(TestDto dto) {
+            return dto == null ? null : dto.id();
+        }
+
+        @GetMapping("/{id}/shared-children")
+        @UiSurface(
+                id = "shared-children",
+                kind = SurfaceKind.READ_PROJECTION,
+                scope = SurfaceScope.ITEM,
+                title = "Shared",
+                relatedChildResourceKey = "registry.shared-child",
+                relatedChildResourcePath = "/shared-child",
+                relatedChildParentField = "parentId"
+        )
+        public ResponseEntity<RestApiResponse<List<TestDto>>> sharedChildren(@PathVariable Long id) {
+            return null;
+        }
+    }
+
+    @ApiResource(value = "/plain-surface-owner", resourceKey = "plain.surface.owner")
+    @ApiGroup("plain-group")
+    static class AuxiliaryChildParentController
+            extends AbstractReadOnlyResourceController<TestDto, Long, TestFilterDTO> {
+        @Override
+        protected BaseResourceQueryService<TestDto, Long, TestFilterDTO> getService() {
+            return null;
+        }
+
+        @Override
+        protected Long getResponseId(TestDto dto) {
+            return dto == null ? null : dto.id();
+        }
+
+        @GetMapping("/{id}/plain-children")
+        @UiSurface(
+                id = "plain-children",
+                kind = SurfaceKind.READ_PROJECTION,
+                scope = SurfaceScope.ITEM,
+                title = "Plain",
+                relatedChildResourceKey = "plain.child",
+                relatedChildResourcePath = "/plain-child-only",
+                relatedChildParentField = "ownerId"
+        )
+        public ResponseEntity<RestApiResponse<List<TestDto>>> plainChildren(@PathVariable Long id) {
+            return null;
+        }
+    }
+
+    @RequestMapping("/plain-child-only")
+    static class PlainOnlyChildController {
+        @GetMapping("/items")
+        public ResponseEntity<List<String>> items() {
+            return ResponseEntity.ok(List.of());
+        }
     }
 
     @ApiResource(value = "/parent-resources", resourceKey = "registry.parent-dto-child")
