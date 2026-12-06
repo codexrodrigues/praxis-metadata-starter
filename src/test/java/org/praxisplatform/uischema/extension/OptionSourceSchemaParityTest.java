@@ -92,6 +92,7 @@ class OptionSourceSchemaParityTest {
         assertTrue(displayProperties.has("statusToneMap"));
         assertTrue(displayProperties.has("badgeKeys"));
         assertTrue(displayProperties.has("detailActionLabel"));
+        assertTrue(displayProperties.has("quickViewActionLabel"));
         assertTrue(displayProperties.has("changeActionLabel"));
         assertTrue(displayProperties.has("copyCodeActionLabel"));
         assertTrue(displayProperties.has("copyIdActionLabel"));
@@ -99,11 +100,17 @@ class OptionSourceSchemaParityTest {
         assertTrue(displayProperties.has("clearActionLabel"));
         assertEquals("#/definitions/lookupDisplayActions", displayProperties.path("actions").path("$ref").asText());
         assertTrue(actionProperties.has("showDetail"));
+        assertTrue(actionProperties.has("showQuickView"));
         assertTrue(actionProperties.has("showChange"));
         assertTrue(actionProperties.has("showCopyCode"));
         assertTrue(actionProperties.has("showCopyId"));
         assertTrue(actionProperties.has("showCreate"));
         assertTrue(actionProperties.has("showClear"));
+
+        JsonNode fieldProps = schema.path("definitions").path("lookupDisplayField").path("properties");
+        assertTrue(fieldProps.path("tone").path("enum").toString().contains("muted"));
+        assertTrue(fieldProps.path("toneTrue").path("enum").toString().contains("muted"));
+        assertTrue(fieldProps.path("toneFalse").path("enum").toString().contains("muted"));
     }
 
     @Test

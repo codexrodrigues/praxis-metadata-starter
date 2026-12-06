@@ -1334,6 +1334,7 @@
           "uniqueItems": true
         },
         "detailActionLabel": { "type": "string" },
+        "quickViewActionLabel": { "type": "string" },
         "changeActionLabel": { "type": "string" },
         "copyCodeActionLabel": { "type": "string" },
         "copyIdActionLabel": { "type": "string" },
@@ -1350,6 +1351,7 @@
       "additionalProperties": false,
       "properties": {
         "showDetail": { "type": "boolean" },
+        "showQuickView": { "type": "boolean" },
         "showChange": { "type": "boolean" },
         "showCopyCode": { "type": "boolean" },
         "showCopyId": { "type": "boolean" },
@@ -1367,13 +1369,23 @@
         "icon": { "type": "string", "minLength": 1 },
         "presentation": {
           "type": "string",
-          "enum": ["text", "chip", "badge", "date", "currency", "metric"]
+          "enum": ["text", "chip", "badge", "date", "datetime", "currency", "metric"]
         },
         "tone": {
           "type": "string",
-          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"]
+          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative", "muted"]
         },
-        "format": { "type": "string", "minLength": 1 }
+        "format": { "type": "string", "minLength": 1 },
+        "labelTrue": { "type": "string", "minLength": 1 },
+        "labelFalse": { "type": "string", "minLength": 1 },
+        "toneTrue": {
+          "type": "string",
+          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative", "muted"]
+        },
+        "toneFalse": {
+          "type": "string",
+          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative", "muted"]
+        }
       }
     },
     "lookupFiltering": {

@@ -517,6 +517,97 @@ class EntityLookupOptionMapperTest {
         assertThat(outsideRichAfter.get(2)).containsEntry("key", "taxId").containsEntry("value", "***");
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void emitsBooleanDisplayLabelsAndTonesInRichFieldsWhenDeclaredAndOmitsWhenBlank() {
+        EmployeePojo employee = new EmployeePojo(
+                11L, "E-11", "Carla Dias", "11122233344", "secret-token",
+                "ACTIVE", "People Ops", "note"
+        );
+        OptionSourceDescriptor descriptor = new OptionSourceDescriptor(
+                "booleanRichFieldsEmployees",
+                OptionSourceType.RESOURCE_ENTITY,
+                "/api/workforce/employees",
+                "employeeId",
+                "id",
+                "status",
+                "id",
+                List.of(),
+                Map.of(),
+                OptionSourcePolicy.defaults(),
+                new EntityLookupDescriptor(
+                        "workforce.employees",
+                        "code",
+                        List.of("status"),
+                        "status",
+                        null,
+                        null,
+                        List.of("code"),
+                        Map.of(),
+                        null,
+                        LookupCapabilities.standardDirectory(),
+                        null,
+                        new LookupDisplayDescriptor(
+                                "directory",
+                                "form",
+                                "comfortable",
+                                "inline",
+                                "list",
+                                "code",
+                                List.of(
+                                        new LookupDisplayFieldDescriptor(
+                                                "countsTowardTotal",
+                                                "code",
+                                                "Counts",
+                                                "toggle_on",
+                                                "badge",
+                                                "neutral",
+                                                "boolean",
+                                                "Counts",
+                                                "Does not count",
+                                                "success",
+                                                "muted"
+                                        ),
+                                        new LookupDisplayFieldDescriptor(
+                                                "plainField",
+                                                "departmentName",
+                                                "Department",
+                                                "apartment",
+                                                "text",
+                                                "neutral",
+                                                null
+                                        )
+                                ),
+                                List.of(),
+                                List.of(),
+                                null,
+                                false,
+                                true,
+                                false,
+                                true,
+                                false,
+                                false,
+                                Map.of(),
+                                0
+                        ),
+                        null
+                )
+        );
+
+        OptionDTO<Object> option = EntityLookupOptionMapper.toOption(descriptor, employee);
+        List<Map<String, Object>> richFields = (List<Map<String, Object>>) option.extra().get("richFields");
+        assertThat(richFields).hasSize(2);
+        assertThat(richFields.get(0))
+                .containsEntry("key", "countsTowardTotal")
+                .containsEntry("labelTrue", "Counts")
+                .containsEntry("labelFalse", "Does not count")
+                .containsEntry("toneTrue", "success")
+                .containsEntry("toneFalse", "muted");
+        assertThat(richFields.get(1))
+                .containsEntry("key", "plainField")
+                .doesNotContainKeys("labelTrue", "labelFalse", "toneTrue", "toneFalse");
+    }
+
     private static OptionSourceDescriptor lightDescriptorForLabel(String labelPath) {
         return new OptionSourceDescriptor(
                 "probe_" + labelPath,
