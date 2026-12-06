@@ -486,6 +486,96 @@ class ReactiveDeterminationCatalogSourceScopeTest {
         verify(actionRegistry, times(2)).findByResourceKey("crm.customers");
     }
 
+    @Test
+    void compilesCustomFieldDeterminationsWithEnrichedSchemaForActiveTenant() throws Exception {
+        OrdersController controller = new OrdersController();
+        Map<RequestMappingInfo, HandlerMethod> mappings = new LinkedHashMap<>();
+        mappings.put(
+                RequestMappingInfo.paths("/api/orders").methods(RequestMethod.POST).build(),
+                new HandlerMethod(controller, OrdersController.class.getMethod("createOrder")));
+        mappings.put(
+                RequestMappingInfo.paths("/api/orders/determinations/derive").methods(RequestMethod.POST).build(),
+                new HandlerMethod(controller, OrdersController.class.getMethod("determineOrder")));
+
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        when(handlerMapping.getHandlerMethods()).thenReturn(mappings);
+
+        OpenApiDocumentService documents = mock(OpenApiDocumentService.class, CALLS_REAL_METHODS);
+        ObjectNode document = MAPPER.createObjectNode().put("openapi", "3.0.3");
+        document.putObject("info").put("title", "orders");
+        ObjectNode paths = document.putObject("paths");
+        ObjectNode createOp = paths.putObject("/api/orders").putObject("post");
+        createOp.put("operationId", "createOrder");
+        createOp.putObject("x-ui").putObject("resource").put("resourceKey", "crm.orders");
+        createOp.putObject("requestBody").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/OrderRequest");
+        ObjectNode detOp = paths.putObject("/api/orders/determinations/derive").putObject("post");
+        detOp.put("operationId", "determineOrder");
+        detOp.putObject("requestBody").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/DeriveInput");
+        detOp.putObject("responses").putObject("200").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/DeriveOutput");
+
+        ObjectNode schemasNode = document.putObject("components").putObject("schemas");
+        ObjectNode orderReq = schemasNode.putObject("OrderRequest");
+        orderReq.put("type", "object");
+        orderReq.putObject("properties").putObject("code").put("type", "string");
+        ObjectNode deriveIn = schemasNode.putObject("DeriveInput");
+        deriveIn.put("type", "object");
+        deriveIn.putObject("properties").putObject("code").put("type", "string");
+        ObjectNode deriveOut = schemasNode.putObject("DeriveOutput");
+        deriveOut.put("type", "object");
+        deriveOut.putObject("properties").putObject("badgeCode").put("type", "string");
+
+        when(documents.resolveGroupFromPath(anyString())).thenReturn("orders");
+        doReturn(document).when(documents).getDocumentForGroup("orders");
+        doReturn(document).when(documents).getDocumentForGroupStrict("orders");
+
+        BulkResourceOperationBindings bulkBindings = BulkResourceOperationBindings.from(handlerMapping);
+        OpenApiCanonicalOperationResolver resolver = new OpenApiCanonicalOperationResolver(
+                documents, handlerMapping, bulkBindings, () -> List.of("orders"));
+        var definition = new ReactiveDeterminationDefinition(
+                "crm.orders.derive-badge",
+                List.of(new ReactiveDeterminationScope("createOrder", ReactiveDeterminationFormMode.CREATE)),
+                "determineOrder",
+                ReactiveDeterminationTriggerMode.ON_CHANGE,
+                List.of("/code"),
+                List.of(new ReactiveDeterminationInputBinding("/code", "/code")),
+                List.of(new ReactiveDeterminationOutputBinding("/badgeCode", "/customFields/badgeCode")),
+                new ReactiveDeterminationProvenance(
+                        ReactiveDeterminationProvenanceKind.HOST, "crm-rules", "1.0"));
+        var registry = new DefaultReactiveDeterminationDefinitionRegistry(List.of(() -> List.of(definition)));
+        FilteredSchemaReferenceResolver schemas = new FilteredSchemaReferenceResolver();
+        var compiler = new ReactiveDeterminationMetadataCompiler(registry, resolver, schemas, documents);
+        var enricher = new org.praxisplatform.uischema.customfields.CustomFieldSchemaEnricher(
+                (resource, tenant, role) -> "tenant-a".equals(tenant)
+                        ? List.of(new org.praxisplatform.uischema.customfields.CustomFieldDescriptor(
+                                "badgeCode", "badgeCode", "Badge Code",
+                                org.praxisplatform.uischema.customfields.CustomFieldDataType.STRING,
+                                null, null, 0, false, false, true, false, true,
+                                null, null, null, null, null, null, null, null, null, null, null, null, Map.of()))
+                        : List.of(),
+                MAPPER);
+
+        var source = new ReactiveDeterminationCatalogSource(
+                registry,
+                compiler,
+                resolver,
+                documents,
+                new ApiResourceIdentityResolver(handlerMapping),
+                schemas,
+                new OpenApiCanonicalCapabilityResolver(documents),
+                MAPPER,
+                enricher,
+                () -> Optional.of("tenant-a"));
+
+        List<ReactiveDeterminationCatalogSource.CompiledForm> compiled = source.find("crm.orders", "orders", true);
+        assertThat(compiled).hasSize(1);
+        assertThat(compiled.getFirst().fields()).containsKey("/customFields/badgeCode");
+        assertThat(compiled.getFirst().fields().get("/customFields/badgeCode").path("type").asText())
+                .isEqualTo("string");
+    }
+
     @ApiResource(value = "/api/incomplete", resourceKey = "crm.incomplete")
     static class IncompleteBulkController {
         @BulkOperation(

@@ -1,5 +1,6 @@
 package org.praxisplatform.uischema.domain;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
@@ -11,6 +12,8 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import org.praxisplatform.uischema.capability.CanonicalCapabilityResolver;
+import org.praxisplatform.uischema.customfields.CustomFieldSchemaEnricher;
+import org.praxisplatform.uischema.customfields.ResourceTenantContextResolver;
 import org.praxisplatform.uischema.determination.ReactiveDeterminationDefinitionRegistry;
 import org.praxisplatform.uischema.determination.ReactiveDeterminationMetadataCompiler;
 import org.praxisplatform.uischema.hash.SchemaCanonicalizer;
@@ -29,6 +32,9 @@ import org.springframework.aop.support.AopUtils;
 
 /** Resolves exact form scopes and consumes the same compiler and schema selector as /schemas/filtered. */
 public final class ReactiveDeterminationCatalogSource {
+    private static final TypeReference<LinkedHashMap<String, Object>> SCHEMA_MAP_TYPE =
+            new TypeReference<>() { };
+
     private final ReactiveDeterminationDefinitionRegistry registry;
     private final ReactiveDeterminationMetadataCompiler compiler;
     private final CanonicalOperationResolver operations;
@@ -36,7 +42,10 @@ public final class ReactiveDeterminationCatalogSource {
     private final ApiResourceIdentityResolver identities;
     private final SchemaReferenceResolver schemas;
     private final CanonicalCapabilityResolver capabilities;
+    private final ObjectMapper mapper;
     private final FilteredSchemaProjection projection;
+    private final CustomFieldSchemaEnricher customFieldSchemaEnricher;
+    private final ResourceTenantContextResolver tenantContextResolver;
     private final SchemaCanonicalizer canonicalizer = new SchemaCanonicalizer();
     private final ConcurrentMap<String, GroupHashSlots> documentHashCache = new ConcurrentHashMap<>();
 
@@ -56,6 +65,15 @@ public final class ReactiveDeterminationCatalogSource {
             ReactiveDeterminationMetadataCompiler compiler, CanonicalOperationResolver operations,
             OpenApiDocumentService documents, ApiResourceIdentityResolver identities,
             SchemaReferenceResolver schemas, CanonicalCapabilityResolver capabilities, ObjectMapper mapper) {
+        this(registry, compiler, operations, documents, identities, schemas, capabilities, mapper, null, null);
+    }
+
+    public ReactiveDeterminationCatalogSource(ReactiveDeterminationDefinitionRegistry registry,
+            ReactiveDeterminationMetadataCompiler compiler, CanonicalOperationResolver operations,
+            OpenApiDocumentService documents, ApiResourceIdentityResolver identities,
+            SchemaReferenceResolver schemas, CanonicalCapabilityResolver capabilities, ObjectMapper mapper,
+            CustomFieldSchemaEnricher customFieldSchemaEnricher,
+            ResourceTenantContextResolver tenantContextResolver) {
         this.registry = registry;
         this.compiler = compiler;
         this.operations = operations;
@@ -63,7 +81,10 @@ public final class ReactiveDeterminationCatalogSource {
         this.identities = identities;
         this.schemas = schemas;
         this.capabilities = capabilities;
+        this.mapper = mapper;
         this.projection = new FilteredSchemaProjection(mapper);
+        this.customFieldSchemaEnricher = customFieldSchemaEnricher;
+        this.tenantContextResolver = tenantContextResolver;
     }
 
     /** No URL-prefix discovery, interpretation of raw definitions, or fallback to another operation. */
@@ -89,6 +110,9 @@ public final class ReactiveDeterminationCatalogSource {
         if (matchingOps.isEmpty()) {
             return List.of();
         }
+        String tenant = tenantContextResolver == null
+                ? null
+                : tenantContextResolver.resolveTenant().orElse(null);
         List<CompiledForm> compiledForms = documents.withSchemaCacheReadLock(() -> {
             List<CompiledForm> result = new ArrayList<>(matchingOps.size());
             Map<String, DocumentSnapshot> snapshotsByGroup = new HashMap<>();
@@ -107,6 +131,11 @@ public final class ReactiveDeterminationCatalogSource {
                 }
                 CanonicalOperationRef selected = new CanonicalOperationRef(operation.group(), id, path, operation.method());
                 JsonNode form = projection.select(document, path, operation.method(), "request").schema();
+                if (customFieldSchemaEnricher != null && form != null && form.isObject()) {
+                    LinkedHashMap<String, Object> schemaMap = mapper.convertValue(form, SCHEMA_MAP_TYPE);
+                    customFieldSchemaEnricher.enrich(schemaMap, owner, tenant, "request", false);
+                    form = mapper.valueToTree(schemaMap);
+                }
                 List<Map<String, Object>> compiled = compiler.compile(selected, "request", document, form, strict);
                 CanonicalSchemaRef ref = projection.resolve(document, selected, "request", schemas, capabilities, null, null).reference();
                 Map<String, JsonNode> fields = new java.util.TreeMap<>();

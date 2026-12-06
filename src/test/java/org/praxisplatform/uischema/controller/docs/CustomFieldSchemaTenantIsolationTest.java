@@ -180,6 +180,137 @@ class CustomFieldSchemaTenantIsolationTest {
         }
     }
 
+    @Test void reactiveDeterminationCompilesAgainstCustomFieldsAfterSchemaEnrichmentAndFailsWhenAbsent() {
+        var controller = new ApiDocsController();
+        var support = new OpenApiDocsSupport();
+        var documents = new TestOpenApiDocumentService(support);
+        ObjectNode document = mapper.createObjectNode();
+        ObjectNode operation = document.putObject("paths").putObject(PATH).putObject("post");
+        operation.put("operationId", "createPerson");
+        var ui = operation.putObject("x-ui");
+        ui.put("responseSchema", "Person");
+        ui.putObject("resource").put("resourceKey", "hr.people");
+        operation.putObject("responses").putObject("200").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/Person");
+        operation.putObject("requestBody").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/Person");
+        ObjectNode detOp = ((ObjectNode) document.path("paths"))
+                .putObject("/api/hr/people/determinations/derive-custom")
+                .putObject("post");
+        detOp.put("operationId", "deriveCustomFieldValue");
+        detOp.putObject("requestBody").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/DeriveCustomInput");
+        detOp.putObject("responses").putObject("200").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/DeriveCustomOutput");
+
+        var schemas = document.putObject("components").putObject("schemas");
+        var person = schemas.putObject("Person");
+        person.put("type", "object");
+        person.putObject("properties").putObject("name").put("type", "string");
+        var detIn = schemas.putObject("DeriveCustomInput");
+        detIn.put("type", "object");
+        detIn.putObject("properties").putObject("name").put("type", "string");
+        var detOut = schemas.putObject("DeriveCustomOutput");
+        detOut.put("type", "object");
+        detOut.putObject("properties").putObject("badgeCode").put("type", "string");
+
+        String group = documents.resolveGroupFromPath(PATH);
+        documents.putDocument(group, document);
+
+        var baseResolver = new OpenApiCanonicalOperationResolver(documents, null);
+        var deriveOp = new org.praxisplatform.uischema.openapi.CanonicalOperationRef(
+                group,
+                "deriveCustomFieldValue",
+                "/api/hr/people/determinations/derive-custom",
+                "POST");
+        org.praxisplatform.uischema.openapi.CanonicalOperationResolver opResolver =
+                new org.praxisplatform.uischema.openapi.CanonicalOperationResolver() {
+                    @Override
+                    public String resolveGroup(String path) {
+                        return baseResolver.resolveGroup(path);
+                    }
+
+                    @Override
+                    public org.praxisplatform.uischema.openapi.CanonicalOperationRef resolve(String path, String method) {
+                        return baseResolver.resolve(path, method);
+                    }
+
+                    @Override
+                    public org.praxisplatform.uischema.openapi.CanonicalOperationRef resolve(
+                            org.springframework.web.method.HandlerMethod handlerMethod,
+                            org.springframework.web.servlet.mvc.method.RequestMappingInfo mappingInfo) {
+                        return baseResolver.resolve(handlerMethod, mappingInfo);
+                    }
+
+                    @Override
+                    public Optional<org.praxisplatform.uischema.openapi.CanonicalOperationRef> resolveByOperationId(
+                            String operationId) {
+                        return "deriveCustomFieldValue".equals(operationId)
+                                ? Optional.of(deriveOp)
+                                : baseResolver.resolveByOperationId(operationId);
+                    }
+                };
+        var schemaResolver = new FilteredSchemaReferenceResolver();
+        var def = new org.praxisplatform.uischema.determination.ReactiveDeterminationDefinition(
+                "hr.people.derive-badge",
+                List.of(new org.praxisplatform.uischema.determination.ReactiveDeterminationScope(
+                        "createPerson",
+                        org.praxisplatform.uischema.determination.ReactiveDeterminationFormMode.CREATE)),
+                "deriveCustomFieldValue",
+                org.praxisplatform.uischema.determination.ReactiveDeterminationTriggerMode.ON_CHANGE,
+                List.of("/name"),
+                List.of(new org.praxisplatform.uischema.determination.ReactiveDeterminationInputBinding("/name", "/name")),
+                List.of(new org.praxisplatform.uischema.determination.ReactiveDeterminationOutputBinding("/badgeCode", "/customFields/badgeCode")),
+                new org.praxisplatform.uischema.determination.ReactiveDeterminationProvenance(
+                        org.praxisplatform.uischema.determination.ReactiveDeterminationProvenanceKind.HOST,
+                        "hr-people-rules",
+                        "1.0")
+        );
+        org.praxisplatform.uischema.determination.ReactiveDeterminationDefinitionRegistry registry =
+                new org.praxisplatform.uischema.determination.ReactiveDeterminationDefinitionRegistry() {
+                    @Override
+                    public Set<String> schemaOperationIds() {
+                        return Set.of("createPerson");
+                    }
+
+                    @Override
+                    public List<org.praxisplatform.uischema.determination.ReactiveDeterminationDefinition> findBySchemaOperationId(String schemaOperationId) {
+                        return "createPerson".equals(schemaOperationId) ? List.of(def) : List.of();
+                    }
+                };
+        var compiler = new org.praxisplatform.uischema.determination.ReactiveDeterminationMetadataCompiler(
+                registry, opResolver, schemaResolver, documents);
+
+        var authenticatedTenant = new AtomicReference<String>("with_custom");
+        CustomFieldDefinitionProvider definitions = (resource, tenant, role) ->
+                "with_custom".equals(tenant) ? List.of(field("badgeCode")) : List.of();
+
+        ReflectionTestUtils.setField(controller, "objectMapper", mapper);
+        ReflectionTestUtils.setField(controller, "openApiDocsSupport", support);
+        ReflectionTestUtils.setField(controller, "openApiDocumentService", documents);
+        ReflectionTestUtils.setField(controller, "canonicalOperationResolver", opResolver);
+        ReflectionTestUtils.setField(controller, "schemaReferenceResolver", schemaResolver);
+        ReflectionTestUtils.setField(controller, "canonicalCapabilityResolver", new OpenApiCanonicalCapabilityResolver(documents));
+        ReflectionTestUtils.setField(controller, "customFieldSchemaEnricher", new CustomFieldSchemaEnricher(definitions, mapper));
+        ReflectionTestUtils.setField(controller, "resourceTenantContextResolver",
+                (ResourceTenantContextResolver) () -> Optional.ofNullable(authenticatedTenant.get()));
+        ReflectionTestUtils.setField(controller, "reactiveDeterminationMetadataCompiler", compiler);
+
+        var okResponse = get(controller, "request", null, null);
+        assertThat(okResponse.getStatusCode().value()).isEqualTo(200);
+        var okTree = mapper.valueToTree(okResponse.getBody());
+        assertThat(okTree.at("/properties/customFields/properties/badgeCode").isMissingNode()).isFalse();
+        assertThat(okTree.at("/x-ui/reactiveDeterminations").isArray()).isTrue();
+        assertThat(okTree.at("/x-ui/reactiveDeterminations/0/id").asText()).isEqualTo("hr.people.derive-badge");
+        assertThat(okTree.at("/x-ui/reactiveDeterminations/0/outputs/0/fieldPath").asText())
+                .isEqualTo("/customFields/badgeCode");
+
+        authenticatedTenant.set("without_custom");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> get(controller, "request", null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("/customFields/badgeCode");
+    }
+
     private ResponseEntity<Map<String, Object>> get(ApiDocsController controller, String role, String etag, String headerTenant) {
         return controller.getFilteredSchema(PATH, null, "post", false, role, null, null, etag, headerTenant, Locale.ENGLISH);
     }
