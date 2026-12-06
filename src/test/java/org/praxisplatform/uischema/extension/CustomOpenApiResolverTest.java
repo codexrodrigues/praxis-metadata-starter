@@ -1575,6 +1575,15 @@ class CustomOpenApiResolverTest {
         public String explicitRadio;
 
         @UISchema(
+                label = "Phone Type",
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "MOBILE", label = "Mobile"),
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "LANDLINE", label = "Landline")
+                }
+        )
+        public String phoneType;
+
+        @UISchema(
                 label = "Explicit Input",
                 controlType = FieldControlType.INPUT,
                 optionItems = {
@@ -1585,7 +1594,7 @@ class CustomOpenApiResolverTest {
     }
 
     @Test
-    void shouldPromoteScalarWithExplicitStaticOptionsToSelectWhenControlTypeIsAuto() {
+    void shouldPromoteScalarWithExplicitStaticOptionsToSelectWhenControlTypeIsAuto() throws Exception {
         io.swagger.v3.core.converter.ModelConverters converters = new io.swagger.v3.core.converter.ModelConverters();
         converters.addConverter(new CustomOpenApiResolver(new ObjectMapper()));
         Schema<?> schema = converters.resolveAsResolvedSchema(
@@ -1601,6 +1610,10 @@ class CustomOpenApiResolverTest {
                 getXui((Schema<?>) schema.getProperties().get("gradeCode")).get("controlType")
         );
         assertEquals(
+                FieldControlType.SELECT.getValue(),
+                getXui((Schema<?>) schema.getProperties().get("phoneType")).get("controlType")
+        );
+        assertEquals(
                 FieldControlType.RADIO.getValue(),
                 getXui((Schema<?>) schema.getProperties().get("explicitRadio")).get("controlType")
         );
@@ -1608,6 +1621,22 @@ class CustomOpenApiResolverTest {
                 FieldControlType.INPUT.getValue(),
                 getXui((Schema<?>) schema.getProperties().get("explicitInput")).get("controlType")
         );
+
+        Schema<?> withOptionSource = new Schema<>().type("string");
+        withOptionSource.setName("departmentCode");
+        java.util.Map<String, Object> seededXui = new java.util.LinkedHashMap<>();
+        seededXui.put("optionSource", Map.of("key", "departments", "type", "RESOURCE_ENTITY"));
+        withOptionSource.addExtension("x-ui", seededXui);
+
+        UISchema phoneOptions = AutoPromotedScalarOptionsDummy.class.getDeclaredField("phoneType")
+                .getAnnotation(UISchema.class);
+        new CustomOpenApiResolver(new ObjectMapper()).applyBeanValidatorAnnotations(
+                withOptionSource,
+                new Annotation[] { phoneOptions },
+                null,
+                false
+        );
+        assertEquals(FieldControlType.INPUT.getValue(), getXui(withOptionSource).get("controlType"));
     }
 
     @SuppressWarnings("unchecked")

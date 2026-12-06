@@ -3046,13 +3046,17 @@ public class CustomOpenApiResolver extends ModelResolver {
 
     private void promoteScalarSelectIfDefaulted(Map<String, Object> uiExtension) {
         if (!hasNonEmptyUiValue(uiExtension.get("options"))
-                || hasNonEmptyUiValue(uiExtension.get(FieldConfigProperties.ENDPOINT.getValue()))) {
+                || hasNonEmptyUiValue(uiExtension.get(FieldConfigProperties.ENDPOINT.getValue()))
+                || hasNonEmptyUiValue(uiExtension.get("optionSource"))) {
             return;
         }
         Object currentControlType = uiExtension.get(FieldConfigProperties.CONTROL_TYPE.getValue());
         if (currentControlType == null
                 || FieldControlType.INPUT.getValue().equals(currentControlType)
-                || FieldControlType.NUMERIC_TEXT_BOX.getValue().equals(currentControlType)) {
+                || FieldControlType.NUMERIC_TEXT_BOX.getValue().equals(currentControlType)
+                || FieldControlType.EMAIL_INPUT.getValue().equals(currentControlType)
+                || FieldControlType.PHONE.getValue().equals(currentControlType)
+                || FieldControlType.URL_INPUT.getValue().equals(currentControlType)) {
             uiExtension.put(
                     FieldConfigProperties.CONTROL_TYPE.getValue(),
                     FieldControlType.SELECT.getValue()

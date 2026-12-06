@@ -172,6 +172,27 @@ public record LookupDisplayDescriptor(
             List<String> descriptionPropertyPaths,
             boolean showStatus,
             Map<String, String> statusLabelMap) {
+        return directoryFromDto(
+                dtoClass,
+                primaryPropertyPath,
+                descriptionPropertyPaths,
+                showStatus,
+                statusLabelMap,
+                Map.of());
+    }
+
+    /**
+     * Builds a standard directory {@link LookupDisplayDescriptor} whose display fields are
+     * automatically curated from {@code @UISchema(label, icon)} on {@code dtoClass},
+     * including explicit visual tones per status.
+     */
+    public static LookupDisplayDescriptor directoryFromDto(
+            Class<?> dtoClass,
+            String primaryPropertyPath,
+            List<String> descriptionPropertyPaths,
+            boolean showStatus,
+            Map<String, String> statusLabelMap,
+            Map<String, String> statusToneMap) {
         List<LookupDisplayFieldDescriptor> displayFields =
                 fieldsFromDto(dtoClass, descriptionPropertyPaths);
         return new LookupDisplayDescriptor(
@@ -192,6 +213,7 @@ public record LookupDisplayDescriptor(
                 false,
                 true,
                 statusLabelMap,
+                statusToneMap,
                 0);
     }
 

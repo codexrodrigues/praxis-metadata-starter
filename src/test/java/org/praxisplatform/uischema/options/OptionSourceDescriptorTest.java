@@ -476,5 +476,16 @@ class OptionSourceDescriptorTest {
         assertEquals("date", dateField.presentation());
         assertEquals("dd/MM/yyyy", dateField.format());
         assertEquals("neutral", dateField.tone());
+
+        LookupDisplayDescriptor descriptor = LookupDisplayDescriptor.directoryFromDto(
+                TimestampAndToneDto.class,
+                "referenceDate",
+                java.util.List.of("createdAt"),
+                true,
+                java.util.Map.of("ACTIVE", "Ativo"),
+                java.util.Map.of("ACTIVE", "success")
+        );
+        assertEquals(java.util.Map.of("ACTIVE", "Ativo"), descriptor.statusLabelMap());
+        assertEquals(java.util.Map.of("ACTIVE", "success"), descriptor.statusToneMap());
     }
 }
