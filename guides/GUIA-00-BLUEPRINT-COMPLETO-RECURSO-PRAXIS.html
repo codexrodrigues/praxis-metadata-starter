@@ -683,9 +683,13 @@ e
 <code>previewSurfaceId = "..."</code>,
 <code>presentation = "drawer"</code>); (d)
 <code>LookupDisplayDescriptor</code> (<code>preset = "directory"</code>,
-<code>fields</code>); (e) <code>LookupFilteringDescriptor</code>
-(<code>fromFilterDto</code> / <code>builderFromFilterDto</code>,
-derivando automaticamente
+<code>fields</code>,
+<code>statusLabelMap</code>/<code>statusToneMap</code>, além de
+<code>labelTrue</code>/<code>labelFalse</code>/<code>toneTrue</code>/<code>toneFalse</code>
+e inferência automática de <code>datetime</code> para timestamps via
+<code>LookupDisplayFieldDescriptor</code>); (e)
+<code>LookupFilteringDescriptor</code> (<code>fromFilterDto</code> /
+<code>builderFromFilterDto</code>, derivando automaticamente
 <code>@UiOption</code>/<code>PraxisUiOptionEnum</code> em filtros
 <code>enum</code> e <code>optionSource</code> + <code>dependsOn</code> +
 <code>dependencyFilterMap</code> em filtros <code>reference</code> com
