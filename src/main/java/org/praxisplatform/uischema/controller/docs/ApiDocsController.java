@@ -725,7 +725,7 @@ public class ApiDocsController {
         enrichArrayItemSchemasInline(schemaMap, allSchemas);
         enrichReferencedComponentSchemas(schemaMap, allSchemas);
         propagateArrayEnumOptionsRecursive(schemaMap, allSchemas);
-        if (reactiveDeterminationMetadataCompiler != null) {
+        if (reactiveDeterminationMetadataCompiler != null && "request".equalsIgnoreCase(schemaType)) {
             String schemaOperationId = pathsNode.path("operationId").asText(null);
             CanonicalOperationRef exactSchemaOperation = new CanonicalOperationRef(
                     operationRef.group(),
@@ -733,11 +733,12 @@ public class ApiDocsController {
                     canonicalPath,
                     operationRef.method()
             );
+            JsonNode enrichedSchemaNode = objectMapper.valueToTree(schemaMap);
             List<Map<String, Object>> determinations = reactiveDeterminationMetadataCompiler.compile(
                     exactSchemaOperation,
                     schemaType,
                     rootNode,
-                    schemaNodeForResponse
+                    enrichedSchemaNode
             );
             if (!determinations.isEmpty()) {
                 xUiMap.put(REACTIVE_DETERMINATIONS, determinations);

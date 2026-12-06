@@ -54,6 +54,7 @@ public final class FormLayoutMetadataResolver {
         AutoHeuristicDecision heuristic = layout.mode() == FormLayoutMode.AUTO
                 ? resolveAutoHeuristic(element, rawSections, rawSteps)
                 : new AutoHeuristicDecision(layout.mode().wireValue(), false);
+        boolean isStepperMode = FormLayoutMode.STEPPER.wireValue().equals(heuristic.wireMode());
 
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("mode", heuristic.wireMode());
@@ -83,7 +84,7 @@ public final class FormLayoutMetadataResolver {
         }
         if (layout.draftPersistence() != UiBoolean.AUTO) {
             putIfNotNull(root, "draftPersistence", layout.draftPersistence().toBoolean());
-        } else if (heuristic.autoReviewStep()) {
+        } else if (heuristic.autoReviewStep() || isStepperMode) {
             root.put("draftPersistence", Boolean.TRUE);
         }
 

@@ -349,7 +349,7 @@ class FormLayoutMetadataPlatformTest {
         );
         Map<String, Object> compactLayout = (Map<String, Object>) ((Map<String, Object>) compact.schema
                 .getExtensions().get("x-ui")).get("formLayout");
-        assertEquals(Map.of("mode", "stepper"), compactLayout);
+        assertEquals(Map.of("mode", "stepper", "draftPersistence", Boolean.TRUE), compactLayout);
 
         ResolvedSchema verticalAlias = converters.resolveAsResolvedSchema(
                 new AnnotatedType(VerticalAliasDTO.class).resolveAsRef(false)
@@ -726,6 +726,54 @@ class FormLayoutMetadataPlatformTest {
         assertEquals("stepper", methodAutoLayout.get("mode"));
         assertEquals(Boolean.TRUE, methodAutoLayout.get("stepperReviewStep"));
         assertEquals(Boolean.TRUE, methodAutoLayout.get("draftPersistence"));
+    }
+
+    @FormLayout(mode = FormLayoutMode.STEPPER)
+    static class ExplicitStepperAutoDraftDTO {
+        @UISchema(label = "Nome", group = "g1")
+        public String nome;
+    }
+
+    @FormLayout(mode = FormLayoutMode.STEPPER, draftPersistence = UiBoolean.FALSE)
+    static class ExplicitStepperDisabledDraftDTO {
+        @UISchema(label = "Nome", group = "g1")
+        public String nome;
+    }
+
+    @FormLayout(mode = FormLayoutMode.TABS)
+    static class ExplicitTabsAutoDraftDTO {
+        @UISchema(label = "Nome", group = "g1")
+        public String nome;
+    }
+
+    @FormLayout(mode = FormLayoutMode.FLAT)
+    static class ExplicitFlatAutoDraftDTO {
+        @UISchema(label = "Nome", group = "g1")
+        public String nome;
+    }
+
+    @Test
+    void formLayoutExplicitStepperEnablesDraftPersistenceWhenAutoAndRespectsFalse() {
+        Map<String, Object> explicitStepper = FormLayoutMetadataResolver.resolve(ExplicitStepperAutoDraftDTO.class);
+        assertNotNull(explicitStepper);
+        assertEquals("stepper", explicitStepper.get("mode"));
+        assertEquals(Boolean.TRUE, explicitStepper.get("draftPersistence"));
+        assertNull(explicitStepper.get("stepperReviewStep"));
+
+        Map<String, Object> disabledDraft = FormLayoutMetadataResolver.resolve(ExplicitStepperDisabledDraftDTO.class);
+        assertNotNull(disabledDraft);
+        assertEquals("stepper", disabledDraft.get("mode"));
+        assertEquals(Boolean.FALSE, disabledDraft.get("draftPersistence"));
+
+        Map<String, Object> explicitTabs = FormLayoutMetadataResolver.resolve(ExplicitTabsAutoDraftDTO.class);
+        assertNotNull(explicitTabs);
+        assertEquals("tabs", explicitTabs.get("mode"));
+        assertNull(explicitTabs.get("draftPersistence"));
+
+        Map<String, Object> explicitFlat = FormLayoutMetadataResolver.resolve(ExplicitFlatAutoDraftDTO.class);
+        assertNotNull(explicitFlat);
+        assertEquals("flat", explicitFlat.get("mode"));
+        assertNull(explicitFlat.get("draftPersistence"));
     }
 
     static class AutoControllerMethodSample {

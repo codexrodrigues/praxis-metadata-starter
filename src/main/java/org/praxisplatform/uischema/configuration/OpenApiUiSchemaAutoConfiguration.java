@@ -1163,9 +1163,13 @@ public class OpenApiUiSchemaAutoConfiguration {
             ReactiveDeterminationDefinitionRegistry registry, ReactiveDeterminationMetadataCompiler compiler,
             CanonicalOperationResolver operations, OpenApiDocumentService documents,
             org.praxisplatform.uischema.schema.ApiResourceIdentityResolver identities, SchemaReferenceResolver schemas,
-            CanonicalCapabilityResolver capabilities, ObjectMapper mapper) {
+            CanonicalCapabilityResolver capabilities, ObjectMapper mapper,
+            ObjectProvider<org.praxisplatform.uischema.customfields.CustomFieldSchemaEnricher> customFieldSchemaEnricherProvider,
+            ObjectProvider<org.praxisplatform.uischema.customfields.ResourceTenantContextResolver> tenantContextResolverProvider) {
         return new org.praxisplatform.uischema.domain.ReactiveDeterminationCatalogSource(
-                registry, compiler, operations, documents, identities, schemas, capabilities, mapper);
+                registry, compiler, operations, documents, identities, schemas, capabilities, mapper,
+                customFieldSchemaEnricherProvider.getIfAvailable(),
+                tenantContextResolverProvider.getIfAvailable());
     }
 
     @Bean
