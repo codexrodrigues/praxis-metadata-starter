@@ -3355,4 +3355,283 @@ class SemanticMetadataReviewerTest {
                 "quick-filter-single-field-concentration".equals(i.code())),
                 onlyTwoEligible.issues().toString());
     }
+
+    @Test
+    void emitsNonBlockingWarningsForRestrictedTitleFieldAndStatusWithoutOptionTone() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+        SemanticMetadataReviewReport report = reviewer.review(QuickViewWarningProbeDTO.class);
+
+        assertFalse(report.hasErrors(), report.issues().toString());
+        List<SemanticMetadataReviewIssue> warnings = report.issues().stream()
+                .filter(i -> i.severity() == SemanticMetadataIssueSeverity.WARNING)
+                .toList();
+        Set<String> warningCodes = warnings.stream()
+                .map(SemanticMetadataReviewIssue::code)
+                .collect(Collectors.toSet());
+        assertTrue(warningCodes.contains("resource-identity-title-restricted"));
+        assertTrue(warningCodes.contains("quick-view-status-missing-tone"));
+    }
+
+    @Test
+    void detectsRestrictedDomainGovernanceOnTitleFieldAndIgnoresBaselineReadAuthorities() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+
+        SemanticMetadataReviewReport governedReport = reviewer.review(GovernedSensitiveTitleProbeDTO.class);
+        assertFalse(governedReport.hasErrors(), governedReport.issues().toString());
+        assertTrue(
+                governedReport.issues().stream()
+                        .anyMatch(i -> i.severity() == SemanticMetadataIssueSeverity.WARNING
+                                && "resource-identity-title-restricted".equals(i.code())
+                                && "sensitiveDiagnosis".equals(i.fieldName())),
+                governedReport.issues().toString()
+        );
+
+        SemanticMetadataReviewReport baselineReport = reviewer.review(BaselineReadAuthorityTitleProbeDTO.class);
+        assertFalse(baselineReport.hasErrors(), baselineReport.issues().toString());
+        assertFalse(
+                baselineReport.issues().stream()
+                        .anyMatch(i -> "resource-identity-title-restricted".equals(i.code())),
+                baselineReport.issues().toString()
+        );
+
+        SemanticMetadataReviewReport orAuthorityReport = reviewer.review(OrAuthorityTitleProbeDTO.class);
+        assertFalse(orAuthorityReport.hasErrors(), orAuthorityReport.issues().toString());
+        assertFalse(
+                orAuthorityReport.issues().stream()
+                        .anyMatch(i -> "resource-identity-title-restricted".equals(i.code())),
+                orAuthorityReport.issues().toString()
+        );
+
+        SemanticMetadataReviewReport credentialReport = reviewer.review(CredentialTitleProbeDTO.class);
+        assertFalse(credentialReport.hasErrors(), credentialReport.issues().toString());
+        assertTrue(
+                credentialReport.issues().stream()
+                        .anyMatch(i -> i.severity() == SemanticMetadataIssueSeverity.WARNING
+                                && "resource-identity-title-restricted".equals(i.code())
+                                && "credentialCode".equals(i.fieldName())),
+                credentialReport.issues().toString()
+        );
+    }
+
+    @org.praxisplatform.uischema.annotation.ResourceIdentity(
+            keyField = "id",
+            titleField = "restrictedMotivo",
+            subtitleField = "personName",
+            metadataFields = {"orgName", "status"}
+    )
+    static final class QuickViewWarningProbeDTO {
+        @Schema(description = "Identificador do registro.")
+        @UISchema(label = "ID")
+        private Long id;
+
+        @Schema(description = "Motivo clínico ou funcional do afastamento.")
+        @UISchema(
+                label = "Motivo",
+                visibleForAuthorities = {"ROLE_CLINICAL_READ"}
+        )
+        private String restrictedMotivo;
+
+        @Schema(description = "Nome do servidor vinculado ao registro.")
+        @UISchema(label = "Servidor")
+        private String personName;
+
+        @Schema(description = "Órgão de lotação do servidor.")
+        @UISchema(label = "Órgão", icon = "business")
+        private String orgName;
+
+        @Schema(description = "Situação operacional atual do registro.")
+        @UISchema(
+                label = "Situação",
+                preset = org.praxisplatform.uischema.extension.annotation.UISchemaPreset.ENTERPRISE_STATUS,
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "ATIVO", label = "Ativo"),
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "INATIVO", label = "Inativo")
+                }
+        )
+        private String status;
+
+        @Schema(description = "Primeiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 1", quickViewVisible = true, quickViewOrder = 1)
+        private String f1;
+
+        @Schema(description = "Segundo campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 2", quickViewVisible = true, quickViewOrder = 2)
+        private String f2;
+
+        @Schema(description = "Terceiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 3", quickViewVisible = true, quickViewOrder = 3)
+        private String f3;
+
+        @Schema(description = "Quarto campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 4", quickViewVisible = true, quickViewOrder = 4)
+        private String f4;
+    }
+
+    @org.praxisplatform.uischema.annotation.ResourceIdentity(
+            keyField = "id",
+            titleField = "sensitiveDiagnosis",
+            subtitleField = "personName",
+            metadataFields = {"orgName"}
+    )
+    static final class GovernedSensitiveTitleProbeDTO {
+        @Schema(description = "Identificador do registro.")
+        @UISchema(label = "ID")
+        private Long id;
+
+        @Schema(description = "Diagnóstico clínico protegido sob sigilo legal.")
+        @UISchema(label = "Diagnóstico")
+        @org.praxisplatform.uischema.annotation.DomainGovernance(
+                preset = org.praxisplatform.uischema.annotation.DomainGovernancePreset.LGPD_SENSITIVE_DATA,
+                reason = "Dado clínico protegido pelo Art. 11 da LGPD."
+        )
+        private String sensitiveDiagnosis;
+
+        @Schema(description = "Nome do servidor vinculado ao registro.")
+        @UISchema(label = "Servidor")
+        private String personName;
+
+        @Schema(description = "Órgão de lotação do servidor.")
+        @UISchema(label = "Órgão")
+        private String orgName;
+
+        @Schema(description = "Primeiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 1", quickViewVisible = true, quickViewOrder = 1)
+        private String f1;
+
+        @Schema(description = "Segundo campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 2", quickViewVisible = true, quickViewOrder = 2)
+        private String f2;
+
+        @Schema(description = "Terceiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 3", quickViewVisible = true, quickViewOrder = 3)
+        private String f3;
+
+        @Schema(description = "Quarto campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 4", quickViewVisible = true, quickViewOrder = 4)
+        private String f4;
+    }
+
+    @org.praxisplatform.uischema.annotation.ResourceIdentity(
+            keyField = "id",
+            titleField = "publicTitle",
+            subtitleField = "personName",
+            metadataFields = {"orgName"}
+    )
+    static final class BaselineReadAuthorityTitleProbeDTO {
+        @Schema(description = "Identificador do registro.")
+        @UISchema(label = "ID", visibleForAuthorities = {"APP_READ"})
+        private Long id;
+
+        @Schema(description = "Nome ou descrição principal acessível por leitura padrão.")
+        @UISchema(label = "Título Público", visibleForAuthorities = {"APP_READ"})
+        private String publicTitle;
+
+        @Schema(description = "Nome do servidor vinculado ao registro.")
+        @UISchema(label = "Servidor")
+        private String personName;
+
+        @Schema(description = "Órgão de lotação do servidor.")
+        @UISchema(label = "Órgão")
+        private String orgName;
+
+        @Schema(description = "Primeiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 1", quickViewVisible = true, quickViewOrder = 1)
+        private String f1;
+
+        @Schema(description = "Segundo campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 2", quickViewVisible = true, quickViewOrder = 2)
+        private String f2;
+
+        @Schema(description = "Terceiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 3", quickViewVisible = true, quickViewOrder = 3)
+        private String f3;
+
+        @Schema(description = "Quarto campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 4", quickViewVisible = true, quickViewOrder = 4)
+        private String f4;
+    }
+
+    @org.praxisplatform.uischema.annotation.ResourceIdentity(
+            keyField = "id",
+            titleField = "sharedTitle",
+            subtitleField = "personName",
+            metadataFields = {"orgName"}
+    )
+    static final class OrAuthorityTitleProbeDTO {
+        @Schema(description = "Identificador do registro.")
+        @UISchema(label = "ID")
+        private Long id;
+
+        @Schema(description = "Título visível por qualquer usuário padrão ou administrador.")
+        @UISchema(label = "Título Compartilhado", visibleForAuthorities = {"ROLE_USER", "ROLE_ADMIN"})
+        private String sharedTitle;
+
+        @Schema(description = "Nome do servidor vinculado ao registro.")
+        @UISchema(label = "Servidor")
+        private String personName;
+
+        @Schema(description = "Órgão de lotação do servidor.")
+        @UISchema(label = "Órgão")
+        private String orgName;
+
+        @Schema(description = "Primeiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 1", quickViewVisible = true, quickViewOrder = 1)
+        private String f1;
+
+        @Schema(description = "Segundo campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 2", quickViewVisible = true, quickViewOrder = 2)
+        private String f2;
+
+        @Schema(description = "Terceiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 3", quickViewVisible = true, quickViewOrder = 3)
+        private String f3;
+
+        @Schema(description = "Quarto campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 4", quickViewVisible = true, quickViewOrder = 4)
+        private String f4;
+    }
+
+    @org.praxisplatform.uischema.annotation.ResourceIdentity(
+            keyField = "id",
+            titleField = "credentialCode",
+            subtitleField = "personName",
+            metadataFields = {"orgName"}
+    )
+    static final class CredentialTitleProbeDTO {
+        @Schema(description = "Identificador do registro.")
+        @UISchema(label = "ID")
+        private Long id;
+
+        @Schema(description = "Identificador ou token protegido por segredo de segurança.")
+        @UISchema(label = "Credencial")
+        @org.praxisplatform.uischema.annotation.DomainGovernance(
+                preset = org.praxisplatform.uischema.annotation.DomainGovernancePreset.SECURITY_CREDENTIAL,
+                reason = "Credencial de acesso restrito."
+        )
+        private String credentialCode;
+
+        @Schema(description = "Nome do servidor vinculado ao registro.")
+        @UISchema(label = "Servidor")
+        private String personName;
+
+        @Schema(description = "Órgão de lotação do servidor.")
+        @UISchema(label = "Órgão")
+        private String orgName;
+
+        @Schema(description = "Primeiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 1", quickViewVisible = true, quickViewOrder = 1)
+        private String f1;
+
+        @Schema(description = "Segundo campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 2", quickViewVisible = true, quickViewOrder = 2)
+        private String f2;
+
+        @Schema(description = "Terceiro campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 3", quickViewVisible = true, quickViewOrder = 3)
+        private String f3;
+
+        @Schema(description = "Quarto campo resumido exibido no Quick View.")
+        @UISchema(label = "Campo 4", quickViewVisible = true, quickViewOrder = 4)
+        private String f4;
+    }
 }

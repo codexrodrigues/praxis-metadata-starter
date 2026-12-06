@@ -938,6 +938,95 @@ class AnnotationDrivenSurfaceDefinitionRegistryTest {
         }
     }
 
+    @Test
+    void resolvesSurfaceIconsFromExplicitRelatedResourceAndSurfaceKindFallbacks() throws Exception {
+        var mapping = mock(RequestMappingHandlerMapping.class);
+        var context = mock(ApplicationContext.class);
+        var operations = mock(CanonicalOperationResolver.class);
+
+        var parentCtrl = new IconParentController();
+        var childCtrl = new IconChildController();
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+        var detailInfo = RequestMappingInfo.paths("/icon-parents/{id}").methods(RequestMethod.GET).build();
+        var detailHandler = new HandlerMethod(parentCtrl, AbstractResourceQueryController.class.getMethod("getById", Object.class));
+        var editInfo = RequestMappingInfo.paths("/icon-parents/{id}").methods(RequestMethod.PUT).build();
+        var editHandler = new HandlerMethod(parentCtrl, AbstractResourceController.class.getMethod("update", Object.class, Object.class));
+        var partialInfo = RequestMappingInfo.paths("/icon-parents/{id}/prefs").methods(RequestMethod.PATCH).build();
+        var partialHandler = new HandlerMethod(parentCtrl, IconParentController.class.getDeclaredMethod("updatePrefs", Long.class));
+        var explicitInfo = RequestMappingInfo.paths("/icon-parents/{id}/audit").methods(RequestMethod.GET).build();
+        var explicitHandler = new HandlerMethod(parentCtrl, IconParentController.class.getDeclaredMethod("auditView", Long.class));
+        var childLinkInfo = RequestMappingInfo.paths("/icon-parents/{id}/children").methods(RequestMethod.GET).build();
+        var childLinkHandler = new HandlerMethod(parentCtrl, IconParentController.class.getDeclaredMethod("children", Long.class));
+        var childListInfo = RequestMappingInfo.paths("/icon-children/all").methods(RequestMethod.GET).build();
+        var childListHandler = new HandlerMethod(childCtrl, AbstractResourceQueryController.class.getMethod("getAll"));
+
+        handlers.put(detailInfo, detailHandler);
+        handlers.put(editInfo, editHandler);
+        handlers.put(partialInfo, partialHandler);
+        handlers.put(explicitInfo, explicitHandler);
+        handlers.put(childLinkInfo, childLinkHandler);
+        handlers.put(childListInfo, childListHandler);
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+        when(operations.resolve(any(HandlerMethod.class), any(RequestMappingInfo.class)))
+                .thenAnswer(inv -> {
+                    RequestMappingInfo info = inv.getArgument(1);
+                    String path = info.getPatternValues().iterator().next();
+                    String method = info.getMethodsCondition().getMethods().isEmpty()
+                            ? "GET"
+                            : info.getMethodsCondition().getMethods().iterator().next().name();
+                    return new CanonicalOperationRef("icon-group", method + ":" + path, path, method);
+                });
+
+        var registry = new AnnotationDrivenSurfaceDefinitionRegistry(
+                mapping, context, operations, new org.praxisplatform.uischema.schema.FilteredSchemaReferenceResolver(), AnnotationConflictMode.FAIL);
+        var byId = new LinkedHashMap<String, SurfaceDefinition>();
+        for (SurfaceDefinition def : registry.findByResourceKey("icon.parents")) {
+            byId.put(def.id(), def);
+        }
+
+        assertEquals("badge", byId.get("detail").icon());
+        assertEquals("edit", byId.get("edit").icon());
+        assertEquals("tune", byId.get("prefs").icon());
+        assertEquals("gavel", byId.get("audit").icon());
+        assertEquals("family_restroom", byId.get("children").icon());
+    }
+
+    @ApiResource(value = "/icon-parents", resourceKey = "icon.parents", icon = "badge")
+    @ApiGroup("icon-group")
+    static class IconParentController extends AbstractResourceController<TestDto, Long, TestFilterDTO, TestCreateDTO, TestUpdateDTO> {
+        @Override protected BaseResourceService<TestDto, Long, TestFilterDTO, TestCreateDTO, TestUpdateDTO> getService() { return null; }
+        @Override protected Long getResponseId(TestDto dto) { return dto.id(); }
+        @Override protected String getIdFieldName() { return "id"; }
+
+        @PatchMapping("/{id}/prefs")
+        @UiSurface(id = "prefs", kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM, title = "Preferências")
+        public void updatePrefs(@PathVariable Long id) {}
+
+        @GetMapping("/{id}/audit")
+        @UiSurface(id = "audit", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, title = "Auditoria", icon = "gavel")
+        public ResponseEntity<RestApiResponse<TestDto>> auditView(@PathVariable Long id) { return null; }
+
+        @GetMapping("/{id}/children")
+        @UiSurface(
+                id = "children",
+                kind = SurfaceKind.READ_PROJECTION,
+                scope = SurfaceScope.ITEM,
+                title = "Dependentes",
+                relatedChildResourceKey = "icon.children",
+                relatedChildResourcePath = "/icon-children",
+                relatedChildParentField = "parentId"
+        )
+        public ResponseEntity<RestApiResponse<List<TestDto>>> children(@PathVariable Long id) { return null; }
+    }
+
+    @ApiResource(value = "/icon-children", resourceKey = "icon.children", icon = "family_restroom")
+    @ApiGroup("icon-group")
+    static class IconChildController extends AbstractReadOnlyResourceController<TestDto, Long, TestFilterDTO> {
+        @Override protected BaseResourceQueryService<TestDto, Long, TestFilterDTO> getService() { return null; }
+        @Override protected Long getResponseId(TestDto dto) { return dto.id(); }
+        @Override protected String getIdFieldName() { return "id"; }
+    }
+
     record TestDto(Long id) {
     }
 

@@ -4,7 +4,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import org.praxisplatform.uischema.DateGranularity;
 import org.praxisplatform.uischema.FieldControlType;
 import org.praxisplatform.uischema.FieldDataType;
+import org.praxisplatform.uischema.annotation.DomainClassification;
+import org.praxisplatform.uischema.annotation.DomainDataCategory;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
+import org.praxisplatform.uischema.annotation.DomainGovernancePreset;
 import org.praxisplatform.uischema.annotation.DomainLineage;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
 import org.praxisplatform.uischema.extension.annotation.UISchemaPreset;
@@ -51,6 +54,12 @@ public class SemanticMetadataReviewer {
             "defintelectual", "obsdeficiencia", "tipodeficiencia", "gruposanguineo", "cid",
             "molestia", "laudo", "filiacaosindical", "biometria",
             "remuneracao", "subsidio", "provento", "pensao", "consignado"
+    );
+
+    private static final Set<String> BASELINE_READ_AUTHORITIES = Set.of(
+            "READ",
+            "ROLE_READ",
+            "ROLE_USER"
     );
 
     private static final com.fasterxml.jackson.databind.ObjectMapper JSON_MAPPER =
@@ -149,6 +158,8 @@ public class SemanticMetadataReviewer {
         java.util.Set<String> quickViewVisibleFields = new java.util.LinkedHashSet<>();
         java.util.Set<String> hiddenTechnicalFields = new java.util.LinkedHashSet<>();
         java.util.Set<String> nonScalarFields = new java.util.LinkedHashSet<>();
+        java.util.Map<String, UISchema> uiSchemasByProperty = new java.util.LinkedHashMap<>();
+        java.util.Map<String, DomainGovernance> domainGovernanceByProperty = new java.util.LinkedHashMap<>();
         java.util.Map<String, org.praxisplatform.uischema.annotation.ResourceReference> resourceReferencesByProperty =
                 new java.util.LinkedHashMap<>();
         java.util.Map<String, java.util.Set<String>> groupsByLowerName = new java.util.LinkedHashMap<>();
@@ -171,6 +182,7 @@ public class SemanticMetadataReviewer {
                 hiddenTechnicalFields.add(propName);
             }
             if (ui != null) {
+                uiSchemasByProperty.putIfAbsent(propName, ui);
                 if (ui.quickViewVisible()) {
                     quickViewVisibleFields.add(propName);
                 }
@@ -191,6 +203,10 @@ public class SemanticMetadataReviewer {
                     findMemberAnnotation(targetType, field, org.praxisplatform.uischema.annotation.ResourceReference.class);
             if (ref != null) {
                 resourceReferencesByProperty.putIfAbsent(propName, ref);
+            }
+            DomainGovernance governance = findMemberAnnotation(targetType, field, DomainGovernance.class);
+            if (governance != null) {
+                domainGovernanceByProperty.putIfAbsent(propName, governance);
             }
             reviewField(targetType, targetType, field, issues);
         }
@@ -214,6 +230,7 @@ public class SemanticMetadataReviewer {
                 hiddenTechnicalFields.add(propName);
             }
             if (ui != null) {
+                uiSchemasByProperty.putIfAbsent(propName, ui);
                 if (ui.quickViewVisible()) {
                     quickViewVisibleFields.add(propName);
                 }
@@ -234,6 +251,10 @@ public class SemanticMetadataReviewer {
                     findGetterAnnotation(targetType, propName, org.praxisplatform.uischema.annotation.ResourceReference.class);
             if (ref != null) {
                 resourceReferencesByProperty.putIfAbsent(propName, ref);
+            }
+            DomainGovernance governance = findGetterAnnotation(targetType, propName, DomainGovernance.class);
+            if (governance != null) {
+                domainGovernanceByProperty.putIfAbsent(propName, governance);
             }
             reviewGetterProperty(targetType, propName, entry.getValue(), issues);
         }
@@ -289,6 +310,8 @@ public class SemanticMetadataReviewer {
                 quickViewVisibleFields,
                 hiddenTechnicalFields,
                 nonScalarFields,
+                uiSchemasByProperty,
+                domainGovernanceByProperty,
                 resourceReferencesByProperty,
                 issues
         );
@@ -666,6 +689,8 @@ public class SemanticMetadataReviewer {
             Set<String> quickViewVisibleFields,
             Set<String> hiddenTechnicalFields,
             Set<String> nonScalarFields,
+            java.util.Map<String, UISchema> uiSchemasByProperty,
+            java.util.Map<String, DomainGovernance> domainGovernanceByProperty,
             java.util.Map<String, org.praxisplatform.uischema.annotation.ResourceReference> resourceReferencesByProperty,
             List<SemanticMetadataReviewIssue> issues
     ) {
@@ -734,15 +759,32 @@ public class SemanticMetadataReviewer {
         }
         java.util.Set<String> headerIdentityFields = new java.util.LinkedHashSet<>();
         java.util.Set<String> identitySummaryFields = new java.util.LinkedHashSet<>();
+        UISchema keyUi = null;
         if (checkIdentityFieldExists(targetType, "keyField", identity.keyField(), reviewedPropertyNames, issues)) {
             String normalizedKey = normalize(identity.keyField());
             headerIdentityFields.add(normalizedKey);
             identitySummaryFields.add(normalizedKey);
+            keyUi = uiSchemasByProperty.get(normalizedKey);
         }
         if (checkIdentityFieldExists(targetType, "titleField", identity.titleField(), reviewedPropertyNames, issues)) {
             String normalizedTitle = normalize(identity.titleField());
             headerIdentityFields.add(normalizedTitle);
             identitySummaryFields.add(normalizedTitle);
+            UISchema titleUi = uiSchemasByProperty.get(normalizedTitle);
+            DomainGovernance titleGovernance = domainGovernanceByProperty.get(normalizedTitle);
+            if (hasRestrictedTitleExposure(titleUi, titleGovernance, keyUi)) {
+                String reason = isRestrictedGovernance(titleGovernance)
+                        ? "declares restrictive @DomainGovernance"
+                        : "declares restrictive visibleForAuthorities";
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "resource-identity-title-restricted",
+                        targetType.getName(),
+                        normalizedTitle,
+                        "@ResourceIdentity.titleField '" + normalizedTitle + "' on " + targetType.getSimpleName()
+                                + " " + reason + "; under restricted permissions Quick View headers may render without a title."
+                ));
+            }
         }
         if (checkIdentityFieldExists(targetType, "subtitleField", identity.subtitleField(), reviewedPropertyNames, issues)) {
             String normalizedSubtitle = normalize(identity.subtitleField());
@@ -842,6 +884,83 @@ public class SemanticMetadataReviewer {
                             + " must be between " + minQuickViewCols + " and 8 (found " + quickViewVisibleFields.size() + ")."
             ));
         }
+
+        java.util.Set<String> bodyFieldsToCheck = new java.util.LinkedHashSet<>(seenMetadataFields);
+        bodyFieldsToCheck.addAll(quickViewVisibleFields);
+        for (String bodyField : bodyFieldsToCheck) {
+            UISchema ui = uiSchemasByProperty.get(bodyField);
+            if (ui == null || ui.optionItems() == null || ui.optionItems().length == 0) {
+                continue;
+            }
+            boolean isStatusPreset = ui.preset() == org.praxisplatform.uischema.extension.annotation.UISchemaPreset.ENTERPRISE_STATUS;
+            if (!isStatusPreset) {
+                continue;
+            }
+            boolean hasAnyTone = false;
+            for (org.praxisplatform.uischema.annotation.UiOption option : ui.optionItems()) {
+                if (option.tone() != null && option.tone() != org.praxisplatform.uischema.annotation.QuickFilterTone.UNSPECIFIED) {
+                    hasAnyTone = true;
+                    break;
+                }
+            }
+            if (!hasAnyTone) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "quick-view-status-missing-tone",
+                        targetType.getName(),
+                        bodyField,
+                        "Quick View status field '" + bodyField + "' on " + targetType.getSimpleName()
+                                + " uses ENTERPRISE_STATUS with optionItems but defines no semantic tone on any @UiOption."
+                ));
+            }
+        }
+    }
+
+    private boolean hasRestrictedTitleExposure(UISchema titleUi, DomainGovernance titleGovernance, UISchema keyUi) {
+        if (isRestrictedGovernance(titleGovernance)) {
+            return true;
+        }
+        Set<String> titleAuthorities = collectNormalizedAuthorities(titleUi);
+        if (titleAuthorities.isEmpty()) {
+            return false;
+        }
+        for (String authority : titleAuthorities) {
+            if (BASELINE_READ_AUTHORITIES.contains(authority)) {
+                return false;
+            }
+        }
+        Set<String> keyAuthorities = collectNormalizedAuthorities(keyUi);
+        if (!keyAuthorities.isEmpty() && titleAuthorities.containsAll(keyAuthorities)) {
+            return false;
+        }
+        return true;
+    }
+
+    private Set<String> collectNormalizedAuthorities(UISchema ui) {
+        if (ui == null || ui.visibleForAuthorities() == null || ui.visibleForAuthorities().length == 0) {
+            return Set.of();
+        }
+        java.util.Set<String> result = new java.util.LinkedHashSet<>();
+        for (String authority : ui.visibleForAuthorities()) {
+            String normalizedAuthority = normalize(authority);
+            if (!normalizedAuthority.isBlank()) {
+                result.add(normalizedAuthority.toUpperCase(Locale.ROOT));
+            }
+        }
+        return result;
+    }
+
+    private boolean isRestrictedGovernance(DomainGovernance governance) {
+        if (governance == null) {
+            return false;
+        }
+        return governance.preset() == DomainGovernancePreset.LGPD_SENSITIVE_DATA
+                || governance.preset() == DomainGovernancePreset.SECURITY_CREDENTIAL
+                || governance.preset() == DomainGovernancePreset.CONFIDENTIAL_FINANCIAL
+                || governance.dataCategory() == DomainDataCategory.SENSITIVE_PERSONAL
+                || governance.dataCategory() == DomainDataCategory.CREDENTIAL
+                || governance.classification() == DomainClassification.RESTRICTED
+                || governance.classification() == DomainClassification.CONFIDENTIAL;
     }
 
     private boolean checkIdentityFieldExists(
