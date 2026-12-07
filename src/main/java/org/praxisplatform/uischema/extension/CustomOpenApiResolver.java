@@ -2031,6 +2031,15 @@ public class CustomOpenApiResolver extends ModelResolver {
 
         Map<String, Object> valuePresentation = new LinkedHashMap<>();
         valuePresentation.put(FieldConfigProperties.TYPE.getValue(), resolvedType);
+        String numericFormat = asTrimmedString(uiExtension.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()));
+        boolean isYearFormat = "year".equalsIgnoreCase(numericFormat)
+                || (annotation != null && annotation.numericFormat() == NumericFormat.YEAR);
+        if (isYearFormat && "number".equals(resolvedType)) {
+            Map<String, Object> numberConfig = new LinkedHashMap<>();
+            numberConfig.put("useGrouping", false);
+            numberConfig.put("defaultPrecision", 0);
+            valuePresentation.put("number", numberConfig);
+        }
         uiExtension.put(FieldConfigProperties.VALUE_PRESENTATION.getValue(), valuePresentation);
     }
 
@@ -2050,11 +2059,14 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
 
         String numericFormat = asTrimmedString(uiExtension.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()));
-        if ("percent".equalsIgnoreCase(numericFormat)) {
+        if ("percent".equalsIgnoreCase(numericFormat) || "fraction".equalsIgnoreCase(numericFormat)) {
             return "percentage";
         }
         if ("currency".equalsIgnoreCase(numericFormat)) {
             return "currency";
+        }
+        if ("year".equalsIgnoreCase(numericFormat)) {
+            return "number";
         }
 
         if (isCurrencyControlType(controlType)) {
@@ -2109,8 +2121,12 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
 
         if (annotation != null && (annotation.numericFormat() == NumericFormat.PERCENT
+                || annotation.numericFormat() == NumericFormat.FRACTION
                 || annotation.preset() == UISchemaPreset.PERCENTAGE_RATE)) {
             return "percentage";
+        }
+        if (annotation != null && annotation.numericFormat() == NumericFormat.YEAR) {
+            return "number";
         }
         if (annotation != null && (annotation.numericFormat() == NumericFormat.CURRENCY
                 || annotation.preset() == UISchemaPreset.MONETARY_AMOUNT)) {
