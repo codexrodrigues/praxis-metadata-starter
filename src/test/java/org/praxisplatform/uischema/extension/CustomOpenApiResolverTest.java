@@ -1639,6 +1639,45 @@ class CustomOpenApiResolverTest {
         assertEquals(FieldControlType.INPUT.getValue(), getXui(withOptionSource).get("controlType"));
     }
 
+    static class YearAndFractionContractDummy {
+        @UISchema(numericFormat = NumericFormat.YEAR)
+        public Integer exercicio;
+
+        @UISchema(numericFormat = NumericFormat.FRACTION)
+        public java.math.BigDecimal percentualLimiteMaximoLrf;
+    }
+
+    @Test
+    void shouldEmitUngroupedYearAndPercentageFractionValuePresentation() {
+        io.swagger.v3.core.converter.ModelConverters converters = new io.swagger.v3.core.converter.ModelConverters();
+        converters.addConverter(new CustomOpenApiResolver(new ObjectMapper()));
+        Schema<?> schema = converters.resolveAsResolvedSchema(
+                new io.swagger.v3.core.converter.AnnotatedType(YearAndFractionContractDummy.class).resolveAsRef(false)
+        ).schema;
+
+        Map<String, Object> yearXui = getXui((Schema<?>) schema.getProperties().get("exercicio"));
+        assertEquals("year", yearXui.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> yearPresentation =
+                (Map<String, Object>) yearXui.get(FieldConfigProperties.VALUE_PRESENTATION.getValue());
+        assertNotNull(yearPresentation);
+        assertEquals("number", yearPresentation.get("type"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> yearNumberConfig = (Map<String, Object>) yearPresentation.get("number");
+        assertNotNull(yearNumberConfig);
+        assertEquals(Boolean.FALSE, yearNumberConfig.get("useGrouping"));
+        assertEquals(0, yearNumberConfig.get("defaultPrecision"));
+
+        Map<String, Object> fractionXui =
+                getXui((Schema<?>) schema.getProperties().get("percentualLimiteMaximoLrf"));
+        assertEquals("fraction", fractionXui.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> fractionPresentation =
+                (Map<String, Object>) fractionXui.get(FieldConfigProperties.VALUE_PRESENTATION.getValue());
+        assertNotNull(fractionPresentation);
+        assertEquals("percentage", fractionPresentation.get("type"));
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> getXui(Schema<?> property) {
         assertNotNull(property.getExtensions(), "Extensions should not be null");

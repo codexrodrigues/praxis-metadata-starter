@@ -15,6 +15,7 @@ public enum NumericFormat {
     /** Sentinela para formato numerico nao especificado explicitamente. */
     AUTO("auto"),
     INTEGER("integer"),
+    YEAR("year"),
     DECIMAL("decimal"),
     CURRENCY("currency"),
     SCIENTIFIC("scientific"),

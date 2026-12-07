@@ -301,6 +301,9 @@ final class ResourceExportSupport {
                         currency = "BRL";
                     } else if (ui.numericFormat() == NumericFormat.PERCENT) {
                         semantic = "percent";
+                    } else if (ui.numericFormat() == NumericFormat.YEAR) {
+                        semantic = "number";
+                        format = "0";
                     } else if (ui.numericFormat() == NumericFormat.INTEGER) {
                         semantic = "number";
                         format = "#,##0";
