@@ -1383,30 +1383,39 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     @Transactional(readOnly = true)
     public Page<ResponseDTO> filter(FilterDTO filter, Pageable pageable, Collection<ID> includeIds) {
-        Page<E> page = filterEntitiesWithIncludeIds(filter, pageable, includeIds);
-        return new PageImpl<>(toResponses(page.getContent(), "filter"), page.getPageable(), page.getTotalElements());
+        Sort effectiveSort = resolveEffectiveFilterSort(pageable);
+        return executeWithFilterInterceptors("filter", filter, pageable, effectiveSort, () -> {
+            Page<E> page = filterEntitiesWithIncludeIds(filter, pageable, includeIds);
+            return new PageImpl<>(toResponses(page.getContent(), "filter"), page.getPageable(), page.getTotalElements());
+        });
     }
 
     @Override
     @Transactional(readOnly = true)
     public CursorPage<ResponseDTO> filterByCursor(FilterDTO filter, Sort sort, String after, String before, int size) {
-        CursorPage<E> page = filterEntitiesByCursor(filter, sort, after, before, size);
-        enforceEntitiesAccessAllowed(page.content(), AccessMode.READ);
-        return new CursorPage<>(
-                toResponses(page.content(), "cursor"),
-                page.next(),
-                page.prev(),
-                page.size()
-        );
+        Sort effectiveSort = (sort != null && sort.isSorted()) ? sort : safeDefaultSort();
+        return executeWithFilterInterceptors("filterByCursor", filter, null, effectiveSort, () -> {
+            CursorPage<E> page = filterEntitiesByCursor(filter, sort, after, before, size);
+            enforceEntitiesAccessAllowed(page.content(), AccessMode.READ);
+            return new CursorPage<>(
+                    toResponses(page.content(), "cursor"),
+                    page.next(),
+                    page.prev(),
+                    page.size()
+            );
+        });
     }
 
     @Override
     @Transactional(readOnly = true)
     public OptionalLong locate(FilterDTO filter, Sort sort, ID id) {
-        if (supportsCursorPagination()) {
-            return executeDefaultLocate(filter, sort, id);
-        }
-        return OptionalLong.empty();
+        Sort effectiveSort = (sort != null && sort.isSorted()) ? sort : safeDefaultSort();
+        return executeWithFilterInterceptors("locate", filter, null, effectiveSort, () -> {
+            if (supportsCursorPagination()) {
+                return executeDefaultLocate(filter, sort, id);
+            }
+            return OptionalLong.empty();
+        });
     }
 
     protected Class<?> getResponseType() {
@@ -1695,6 +1704,52 @@ public abstract class AbstractBaseQueryResourceService<
         return current;
     }
 
+    protected final StatsQueryExecutor resolveEffectiveStatsQueryExecutor() {
+        StatsQueryExecutor current = statsQueryExecutor;
+        if (current == null) {
+            return null;
+        }
+        for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
+            StatsQueryExecutor wrapped = interceptor.wrapStatsQueryExecutor(this, current);
+            if (wrapped != null) {
+                current = wrapped;
+            }
+        }
+        return current;
+    }
+
+    private Sort safeDefaultSort() {
+        Sort defaultSort = getDefaultSort();
+        return defaultSort != null ? defaultSort : Sort.unsorted();
+    }
+
+    private Sort resolveEffectiveFilterSort(@Nullable Pageable pageable) {
+        if (pageable != null && pageable.getSort() != null && pageable.getSort().isSorted()) {
+            return pageable.getSort();
+        }
+        return (pageable != null && pageable.isPaged()) ? safeDefaultSort() : Sort.unsorted();
+    }
+
+    private <T> T executeWithFilterInterceptors(
+            String operation,
+            Object filterPayload,
+            @Nullable Pageable pageable,
+            Sort sort,
+            Supplier<T> invocation
+    ) {
+        List<ResourceGovernanceInterceptor> interceptors = getResourceGovernanceInterceptors();
+        if (interceptors.isEmpty()) {
+            return invocation.get();
+        }
+        Supplier<T> chain = invocation;
+        for (int i = interceptors.size() - 1; i >= 0; i--) {
+            ResourceGovernanceInterceptor interceptor = interceptors.get(i);
+            Supplier<T> next = chain;
+            chain = () -> interceptor.executeFilter(this, operation, filterPayload, pageable, sort, next);
+        }
+        return chain.get();
+    }
+
     private <T> T executeWithOptionsInterceptors(
             String operation,
             Object filterPayload,
@@ -1921,7 +1976,8 @@ public abstract class AbstractBaseQueryResourceService<
                     window.timezone()
             ));
         }
-        GroupByStatsResponse response = statsQueryExecutor.executeGroupBy(
+        StatsQueryExecutor effectiveExecutor = resolveEffectiveStatsQueryExecutor();
+        GroupByStatsResponse response = effectiveExecutor.executeGroupBy(
                 entityManager,
                 entityClass,
                 specification,
@@ -2037,7 +2093,8 @@ public abstract class AbstractBaseQueryResourceService<
         }
         List<ResolvedStatsMetric> resolvedMetrics = resolveMetrics(effectiveRequest.effectiveMetrics(), "time-series", effectiveRegistry);
         Specification<E> specification = resolveResourceFilterQuery(effectiveRequest.filter(), Pageable.unpaged()).effectiveSpecification();
-        return statsQueryExecutor.executeTimeSeries(
+        StatsQueryExecutor effectiveExecutor = resolveEffectiveStatsQueryExecutor();
+        return effectiveExecutor.executeTimeSeries(
                 entityManager,
                 entityClass,
                 specification,
@@ -2076,7 +2133,8 @@ public abstract class AbstractBaseQueryResourceService<
                 ? statsEligibility.resolveMetricField(request.metric(), effectiveRegistry, "distribution")
                 : null;
         Specification<E> specification = resolveResourceFilterQuery(request.filter(), Pageable.unpaged()).effectiveSpecification();
-        return statsQueryExecutor.executeDistribution(
+        StatsQueryExecutor effectiveExecutor = resolveEffectiveStatsQueryExecutor();
+        return effectiveExecutor.executeDistribution(
                 entityManager,
                 entityClass,
                 specification,
@@ -2810,11 +2868,12 @@ public abstract class AbstractBaseQueryResourceService<
                 periodDescriptor.keyPropertyPath(), period.previousFrom(), period.previousTo(), period.timezone()
         ));
         // Executa current e previous sem supressao individual; a supressao LGPD atua no par (current, previous).
-        GroupByStatsResponse current = statsQueryExecutor.executeGroupBy(
+        StatsQueryExecutor effectiveExecutor = resolveEffectiveStatsQueryExecutor();
+        GroupByStatsResponse current = effectiveExecutor.executeGroupBy(
                 entityManager, entityClass, currentSpec, dimensions, unsuppressedMetrics, groupRequest,
                 null, candidateLimit + 1, candidateCellLimit, 0, properties.maxInMemorySampleRows()
         );
-        GroupByStatsResponse previous = statsQueryExecutor.executeGroupBy(
+        GroupByStatsResponse previous = effectiveExecutor.executeGroupBy(
                 entityManager, entityClass, previousSpec, dimensions, unsuppressedMetrics, groupRequest,
                 null, candidateLimit + 1, candidateCellLimit, 0, properties.maxInMemorySampleRows()
         );
@@ -2823,10 +2882,10 @@ public abstract class AbstractBaseQueryResourceService<
         }
 
         Map<Object, Long> currentPositiveNumeric = effectiveMinBucketCount > 0
-                ? statsQueryExecutor.resolveComparisonPositiveNumericCounts(entityManager, entityClass, currentSpec, descriptor, metrics)
+                ? effectiveExecutor.resolveComparisonPositiveNumericCounts(entityManager, entityClass, currentSpec, descriptor, metrics)
                 : Map.of();
         Map<Object, Long> previousPositiveNumeric = effectiveMinBucketCount > 0
-                ? statsQueryExecutor.resolveComparisonPositiveNumericCounts(entityManager, entityClass, previousSpec, descriptor, metrics)
+                ? effectiveExecutor.resolveComparisonPositiveNumericCounts(entityManager, entityClass, previousSpec, descriptor, metrics)
                 : Map.of();
 
         ComparisonSuppressionResult result = mergeAndSuppressComparisonBuckets(

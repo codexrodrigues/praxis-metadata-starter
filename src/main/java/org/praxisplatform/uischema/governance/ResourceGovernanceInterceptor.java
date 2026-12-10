@@ -9,6 +9,8 @@ import org.praxisplatform.uischema.options.service.OptionSourceQueryExecutor;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 import org.praxisplatform.uischema.service.base.ResourceFilterAccessScope;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.service.StatsQueryExecutor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.Collection;
@@ -105,6 +107,23 @@ public interface ResourceGovernanceInterceptor {
     }
 
     /**
+     * Envolve a execucao completa de consultas filtradas de colecao ({@code filter},
+     * {@code filterByCursor} e {@code locate}), permitindo extrair usos de campos de filtro e
+     * ordenacao ({@code FilterDTO} + {@code Pageable}/{@code Sort}) e estabelecer checkpoints de
+     * contexto antes da resolucao do escopo SQL.
+     */
+    default <T> T executeFilter(
+            BaseResourceQueryService<?, ?, ?> service,
+            String operation,
+            Object filterPayload,
+            Pageable pageable,
+            Sort sort,
+            Supplier<T> invocation
+    ) {
+        return invocation.get();
+    }
+
+    /**
      * Envolve a execucao completa dos endpoints genericos de opcoes ({@code /options/filter} e
      * {@code /options/by-ids}), permitindo estabelecer checkpoints de contexto e escopo de filtros
      * e ordenacoes antes da resolucao do acesso.
@@ -166,6 +185,18 @@ public interface ResourceGovernanceInterceptor {
             StatsFieldRegistry registry
     ) {
         return registry;
+    }
+
+    /**
+     * Decora ou envolve o {@link StatsQueryExecutor} utilizado para executar consultas analiticas
+     * ({@code groupByStats}, {@code timeSeriesStats}, {@code distributionStats} e
+     * {@code comparisonStats}) vinculadas a este servico.
+     */
+    default StatsQueryExecutor wrapStatsQueryExecutor(
+            BaseResourceQueryService<?, ?, ?> service,
+            StatsQueryExecutor executor
+    ) {
+        return executor;
     }
 
     /**
