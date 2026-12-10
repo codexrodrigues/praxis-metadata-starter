@@ -10,10 +10,14 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.annotation.MicroVisualization;
 import org.praxisplatform.uischema.annotation.MicroVisualizationKind;
+import org.praxisplatform.uischema.annotation.PresentationAppearance;
+import org.praxisplatform.uischema.annotation.PresentationPresenter;
+import org.praxisplatform.uischema.annotation.PresentationTone;
 import org.praxisplatform.uischema.annotation.RangeOperatorMode;
 import org.praxisplatform.uischema.annotation.ResourceReference;
 import org.praxisplatform.uischema.annotation.Threshold;
 import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiPresentation;
 import org.praxisplatform.uischema.annotation.UiRange;
 import org.praxisplatform.uischema.annotation.UiRangeBand;
 import org.praxisplatform.uischema.annotation.UiRangeMark;
@@ -41,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Resolver OpenAPI que enriquece schemas com a extensao {@code x-ui}.
@@ -329,6 +334,7 @@ public class CustomOpenApiResolver extends ModelResolver {
             applyMicroVisualization(property, annotations);
             applyUiFormat(property, annotations);
             applyUiRange(property, annotations);
+            applyUiPresentation(property, annotations);
             applyResourceReference(property, annotations);
         }
 
@@ -420,9 +426,10 @@ public class CustomOpenApiResolver extends ModelResolver {
         // Adiciona validações baseadas em @NotNull, @Size, etc.
         processJakartaValidationAnnotations(property, annotations, uiExtension);
 
-        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange) ===
+        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange, @UiPresentation) ===
         applyUiFormat(property, annotations);
         applyUiRange(property, annotations);
+        applyUiPresentation(property, annotations);
 
         // === ETAPA 4.5: Semântica canônica de apresentação de valor ===
         // Publica `x-ui.valuePresentation` a partir do contrato efetivo resolvido.
@@ -2270,6 +2277,12 @@ public class CustomOpenApiResolver extends ModelResolver {
                     putNestedExtraProperty(uiExtension, key, parsedValue);
                     continue;
                 }
+                if (FieldConfigProperties.PRESENTATION.getValue().equals(key)
+                        && parsedValue instanceof Map<?, ?> incomingMap
+                        && uiExtension.get(key) instanceof Map<?, ?> existingMap) {
+                    uiExtension.put(key, mergePresentationMaps(existingMap, incomingMap));
+                    continue;
+                }
                 uiExtension.put(key, parsedValue);
             }
         }
@@ -2623,6 +2636,128 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private void applyUiPresentation(Schema<?> property, Annotation[] annotations) {
+        UiPresentation pres = ResolverUtils.getAnnotation(UiPresentation.class, annotations);
+        if (pres == null) {
+            return;
+        }
+
+        if (ResolverUtils.getAnnotation(MicroVisualization.class, annotations) != null
+                && pres.presenter().isExplicit()
+                && pres.presenter() != PresentationPresenter.MICRO_VISUALIZATION) {
+            throw new IllegalArgumentException(
+                    "@UiPresentation(presenter='" + pres.presenter().wireValue()
+                            + "') conflicts with @MicroVisualization on property '" + property.getName() + "'.");
+        }
+
+        Map<String, Object> presentationUpdates = new LinkedHashMap<>();
+        if (pres.presenter().isExplicit()) {
+            presentationUpdates.put("presenter", pres.presenter().wireValue());
+        }
+        if (pres.appearance().isExplicit()) {
+            presentationUpdates.put("appearance", pres.appearance().wireValue());
+        }
+        if (pres.tone().isExplicit()) {
+            presentationUpdates.put("tone", pres.tone().wireValue());
+        }
+        String icon = asTrimmedString(pres.icon());
+        if (icon != null) {
+            presentationUpdates.put("icon", icon);
+        }
+        String label = asTrimmedString(pres.label());
+        if (label != null) {
+            presentationUpdates.put("label", label);
+        }
+        if (pres.prefix() != null && !pres.prefix().isBlank()) {
+            presentationUpdates.put("prefix", pres.prefix());
+        }
+        if (pres.suffix() != null && !pres.suffix().isBlank()) {
+            presentationUpdates.put("suffix", pres.suffix());
+        }
+        String badge = asTrimmedString(pres.badge());
+        if (badge != null) {
+            presentationUpdates.put("badge", badge);
+        }
+        String tooltip = asTrimmedString(pres.tooltip());
+        if (tooltip != null) {
+            presentationUpdates.put("tooltip", tooltip);
+        }
+        String iconTrue = asTrimmedString(pres.iconTrue());
+        if (iconTrue != null) {
+            presentationUpdates.put("iconTrue", iconTrue);
+        }
+        String iconFalse = asTrimmedString(pres.iconFalse());
+        if (iconFalse != null) {
+            presentationUpdates.put("iconFalse", iconFalse);
+        }
+        String labelTrue = asTrimmedString(pres.labelTrue());
+        if (labelTrue != null) {
+            presentationUpdates.put("labelTrue", labelTrue);
+        }
+        String labelFalse = asTrimmedString(pres.labelFalse());
+        if (labelFalse != null) {
+            presentationUpdates.put("labelFalse", labelFalse);
+        }
+        if (pres.toneTrue().isExplicit()) {
+            presentationUpdates.put("toneTrue", pres.toneTrue().wireValue());
+        }
+        if (pres.toneFalse().isExplicit()) {
+            presentationUpdates.put("toneFalse", pres.toneFalse().wireValue());
+        }
+
+        Map<String, Object> interactionsUpdates = new LinkedHashMap<>();
+        Boolean copyable = pres.copyable().toBoolean();
+        if (copyable != null) {
+            interactionsUpdates.put("copy", copyable);
+        }
+        Boolean details = pres.details().toBoolean();
+        if (details != null) {
+            interactionsUpdates.put("details", details);
+        }
+        Boolean expandable = pres.expandable().toBoolean();
+        if (expandable != null) {
+            interactionsUpdates.put("expand", expandable);
+        }
+        Boolean linkable = pres.linkable().toBoolean();
+        if (linkable != null) {
+            interactionsUpdates.put("link", linkable);
+        }
+
+        if (presentationUpdates.isEmpty() && interactionsUpdates.isEmpty()) {
+            return;
+        }
+
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (property.getName() != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, property.getName());
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
+        }
+
+        Map<String, Object> presentation;
+        Object existingPresentation = uiExtension.get(FieldConfigProperties.PRESENTATION.getValue());
+        if (existingPresentation instanceof Map<?, ?> existingMap) {
+            presentation = (Map<String, Object>) existingMap;
+        } else {
+            presentation = new LinkedHashMap<>();
+            uiExtension.put(FieldConfigProperties.PRESENTATION.getValue(), presentation);
+        }
+
+        presentation.putAll(presentationUpdates);
+
+        if (!interactionsUpdates.isEmpty()) {
+            Map<String, Object> interactions;
+            Object existingInteractions = presentation.get("interactions");
+            if (existingInteractions instanceof Map<?, ?> existingInterMap) {
+                interactions = (Map<String, Object>) existingInterMap;
+            } else {
+                interactions = new LinkedHashMap<>();
+                presentation.put("interactions", interactions);
+            }
+            interactions.putAll(interactionsUpdates);
+        }
+    }
+
     private void applyResourceReference(Schema<?> property, Annotation[] annotations) {
         ResourceReference reference = ResolverUtils.getAnnotation(ResourceReference.class, annotations);
         if (reference == null) {
@@ -2924,7 +3059,36 @@ public class CustomOpenApiResolver extends ModelResolver {
             }
             current = (Map<String, Object>) existingMap;
         }
+        if ("presentation.interactions".equals(dottedName)
+                && value instanceof Map<?, ?> incomingInteractions
+                && current.get("interactions") instanceof Map<?, ?> existingInteractions) {
+            current.put("interactions", mergeStringKeyMaps(existingInteractions, incomingInteractions));
+            return;
+        }
         current.put(parts[parts.length - 1], value);
+    }
+
+    private Map<String, Object> mergePresentationMaps(Map<?, ?> existingMap, Map<?, ?> incomingMap) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        existingMap.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        incomingMap.forEach((rawKey, rawVal) -> {
+            String key = String.valueOf(rawKey);
+            if ("interactions".equals(key)
+                    && rawVal instanceof Map<?, ?> incomingInteractions
+                    && merged.get("interactions") instanceof Map<?, ?> existingInteractions) {
+                merged.put("interactions", mergeStringKeyMaps(existingInteractions, incomingInteractions));
+            } else {
+                merged.put(key, rawVal);
+            }
+        });
+        return merged;
+    }
+
+    private Map<String, Object> mergeStringKeyMaps(Map<?, ?> existingMap, Map<?, ?> incomingMap) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        existingMap.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        incomingMap.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        return merged;
     }
 
     private Object parseNestedExtraPropertyValue(String rawValue) {
@@ -3143,13 +3307,18 @@ public class CustomOpenApiResolver extends ModelResolver {
             "label", "labelTrue", "labelFalse", "toneTrue", "toneFalse",
             "prefix", "suffix", "badge", "tooltip", "appearance",
             "valuePresentation", "visualization", "interactions");
-    private static final Set<String> PRESENTATION_PRESENTERS = Set.of(
-            "text", "badge", "chip", "status", "iconValue", "progress", "rating", "microVisualization");
-    private static final Set<String> PRESENTATION_TONES = Set.of(
-            "neutral", "muted", "primary", "secondary", "info", "success", "warning",
-            "danger", "critical", "positive", "negative");
-    private static final Set<String> PRESENTATION_APPEARANCES = Set.of(
-            "plain", "soft", "outlined", "filled");
+    private static final Set<String> PRESENTATION_PRESENTERS = Arrays.stream(PresentationPresenter.values())
+            .filter(PresentationPresenter::isExplicit)
+            .map(PresentationPresenter::wireValue)
+            .collect(Collectors.toUnmodifiableSet());
+    private static final Set<String> PRESENTATION_TONES = Arrays.stream(PresentationTone.values())
+            .filter(PresentationTone::isExplicit)
+            .map(PresentationTone::wireValue)
+            .collect(Collectors.toUnmodifiableSet());
+    private static final Set<String> PRESENTATION_APPEARANCES = Arrays.stream(PresentationAppearance.values())
+            .filter(PresentationAppearance::isExplicit)
+            .map(PresentationAppearance::wireValue)
+            .collect(Collectors.toUnmodifiableSet());
     private static final Set<String> PRESENTATION_INTERACTIONS = Set.of(
             "copy", "details", "expand", "link", "quickView");
 
@@ -3167,6 +3336,21 @@ public class CustomOpenApiResolver extends ModelResolver {
             throw new IllegalArgumentException(path + " must be an object.");
         }
         validatePresentationOverrideMap(presentationMap, path);
+        Object rawPresenter = presentationMap.get("presenter");
+        Object effectivePresenter = rawPresenter != null ? rawPresenter : presentationMap.get("variant");
+        if (PresentationPresenter.MICRO_VISUALIZATION.wireValue().equals(effectivePresenter)) {
+            if (!(presentationMap.get("visualization") instanceof Map<?, ?> visualization) || visualization.isEmpty()) {
+                throw new IllegalArgumentException(path
+                        + ".visualization must be a non-empty object when presenter is 'microVisualization'.");
+            }
+            boolean hasFallbackText = visualization.get("fallbackText") instanceof String fallback
+                    && !fallback.isBlank();
+            boolean hasFallbackTextExpr = (visualization.get("fallbackTextExpr") instanceof String expr
+                    && !expr.isBlank()) || visualization.get("fallbackTextExpr") instanceof Map<?, ?>;
+            if (!hasFallbackText && !hasFallbackTextExpr) {
+                throw new IllegalArgumentException(path + ".visualization.fallbackText must be a nonblank string.");
+            }
+        }
     }
 
     private void validatePresentationRules(Object parsedValue, String propertyPath) {

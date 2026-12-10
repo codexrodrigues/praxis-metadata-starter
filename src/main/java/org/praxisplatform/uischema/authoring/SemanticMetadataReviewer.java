@@ -9,9 +9,12 @@ import org.praxisplatform.uischema.annotation.DomainDataCategory;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.annotation.DomainGovernancePreset;
 import org.praxisplatform.uischema.annotation.DomainLineage;
+import org.praxisplatform.uischema.annotation.MicroVisualization;
+import org.praxisplatform.uischema.annotation.PresentationPresenter;
 import org.praxisplatform.uischema.annotation.RangeOperatorMode;
 import org.praxisplatform.uischema.annotation.UiBoolean;
 import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiPresentation;
 import org.praxisplatform.uischema.annotation.UiRange;
 import org.praxisplatform.uischema.annotation.UiRangeBand;
 import org.praxisplatform.uischema.annotation.UiRangeMark;
@@ -690,7 +693,8 @@ public class SemanticMetadataReviewer {
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.MicroVisualization.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.ResourceReference.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiFormat.class, annotations) != null
-                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null;
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiPresentation.class, annotations) != null;
     }
 
     private void reviewQuickViewAndResourceIdentity(
@@ -4312,12 +4316,13 @@ public class SemanticMetadataReviewer {
         }
         reviewUiSchemaOptions(targetType, field.getName(), uiSchema, issues);
         reviewUiSchemaStructuralContracts(targetType, field.getName(), field.getGenericType(), uiSchema, issues);
+        UiFormat uiFormat = findMemberAnnotation(declaringType, field, UiFormat.class);
         reviewUiFormatAndRange(
                 targetType,
                 field.getName(),
                 field.getGenericType(),
                 uiSchema,
-                findMemberAnnotation(declaringType, field, UiFormat.class),
+                uiFormat,
                 findMemberAnnotation(declaringType, field, UiRange.class),
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.Min.class),
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.Max.class),
@@ -4325,6 +4330,16 @@ public class SemanticMetadataReviewer {
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.DecimalMax.class),
                 issues
         );
+        UiPresentation uiPresentation = findMemberAnnotation(declaringType, field, UiPresentation.class);
+        reviewUiPresentationMember(
+                targetType,
+                field.getName(),
+                uiSchema,
+                uiPresentation,
+                findMemberAnnotation(declaringType, field, MicroVisualization.class),
+                issues
+        );
+        reviewPresentationIconAffixRedundancy(targetType, field.getName(), uiSchema, uiFormat, uiPresentation, issues);
         reviewFilterableProperty(
                 targetType,
                 field.getName(),
@@ -4432,12 +4447,13 @@ public class SemanticMetadataReviewer {
                 uiSchema,
                 issues
         );
+        UiFormat uiFormat = findGetterAnnotation(targetType, propertyName, UiFormat.class);
         reviewUiFormatAndRange(
                 targetType,
                 propertyName,
                 getterMethod != null ? getterMethod.getGenericReturnType() : null,
                 uiSchema,
-                findGetterAnnotation(targetType, propertyName, UiFormat.class),
+                uiFormat,
                 findGetterAnnotation(targetType, propertyName, UiRange.class),
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.Min.class),
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.Max.class),
@@ -4445,6 +4461,16 @@ public class SemanticMetadataReviewer {
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.DecimalMax.class),
                 issues
         );
+        UiPresentation uiPresentation = findGetterAnnotation(targetType, propertyName, UiPresentation.class);
+        reviewUiPresentationMember(
+                targetType,
+                propertyName,
+                uiSchema,
+                uiPresentation,
+                findGetterAnnotation(targetType, propertyName, MicroVisualization.class),
+                issues
+        );
+        reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, uiFormat, uiPresentation, issues);
         reviewFilterableProperty(
                 targetType,
                 propertyName,
@@ -5263,7 +5289,6 @@ public class SemanticMetadataReviewer {
             }
         }
         reviewDefaultGranularity(targetType, propertyName, memberGenericType, uiSchema, issues);
-        reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, issues);
     }
 
     private void reviewDefaultGranularity(
@@ -5502,19 +5527,32 @@ public class SemanticMetadataReviewer {
             Class<?> targetType,
             String propertyName,
             UISchema uiSchema,
+            UiFormat uiFormat,
+            UiPresentation uiPresentation,
             List<SemanticMetadataReviewIssue> issues
     ) {
+        if (uiSchema == null && uiPresentation == null) {
+            return;
+        }
         String explicitPresIcon = extractExtraPropertyValue(uiSchema, "presentation.icon");
         String explicitPresPrefix = extractExtraPropertyValue(uiSchema, "presentation.prefix");
         String explicitPresSuffix = extractExtraPropertyValue(uiSchema, "presentation.suffix");
 
+        String typedPresIcon = uiPresentation != null ? normalize(uiPresentation.icon()) : "";
+        String typedPresPrefix = uiPresentation != null ? normalize(uiPresentation.prefix()) : "";
+        String typedPresSuffix = uiPresentation != null ? normalize(uiPresentation.suffix()) : "";
+
         String effectivePrefix = !explicitPresPrefix.isBlank()
                 ? explicitPresPrefix
-                : (uiSchema.preset() == UISchemaPreset.ENTERPRISE_CODE ? "#" : "");
+                : (!typedPresPrefix.isBlank()
+                        ? typedPresPrefix
+                        : (uiSchema != null && uiSchema.preset() == UISchemaPreset.ENTERPRISE_CODE ? "#" : ""));
         String effectiveIcon = !explicitPresIcon.isBlank()
                 ? explicitPresIcon
-                : normalize(uiSchema.icon());
-        String effectiveSuffix = explicitPresSuffix;
+                : (!typedPresIcon.isBlank()
+                        ? typedPresIcon
+                        : (uiSchema != null ? normalize(uiSchema.icon()) : ""));
+        String effectiveSuffix = !explicitPresSuffix.isBlank() ? explicitPresSuffix : typedPresSuffix;
 
         String normalizedIcon = stripIconFamilyPrefix(effectiveIcon).toLowerCase(java.util.Locale.ROOT);
         if (normalizedIcon.isBlank()) {
@@ -5522,20 +5560,26 @@ public class SemanticMetadataReviewer {
         }
         boolean hashRedundant = ("tag".equals(normalizedIcon) || "numbers".equals(normalizedIcon))
                 && effectivePrefix.trim().startsWith("#");
-        boolean isPercentFormat = uiSchema.preset() == UISchemaPreset.PERCENTAGE_RATE
+        boolean isPercentFormat = uiSchema != null && (uiSchema.preset() == UISchemaPreset.PERCENTAGE_RATE
                 || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.PERCENT
-                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.FRACTION;
+                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.FRACTION);
         boolean percentRedundant = "percent".equals(normalizedIcon)
                 && (effectiveSuffix.contains("%") || isPercentFormat);
-        boolean isCurrencyFormat = uiSchema.preset() == UISchemaPreset.MONETARY_AMOUNT
-                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.CURRENCY;
-        boolean currencyRedundant = "attach_money".equals(normalizedIcon) && isCurrencyFormat;
+        boolean isCurrencyFormat = (uiSchema != null && (uiSchema.preset() == UISchemaPreset.MONETARY_AMOUNT
+                || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.CURRENCY))
+                || (uiFormat != null && !normalize(uiFormat.currency()).isBlank()
+                        && uiFormat.showCurrencySymbol() != UiBoolean.FALSE);
+        boolean hasCurrencyPrefix = effectivePrefix.contains("$")
+                || effectivePrefix.contains("\u20AC")
+                || effectivePrefix.contains("\u00A3");
+        boolean currencyRedundant = "attach_money".equals(normalizedIcon)
+                && (isCurrencyFormat || hasCurrencyPrefix);
         if (hashRedundant || percentRedundant || currencyRedundant) {
             String reasonDetail = hashRedundant
                     ? "prefix='" + effectivePrefix + "'"
                     : percentRedundant
                             ? (effectiveSuffix.contains("%") ? "suffix='" + effectiveSuffix + "'" : "percentage format")
-                            : "currency format";
+                            : (hasCurrencyPrefix ? "prefix='" + effectivePrefix + "'" : "currency format");
             issues.add(new SemanticMetadataReviewIssue(
                     SemanticMetadataIssueSeverity.WARNING,
                     "presentation-icon-affix-redundant",
@@ -5553,7 +5597,7 @@ public class SemanticMetadataReviewer {
             return "";
         }
         for (io.swagger.v3.oas.annotations.extensions.ExtensionProperty prop : uiSchema.extraProperties()) {
-            if (prop != null && targetKey.equals(prop.name())) {
+            if (prop != null && prop.name() != null && targetKey.equals(prop.name().trim())) {
                 return prop.value() == null ? "" : prop.value().trim();
             }
         }
@@ -5661,6 +5705,192 @@ public class SemanticMetadataReviewer {
             "startLabel",
             "endLabel"
     );
+
+    private static final Set<String> UI_PRESENTATION_EXTRA_KEYS = Set.of(
+            "presentation.presenter",
+            "presentation.variant",
+            "presentation.appearance",
+            "presentation.tone",
+            "presentation.icon",
+            "presentation.label",
+            "presentation.prefix",
+            "presentation.suffix",
+            "presentation.badge",
+            "presentation.tooltip",
+            "presentation.iconTrue",
+            "presentation.iconFalse",
+            "presentation.labelTrue",
+            "presentation.labelFalse",
+            "presentation.toneTrue",
+            "presentation.toneFalse",
+            "presentation.interactions.copy",
+            "presentation.interactions.details",
+            "presentation.interactions.expand",
+            "presentation.interactions.link"
+    );
+
+    private void reviewUiPresentationMember(
+            Class<?> targetType,
+            String propertyName,
+            UISchema uiSchema,
+            UiPresentation uiPresentation,
+            MicroVisualization microVisualization,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        java.util.Map<String, String> extraMap = collectExtraPropertiesMap(uiSchema);
+        java.util.Set<String> presentationExtraKeys = collectEffectivePresentationExtraKeys(extraMap);
+        boolean hasVisualizationExtra = presentationExtraKeys.stream()
+                .anyMatch(key -> "presentation.visualization".equals(key)
+                        || key.startsWith("presentation.visualization."));
+
+        if (uiPresentation != null) {
+            if (microVisualization != null
+                    && uiPresentation.presenter().isExplicit()
+                    && uiPresentation.presenter() != PresentationPresenter.MICRO_VISUALIZATION) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uipresentation-conflict-with-microvisualization",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiPresentation(presenter=" + uiPresentation.presenter().name()
+                                + ") conflicts with @MicroVisualization."
+                ));
+            }
+            if (uiPresentation.presenter() == PresentationPresenter.MICRO_VISUALIZATION
+                    && microVisualization == null
+                    && !hasVisualizationExtra) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uipresentation-microvisualization-missing",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiPresentation(presenter=MICRO_VISUALIZATION) requires @MicroVisualization or x-ui.presentation.visualization."
+                ));
+            }
+            checkUiPresentationIcon(targetType, propertyName, "icon", uiPresentation.icon(), issues);
+            checkUiPresentationIcon(targetType, propertyName, "iconTrue", uiPresentation.iconTrue(), issues);
+            checkUiPresentationIcon(targetType, propertyName, "iconFalse", uiPresentation.iconFalse(), issues);
+        }
+
+        for (String key : UI_PRESENTATION_EXTRA_KEYS) {
+            if (!presentationExtraKeys.contains(key)) {
+                continue;
+            }
+            if (uiPresentation != null && isUiPresentationAttributeExplicit(uiPresentation, key)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uipresentation-extra-property-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "Key '" + key + "' is declared in both @UiPresentation and @UISchema.extraProperties; remove the extraProperties entry."
+                ));
+            } else {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uipresentation-prefer-typed-annotation",
+                        targetType.getName(),
+                        propertyName,
+                        "Prefer @UiPresentation instead of @ExtensionProperty(name = \"" + key + "\")."
+                ));
+            }
+        }
+    }
+
+    private java.util.Set<String> collectEffectivePresentationExtraKeys(java.util.Map<String, String> extraMap) {
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+        if (extraMap == null || extraMap.isEmpty()) {
+            return keys;
+        }
+        for (String rawKey : extraMap.keySet()) {
+            if (rawKey.startsWith("presentation.") && !"presentation.interactions".equals(rawKey)) {
+                keys.add(rawKey);
+            }
+        }
+        String rawPresentationObj = extraMap.get("presentation");
+        if (rawPresentationObj != null) {
+            String trimmed = rawPresentationObj.trim();
+            if (trimmed.startsWith("{")) {
+                try {
+                    java.util.Map<?, ?> parsed = JSON_MAPPER.readValue(trimmed, java.util.Map.class);
+                    if (parsed != null) {
+                        for (java.util.Map.Entry<?, ?> entry : parsed.entrySet()) {
+                            String entryKey = String.valueOf(entry.getKey());
+                            if ("interactions".equals(entryKey) && entry.getValue() instanceof java.util.Map<?, ?> interMap) {
+                                for (Object interKey : interMap.keySet()) {
+                                    keys.add("presentation.interactions." + interKey);
+                                }
+                            } else {
+                                keys.add("presentation." + entryKey);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // Malformed JSON is reported fail-closed by CustomOpenApiResolver.
+                }
+            }
+        }
+        String rawInteractionsObj = extraMap.get("presentation.interactions");
+        if (rawInteractionsObj != null) {
+            String trimmed = rawInteractionsObj.trim();
+            if (trimmed.startsWith("{")) {
+                try {
+                    java.util.Map<?, ?> parsed = JSON_MAPPER.readValue(trimmed, java.util.Map.class);
+                    if (parsed != null) {
+                        for (Object interKey : parsed.keySet()) {
+                            keys.add("presentation.interactions." + interKey);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // Malformed JSON is reported fail-closed by CustomOpenApiResolver.
+                }
+            }
+        }
+        return keys;
+    }
+
+    private void checkUiPresentationIcon(
+            Class<?> targetType,
+            String propertyName,
+            String attrName,
+            String rawIcon,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String icon = normalize(rawIcon);
+        if (!icon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(icon))) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uipresentation-icon-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    "@UiPresentation(" + attrName + "='" + icon + "') must be a lowercase snake_case Material Icons ligature."
+            ));
+        }
+    }
+
+    private boolean isUiPresentationAttributeExplicit(UiPresentation pres, String key) {
+        return switch (key) {
+            case "presentation.presenter", "presentation.variant" -> pres.presenter().isExplicit();
+            case "presentation.appearance" -> pres.appearance().isExplicit();
+            case "presentation.tone" -> pres.tone().isExplicit();
+            case "presentation.icon" -> !normalize(pres.icon()).isBlank();
+            case "presentation.label" -> !normalize(pres.label()).isBlank();
+            case "presentation.prefix" -> pres.prefix() != null && !pres.prefix().isBlank();
+            case "presentation.suffix" -> pres.suffix() != null && !pres.suffix().isBlank();
+            case "presentation.badge" -> !normalize(pres.badge()).isBlank();
+            case "presentation.tooltip" -> !normalize(pres.tooltip()).isBlank();
+            case "presentation.iconTrue" -> !normalize(pres.iconTrue()).isBlank();
+            case "presentation.iconFalse" -> !normalize(pres.iconFalse()).isBlank();
+            case "presentation.labelTrue" -> !normalize(pres.labelTrue()).isBlank();
+            case "presentation.labelFalse" -> !normalize(pres.labelFalse()).isBlank();
+            case "presentation.toneTrue" -> pres.toneTrue().isExplicit();
+            case "presentation.toneFalse" -> pres.toneFalse().isExplicit();
+            case "presentation.interactions.copy" -> pres.copyable().toBoolean() != null;
+            case "presentation.interactions.details" -> pres.details().toBoolean() != null;
+            case "presentation.interactions.expand" -> pres.expandable().toBoolean() != null;
+            case "presentation.interactions.link" -> pres.linkable().toBoolean() != null;
+            default -> false;
+        };
+    }
 
     private void reviewUiFormatAndRange(
             Class<?> targetType,

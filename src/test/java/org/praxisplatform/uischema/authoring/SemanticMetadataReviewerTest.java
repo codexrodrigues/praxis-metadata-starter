@@ -3872,6 +3872,205 @@ class SemanticMetadataReviewerTest {
         assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING, "uirange-prefer-typed-annotation", "invalidRange"));
     }
 
+    @java.lang.annotation.Target({
+            java.lang.annotation.ElementType.FIELD,
+            java.lang.annotation.ElementType.METHOD,
+            java.lang.annotation.ElementType.RECORD_COMPONENT,
+            java.lang.annotation.ElementType.ANNOTATION_TYPE
+    })
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+    @org.praxisplatform.uischema.annotation.UiPresentation(
+            presenter = org.praxisplatform.uischema.annotation.PresentationPresenter.STATUS,
+            appearance = org.praxisplatform.uischema.annotation.PresentationAppearance.SOFT,
+            tone = org.praxisplatform.uischema.annotation.PresentationTone.SUCCESS
+    )
+    @interface SoftStatusPresentationStereotype {
+    }
+
+    static final class ValidUiPresentationDTO {
+        @Schema(description = "Situacao operacional consolidada no ciclo de vida do contrato.")
+        @UISchema(label = "Situacao", controlType = FieldControlType.SELECT)
+        @SoftStatusPresentationStereotype
+        private String statusCode;
+
+        @Schema(description = "Progresso percentual da meta operacional com apresentacao suave.")
+        @UISchema(label = "Progresso")
+        @org.praxisplatform.uischema.annotation.MicroVisualization(
+                kind = org.praxisplatform.uischema.annotation.MicroVisualizationKind.BULLET,
+                valueExpr = "= row.actual",
+                targetExpr = "= row.target",
+                fallbackText = "Sem dados"
+        )
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                appearance = org.praxisplatform.uischema.annotation.PresentationAppearance.SOFT,
+                tooltip = "Comparativo mensal",
+                details = org.praxisplatform.uischema.annotation.UiBoolean.TRUE
+        )
+        private Integer targetProgress;
+
+        @Schema(description = "Identificador com binding de Quick View e regras condicionais sem aviso.")
+        @UISchema(
+                label = "Departamento",
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "presentation.interactions.quickView",
+                                value = "{\"resourceKey\":\"human-resources.departments\",\"surfaceId\":\"detail\"}"
+                        ),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "presentationRules",
+                                value = "[{\"when\":{\"==\":[{\"var\":\"row.active\"},true]},\"set\":{\"tone\":\"success\"}}]"
+                        )
+                }
+        )
+        private String departmentName;
+    }
+
+    static final class InvalidUiPresentationDTO {
+        @Schema(description = "Indicador com conflito direto entre micro-visualizacao e badge.")
+        @UISchema(label = "Indicador")
+        @org.praxisplatform.uischema.annotation.MicroVisualization(
+                kind = org.praxisplatform.uischema.annotation.MicroVisualizationKind.RADIAL,
+                valueExpr = "= row.score",
+                fallbackText = "0%"
+        )
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                presenter = org.praxisplatform.uischema.annotation.PresentationPresenter.BADGE
+        )
+        private Integer microVizConflict;
+
+        @Schema(description = "Campo com icones fora do padrao snake_case em @UiPresentation.")
+        @UISchema(label = "Icones invalidos")
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                icon = "ShieldCheck",
+                iconTrue = "CheckCircle",
+                iconFalse = "CancelIcon"
+        )
+        private Boolean invalidIcons;
+
+        @Schema(description = "Campo com conflito entre @UiPresentation e presentation.variant + migracao.")
+        @UISchema(
+                label = "Conflito apresentacao",
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "presentation.variant", value = "chip"),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "presentation.tone", value = "info")
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                presenter = org.praxisplatform.uischema.annotation.PresentationPresenter.BADGE
+        )
+        private String variantConflictAndPrefer;
+
+        @Schema(description = "Codigo interno com redundancia entre icon tag e prefixo # via @UiPresentation.")
+        @UISchema(label = "Codigo")
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                presenter = org.praxisplatform.uischema.annotation.PresentationPresenter.ICON_VALUE,
+                icon = "tag",
+                prefix = "#"
+        )
+        private Long redundantHashAffix;
+
+        @Schema(description = "Taxa com redundancia entre icon percent e sufixo % via @UiPresentation.")
+        @UISchema(label = "Taxa")
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                icon = "percent",
+                suffix = "%"
+        )
+        private java.math.BigDecimal redundantPercentAffix;
+
+        @Schema(description = "Campo com presenter microVisualization sem @MicroVisualization.")
+        @UISchema(label = "Orfao")
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                presenter = org.praxisplatform.uischema.annotation.PresentationPresenter.MICRO_VISUALIZATION
+        )
+        private Integer orphanMicroVizPresenter;
+
+        @Schema(description = "Campo com objeto JSON em extraProperties de presentation conflitando e sugerindo migracao.")
+        @UISchema(
+                label = "Objeto presentation",
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "presentation",
+                                value = "{\"presenter\":\"badge\",\"tone\":\"info\",\"interactions\":{\"link\":true,\"quickView\":{\"resourceKey\":\"hr.people\",\"surfaceId\":\"detail\"}}}"
+                        ),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "presentation.interactions",
+                                value = "{\"copy\":true}"
+                        )
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiPresentation(
+                presenter = org.praxisplatform.uischema.annotation.PresentationPresenter.CHIP,
+                copyable = org.praxisplatform.uischema.annotation.UiBoolean.FALSE
+        )
+        private String objectExtraPropertyConflict;
+
+        @Schema(description = "Salario com icone attach_money redundante com @UiFormat(currency).")
+        @UISchema(label = "Salario")
+        @org.praxisplatform.uischema.annotation.UiFormat(currency = "BRL")
+        @org.praxisplatform.uischema.annotation.UiPresentation(icon = "attach_money")
+        private java.math.BigDecimal redundantCurrencyViaUiFormat;
+
+        @Schema(description = "Desconto com icone attach_money redundante com prefixo monetario.")
+        @UISchema(label = "Desconto")
+        @org.praxisplatform.uischema.annotation.UiPresentation(icon = "attach_money", prefix = "R$ ")
+        private java.math.BigDecimal redundantCurrencyViaPrefix;
+    }
+
+    static final class GetterOnlyUiPresentationDTO {
+        @Schema(description = "Marcador calculado com icone invalido somente no getter.")
+        @org.praxisplatform.uischema.annotation.UiPresentation(icon = "BadIcon")
+        public String getComputedBadge() {
+            return "";
+        }
+    }
+
+    @Test
+    void validatesUiPresentationContractsMergeRulesAndAffixRedundancy() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+
+        SemanticMetadataReviewReport validReport = reviewer.review(ValidUiPresentationDTO.class);
+        assertTrue(validReport.issues().isEmpty(), validReport.issues().toString());
+
+        SemanticMetadataReviewReport getterReport = reviewer.review(GetterOnlyUiPresentationDTO.class);
+        assertTrue(hasIssue(getterReport, SemanticMetadataIssueSeverity.ERROR,
+                "uipresentation-icon-invalid", "computedBadge"), getterReport.issues().toString());
+
+        SemanticMetadataReviewReport invalidReport = reviewer.review(InvalidUiPresentationDTO.class);
+        assertTrue(invalidReport.hasErrors(), invalidReport.issues().toString());
+
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uipresentation-conflict-with-microvisualization", "microVizConflict"));
+        assertEquals(3, invalidReport.issues().stream()
+                        .filter(i -> "uipresentation-icon-invalid".equals(i.code())
+                                && "invalidIcons".equals(i.fieldName()))
+                        .count(),
+                invalidReport.issues().toString());
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uipresentation-extra-property-conflict", "variantConflictAndPrefer"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "uipresentation-prefer-typed-annotation", "variantConflictAndPrefer"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "presentation-icon-affix-redundant", "redundantHashAffix"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "presentation-icon-affix-redundant", "redundantPercentAffix"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uipresentation-microvisualization-missing", "orphanMicroVizPresenter"));
+        assertEquals(2, invalidReport.issues().stream()
+                        .filter(i -> "uipresentation-extra-property-conflict".equals(i.code())
+                                && "objectExtraPropertyConflict".equals(i.fieldName()))
+                        .count(),
+                invalidReport.issues().toString());
+        assertEquals(2, invalidReport.issues().stream()
+                        .filter(i -> "uipresentation-prefer-typed-annotation".equals(i.code())
+                                && "objectExtraPropertyConflict".equals(i.fieldName()))
+                        .count(),
+                invalidReport.issues().toString());
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "presentation-icon-affix-redundant", "redundantCurrencyViaUiFormat"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "presentation-icon-affix-redundant", "redundantCurrencyViaPrefix"));
+    }
+
     private static boolean hasIssue(
             SemanticMetadataReviewReport report,
             SemanticMetadataIssueSeverity severity,
