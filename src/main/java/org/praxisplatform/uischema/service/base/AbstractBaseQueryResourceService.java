@@ -2843,7 +2843,8 @@ public abstract class AbstractBaseQueryResourceService<
         int candidateLimit = properties.maxComparisonCandidates();
         GroupByStatsRequest<FilterDTO> groupRequest = new GroupByStatsRequest<>(
                 request.filter(), request.field(), request.metrics().get(0), candidateLimit + 1,
-                StatsBucketOrder.KEY_ASC, request.metrics()
+                StatsBucketOrder.KEY_ASC, request.metrics(),
+                null, null, null, null, null, null, request.periodField()
         );
 
         StatsFieldDescriptor unsuppressedDescriptor = descriptor.withMinBucketCount(0);

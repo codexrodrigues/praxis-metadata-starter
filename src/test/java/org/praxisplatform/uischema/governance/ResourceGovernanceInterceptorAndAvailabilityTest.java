@@ -1149,6 +1149,7 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
         AtomicInteger executeFilterCount = new AtomicInteger();
         AtomicInteger wrap1Calls = new AtomicInteger();
         AtomicInteger wrap2Calls = new AtomicInteger();
+        List<GroupByStatsRequest<?>> observedGroupByRequests = new ArrayList<>();
 
         StatsQueryExecutor rawExecutor = new StatsQueryExecutor() {
             @Override
@@ -1168,6 +1169,7 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
                     int maxCells, int defaultMinBucketCount, int maxInMemorySampleRows
             ) {
                 events.add("raw-groupBy");
+                observedGroupByRequests.add(request);
                 return new GroupByStatsResponse(
                         request.field(),
                         request.primaryMetric(),
@@ -1363,6 +1365,11 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
                 "w2-comparisonCounts", "w1-comparisonCounts", "raw-comparisonCounts",
                 "w2-comparisonCounts", "w1-comparisonCounts", "raw-comparisonCounts"
         );
+        assertThat(observedGroupByRequests).hasSize(3);
+        assertThat(observedGroupByRequests.get(1).periodField()).isEqualTo("createdAt");
+        assertThat(observedGroupByRequests.get(1).hasTemporalWindow()).isFalse();
+        assertThat(observedGroupByRequests.get(2).periodField()).isEqualTo("createdAt");
+        assertThat(observedGroupByRequests.get(2).hasTemporalWindow()).isFalse();
         assertThat(executeFilterCount.get()).isZero();
     }
 

@@ -196,4 +196,27 @@ class RestApiResponseFieldAccessTest {
         assertThat(legacySixArg.getFieldAccess()).isNull();
         assertThat(objectMapper.writeValueAsString(legacySixArg)).doesNotContain("_fieldAccess");
     }
+
+    @Test
+    void deserializesRestApiResponseWithAndWithoutFieldAccessAndPreservesBuilderDefaultTimestamp() throws Exception {
+        Map<String, Object> fieldAccess = Map.of(
+                "taxId", FieldAccessProjection.masked("CPF_CNPJ_PARTIAL", false, "Masked")
+        );
+        RestApiResponse<Map<String, Object>> original = RestApiResponse.success(
+                Map.of("id", 101, "taxId", "***.290.510-**"),
+                null,
+                fieldAccess
+        );
+        assertThat(original.getTimestamp()).isNotNull();
+
+        String withFieldAccessJson = objectMapper.writeValueAsString(original);
+        RestApiResponse<?> decodedWithFieldAccess = objectMapper.readValue(withFieldAccessJson, RestApiResponse.class);
+        assertThat(decodedWithFieldAccess.getStatus()).isEqualTo(RestApiResponseStatus.SUCCESS);
+        assertThat(decodedWithFieldAccess.getFieldAccess()).containsKey("taxId");
+
+        String withoutFieldAccessJson = objectMapper.writeValueAsString(RestApiResponse.success(Map.of("id", 101), null));
+        RestApiResponse<?> decodedWithoutFieldAccess = objectMapper.readValue(withoutFieldAccessJson, RestApiResponse.class);
+        assertThat(decodedWithoutFieldAccess.getStatus()).isEqualTo(RestApiResponseStatus.SUCCESS);
+        assertThat(decodedWithoutFieldAccess.getFieldAccess()).isNull();
+    }
 }
