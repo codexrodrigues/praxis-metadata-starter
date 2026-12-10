@@ -3634,4 +3634,251 @@ class SemanticMetadataReviewerTest {
         @UISchema(label = "Campo 4", quickViewVisible = true, quickViewOrder = 4)
         private String f4;
     }
+
+    @java.lang.annotation.Target({
+            java.lang.annotation.ElementType.FIELD,
+            java.lang.annotation.ElementType.METHOD,
+            java.lang.annotation.ElementType.RECORD_COMPONENT,
+            java.lang.annotation.ElementType.ANNOTATION_TYPE
+    })
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+    @org.praxisplatform.uischema.annotation.UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)
+    @interface BrlFormatStereotype {
+    }
+
+    static final class ValidUiFormatAndRangeDTO {
+        @Schema(description = "Salario base contratual do colaborador.")
+        @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salario base")
+        @BrlFormatStereotype
+        private java.math.BigDecimal baseSalary;
+
+        @Schema(description = "Data de admissao civil do colaborador.")
+        @UISchema(preset = UISchemaPreset.LOCAL_DATE, label = "Admissao")
+        @org.praxisplatform.uischema.annotation.UiFormat(locale = "pt-BR", displayFormat = "dd/MM/yyyy")
+        private java.time.LocalDate admissionDate;
+
+        @Schema(description = "Faixa salarial utilizada para filtragem operacional.")
+        @UISchema(
+                label = "Faixa salarial",
+                controlType = FieldControlType.INLINE_CURRENCY_RANGE,
+                numericMin = "0",
+                numericMax = "50000"
+        )
+        @BrlFormatStereotype
+        @org.praxisplatform.uischema.annotation.UiRange(
+                panelTitle = "Faixa salarial",
+                panelIcon = "payments",
+                sliderStep = "500",
+                shiftStep = "1000",
+                minDistance = "500",
+                maxDistance = "40000",
+                operatorModes = {
+                        org.praxisplatform.uischema.annotation.RangeOperatorMode.BETWEEN,
+                        org.praxisplatform.uischema.annotation.RangeOperatorMode.LTE
+                },
+                defaultOperatorMode = org.praxisplatform.uischema.annotation.RangeOperatorMode.BETWEEN,
+                presets = {
+                        @org.praxisplatform.uischema.annotation.UiRangePreset(
+                                id = "upto-5k",
+                                label = "Ate 5 mil",
+                                max = "5000",
+                                icon = "payments",
+                                mode = org.praxisplatform.uischema.annotation.RangeOperatorMode.LTE
+                        )
+                },
+                marks = {
+                        @org.praxisplatform.uischema.annotation.UiRangeMark(value = "5000", label = "Piso")
+                },
+                semanticBands = {
+                        @org.praxisplatform.uischema.annotation.UiRangeBand(start = "0", end = "5000", label = "Base")
+                }
+        )
+        private List<java.math.BigDecimal> salaryBetween;
+
+        @Schema(description = "Instante de auditoria formatado pelo preset audit-timestamp.")
+        @UISchema(preset = UISchemaPreset.AUDIT_TIMESTAMP, label = "Auditado em")
+        @org.praxisplatform.uischema.annotation.UiFormat(locale = "pt-BR", displayFormat = "dd/MM/yyyy HH:mm")
+        private String auditTimestampText;
+
+        @Schema(description = "Faixa com array UNSPECIFIED de operatorModes nao gera falso conflito.")
+        @UISchema(
+                label = "Faixa neutra",
+                controlType = FieldControlType.INLINE_CURRENCY_RANGE,
+                extraProperties = @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                        name = "operatorModes",
+                        value = "[\"between\"]"
+                )
+        )
+        @org.praxisplatform.uischema.annotation.UiRange(
+                operatorModes = org.praxisplatform.uischema.annotation.RangeOperatorMode.UNSPECIFIED
+        )
+        private List<java.math.BigDecimal> unspecifiedOperatorModesOnly;
+    }
+
+    static final class GetterOnlyUiFormatAndRangeDTO {
+        @Schema(description = "Valor monetario calculado exposto somente por getter.")
+        @org.praxisplatform.uischema.annotation.UiFormat(currency = "BLR")
+        public java.math.BigDecimal getComputedAmount() {
+            return java.math.BigDecimal.ZERO;
+        }
+
+        @Schema(description = "Lista textual anotada incorretamente com @UiRange somente no getter.")
+        @org.praxisplatform.uischema.annotation.UiRange(panelTitle = "Invalido no getter")
+        public List<String> getComputedLabels() {
+            return List.of();
+        }
+    }
+
+    static final class InvalidUiFormatAndRangeDTO {
+        @Schema(description = "Identificador tecnico com anotacao monetaria indevida.")
+        @UISchema(preset = UISchemaPreset.ENTERPRISE_ID, label = "ID")
+        @org.praxisplatform.uischema.annotation.UiFormat(currency = "BRL")
+        private Long enterpriseIdWithCurrency;
+
+        @Schema(description = "Lista de strings com @UiRange e controlType AUTO.")
+        @UISchema(label = "Tags com range")
+        @org.praxisplatform.uischema.annotation.UiRange(panelTitle = "Invalido")
+        private List<String> stringListWithRange;
+
+        @Schema(description = "Lista de datas com @UiRange e controlType AUTO.")
+        @UISchema(label = "Datas com range")
+        @org.praxisplatform.uischema.annotation.UiRange(panelTitle = "Invalido")
+        private List<java.time.LocalDate> dateListWithRange;
+
+        @Schema(description = "Campo com moeda invalida e locale malformado.")
+        @UISchema(label = "Moeda invalida", controlType = FieldControlType.CURRENCY_INPUT)
+        @org.praxisplatform.uischema.annotation.UiFormat(
+                currency = "real",
+                locale = "pt_BR_invalid",
+                decimalPlaces = -2,
+                displayFormat = "dd/MM/yyyy"
+        )
+        private java.math.BigDecimal badFormat;
+
+        @Schema(description = "Campo de data com configuracao de moeda indevida.")
+        @UISchema(label = "Data com moeda", controlType = FieldControlType.DATE_PICKER)
+        @org.praxisplatform.uischema.annotation.UiFormat(currency = "BRL")
+        private java.time.LocalDate currencyOnDate;
+
+        @Schema(description = "Campo legado e conflitante com @UiFormat.")
+        @UISchema(
+                label = "Conflito formatacao",
+                controlType = FieldControlType.CURRENCY_INPUT,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "currency", value = "USD"),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "locale", value = "pt-BR")
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiFormat(currency = "BRL")
+        private java.math.BigDecimal conflictAndPreferFormat;
+
+        @Schema(description = "Campo escalar anotado indevidamente com @UiRange.")
+        @UISchema(label = "Escalar com range", controlType = FieldControlType.CURRENCY_INPUT)
+        @org.praxisplatform.uischema.annotation.UiRange(panelTitle = "Invalido")
+        private java.math.BigDecimal scalarWithRange;
+
+        @Schema(description = "Slider simples usando operatorModes nao suportados.")
+        @UISchema(label = "Slider operador", controlType = FieldControlType.RANGE_SLIDER)
+        @org.praxisplatform.uischema.annotation.UiRange(
+                operatorModes = org.praxisplatform.uischema.annotation.RangeOperatorMode.BETWEEN
+        )
+        private List<Integer> sliderWithOperators;
+
+        @Schema(description = "Faixa com limites, passos, icones, conflitos e Bean Validation invalidos.")
+        @jakarta.validation.constraints.Min(100)
+        @jakarta.validation.constraints.Max(1000)
+        @UISchema(
+                label = "Faixa invalida",
+                controlType = FieldControlType.INLINE_CURRENCY_RANGE,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "sliderStep", value = "50"),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(name = "shiftStep", value = "100")
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiRange(
+                panelIcon = "Payments",
+                sliderStep = "0",
+                minDistance = "500",
+                maxDistance = "200",
+                showOperatorModes = org.praxisplatform.uischema.annotation.UiBoolean.FALSE,
+                operatorModes = org.praxisplatform.uischema.annotation.RangeOperatorMode.BETWEEN,
+                defaultOperatorMode = org.praxisplatform.uischema.annotation.RangeOperatorMode.GTE,
+                showMarks = org.praxisplatform.uischema.annotation.UiBoolean.FALSE,
+                marks = {
+                        @org.praxisplatform.uischema.annotation.UiRangeMark(value = "2000", label = "Fora do max")
+                },
+                presets = {
+                        @org.praxisplatform.uischema.annotation.UiRangePreset(id = "dup", label = "", min = "600", max = "400", icon = "BadIcon"),
+                        @org.praxisplatform.uischema.annotation.UiRangePreset(id = "dup", label = "Conflito value", min = "200", value = "300"),
+                        @org.praxisplatform.uischema.annotation.UiRangePreset(id = "out", label = "Abaixo min", min = "10", mode = org.praxisplatform.uischema.annotation.RangeOperatorMode.GTE)
+                },
+                semanticBands = {
+                        @org.praxisplatform.uischema.annotation.UiRangeBand(start = "500", end = "300")
+                }
+        )
+        private List<java.math.BigDecimal> invalidRange;
+    }
+
+    @Test
+    void validatesUiFormatAndUiRangeContractsAndStereotypes() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+
+        SemanticMetadataReviewReport validReport = reviewer.review(ValidUiFormatAndRangeDTO.class);
+        assertTrue(validReport.issues().stream()
+                        .filter(i -> !"unspecifiedOperatorModesOnly".equals(i.fieldName()))
+                        .toList().isEmpty(),
+                validReport.issues().toString());
+        assertTrue(validReport.issues().stream().noneMatch(i -> i.severity() == SemanticMetadataIssueSeverity.ERROR),
+                validReport.issues().toString());
+        assertFalse(hasIssue(validReport, SemanticMetadataIssueSeverity.ERROR,
+                "uirange-extra-property-conflict", "unspecifiedOperatorModesOnly"),
+                validReport.issues().toString());
+
+        SemanticMetadataReviewReport getterReport = reviewer.review(GetterOnlyUiFormatAndRangeDTO.class);
+        assertTrue(hasIssue(getterReport, SemanticMetadataIssueSeverity.ERROR,
+                "uiformat-currency-invalid-iso4217", "computedAmount"), getterReport.issues().toString());
+        assertTrue(hasIssue(getterReport, SemanticMetadataIssueSeverity.ERROR,
+                "uirange-control-type-incompatible", "computedLabels"), getterReport.issues().toString());
+
+        SemanticMetadataReviewReport invalidReport = reviewer.review(InvalidUiFormatAndRangeDTO.class);
+        assertTrue(invalidReport.hasErrors(), invalidReport.issues().toString());
+
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uiformat-currency-on-non-numeric-control", "enterpriseIdWithCurrency"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uirange-control-type-incompatible", "stringListWithRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uirange-control-type-incompatible", "dateListWithRange"));
+
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uiformat-currency-invalid-iso4217", "badFormat"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uiformat-locale-invalid", "badFormat"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uiformat-decimal-places-invalid", "badFormat"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uiformat-display-format-incompatible", "badFormat"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uiformat-currency-on-non-numeric-control", "currencyOnDate"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uiformat-extra-property-conflict", "conflictAndPreferFormat"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING, "uiformat-prefer-typed-annotation", "conflictAndPreferFormat"));
+
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-control-type-incompatible", "scalarWithRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-operator-modes-unsupported", "sliderWithOperators"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-panel-icon-invalid", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-operator-modes-conflict", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-default-operator-not-enabled", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-marks-conflict", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-preset-label-blank", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-preset-duplicate-id", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-preset-icon-invalid", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-bounds-invalid", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR, "uirange-extra-property-conflict", "invalidRange"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING, "uirange-prefer-typed-annotation", "invalidRange"));
+    }
+
+    private static boolean hasIssue(
+            SemanticMetadataReviewReport report,
+            SemanticMetadataIssueSeverity severity,
+            String code,
+            String fieldName
+    ) {
+        return report.issues().stream().anyMatch(i ->
+                i.severity() == severity && code.equals(i.code()) && fieldName.equals(i.fieldName()));
+    }
 }

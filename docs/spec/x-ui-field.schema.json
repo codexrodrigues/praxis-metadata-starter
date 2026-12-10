@@ -133,7 +133,10 @@
         "email-contact",
         "phone-contact",
         "integer-counter",
-        "percentage-rate"
+        "percentage-rate",
+        "local-date",
+        "local-date-time",
+        "entity-lookup"
       ]
     },
     "group": { "type": "string" },
@@ -291,7 +294,17 @@
     },
     "quickPresets": {
       "oneOf": [
-        { "type": "array", "items": { "type": ["string", "object"] } },
+        { "type": "boolean" },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/definitions/rangeQuickPreset" },
+              { "type": "number" },
+              { "type": "string" }
+            ]
+          }
+        },
         { "type": "string" }
       ]
     },
@@ -434,6 +447,13 @@
       "$ref": "#/definitions/inlineOverlay",
       "description": "Inline overlay commit/action metadata. It controls UI materialization only; submitted filters still use their canonical value shape."
     },
+    "displayFormat": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "additionalProperties": true }
+      ],
+      "description": "Display format pattern or preset for temporal/range controls (e.g., 'dd/MM/yyyy', 'dd/MM/yyyy HH:mm', 'month-short-range') or structured object config for year inputs."
+    },
     "defaultGranularity": {
       "type": "string",
       "enum": ["day", "month", "year"],
@@ -461,7 +481,7 @@
     "numericFormat": {
       "type": "string",
       "enum": [
-        "integer", "decimal", "currency", "scientific", "time", "date", "date-time", "duration", "number", "fraction", "percent"
+        "integer", "year", "decimal", "currency", "scientific", "time", "date", "date-time", "duration", "number", "fraction", "percent"
       ]
     },
     "valuePresentation": {
@@ -963,6 +983,25 @@
     "inlineCurrencyRangeOperatorMode": {
       "type": "string",
       "enum": ["between", "gte", "lte", "eq"]
+    },
+    "rangeQuickPreset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "icon": { "type": "string", "minLength": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "start": { "type": ["number", "string"] },
+        "end": { "type": ["number", "string"] },
+        "minPrice": { "type": "number" },
+        "maxPrice": { "type": "number" },
+        "value": { "type": "number" },
+        "mode": { "$ref": "#/definitions/inlineCurrencyRangeOperatorMode" },
+        "clear": { "type": "boolean" }
+      }
     },
     "rangeSliderMark": {
       "type": "object",

@@ -9,6 +9,13 @@ import org.praxisplatform.uischema.annotation.DomainDataCategory;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.annotation.DomainGovernancePreset;
 import org.praxisplatform.uischema.annotation.DomainLineage;
+import org.praxisplatform.uischema.annotation.RangeOperatorMode;
+import org.praxisplatform.uischema.annotation.UiBoolean;
+import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiRange;
+import org.praxisplatform.uischema.annotation.UiRangeBand;
+import org.praxisplatform.uischema.annotation.UiRangeMark;
+import org.praxisplatform.uischema.annotation.UiRangePreset;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
 import org.praxisplatform.uischema.extension.annotation.UISchemaPreset;
 import org.praxisplatform.uischema.fact.ResourceFact;
@@ -28,6 +35,7 @@ import java.lang.reflect.Type;
 import java.lang.reflect.TypeVariable;
 import java.lang.reflect.WildcardType;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -680,7 +688,9 @@ public class SemanticMetadataReviewer {
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(DomainGovernance.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(DomainLineage.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.MicroVisualization.class, annotations) != null
-                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.ResourceReference.class, annotations) != null;
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.ResourceReference.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiFormat.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null;
     }
 
     private void reviewQuickViewAndResourceIdentity(
@@ -4302,6 +4312,19 @@ public class SemanticMetadataReviewer {
         }
         reviewUiSchemaOptions(targetType, field.getName(), uiSchema, issues);
         reviewUiSchemaStructuralContracts(targetType, field.getName(), field.getGenericType(), uiSchema, issues);
+        reviewUiFormatAndRange(
+                targetType,
+                field.getName(),
+                field.getGenericType(),
+                uiSchema,
+                findMemberAnnotation(declaringType, field, UiFormat.class),
+                findMemberAnnotation(declaringType, field, UiRange.class),
+                findMemberAnnotation(declaringType, field, jakarta.validation.constraints.Min.class),
+                findMemberAnnotation(declaringType, field, jakarta.validation.constraints.Max.class),
+                findMemberAnnotation(declaringType, field, jakarta.validation.constraints.DecimalMin.class),
+                findMemberAnnotation(declaringType, field, jakarta.validation.constraints.DecimalMax.class),
+                issues
+        );
         reviewFilterableProperty(
                 targetType,
                 field.getName(),
@@ -4407,6 +4430,19 @@ public class SemanticMetadataReviewer {
                 propertyName,
                 getterMethod != null ? getterMethod.getGenericReturnType() : null,
                 uiSchema,
+                issues
+        );
+        reviewUiFormatAndRange(
+                targetType,
+                propertyName,
+                getterMethod != null ? getterMethod.getGenericReturnType() : null,
+                uiSchema,
+                findGetterAnnotation(targetType, propertyName, UiFormat.class),
+                findGetterAnnotation(targetType, propertyName, UiRange.class),
+                findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.Min.class),
+                findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.Max.class),
+                findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.DecimalMin.class),
+                findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.DecimalMax.class),
                 issues
         );
         reviewFilterableProperty(
@@ -5538,6 +5574,843 @@ public class SemanticMetadataReviewer {
             }
         }
         return trimmed;
+    }
+
+    private static final Set<FieldControlType> RANGE_COMPATIBLE_CONTROLS = Set.of(
+            FieldControlType.PRICE_RANGE,
+            FieldControlType.INLINE_CURRENCY_RANGE,
+            FieldControlType.RANGE_SLIDER,
+            FieldControlType.INLINE_RANGE,
+            FieldControlType.INLINE_RATING,
+            FieldControlType.INLINE_DISTANCE_RADIUS,
+            FieldControlType.INLINE_SCORE_PRIORITY,
+            FieldControlType.TIME_RANGE,
+            FieldControlType.INLINE_PERIOD_RANGE,
+            FieldControlType.INLINE_YEAR_RANGE,
+            FieldControlType.INLINE_MONTH_RANGE
+    );
+
+    private static final Set<FieldControlType> DISPLAY_FORMAT_COMPATIBLE_CONTROLS = Set.of(
+            FieldControlType.DATE_PICKER,
+            FieldControlType.DATE_INPUT,
+            FieldControlType.DATE_TIME_PICKER,
+            FieldControlType.DATETIME_LOCAL_INPUT,
+            FieldControlType.DATE_RANGE,
+            FieldControlType.DATE_TIME_RANGE,
+            FieldControlType.INLINE_DATE,
+            FieldControlType.INLINE_DATE_RANGE,
+            FieldControlType.INLINE_PERIOD_RANGE,
+            FieldControlType.INLINE_YEAR_RANGE,
+            FieldControlType.INLINE_MONTH_RANGE,
+            FieldControlType.MONTH_INPUT,
+            FieldControlType.YEAR_INPUT,
+            FieldControlType.WEEK_INPUT,
+            FieldControlType.TIME_PICKER,
+            FieldControlType.INLINE_TIME,
+            FieldControlType.INLINE_TIME_RANGE,
+            FieldControlType.TIME_RANGE
+    );
+
+    private static final Set<FieldControlType> CURRENCY_NUMERIC_COMPATIBLE_CONTROLS = Set.of(
+            FieldControlType.CURRENCY_INPUT,
+            FieldControlType.INLINE_CURRENCY,
+            FieldControlType.NUMERIC_TEXT_BOX,
+            FieldControlType.INLINE_NUMBER,
+            FieldControlType.PRICE_RANGE,
+            FieldControlType.INLINE_CURRENCY_RANGE,
+            FieldControlType.SLIDER,
+            FieldControlType.RANGE_SLIDER,
+            FieldControlType.INLINE_RANGE,
+            FieldControlType.INLINE_RATING,
+            FieldControlType.INLINE_DISTANCE_RADIUS,
+            FieldControlType.INLINE_SCORE_PRIORITY
+    );
+
+    private static final Set<String> UI_FORMAT_EXTRA_KEYS = Set.of(
+            "currency",
+            "locale",
+            "currencyPosition",
+            "showCurrencySymbol",
+            "decimalPlaces",
+            "allowNegative",
+            "displayFormat"
+    );
+
+    private static final Set<String> UI_RANGE_EXTRA_KEYS = Set.of(
+            "quickPresets",
+            "quickPresetsAuto",
+            "operatorModes",
+            "defaultOperatorMode",
+            "marks",
+            "semanticBands",
+            "inlinePanelTitle",
+            "inlinePanelIcon",
+            "inlinePanelIconColor",
+            "showAnchors",
+            "showTicks",
+            "showInlineInputs",
+            "discrete",
+            "sliderStep",
+            "shiftStep",
+            "minDistance",
+            "maxDistance",
+            "requireTwoBounds",
+            "inputMinLabel",
+            "inputMaxLabel",
+            "inputExactLabel",
+            "startLabel",
+            "endLabel"
+    );
+
+    private void reviewUiFormatAndRange(
+            Class<?> targetType,
+            String propertyName,
+            Type memberGenericType,
+            UISchema uiSchema,
+            UiFormat uiFormat,
+            UiRange uiRange,
+            jakarta.validation.constraints.Min minAnno,
+            jakarta.validation.constraints.Max maxAnno,
+            jakarta.validation.constraints.DecimalMin decimalMinAnno,
+            jakarta.validation.constraints.DecimalMax decimalMaxAnno,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        FieldControlType effectiveControl = resolveEffectiveControlTypeForReview(uiSchema, memberGenericType);
+        java.util.Map<String, String> extraMap = collectExtraPropertiesMap(uiSchema);
+
+        reviewUiFormatMember(targetType, propertyName, memberGenericType, uiSchema, effectiveControl, uiFormat, extraMap, issues);
+        reviewUiRangeMember(
+                targetType,
+                propertyName,
+                memberGenericType,
+                uiSchema,
+                effectiveControl,
+                uiRange,
+                minAnno,
+                maxAnno,
+                decimalMinAnno,
+                decimalMaxAnno,
+                extraMap,
+                issues
+        );
+    }
+
+    private void reviewUiFormatMember(
+            Class<?> targetType,
+            String propertyName,
+            Type memberGenericType,
+            UISchema uiSchema,
+            FieldControlType effectiveControl,
+            UiFormat uiFormat,
+            java.util.Map<String, String> extraMap,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        if (uiFormat != null) {
+            String currency = normalize(uiFormat.currency());
+            if (!currency.isBlank() && !isValidIso4217Currency(currency)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiformat-currency-invalid-iso4217",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiFormat(currency='" + currency + "') must be a valid uppercase 3-letter ISO-4217 currency code (e.g., 'BRL', 'USD')."
+                ));
+            }
+            String locale = normalize(uiFormat.locale());
+            if (!locale.isBlank() && !isValidBcp47Locale(locale)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiformat-locale-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiFormat(locale='" + locale + "') must be a valid BCP-47 language tag (e.g., 'pt-BR')."
+                ));
+            }
+            if (uiFormat.decimalPlaces() < -1) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiformat-decimal-places-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiFormat(decimalPlaces=" + uiFormat.decimalPlaces() + ") must be -1 (unset) or >= 0."
+                ));
+            }
+            boolean hasCurrencyOrNumericFormatting = !currency.isBlank()
+                    || uiFormat.currencyPosition().isExplicit()
+                    || uiFormat.showCurrencySymbol().toBoolean() != null
+                    || uiFormat.decimalPlaces() >= 0
+                    || uiFormat.allowNegative().toBoolean() != null;
+            if (hasCurrencyOrNumericFormatting && !isNumericFormattingCompatible(effectiveControl, uiSchema, memberGenericType)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiformat-currency-on-non-numeric-control",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiFormat currency/decimal attributes require a numeric or currency control/type."
+                ));
+            }
+            String displayFormat = normalize(uiFormat.displayFormat());
+            if (!displayFormat.isBlank() && !isDisplayFormatCompatible(effectiveControl, uiSchema, memberGenericType)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiformat-display-format-incompatible",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiFormat(displayFormat='" + displayFormat + "') is only compatible with temporal/date/period controls."
+                ));
+            }
+        }
+
+        for (String key : UI_FORMAT_EXTRA_KEYS) {
+            if (!extraMap.containsKey(key)) {
+                continue;
+            }
+            if (uiFormat != null && isUiFormatAttributeExplicit(uiFormat, key)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiformat-extra-property-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "Key '" + key + "' is declared in both @UiFormat and @UISchema.extraProperties; remove the extraProperties entry."
+                ));
+            } else {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uiformat-prefer-typed-annotation",
+                        targetType.getName(),
+                        propertyName,
+                        "Prefer @UiFormat instead of @ExtensionProperty(name = \"" + key + "\")."
+                ));
+            }
+        }
+    }
+
+    private void reviewUiRangeMember(
+            Class<?> targetType,
+            String propertyName,
+            Type memberGenericType,
+            UISchema uiSchema,
+            FieldControlType effectiveControl,
+            UiRange uiRange,
+            jakarta.validation.constraints.Min minAnno,
+            jakarta.validation.constraints.Max maxAnno,
+            jakarta.validation.constraints.DecimalMin decimalMinAnno,
+            jakarta.validation.constraints.DecimalMax decimalMaxAnno,
+            java.util.Map<String, String> extraMap,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        if (uiRange != null) {
+            if (!isRangeControlCompatible(effectiveControl, uiSchema, memberGenericType)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uirange-control-type-incompatible",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiRange is only compatible with range/slider controls (e.g., PRICE_RANGE, INLINE_CURRENCY_RANGE, RANGE_SLIDER, INLINE_RANGE)."
+                ));
+            }
+
+            if (effectiveControl == FieldControlType.RANGE_SLIDER || effectiveControl == FieldControlType.INLINE_RANGE) {
+                boolean hasPresetMode = false;
+                if (uiRange.presets() != null) {
+                    for (UiRangePreset preset : uiRange.presets()) {
+                        if (preset.mode() != null && preset.mode().isExplicit()) {
+                            hasPresetMode = true;
+                            break;
+                        }
+                    }
+                }
+                if ((uiRange.operatorModes() != null && Arrays.stream(uiRange.operatorModes()).anyMatch(m -> m != null && m.isExplicit()))
+                        || (uiRange.defaultOperatorMode() != null && uiRange.defaultOperatorMode().isExplicit())
+                        || uiRange.showOperatorModes() != UiBoolean.AUTO
+                        || hasPresetMode) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "uirange-operator-modes-unsupported",
+                            targetType.getName(),
+                            propertyName,
+                            "operatorModes/defaultOperatorMode/showOperatorModes are not consumed by " + effectiveControl.getValue() + "."
+                    ));
+                }
+            }
+
+            String panelIcon = normalize(uiRange.panelIcon());
+            if (!panelIcon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(panelIcon))) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uirange-panel-icon-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiRange(panelIcon='" + panelIcon + "') must be a lowercase snake_case Material Icons ligature."
+                ));
+            }
+
+            Set<RangeOperatorMode> enabledOperators = new java.util.LinkedHashSet<>();
+            if (uiRange.operatorModes() != null) {
+                for (RangeOperatorMode mode : uiRange.operatorModes()) {
+                    if (mode != null && mode.isExplicit()) {
+                        enabledOperators.add(mode);
+                    }
+                }
+            }
+            if (uiRange.showOperatorModes() == UiBoolean.FALSE && !enabledOperators.isEmpty()) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uirange-operator-modes-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiRange declares showOperatorModes = FALSE together with non-empty operatorModes."
+                ));
+            }
+            if (uiRange.defaultOperatorMode() != null && uiRange.defaultOperatorMode().isExplicit()) {
+                boolean disabledByFlag = uiRange.showOperatorModes() == UiBoolean.FALSE;
+                boolean missingFromList = !enabledOperators.isEmpty() && !enabledOperators.contains(uiRange.defaultOperatorMode());
+                if (disabledByFlag || missingFromList) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "uirange-default-operator-not-enabled",
+                            targetType.getName(),
+                            propertyName,
+                            "@UiRange(defaultOperatorMode=" + uiRange.defaultOperatorMode().name()
+                                    + ") is not enabled by operatorModes/showOperatorModes."
+                    ));
+                }
+            }
+            if (uiRange.showMarks() == UiBoolean.FALSE && uiRange.marks() != null && uiRange.marks().length > 0) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uirange-marks-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiRange declares showMarks = FALSE together with non-empty marks."
+                ));
+            }
+
+            parseAndCheckPositiveStep(
+                    targetType, propertyName, "@UiRange.sliderStep", uiRange.sliderStep(), false, issues);
+            parseAndCheckPositiveStep(
+                    targetType, propertyName, "@UiRange.shiftStep", uiRange.shiftStep(), false, issues);
+            java.math.BigDecimal minDistance = parseAndCheckPositiveStep(
+                    targetType, propertyName, "@UiRange.minDistance", uiRange.minDistance(), true, issues);
+            java.math.BigDecimal maxDistance = parseAndCheckPositiveStep(
+                    targetType, propertyName, "@UiRange.maxDistance", uiRange.maxDistance(), false, issues);
+            if (minDistance != null && maxDistance != null && minDistance.compareTo(maxDistance) > 0) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uirange-bounds-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiRange.minDistance (" + minDistance + ") cannot exceed maxDistance (" + maxDistance + ")."
+                ));
+            }
+
+            java.math.BigDecimal[] effectiveRange = resolveEffectiveNumericBounds(
+                    uiSchema, minAnno, maxAnno, decimalMinAnno, decimalMaxAnno);
+            java.math.BigDecimal effectiveMin = effectiveRange[0];
+            java.math.BigDecimal effectiveMax = effectiveRange[1];
+
+            if (uiRange.presets() != null) {
+                Set<String> seenIds = new java.util.HashSet<>();
+                for (int idx = 0; idx < uiRange.presets().length; idx++) {
+                    UiRangePreset preset = uiRange.presets()[idx];
+                    String prefix = "@UiRange.presets[" + idx + "]";
+                    if (normalize(preset.label()).isBlank()) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-preset-label-blank",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".label must not be blank."
+                        ));
+                    }
+                    String presetId = normalize(preset.id());
+                    if (!presetId.isBlank() && !seenIds.add(presetId)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-preset-duplicate-id",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".id '" + presetId + "' is duplicated."
+                        ));
+                    }
+                    String presetIcon = normalize(preset.icon());
+                    if (!presetIcon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(presetIcon))) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-preset-icon-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".icon '" + presetIcon + "' must be a lowercase snake_case Material Icons ligature."
+                        ));
+                    }
+                    java.math.BigDecimal pMin = parseOptionalBigDecimalForReview(
+                            targetType, propertyName, prefix + ".min", preset.min(), issues);
+                    java.math.BigDecimal pMax = parseOptionalBigDecimalForReview(
+                            targetType, propertyName, prefix + ".max", preset.max(), issues);
+                    java.math.BigDecimal pVal = parseOptionalBigDecimalForReview(
+                            targetType, propertyName, prefix + ".value", preset.value(), issues);
+                    if (pVal != null && (pMin != null || pMax != null)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-bounds-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".value cannot be combined with min or max."
+                        ));
+                    } else if (normalize(preset.min()).isBlank()
+                            && normalize(preset.max()).isBlank()
+                            && normalize(preset.value()).isBlank()) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-bounds-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + " must declare at least one bound (min, max, or value)."
+                        ));
+                    }
+                    if (pMin != null && pMax != null && pMin.compareTo(pMax) > 0) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-bounds-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".min (" + pMin + ") cannot exceed max (" + pMax + ")."
+                        ));
+                    }
+                    if (preset.mode() != null && preset.mode().isExplicit()
+                            && !isPresetModeCompatibleWithBounds(preset.mode(), pMin, pMax, pVal)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-bounds-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".mode '" + preset.mode().wireValue() + "' is incompatible with its declared bounds."
+                        ));
+                    }
+                    checkWithinEffectiveBounds(targetType, propertyName, prefix + ".min", pMin, effectiveMin, effectiveMax, issues);
+                    checkWithinEffectiveBounds(targetType, propertyName, prefix + ".max", pMax, effectiveMin, effectiveMax, issues);
+                    checkWithinEffectiveBounds(targetType, propertyName, prefix + ".value", pVal, effectiveMin, effectiveMax, issues);
+                }
+            }
+
+            if (uiRange.marks() != null) {
+                for (int idx = 0; idx < uiRange.marks().length; idx++) {
+                    UiRangeMark mark = uiRange.marks()[idx];
+                    String prefix = "@UiRange.marks[" + idx + "]";
+                    if (normalize(mark.value()).isBlank()) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uirange-bounds-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".value must not be blank."
+                        ));
+                    } else {
+                        java.math.BigDecimal markValue = parseOptionalBigDecimalForReview(
+                                targetType, propertyName, prefix + ".value", mark.value(), issues);
+                        checkWithinEffectiveBounds(
+                                targetType, propertyName, prefix + ".value", markValue, effectiveMin, effectiveMax, issues);
+                    }
+                }
+            }
+
+            if (uiRange.semanticBands() != null) {
+                for (int idx = 0; idx < uiRange.semanticBands().length; idx++) {
+                    UiRangeBand band = uiRange.semanticBands()[idx];
+                    String prefix = "@UiRange.semanticBands[" + idx + "]";
+                    java.math.BigDecimal start = normalize(band.start()).isBlank()
+                            ? null
+                            : parseOptionalBigDecimalForReview(targetType, propertyName, prefix + ".start", band.start(), issues);
+                    java.math.BigDecimal end = normalize(band.end()).isBlank()
+                            ? null
+                            : parseOptionalBigDecimalForReview(targetType, propertyName, prefix + ".end", band.end(), issues);
+                    if (start == null || end == null) {
+                        if (normalize(band.start()).isBlank() || normalize(band.end()).isBlank()) {
+                            issues.add(new SemanticMetadataReviewIssue(
+                                    SemanticMetadataIssueSeverity.ERROR,
+                                    "uirange-bounds-invalid",
+                                    targetType.getName(),
+                                    propertyName,
+                                    prefix + " requires non-blank start and end."
+                            ));
+                        }
+                    } else {
+                        if (start.compareTo(end) >= 0) {
+                            issues.add(new SemanticMetadataReviewIssue(
+                                    SemanticMetadataIssueSeverity.ERROR,
+                                    "uirange-bounds-invalid",
+                                    targetType.getName(),
+                                    propertyName,
+                                    prefix + ".start (" + start + ") must be strictly less than end (" + end + ")."
+                            ));
+                        }
+                        checkWithinEffectiveBounds(
+                                targetType, propertyName, prefix + ".start", start, effectiveMin, effectiveMax, issues);
+                        checkWithinEffectiveBounds(
+                                targetType, propertyName, prefix + ".end", end, effectiveMin, effectiveMax, issues);
+                    }
+                }
+            }
+        }
+
+        for (String key : UI_RANGE_EXTRA_KEYS) {
+            if (!extraMap.containsKey(key)) {
+                continue;
+            }
+            if (uiRange != null && isUiRangeAttributeExplicit(uiRange, key)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uirange-extra-property-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "Key '" + key + "' is declared in both @UiRange and @UISchema.extraProperties; remove the extraProperties entry."
+                ));
+            } else {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uirange-prefer-typed-annotation",
+                        targetType.getName(),
+                        propertyName,
+                        "Prefer @UiRange instead of @ExtensionProperty(name = \"" + key + "\")."
+                ));
+            }
+        }
+    }
+
+    private FieldControlType resolveEffectiveControlTypeForReview(UISchema uiSchema, Type memberGenericType) {
+        if (uiSchema == null) {
+            return null;
+        }
+        if (uiSchema.controlType() != null && uiSchema.controlType() != FieldControlType.AUTO) {
+            return uiSchema.controlType();
+        }
+        if (uiSchema.preset() != null && uiSchema.preset() != UISchemaPreset.NONE) {
+            boolean isCollection = isCollectionOrArrayMemberType(memberGenericType);
+            return switch (uiSchema.preset()) {
+                case MONETARY_AMOUNT -> isCollection ? FieldControlType.PRICE_RANGE : FieldControlType.CURRENCY_INPUT;
+                case LOCAL_DATE -> isCollection ? FieldControlType.DATE_RANGE : FieldControlType.DATE_PICKER;
+                case LOCAL_DATE_TIME, AUDIT_TIMESTAMP ->
+                        isCollection ? FieldControlType.DATE_TIME_RANGE : FieldControlType.DATE_TIME_PICKER;
+                case DATE_RANGE -> FieldControlType.DATE_RANGE;
+                case INTEGER_COUNTER, PERCENTAGE_RATE -> FieldControlType.NUMERIC_TEXT_BOX;
+                case BOOLEAN_FLAG -> FieldControlType.CHECKBOX;
+                case ENTITY_LOOKUP -> FieldControlType.ENTITY_LOOKUP;
+                case EMAIL_CONTACT -> FieldControlType.EMAIL_INPUT;
+                case PHONE_CONTACT -> FieldControlType.PHONE;
+                case CPF_CNPJ -> FieldControlType.CPF_CNPJ_INPUT;
+                case ENTERPRISE_ID, ENTERPRISE_CODE, ENTERPRISE_NAME, ENTERPRISE_STATUS,
+                        LEGAL_DOCUMENT_REFERENCE, TENANT_LABEL -> FieldControlType.INPUT;
+                default -> null;
+            };
+        }
+        return null;
+    }
+
+    private static java.util.Map<String, String> collectExtraPropertiesMap(UISchema uiSchema) {
+        java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
+        if (uiSchema == null || uiSchema.extraProperties() == null) {
+            return map;
+        }
+        for (io.swagger.v3.oas.annotations.extensions.ExtensionProperty prop : uiSchema.extraProperties()) {
+            if (prop != null && prop.name() != null && !prop.name().isBlank()) {
+                map.put(prop.name().trim(), prop.value() == null ? "" : prop.value());
+            }
+        }
+        return map;
+    }
+
+    private static boolean isValidIso4217Currency(String currency) {
+        if (!currency.matches("^[A-Z]{3}$")) {
+            return false;
+        }
+        try {
+            java.util.Currency.getInstance(currency);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static boolean isValidBcp47Locale(String rawLocale) {
+        try {
+            Locale parsed = new Locale.Builder().setLanguageTag(rawLocale.trim()).build();
+            return !parsed.getLanguage().isBlank();
+        } catch (java.util.IllformedLocaleException ex) {
+            return false;
+        }
+    }
+
+    private static boolean isNumericFormattingCompatible(
+            FieldControlType effectiveControl,
+            UISchema uiSchema,
+            Type memberGenericType
+    ) {
+        if (effectiveControl != null) {
+            return CURRENCY_NUMERIC_COMPATIBLE_CONTROLS.contains(effectiveControl);
+        }
+        if (uiSchema != null && uiSchema.type() != FieldDataType.TEXT) {
+            return uiSchema.type() == FieldDataType.NUMBER
+                    || (uiSchema.type() == FieldDataType.ARRAY && isNumericJavaMemberType(memberGenericType));
+        }
+        return memberGenericType == null || isNumericJavaMemberType(memberGenericType);
+    }
+
+    private static boolean isDisplayFormatCompatible(
+            FieldControlType effectiveControl,
+            UISchema uiSchema,
+            Type memberGenericType
+    ) {
+        if (effectiveControl != null) {
+            return DISPLAY_FORMAT_COMPATIBLE_CONTROLS.contains(effectiveControl);
+        }
+        if (uiSchema != null && uiSchema.type() == FieldDataType.DATE) {
+            return true;
+        }
+        return memberGenericType == null
+                || isDateOnlyJavaMemberType(memberGenericType)
+                || isDateTimeJavaMemberType(memberGenericType)
+                || isYearOrTimeJavaMemberType(memberGenericType);
+    }
+
+    private static boolean isRangeControlCompatible(
+            FieldControlType effectiveControl,
+            UISchema uiSchema,
+            Type memberGenericType
+    ) {
+        if (effectiveControl != null) {
+            return RANGE_COMPATIBLE_CONTROLS.contains(effectiveControl);
+        }
+        return memberGenericType != null
+                && isCollectionOrArrayMemberType(memberGenericType)
+                && (isNumericJavaMemberType(memberGenericType) || isYearOrTimeJavaMemberType(memberGenericType));
+    }
+
+    private static boolean isNumericJavaMemberType(Type type) {
+        return matchesMemberLeafClass(type, cls ->
+                Number.class.isAssignableFrom(cls)
+                        || cls == int.class
+                        || cls == long.class
+                        || cls == double.class
+                        || cls == float.class
+                        || cls == short.class
+                        || cls == byte.class);
+    }
+
+    private static boolean isYearOrTimeJavaMemberType(Type type) {
+        return matchesMemberLeafClass(type, cls ->
+                cls == java.time.Year.class
+                        || cls == java.time.LocalTime.class
+                        || cls == java.time.OffsetTime.class);
+    }
+
+    private static boolean isCollectionOrArrayMemberType(Type type) {
+        if (type instanceof ParameterizedType parameterized
+                && parameterized.getRawType() instanceof Class<?> rawClass
+                && Collection.class.isAssignableFrom(rawClass)) {
+            return true;
+        }
+        if (type instanceof Class<?> cls) {
+            return cls.isArray() || Collection.class.isAssignableFrom(cls);
+        }
+        return type instanceof GenericArrayType;
+    }
+
+    private boolean isUiFormatAttributeExplicit(UiFormat format, String key) {
+        return switch (key) {
+            case "currency" -> !normalize(format.currency()).isBlank();
+            case "locale" -> !normalize(format.locale()).isBlank();
+            case "currencyPosition" -> format.currencyPosition().isExplicit();
+            case "showCurrencySymbol" -> format.showCurrencySymbol().toBoolean() != null;
+            case "decimalPlaces" -> format.decimalPlaces() >= 0;
+            case "allowNegative" -> format.allowNegative().toBoolean() != null;
+            case "displayFormat" -> !normalize(format.displayFormat()).isBlank();
+            default -> false;
+        };
+    }
+
+    private boolean isUiRangeAttributeExplicit(UiRange range, String key) {
+        return switch (key) {
+            case "quickPresets" -> range.presets() != null && range.presets().length > 0;
+            case "quickPresetsAuto" -> range.quickPresetsAuto().toBoolean() != null;
+            case "operatorModes" -> (range.operatorModes() != null
+                    && Arrays.stream(range.operatorModes()).anyMatch(m -> m != null && m.isExplicit()))
+                    || range.showOperatorModes().toBoolean() != null;
+            case "defaultOperatorMode" -> range.defaultOperatorMode() != null && range.defaultOperatorMode().isExplicit();
+            case "marks" -> (range.marks() != null && range.marks().length > 0)
+                    || range.showMarks().toBoolean() != null;
+            case "semanticBands" -> range.semanticBands() != null && range.semanticBands().length > 0;
+            case "inlinePanelTitle" -> !normalize(range.panelTitle()).isBlank();
+            case "inlinePanelIcon" -> !normalize(range.panelIcon()).isBlank();
+            case "inlinePanelIconColor" -> !normalize(range.panelIconColor()).isBlank();
+            case "showAnchors" -> range.showAnchors().isExplicit();
+            case "showTicks" -> range.showTicks().isExplicit();
+            case "showInlineInputs" -> range.showInlineInputs().toBoolean() != null;
+            case "discrete" -> range.discrete().toBoolean() != null;
+            case "sliderStep" -> !normalize(range.sliderStep()).isBlank();
+            case "shiftStep" -> !normalize(range.shiftStep()).isBlank();
+            case "minDistance" -> !normalize(range.minDistance()).isBlank();
+            case "maxDistance" -> !normalize(range.maxDistance()).isBlank();
+            case "requireTwoBounds" -> range.requireTwoBounds().toBoolean() != null;
+            case "inputMinLabel" -> !normalize(range.inputMinLabel()).isBlank();
+            case "inputMaxLabel" -> !normalize(range.inputMaxLabel()).isBlank();
+            case "inputExactLabel" -> !normalize(range.inputExactLabel()).isBlank();
+            case "startLabel" -> !normalize(range.startLabel()).isBlank();
+            case "endLabel" -> !normalize(range.endLabel()).isBlank();
+            default -> false;
+        };
+    }
+
+    private java.math.BigDecimal parseAndCheckPositiveStep(
+            Class<?> targetType,
+            String propertyName,
+            String attrPath,
+            String raw,
+            boolean allowZero,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        java.math.BigDecimal val = parseOptionalBigDecimalForReview(targetType, propertyName, attrPath, raw, issues);
+        if (val == null) {
+            return null;
+        }
+        int cmp = val.compareTo(java.math.BigDecimal.ZERO);
+        if (allowZero ? cmp < 0 : cmp <= 0) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uirange-bounds-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    attrPath + " (" + val + ") must be " + (allowZero ? ">= 0." : "> 0.")
+            ));
+        }
+        return val;
+    }
+
+    private java.math.BigDecimal parseOptionalBigDecimalForReview(
+            Class<?> targetType,
+            String propertyName,
+            String attrPath,
+            String raw,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String trimmed = normalize(raw);
+        if (trimmed.isBlank()) {
+            return null;
+        }
+        try {
+            return new java.math.BigDecimal(trimmed);
+        } catch (NumberFormatException ex) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uirange-bounds-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    attrPath + " ('" + raw + "') must be a finite decimal number."
+            ));
+            return null;
+        }
+    }
+
+    private static boolean isPresetModeCompatibleWithBounds(
+            RangeOperatorMode mode,
+            java.math.BigDecimal min,
+            java.math.BigDecimal max,
+            java.math.BigDecimal value
+    ) {
+        return switch (mode) {
+            case BETWEEN -> min != null && max != null && value == null;
+            case GTE -> min != null && max == null && value == null;
+            case LTE -> max != null && min == null && value == null;
+            case EQ -> value != null || (min != null && max != null && min.compareTo(max) == 0);
+            case UNSPECIFIED -> true;
+        };
+    }
+
+    private java.math.BigDecimal[] resolveEffectiveNumericBounds(
+            UISchema uiSchema,
+            jakarta.validation.constraints.Min minAnno,
+            jakarta.validation.constraints.Max maxAnno,
+            jakarta.validation.constraints.DecimalMin decimalMinAnno,
+            jakarta.validation.constraints.DecimalMax decimalMaxAnno
+    ) {
+        java.math.BigDecimal lower = null;
+        java.math.BigDecimal upper = null;
+        if (uiSchema != null) {
+            lower = tightenLowerBound(lower, tryParseBigDecimal(uiSchema.numericMin()));
+            lower = tightenLowerBound(lower, tryParseBigDecimal(uiSchema.min()));
+            upper = tightenUpperBound(upper, tryParseBigDecimal(uiSchema.numericMax()));
+            upper = tightenUpperBound(upper, tryParseBigDecimal(uiSchema.max()));
+        }
+        if (minAnno != null) {
+            lower = tightenLowerBound(lower, java.math.BigDecimal.valueOf(minAnno.value()));
+        }
+        if (maxAnno != null) {
+            upper = tightenUpperBound(upper, java.math.BigDecimal.valueOf(maxAnno.value()));
+        }
+        if (decimalMinAnno != null) {
+            lower = tightenLowerBound(lower, tryParseBigDecimal(decimalMinAnno.value()));
+        }
+        if (decimalMaxAnno != null) {
+            upper = tightenUpperBound(upper, tryParseBigDecimal(decimalMaxAnno.value()));
+        }
+        return new java.math.BigDecimal[]{ lower, upper };
+    }
+
+    private java.math.BigDecimal tryParseBigDecimal(String raw) {
+        String trimmed = normalize(raw);
+        if (trimmed.isBlank()) {
+            return null;
+        }
+        try {
+            return new java.math.BigDecimal(trimmed);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static java.math.BigDecimal tightenLowerBound(java.math.BigDecimal current, java.math.BigDecimal candidate) {
+        if (candidate == null) {
+            return current;
+        }
+        return current == null || candidate.compareTo(current) > 0 ? candidate : current;
+    }
+
+    private static java.math.BigDecimal tightenUpperBound(java.math.BigDecimal current, java.math.BigDecimal candidate) {
+        if (candidate == null) {
+            return current;
+        }
+        return current == null || candidate.compareTo(current) < 0 ? candidate : current;
+    }
+
+    private void checkWithinEffectiveBounds(
+            Class<?> targetType,
+            String propertyName,
+            String attrPath,
+            java.math.BigDecimal candidate,
+            java.math.BigDecimal effectiveMin,
+            java.math.BigDecimal effectiveMax,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        if (candidate == null) {
+            return;
+        }
+        if (effectiveMin != null && candidate.compareTo(effectiveMin) < 0) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uirange-bounds-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    attrPath + " (" + candidate + ") is below effective minimum (" + effectiveMin + ")."
+            ));
+        }
+        if (effectiveMax != null && candidate.compareTo(effectiveMax) > 0) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uirange-bounds-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    attrPath + " (" + candidate + ") exceeds effective maximum (" + effectiveMax + ")."
+            ));
+        }
     }
 
     private void reviewFilterableProperty(

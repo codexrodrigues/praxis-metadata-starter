@@ -10,8 +10,14 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.annotation.MicroVisualization;
 import org.praxisplatform.uischema.annotation.MicroVisualizationKind;
+import org.praxisplatform.uischema.annotation.RangeOperatorMode;
 import org.praxisplatform.uischema.annotation.ResourceReference;
 import org.praxisplatform.uischema.annotation.Threshold;
+import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiRange;
+import org.praxisplatform.uischema.annotation.UiRangeBand;
+import org.praxisplatform.uischema.annotation.UiRangeMark;
+import org.praxisplatform.uischema.annotation.UiRangePreset;
 import org.praxisplatform.uischema.*;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
 import org.praxisplatform.uischema.extension.annotation.UISchemaPreset;
@@ -24,6 +30,7 @@ import org.praxisplatform.uischema.validation.JsonLogicExpressionValidator;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -320,6 +327,8 @@ public class CustomOpenApiResolver extends ModelResolver {
 
         if (annotations != null && ResolverUtils.getAnnotation(UISchema.class, annotations) == null) {
             applyMicroVisualization(property, annotations);
+            applyUiFormat(property, annotations);
+            applyUiRange(property, annotations);
             applyResourceReference(property, annotations);
         }
 
@@ -410,6 +419,10 @@ public class CustomOpenApiResolver extends ModelResolver {
         // === ETAPA 4: Anotações Jakarta Validation ===
         // Adiciona validações baseadas em @NotNull, @Size, etc.
         processJakartaValidationAnnotations(property, annotations, uiExtension);
+
+        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange) ===
+        applyUiFormat(property, annotations);
+        applyUiRange(property, annotations);
 
         // === ETAPA 4.5: Semântica canônica de apresentação de valor ===
         // Publica `x-ui.valuePresentation` a partir do contrato efetivo resolvido.
@@ -2284,6 +2297,332 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
     }
 
+    private void applyUiFormat(Schema<?> property, Annotation[] annotations) {
+        UiFormat format = ResolverUtils.getAnnotation(UiFormat.class, annotations);
+        if (format == null) {
+            return;
+        }
+
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (property.getName() != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, property.getName());
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
+        }
+
+        String locale = asTrimmedString(format.locale());
+        if (locale != null) {
+            uiExtension.put(FieldConfigProperties.LOCALE.getValue(), locale);
+        }
+        String displayFormat = asTrimmedString(format.displayFormat());
+        if (displayFormat != null) {
+            uiExtension.put(FieldConfigProperties.DISPLAY_FORMAT.getValue(), displayFormat);
+        }
+        String currency = asTrimmedString(format.currency());
+        if (currency != null) {
+            uiExtension.put(FieldConfigProperties.CURRENCY.getValue(), currency);
+        }
+        if (format.currencyPosition().isExplicit()) {
+            uiExtension.put(FieldConfigProperties.CURRENCY_POSITION.getValue(), format.currencyPosition().wireValue());
+        }
+        Boolean showCurrencySymbol = format.showCurrencySymbol().toBoolean();
+        if (showCurrencySymbol != null) {
+            uiExtension.put(FieldConfigProperties.SHOW_CURRENCY_SYMBOL.getValue(), showCurrencySymbol);
+        }
+        int decimalPlaces = format.decimalPlaces();
+        if (decimalPlaces < -1) {
+            throw new IllegalArgumentException(
+                    "@UiFormat.decimalPlaces must be -1 (unset) or >= 0 (got " + decimalPlaces + ").");
+        }
+        if (decimalPlaces >= 0) {
+            uiExtension.put(FieldConfigProperties.DECIMAL_PLACES.getValue(), decimalPlaces);
+        }
+        Boolean allowNegative = format.allowNegative().toBoolean();
+        if (allowNegative != null) {
+            uiExtension.put(FieldConfigProperties.ALLOW_NEGATIVE.getValue(), allowNegative);
+        }
+    }
+
+    private void applyUiRange(Schema<?> property, Annotation[] annotations) {
+        UiRange range = ResolverUtils.getAnnotation(UiRange.class, annotations);
+        if (range == null) {
+            return;
+        }
+
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (property.getName() != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, property.getName());
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
+        }
+
+        String panelTitle = asTrimmedString(range.panelTitle());
+        if (panelTitle != null) {
+            uiExtension.put(FieldConfigProperties.INLINE_PANEL_TITLE.getValue(), panelTitle);
+        }
+        String panelIcon = asTrimmedString(range.panelIcon());
+        if (panelIcon != null) {
+            uiExtension.put(FieldConfigProperties.INLINE_PANEL_ICON.getValue(), panelIcon);
+        }
+        String panelIconColor = asTrimmedString(range.panelIconColor());
+        if (panelIconColor != null) {
+            uiExtension.put(FieldConfigProperties.INLINE_PANEL_ICON_COLOR.getValue(), panelIconColor);
+        }
+        if (range.showAnchors().isExplicit()) {
+            uiExtension.put(FieldConfigProperties.SHOW_ANCHORS.getValue(), range.showAnchors().wireValue());
+        }
+        if (range.showTicks().isExplicit()) {
+            uiExtension.put(FieldConfigProperties.SHOW_TICKS.getValue(), range.showTicks().wireValue());
+        }
+        Boolean showInlineInputs = range.showInlineInputs().toBoolean();
+        if (showInlineInputs != null) {
+            uiExtension.put(FieldConfigProperties.SHOW_INLINE_INPUTS.getValue(), showInlineInputs);
+        }
+        Boolean discrete = range.discrete().toBoolean();
+        if (discrete != null) {
+            uiExtension.put(FieldConfigProperties.DISCRETE.getValue(), discrete);
+        }
+
+        BigDecimal sliderStep = parseOptionalRangeNumber(range.sliderStep(), "@UiRange.sliderStep");
+        if (sliderStep != null) {
+            if (sliderStep.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("@UiRange.sliderStep must be > 0 (got " + sliderStep + ").");
+            }
+            uiExtension.put(FieldConfigProperties.SLIDER_STEP.getValue(), sliderStep);
+        }
+        BigDecimal shiftStep = parseOptionalRangeNumber(range.shiftStep(), "@UiRange.shiftStep");
+        if (shiftStep != null) {
+            if (shiftStep.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("@UiRange.shiftStep must be > 0 (got " + shiftStep + ").");
+            }
+            uiExtension.put(FieldConfigProperties.SHIFT_STEP.getValue(), shiftStep);
+        }
+        BigDecimal minDistance = parseOptionalRangeNumber(range.minDistance(), "@UiRange.minDistance");
+        if (minDistance != null) {
+            if (minDistance.compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("@UiRange.minDistance must be >= 0 (got " + minDistance + ").");
+            }
+            uiExtension.put(FieldConfigProperties.MIN_DISTANCE.getValue(), minDistance);
+        }
+        BigDecimal maxDistance = parseOptionalRangeNumber(range.maxDistance(), "@UiRange.maxDistance");
+        if (maxDistance != null) {
+            if (maxDistance.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("@UiRange.maxDistance must be > 0 (got " + maxDistance + ").");
+            }
+            uiExtension.put(FieldConfigProperties.MAX_DISTANCE.getValue(), maxDistance);
+        }
+        if (minDistance != null && maxDistance != null && minDistance.compareTo(maxDistance) > 0) {
+            throw new IllegalArgumentException(
+                    "@UiRange.minDistance (" + minDistance + ") cannot exceed maxDistance (" + maxDistance + ").");
+        }
+        Boolean requireTwoBounds = range.requireTwoBounds().toBoolean();
+        if (requireTwoBounds != null) {
+            uiExtension.put(FieldConfigProperties.REQUIRE_TWO_BOUNDS.getValue(), requireTwoBounds);
+        }
+
+        String inputMinLabel = asTrimmedString(range.inputMinLabel());
+        if (inputMinLabel != null) {
+            uiExtension.put(FieldConfigProperties.INPUT_MIN_LABEL.getValue(), inputMinLabel);
+        }
+        String inputMaxLabel = asTrimmedString(range.inputMaxLabel());
+        if (inputMaxLabel != null) {
+            uiExtension.put(FieldConfigProperties.INPUT_MAX_LABEL.getValue(), inputMaxLabel);
+        }
+        String inputExactLabel = asTrimmedString(range.inputExactLabel());
+        if (inputExactLabel != null) {
+            uiExtension.put(FieldConfigProperties.INPUT_EXACT_LABEL.getValue(), inputExactLabel);
+        }
+        String startLabel = asTrimmedString(range.startLabel());
+        if (startLabel != null) {
+            uiExtension.put(FieldConfigProperties.START_LABEL.getValue(), startLabel);
+        }
+        String endLabel = asTrimmedString(range.endLabel());
+        if (endLabel != null) {
+            uiExtension.put(FieldConfigProperties.END_LABEL.getValue(), endLabel);
+        }
+
+        Set<String> operatorModes = new LinkedHashSet<>();
+        if (range.operatorModes() != null) {
+            for (RangeOperatorMode mode : range.operatorModes()) {
+                if (mode != null && mode.isExplicit()) {
+                    operatorModes.add(mode.wireValue());
+                }
+            }
+        }
+        if (range.showOperatorModes() == org.praxisplatform.uischema.annotation.UiBoolean.FALSE && !operatorModes.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "@UiRange cannot declare showOperatorModes = FALSE together with non-empty operatorModes.");
+        }
+        if (!operatorModes.isEmpty()) {
+            uiExtension.put(FieldConfigProperties.OPERATOR_MODES.getValue(), List.copyOf(operatorModes));
+        } else if (range.showOperatorModes().toBoolean() != null) {
+            uiExtension.put(FieldConfigProperties.OPERATOR_MODES.getValue(), range.showOperatorModes().toBoolean());
+        }
+
+        if (range.defaultOperatorMode() != null && range.defaultOperatorMode().isExplicit()) {
+            uiExtension.put(FieldConfigProperties.DEFAULT_OPERATOR_MODE.getValue(), range.defaultOperatorMode().wireValue());
+        }
+
+        if (range.presets() != null && range.presets().length > 0) {
+            List<Map<String, Object>> serializedPresets = new ArrayList<>();
+            for (int index = 0; index < range.presets().length; index++) {
+                UiRangePreset preset = range.presets()[index];
+                String presetPath = "@UiRange.presets[" + index + "]";
+                String label = asTrimmedString(preset.label());
+                if (label == null) {
+                    throw new IllegalArgumentException(presetPath + ".label must not be blank.");
+                }
+                BigDecimal min = parseOptionalRangeNumber(preset.min(), presetPath + ".min");
+                BigDecimal max = parseOptionalRangeNumber(preset.max(), presetPath + ".max");
+                BigDecimal value = parseOptionalRangeNumber(preset.value(), presetPath + ".value");
+                if (value != null && (min != null || max != null)) {
+                    throw new IllegalArgumentException(
+                            presetPath + ".value cannot be combined with min or max.");
+                }
+                if (min == null && max == null && value == null) {
+                    throw new IllegalArgumentException(
+                            presetPath + " must declare at least one bound (min, max, or value).");
+                }
+                if (min != null && max != null && min.compareTo(max) > 0) {
+                    throw new IllegalArgumentException(
+                            presetPath + ".min (" + min + ") cannot exceed max (" + max + ").");
+                }
+                Map<String, Object> presetMap = new LinkedHashMap<>();
+                String id = asTrimmedString(preset.id());
+                if (id != null) {
+                    presetMap.put("id", id);
+                }
+                presetMap.put("label", label);
+                String icon = asTrimmedString(preset.icon());
+                if (icon != null) {
+                    presetMap.put("icon", icon);
+                }
+                if (min != null) {
+                    presetMap.put("min", min);
+                }
+                if (max != null) {
+                    presetMap.put("max", max);
+                }
+                if (value != null) {
+                    presetMap.put("value", value);
+                }
+                String resolvedMode = resolvePresetMode(preset.mode(), min, max, value);
+                if (resolvedMode != null) {
+                    presetMap.put("mode", resolvedMode);
+                }
+                serializedPresets.add(presetMap);
+            }
+            uiExtension.put(FieldConfigProperties.QUICK_PRESETS.getValue(), serializedPresets);
+        }
+
+        Boolean quickPresetsAuto = range.quickPresetsAuto().toBoolean();
+        if (quickPresetsAuto != null) {
+            uiExtension.put(FieldConfigProperties.QUICK_PRESETS_AUTO.getValue(), quickPresetsAuto);
+        }
+
+        boolean hasMarks = range.marks() != null && range.marks().length > 0;
+        if (range.showMarks() == org.praxisplatform.uischema.annotation.UiBoolean.FALSE && hasMarks) {
+            throw new IllegalArgumentException(
+                    "@UiRange cannot declare showMarks = FALSE together with non-empty marks.");
+        }
+        if (hasMarks) {
+            List<Map<String, Object>> serializedMarks = new ArrayList<>();
+            for (int index = 0; index < range.marks().length; index++) {
+                UiRangeMark mark = range.marks()[index];
+                String markPath = "@UiRange.marks[" + index + "]";
+                BigDecimal markValue = parseRequiredRangeNumber(mark.value(), markPath + ".value");
+                Map<String, Object> markMap = new LinkedHashMap<>();
+                markMap.put("value", markValue);
+                String markLabel = asTrimmedString(mark.label());
+                if (markLabel != null) {
+                    markMap.put("label", markLabel);
+                }
+                if (mark.tone() != null && mark.tone().isExplicit()) {
+                    markMap.put("tone", mark.tone().wireValue());
+                }
+                if (mark.disabled()) {
+                    markMap.put("disabled", Boolean.TRUE);
+                }
+                serializedMarks.add(markMap);
+            }
+            uiExtension.put(FieldConfigProperties.MARKS.getValue(), serializedMarks);
+        } else if (range.showMarks().toBoolean() != null) {
+            uiExtension.put(FieldConfigProperties.MARKS.getValue(), range.showMarks().toBoolean());
+        }
+
+        if (range.semanticBands() != null && range.semanticBands().length > 0) {
+            List<Map<String, Object>> serializedBands = new ArrayList<>();
+            for (int index = 0; index < range.semanticBands().length; index++) {
+                UiRangeBand band = range.semanticBands()[index];
+                String bandPath = "@UiRange.semanticBands[" + index + "]";
+                BigDecimal start = parseRequiredRangeNumber(band.start(), bandPath + ".start");
+                BigDecimal end = parseRequiredRangeNumber(band.end(), bandPath + ".end");
+                if (start.compareTo(end) >= 0) {
+                    throw new IllegalArgumentException(
+                            bandPath + ".start (" + start + ") must be strictly less than end (" + end + ").");
+                }
+                Map<String, Object> bandMap = new LinkedHashMap<>();
+                bandMap.put("start", start);
+                bandMap.put("end", end);
+                String bandLabel = asTrimmedString(band.label());
+                if (bandLabel != null) {
+                    bandMap.put("label", bandLabel);
+                }
+                if (band.tone() != null && band.tone().isExplicit()) {
+                    bandMap.put("tone", band.tone().wireValue());
+                }
+                String color = asTrimmedString(band.color());
+                if (color != null) {
+                    bandMap.put("color", color);
+                }
+                serializedBands.add(bandMap);
+            }
+            uiExtension.put(FieldConfigProperties.SEMANTIC_BANDS.getValue(), serializedBands);
+        }
+    }
+
+    private String resolvePresetMode(RangeOperatorMode explicitMode, BigDecimal min, BigDecimal max, BigDecimal value) {
+        if (explicitMode != null && explicitMode.isExplicit()) {
+            return explicitMode.wireValue();
+        }
+        if (min != null && max != null) {
+            return min.compareTo(max) == 0 ? RangeOperatorMode.EQ.wireValue() : RangeOperatorMode.BETWEEN.wireValue();
+        }
+        if (min != null) {
+            return RangeOperatorMode.GTE.wireValue();
+        }
+        if (max != null) {
+            return RangeOperatorMode.LTE.wireValue();
+        }
+        if (value != null) {
+            return RangeOperatorMode.EQ.wireValue();
+        }
+        return null;
+    }
+
+    private BigDecimal parseOptionalRangeNumber(String raw, String fieldPath) {
+        String trimmed = asTrimmedString(raw);
+        if (trimmed == null) {
+            return null;
+        }
+        return parseRequiredRangeNumber(trimmed, fieldPath);
+    }
+
+    private BigDecimal parseRequiredRangeNumber(String raw, String fieldPath) {
+        String trimmed = asTrimmedString(raw);
+        if (trimmed == null) {
+            throw new IllegalArgumentException(fieldPath + " must not be blank.");
+        }
+        try {
+            BigDecimal parsed = new BigDecimal(trimmed);
+            if (parsed.compareTo(BigDecimal.ZERO) == 0) {
+                return BigDecimal.ZERO;
+            }
+            BigDecimal stripped = parsed.stripTrailingZeros();
+            return stripped.scale() < 0 ? stripped.setScale(0) : stripped;
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(fieldPath + " must be a finite decimal number (got '" + raw + "').", ex);
+        }
+    }
+
     private void applyResourceReference(Schema<?> property, Annotation[] annotations) {
         ResourceReference reference = ResolverUtils.getAnnotation(ResourceReference.class, annotations);
         if (reference == null) {
@@ -2642,12 +2981,85 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
 
         String normalizedName = propertyName.trim();
-        Object parsedValue = isJsonLogicConditionProperty(normalizedName)
+        Object parsedValue;
+        if (isJsonLogicConditionProperty(normalizedName)
                 || isConditionalValidationProperty(normalizedName)
-                || isPresentationRulesProperty(normalizedName)
-                ? parseStrictStructuredValue(rawValue, normalizedName)
-                : parseNestedExtraPropertyValue(rawValue);
+                || isPresentationRulesProperty(normalizedName)) {
+            parsedValue = parseStrictStructuredValue(rawValue, normalizedName);
+        } else if (isStrictStructuredRangeOrDateProperty(normalizedName)) {
+            parsedValue = parseStrictRangeOrDateExtraProperty(normalizedName, rawValue);
+        } else {
+            parsedValue = parseNestedExtraPropertyValue(rawValue);
+        }
         return normalizeXuiExtraProperty(normalizedName, parsedValue);
+    }
+
+    private boolean isStrictStructuredRangeOrDateProperty(String propertyName) {
+        return FieldConfigProperties.QUICK_PRESETS.getValue().equals(propertyName)
+                || FieldConfigProperties.OPERATOR_MODES.getValue().equals(propertyName)
+                || FieldConfigProperties.MARKS.getValue().equals(propertyName)
+                || FieldConfigProperties.SEMANTIC_BANDS.getValue().equals(propertyName)
+                || FieldConfigProperties.INLINE_DISTRIBUTION.getValue().equals(propertyName)
+                || FieldConfigProperties.SHORTCUTS.getValue().equals(propertyName)
+                || FieldConfigProperties.INLINE_QUICK_PRESETS.getValue().equals(propertyName)
+                || FieldConfigProperties.INLINE_OVERLAY.getValue().equals(propertyName);
+    }
+
+    private Object parseStrictRangeOrDateExtraProperty(String propertyName, String rawValue) {
+        if (FieldConfigProperties.SHORTCUTS.getValue().equals(propertyName)
+                || FieldConfigProperties.SEMANTIC_BANDS.getValue().equals(propertyName)) {
+            return parseStrictTypedJsonValue(rawValue, propertyName, false, true, false);
+        }
+        if (FieldConfigProperties.INLINE_OVERLAY.getValue().equals(propertyName)) {
+            return parseStrictTypedJsonValue(rawValue, propertyName, false, false, true);
+        }
+        if (FieldConfigProperties.INLINE_QUICK_PRESETS.getValue().equals(propertyName)) {
+            return parseStrictTypedJsonValue(rawValue, propertyName, true, true, true);
+        }
+        if (FieldConfigProperties.OPERATOR_MODES.getValue().equals(propertyName)
+                || FieldConfigProperties.MARKS.getValue().equals(propertyName)
+                || FieldConfigProperties.QUICK_PRESETS.getValue().equals(propertyName)) {
+            return parseStrictTypedJsonValue(rawValue, propertyName, true, true, false);
+        }
+        if (FieldConfigProperties.INLINE_DISTRIBUTION.getValue().equals(propertyName)) {
+            return parseStrictTypedJsonValue(rawValue, propertyName, false, true, true);
+        }
+        return parseStrictStructuredValue(rawValue, propertyName);
+    }
+
+    private Object parseStrictTypedJsonValue(
+            String rawValue,
+            String propertyPath,
+            boolean allowBoolean,
+            boolean allowArray,
+            boolean allowObject
+    ) {
+        if (rawValue == null) {
+            return null;
+        }
+        String trimmed = rawValue.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException(propertyPath + " must contain valid JSON and must not be blank.");
+        }
+        if (allowBoolean && ("true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed))) {
+            return Boolean.parseBoolean(trimmed);
+        }
+        Object parsed;
+        try {
+            parsed = _mapper.readValue(trimmed, Object.class);
+        } catch (Exception ex) {
+            throw new IllegalArgumentException(
+                    propertyPath + " must contain valid JSON (got '" + trimmed + "').", ex);
+        }
+        boolean validType = (allowBoolean && parsed instanceof Boolean)
+                || (allowArray && parsed instanceof List<?>)
+                || (allowObject && parsed instanceof Map<?, ?>);
+        if (!validType) {
+            throw new IllegalArgumentException(
+                    propertyPath + " must contain a compatible JSON structure (got "
+                            + (parsed == null ? "null" : parsed.getClass().getSimpleName()) + ").");
+        }
+        return parsed;
     }
 
     private Object parseStrictStructuredValue(String rawValue, String propertyPath) {
