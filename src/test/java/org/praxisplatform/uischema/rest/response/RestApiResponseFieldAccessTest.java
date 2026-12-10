@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.surface.ContextualSurfaceRead;
 import org.springframework.hateoas.Link;
 import org.springframework.hateoas.Links;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -218,5 +219,47 @@ class RestApiResponseFieldAccessTest {
         RestApiResponse<?> decodedWithoutFieldAccess = objectMapper.readValue(withoutFieldAccessJson, RestApiResponse.class);
         assertThat(decodedWithoutFieldAccess.getStatus()).isEqualTo(RestApiResponseStatus.SUCCESS);
         assertThat(decodedWithoutFieldAccess.getFieldAccess()).isNull();
+    }
+
+    @Test
+    void contextualSurfaceReadSupportsTopLevelMc1FieldAccessWithoutPollutingData() throws Exception {
+        Map<String, Object> summaryData = new LinkedHashMap<>();
+        summaryData.put("id", 101L);
+        summaryData.put("fullName", "Ana Silva");
+        summaryData.put("taxId", "***.290.510-**");
+
+        ContextualSurfaceRead base = new ContextualSurfaceRead("detail", "pub-1", summaryData, null);
+        assertThat(base.fieldAccess()).isNull();
+        assertThat(objectMapper.writeValueAsString(base)).doesNotContain("_fieldAccess");
+
+        ContextualSurfaceRead empty = base.withFieldAccess(Map.of());
+        assertThat(empty.fieldAccess()).isNull();
+        assertThat(objectMapper.writeValueAsString(empty)).doesNotContain("_fieldAccess");
+
+        Map<String, Object> onlyInvalidEntries = new LinkedHashMap<>();
+        onlyInvalidEntries.put(" ", FieldAccessProjection.readOnly("ignored"));
+        onlyInvalidEntries.put("taxId", null);
+        assertThat(base.withFieldAccess(onlyInvalidEntries).fieldAccess()).isNull();
+
+        Map<String, Object> callerMap = new LinkedHashMap<>();
+        callerMap.put("taxId", FieldAccessProjection.masked("CPF_CNPJ_PARTIAL", false, "Masked"));
+        ContextualSurfaceRead enriched = base.withFieldAccess(callerMap);
+        callerMap.put("extra", FieldAccessProjection.hidden("Mutated after call"));
+
+        assertThat(enriched.fieldAccess()).containsOnlyKeys("taxId");
+        assertThatThrownBy(() -> enriched.fieldAccess().put("other", "value"))
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThat(enriched.data()).doesNotContainKey("_fieldAccess");
+
+        String json = objectMapper.writeValueAsString(enriched);
+        JsonNode root = objectMapper.readTree(json);
+        assertThat(root.path("data").has("_fieldAccess")).isFalse();
+        assertThat(root.path("_fieldAccess").path("taxId").path("masked").asBoolean()).isTrue();
+        assertThat(root.path("_fieldAccess").path("taxId").path("maskStrategy").asText()).isEqualTo("CPF_CNPJ_PARTIAL");
+
+        ContextualSurfaceRead decoded = objectMapper.readValue(json, ContextualSurfaceRead.class);
+        assertThat(decoded.surfaceId()).isEqualTo("detail");
+        assertThat(decoded.data()).doesNotContainKey("_fieldAccess");
+        assertThat(decoded.fieldAccess()).containsOnlyKeys("taxId");
     }
 }
