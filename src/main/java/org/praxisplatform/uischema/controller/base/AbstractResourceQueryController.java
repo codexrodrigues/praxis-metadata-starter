@@ -1466,7 +1466,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         return withVersion(ResponseEntity.ok(), getService().findAllById(ids));
     }
 
-    public java.util.Optional<OptionSourceDescriptor> resolveDeclaredOptionSource(String sourceKey) {
+    public final java.util.Optional<OptionSourceDescriptor> resolveDeclaredOptionSource(String sourceKey) {
         if (!StringUtils.hasText(sourceKey)) {
             return java.util.Optional.empty();
         }
@@ -1475,6 +1475,10 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             return java.util.Optional.empty();
         }
         return java.util.Optional.ofNullable(service.resolveOptionSource(sourceKey));
+    }
+
+    public final BaseResourceQueryService<ResponseDTO, ID, FD> resolveOwnedQueryService() {
+        return getService();
     }
 
     @PostMapping("/options/filter")

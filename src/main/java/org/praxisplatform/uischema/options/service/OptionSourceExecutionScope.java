@@ -25,7 +25,7 @@ public final class OptionSourceExecutionScope implements AutoCloseable {
         OptionSourceInvocationContext prev = CURRENT.get();
         if (context != null && !context.isEmpty()) {
             CURRENT.set(context);
-        } else if (prev == null) {
+        } else {
             CURRENT.remove();
         }
         return new OptionSourceExecutionScope(prev);

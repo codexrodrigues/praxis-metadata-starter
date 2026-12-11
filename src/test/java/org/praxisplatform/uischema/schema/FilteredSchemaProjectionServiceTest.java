@@ -454,4 +454,105 @@ class FilteredSchemaProjectionServiceTest {
         ApiDocsController emptyController = new ApiDocsController();
         emptyController.clearDocumentCache();
     }
+
+    @Test
+    void nestedEmptyScopeIsolatesAndEnvPrincipalAuthoritiesPreventSchemaHashCacheCollision() throws Exception {
+        // 1. Nested empty/null scope masks outer scope and projectForHttp ignores residual scope
+        try (FilteredSchemaProjectionScope outer = FilteredSchemaProjectionScope.open(
+                FilteredSchemaProjectionContext.builder().tenant("outer-tenant").env("outer-env").build())) {
+            assertEquals("outer-tenant", FilteredSchemaProjectionScope.current().orElseThrow().tenant());
+            try (FilteredSchemaProjectionScope innerEmpty = FilteredSchemaProjectionScope.open(
+                    FilteredSchemaProjectionContext.empty())) {
+                assertTrue(FilteredSchemaProjectionScope.current().isEmpty());
+                try (FilteredSchemaProjectionScope innerNull = FilteredSchemaProjectionScope.open(null)) {
+                    assertTrue(FilteredSchemaProjectionScope.current().isEmpty());
+                }
+                assertTrue(FilteredSchemaProjectionScope.current().isEmpty());
+            }
+            assertEquals("outer-tenant", FilteredSchemaProjectionScope.current().orElseThrow().tenant());
+
+            server.expect(requestTo("http://localhost/v3/api-docs/employees"))
+                    .andRespond(withSuccess(OPENAPI_DOC, MediaType.APPLICATION_JSON));
+            FilteredSchemaProjectionResult httpResult = projectionService.projectForHttp(
+                    FilteredSchemaProjectionRequest.of("/employees", "post", "request"),
+                    null,
+                    Locale.ENGLISH
+            );
+            assertNull(httpResult.resolvedTenant());
+            assertFalse(httpResult.privateCache());
+            assertEquals("outer-tenant", FilteredSchemaProjectionScope.current().orElseThrow().tenant());
+        }
+        assertTrue(FilteredSchemaProjectionScope.current().isEmpty());
+
+        // 2. buildPathCandidates handles "/", "/api", and contextBasePath without "/api/" or "/api/api"
+        assertEquals(List.of("/", "/api"), projectionService.buildPathCandidates("/", null));
+        assertEquals(List.of("/api", "/"), projectionService.buildPathCandidates("/api", null));
+        assertEquals(
+                List.of("/employees", "/ctx/employees", "/api/employees", "/api/ctx/employees"),
+                projectionService.buildPathCandidates("/ctx/employees", "/ctx")
+        );
+
+        // 3. Env, principal, and authorities isolate schemaHashCache and enforce privateCache=true even when tenant==null
+        server.reset();
+        server.expect(requestTo("http://localhost/v3/api-docs/employees"))
+                .andRespond(withSuccess(OPENAPI_DOC, MediaType.APPLICATION_JSON));
+        OpenApiDocsSupport docsSupport = new OpenApiDocsSupport();
+        ReflectionTestUtils.setField(docsSupport, "openApiGroupResolver", groupResolver);
+        ReflectionTestUtils.setField(docsSupport, "openApiInternalBaseUrl", "http://localhost");
+        var scopeDependentCompiler = new org.praxisplatform.uischema.determination.ReactiveDeterminationMetadataCompiler(
+                mock(org.praxisplatform.uischema.determination.ReactiveDeterminationDefinitionRegistry.class),
+                new OpenApiCanonicalOperationResolver(documentService, null),
+                new FilteredSchemaReferenceResolver(),
+                documentService
+        ) {
+            @Override
+            public List<Map<String, Object>> compile(
+                    org.praxisplatform.uischema.openapi.CanonicalOperationRef operation,
+                    String schemaType,
+                    com.fasterxml.jackson.databind.JsonNode rootNode,
+                    com.fasterxml.jackson.databind.JsonNode schemaNode
+            ) {
+                var ctx = FilteredSchemaProjectionScope.current().orElse(FilteredSchemaProjectionContext.empty());
+                String env = ctx.resolveEffectiveEnv();
+                String principalName = ctx.principal() != null ? ctx.principal().getName() : "anon";
+                return List.of(Map.of(
+                        "id", "rule-" + env + "-" + principalName + "-" + ctx.authorities().stream().sorted().toList()
+                ));
+            }
+        };
+        FilteredSchemaProjectionService contextIsolatedProjection = new FilteredSchemaProjectionService(
+                mapper,
+                docsSupport,
+                documentService,
+                new OpenApiCanonicalOperationResolver(documentService, null),
+                new FilteredSchemaReferenceResolver(),
+                new OpenApiCanonicalCapabilityResolver(documentService),
+                () -> null,
+                scopeDependentCompiler,
+                null,
+                null,
+                null,
+                null
+        );
+
+        FilteredSchemaProjectionResult devResult = contextIsolatedProjection.project(
+                FilteredSchemaProjectionRequest.of("/employees", "post", "request"),
+                FilteredSchemaProjectionContext.builder()
+                        .env("dev")
+                        .principal(() -> "alice")
+                        .authorities(Set.of("ROLE_READ"))
+                        .build()
+        );
+        FilteredSchemaProjectionResult prodResult = contextIsolatedProjection.project(
+                FilteredSchemaProjectionRequest.of("/employees", "post", "request"),
+                FilteredSchemaProjectionContext.builder()
+                        .env("prod")
+                        .principal(() -> "bob")
+                        .authorities(Set.of("ROLE_ADMIN"))
+                        .build()
+        );
+        assertTrue(devResult.privateCache());
+        assertTrue(prodResult.privateCache());
+        assertNotEquals(devResult.schemaHash(), prodResult.schemaHash());
+    }
 }

@@ -40,6 +40,9 @@ public final class OpenApiDocumentWarmup {
 
     @EventListener(ApplicationReadyEvent.class)
     public void warmAfterApplicationReady() {
+        if (warmed.get()) {
+            return;
+        }
         if (!enabled || groups.isEmpty()) {
             warmed.set(true);
             warmupFuture.complete(0);

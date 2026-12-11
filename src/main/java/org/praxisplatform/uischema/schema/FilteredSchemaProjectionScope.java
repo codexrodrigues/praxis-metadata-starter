@@ -25,7 +25,7 @@ public final class FilteredSchemaProjectionScope implements AutoCloseable {
         FilteredSchemaProjectionContext prev = CURRENT.get();
         if (context != null && !context.isEmpty()) {
             CURRENT.set(context);
-        } else if (prev == null) {
+        } else {
             CURRENT.remove();
         }
         return new FilteredSchemaProjectionScope(prev);

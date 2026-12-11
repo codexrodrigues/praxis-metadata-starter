@@ -18,6 +18,7 @@ import org.praxisplatform.uischema.id.CompositeIdSupport;
 import org.praxisplatform.uischema.options.EntityLookupDescriptor;
 import org.praxisplatform.uischema.options.LookupDisplayDescriptor;
 import org.praxisplatform.uischema.options.LookupDisplayFieldDescriptor;
+import org.praxisplatform.uischema.options.LookupFilterRequest;
 import org.praxisplatform.uischema.options.OptionSourceDescriptor;
 import org.praxisplatform.uischema.options.OptionSourceExecutionMode;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
@@ -343,6 +344,15 @@ public class InProcessOptionSourceService {
         }
         BaseResourceQueryService<?, ?, ?> service = findMatchingServiceForResource(tiers);
         if (service != null) {
+            AbstractResourceQueryController<?, ?, ?> owningController = findOwningControllerForService(service);
+            if (owningController != null) {
+                return isGovernanceAllowedForResourceOptions(
+                        AopProxyUtils.ultimateTargetClass(owningController),
+                        resolveControllerResponseDtoClass(owningController),
+                        resolveControllerFilterDtoClass(owningController),
+                        Set.of()
+                );
+            }
             return isGovernanceAllowedForResourceOptions(
                     null,
                     resolveServiceResponseDtoClass(service),
@@ -483,6 +493,10 @@ public class InProcessOptionSourceService {
             }
             BaseResourceQueryService<?, ?, ?> service = findMatchingServiceForResource(tiers);
             if (service != null) {
+                AbstractResourceQueryController<?, ?, ?> owningController = findOwningControllerForService(service);
+                if (owningController != null) {
+                    return executeControllerResourceFilterOptions(owningController, effectiveFilter, effectivePageable);
+                }
                 return executeServiceResourceFilterOptions(service, effectiveFilter, effectivePageable);
             }
             throw new ResponseStatusException(
@@ -517,6 +531,10 @@ public class InProcessOptionSourceService {
             }
             BaseResourceQueryService<?, ?, ?> service = findMatchingServiceForResource(tiers);
             if (service != null) {
+                AbstractResourceQueryController<?, ?, ?> owningController = findOwningControllerForService(service);
+                if (owningController != null) {
+                    return executeControllerResourceByIdsOptions(owningController, effectiveIds);
+                }
                 return executeServiceResourceByIdsOptions(service, effectiveIds);
             }
             throw new ResponseStatusException(
@@ -541,7 +559,14 @@ public class InProcessOptionSourceService {
                 resolveControllerResponseDtoClass(controller),
                 filterDtoClass,
                 descriptor,
-                split.resourceFilterFields()
+                collectGovernedQueryFields(
+                        split.resourceFilterFields(),
+                        request.filters(),
+                        request.sort(),
+                        pageable,
+                        descriptor,
+                        split.dependencyPayload()
+                )
         );
 
         ObjectNode envelope = buildFilterEnvelope(request, split.combinedFilterNode());
@@ -585,7 +610,14 @@ public class InProcessOptionSourceService {
                 resolveControllerResponseDtoClass(controller),
                 filterDtoClass,
                 descriptor,
-                split.resourceFilterFields()
+                collectGovernedQueryFields(
+                        split.resourceFilterFields(),
+                        request.filters(),
+                        null,
+                        null,
+                        descriptor,
+                        split.dependencyPayload()
+                )
         );
 
         ObjectNode envelope = buildByIdsEnvelope(request, split.combinedFilterNode());
@@ -617,7 +649,7 @@ public class InProcessOptionSourceService {
                 AopProxyUtils.ultimateTargetClass(rawController),
                 resolveControllerResponseDtoClass(rawController),
                 filterDtoClass,
-                filter.keySet()
+                collectGovernedQueryFields(filter.keySet(), null, null, pageable, null, null)
         );
         FD filterDto = convertNormalizedResourceFilterDto(filter, (Class<FD>) filterDtoClass);
         int page = pageable.isPaged() ? pageable.getPageNumber() : 0;
@@ -670,7 +702,14 @@ public class InProcessOptionSourceService {
                 resolveServiceResponseDtoClass(service),
                 filterDtoClass,
                 descriptor,
-                split.resourceFilterFields()
+                collectGovernedQueryFields(
+                        split.resourceFilterFields(),
+                        request.filters(),
+                        request.sort(),
+                        pageable,
+                        descriptor,
+                        split.dependencyPayload()
+                )
         );
         FD filterDto = split.resourceFilterNode() == null || split.resourceFilterNode().isEmpty()
                 ? null
@@ -707,7 +746,14 @@ public class InProcessOptionSourceService {
                 resolveServiceResponseDtoClass(service),
                 filterDtoClass,
                 descriptor,
-                split.resourceFilterFields()
+                collectGovernedQueryFields(
+                        split.resourceFilterFields(),
+                        request.filters(),
+                        null,
+                        null,
+                        descriptor,
+                        split.dependencyPayload()
+                )
         );
         FD filterDto = split.resourceFilterNode() == null || split.resourceFilterNode().isEmpty()
                 ? null
@@ -737,7 +783,7 @@ public class InProcessOptionSourceService {
                 null,
                 resolveServiceResponseDtoClass(service),
                 filterDtoClass,
-                filter.keySet()
+                collectGovernedQueryFields(filter.keySet(), null, null, pageable, null, null)
         );
         FD filterDto = convertNormalizedResourceFilterDto(filter, filterDtoClass);
         return widenOptionPage(service.filterOptions(filterDto, pageable), pageable);
@@ -766,7 +812,19 @@ public class InProcessOptionSourceService {
             Pageable pageable,
             OptionSourceInvocationContext context
     ) {
-        authorizeStandalone(descriptor, OptionSourceOperation.FILTER, context, request.filter().keySet());
+        authorizeStandalone(
+                descriptor,
+                OptionSourceOperation.FILTER,
+                context,
+                collectGovernedQueryFields(
+                        request.filter().keySet(),
+                        request.filters(),
+                        request.sort(),
+                        pageable,
+                        descriptor,
+                        null
+                )
+        );
         Object filterPayload = request.filter().isEmpty() ? null : request.filter();
         return optionSourceQueryExecutor.filterOptions(
                 null,
@@ -789,7 +847,19 @@ public class InProcessOptionSourceService {
             InProcessOptionSourceByIdsRequest request,
             OptionSourceInvocationContext context
     ) {
-        authorizeStandalone(descriptor, OptionSourceOperation.BY_IDS, context, request.filter().keySet());
+        authorizeStandalone(
+                descriptor,
+                OptionSourceOperation.BY_IDS,
+                context,
+                collectGovernedQueryFields(
+                        request.filter().keySet(),
+                        request.filters(),
+                        null,
+                        null,
+                        descriptor,
+                        null
+                )
+        );
         Object filterPayload = request.filter().isEmpty() ? null : request.filter();
         return optionSourceQueryExecutor.byIdsOptions(
                 null,
@@ -1006,7 +1076,16 @@ public class InProcessOptionSourceService {
     }
 
     private void enforcePaginationLimit(Pageable pageable) {
-        if (pageable != null && pageable.isPaged() && pageable.getPageSize() > paginationMaxSize) {
+        if (pageable == null) {
+            return;
+        }
+        if (pageable.isUnpaged()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Unpaged option-source queries are not allowed; maximum page size is " + paginationMaxSize
+            );
+        }
+        if (pageable.getPageSize() > paginationMaxSize) {
             throw new ResponseStatusException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "Maximum page size exceeded: " + paginationMaxSize
@@ -1081,7 +1160,9 @@ public class InProcessOptionSourceService {
                 return false;
             }
         }
-        return areFilterFieldsGovernanceAiAllowed(filterDtoClass, responseDtoClass, filterFields);
+        return areFilterFieldsGovernanceAiAllowed(filterDtoClass, responseDtoClass, filterFields)
+                && (sourceDtoClass == null
+                        || areFilterFieldsGovernanceAiAllowed(filterDtoClass, sourceDtoClass, filterFields));
     }
 
     private boolean isGovernanceAllowedForResourceOptions(
@@ -1480,6 +1561,13 @@ public class InProcessOptionSourceService {
             }
             BaseResourceQueryService<?, ?, ?> service = findMatchingServiceInTier(tierPaths, sourceKey);
             if (service != null) {
+                AbstractResourceQueryController<?, ?, ?> owningController = findOwningControllerForService(service);
+                if (owningController != null) {
+                    return new ResourceResolution(
+                            new ControllerMatch(owningController, service.resolveOptionSource(sourceKey)),
+                            null
+                    );
+                }
                 return new ResourceResolution(null, service);
             }
         }
@@ -1500,13 +1588,115 @@ public class InProcessOptionSourceService {
                 if (!controllerPaths.contains(candidatePath)) {
                     continue;
                 }
-                Optional<OptionSourceDescriptor> descriptor = controller.resolveDeclaredOptionSource(sourceKey);
+                Optional<OptionSourceDescriptor> descriptor = unwrapForMetadataOnly(controller)
+                        .resolveDeclaredOptionSource(sourceKey);
                 if (descriptor != null && descriptor.isPresent()) {
                     return new ControllerMatch(controller, descriptor.get());
                 }
             }
         }
         return null;
+    }
+
+    private AbstractResourceQueryController<?, ?, ?> findOwningControllerForService(
+            BaseResourceQueryService<?, ?, ?> service
+    ) {
+        if (service == null) {
+            return null;
+        }
+        List<AbstractResourceQueryController<?, ?, ?>> controllers = controllersSupplier.get();
+        if (controllers == null || controllers.isEmpty()) {
+            return null;
+        }
+        Object targetService = unwrapProxyTarget(service);
+        for (AbstractResourceQueryController<?, ?, ?> controller : controllers) {
+            if (controller == null) {
+                continue;
+            }
+            BaseResourceQueryService<?, ?, ?> owned = unwrapForMetadataOnly(controller).resolveOwnedQueryService();
+            if (owned == service || (targetService != null && unwrapProxyTarget(owned) == targetService)) {
+                return controller;
+            }
+        }
+        return null;
+    }
+
+    private static AbstractResourceQueryController<?, ?, ?> unwrapForMetadataOnly(
+            AbstractResourceQueryController<?, ?, ?> controller
+    ) {
+        Object target = unwrapProxyTarget(controller);
+        return target instanceof AbstractResourceQueryController<?, ?, ?> unwrapped ? unwrapped : controller;
+    }
+
+    private static Object unwrapProxyTarget(Object bean) {
+        if (bean == null) {
+            return null;
+        }
+        Object target = AopProxyUtils.getSingletonTarget(bean);
+        return target != null ? target : bean;
+    }
+
+    private static Set<String> collectGovernedQueryFields(
+            Set<String> resourceFilterFields,
+            List<LookupFilterRequest> structuredFilters,
+            String sortParam,
+            Pageable pageable,
+            OptionSourceDescriptor descriptor,
+            Object dependencyPayload
+    ) {
+        Set<String> fields = new LinkedHashSet<>();
+        if (resourceFilterFields != null) {
+            resourceFilterFields.forEach(field -> addIfText(fields, field));
+        }
+        if (structuredFilters != null) {
+            for (LookupFilterRequest item : structuredFilters) {
+                if (item != null) {
+                    addIfText(fields, item.field());
+                }
+            }
+        }
+        addSortFields(fields, sortParam);
+        if (pageable != null && pageable.getSort().isSorted()) {
+            for (Sort.Order order : pageable.getSort()) {
+                if (order != null) {
+                    addIfText(fields, order.getProperty());
+                }
+            }
+        }
+        if (dependencyPayload instanceof Map<?, ?> depMap && !depMap.isEmpty()) {
+            Map<String, String> descriptorDepMap = descriptor != null ? descriptor.dependencyFilterMap() : Map.of();
+            Map<String, String> lookupDepMap = descriptor != null && descriptor.entityLookup() != null
+                    ? descriptor.entityLookup().dependencyFilterMap()
+                    : Map.of();
+            for (Object rawKey : depMap.keySet()) {
+                if (rawKey instanceof String key && StringUtils.hasText(key)) {
+                    String trimmed = key.trim();
+                    fields.add(trimmed);
+                    if (descriptorDepMap != null) {
+                        addIfText(fields, descriptorDepMap.get(trimmed));
+                    }
+                    if (lookupDepMap != null) {
+                        addIfText(fields, lookupDepMap.get(trimmed));
+                    }
+                }
+            }
+        }
+        return fields;
+    }
+
+    private static void addSortFields(Set<String> target, String rawSort) {
+        if (!StringUtils.hasText(rawSort)) {
+            return;
+        }
+        for (String part : rawSort.split(";")) {
+            String trimmed = part.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            int commaIdx = trimmed.indexOf(',');
+            String prop = commaIdx >= 0 ? trimmed.substring(0, commaIdx).trim() : trimmed;
+            addIfText(target, prop);
+        }
     }
 
     private BaseResourceQueryService<?, ?, ?> findMatchingServiceInTier(Set<String> tierPaths, String sourceKey) {

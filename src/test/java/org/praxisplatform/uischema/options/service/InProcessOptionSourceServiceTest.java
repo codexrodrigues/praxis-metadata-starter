@@ -19,6 +19,8 @@ import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
 import org.praxisplatform.uischema.filter.range.RangePayloadNormalizer;
 import org.praxisplatform.uischema.filter.relativeperiod.RelativePeriodPayloadNormalizer;
 import org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor;
+import org.praxisplatform.uischema.options.EntityLookupDescriptor;
+import org.praxisplatform.uischema.options.LookupFilterRequest;
 import org.praxisplatform.uischema.options.OptionSourceByIdsRequest;
 import org.praxisplatform.uischema.options.OptionSourceDescriptor;
 import org.praxisplatform.uischema.options.OptionSourceExecutionMode;
@@ -43,6 +45,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -808,6 +811,191 @@ class InProcessOptionSourceServiceTest {
                         InProcessOptionSourceFilterRequest.builder().filterParam("name", "abc").build(),
                         PageRequest.of(0, 10),
                         OptionSourceInvocationContext.empty()));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void enforcesGovernanceAcrossStructuredFiltersSortDependencyMapAndRejectsUnpagedAndControllerBypass() {
+        OptionSourceDescriptor publicWithDepMapping = new OptionSourceDescriptor(
+                "publicWithDep",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/governed-employees",
+                "publicName",
+                null,
+                "publicName",
+                "id",
+                List.of("deptFilter"),
+                Map.of("deptFilter", "secretCode"),
+                OptionSourcePolicy.defaults(),
+                null
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+        OptionSourceDescriptor publicDesc = new OptionSourceDescriptor(
+                "publicField",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/governed-employees",
+                "publicName",
+                null,
+                "publicName",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+
+        BaseResourceQueryService<GovernedResponseDto, Long, SecuredFilterDto> governedService =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(governedService.hasOptionSource("publicField")).thenReturn(true);
+        org.mockito.Mockito.when(governedService.resolveOptionSource("publicField")).thenReturn(publicDesc);
+        org.mockito.Mockito.when(governedService.hasOptionSource("publicWithDep")).thenReturn(true);
+        org.mockito.Mockito.when(governedService.resolveOptionSource("publicWithDep")).thenReturn(publicWithDepMapping);
+        org.mockito.Mockito.when(governedService.getOptionSourceRegistry()).thenReturn(OptionSourceRegistry.of(
+                Map.of(GovernedResponseDto.class, List.of(publicDesc, publicWithDepMapping))
+        ));
+        org.mockito.Mockito.when(governedService.filterOptionSourceOptions(
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new PageImpl<>(List.of(new OptionDTO<>(1L, "Public", null))));
+
+        @ApiResource(value = "/governed-employees", resourceKey = "hr.governed")
+        @PreAuthorize("hasRole('HR_ADMIN')")
+        class PreAuthGovernedController extends AbstractResourceQueryController<GovernedResponseDto, Long, SecuredFilterDto> {
+            @Override protected BaseResourceQueryService<GovernedResponseDto, Long, SecuredFilterDto> getService() { return governedService; }
+            @Override protected Long getResponseId(GovernedResponseDto dto) { return dto != null ? dto.id() : null; }
+        }
+
+        ProxyFactory factory = new ProxyFactory(new PreAuthGovernedController());
+        factory.setProxyTargetClass(true);
+        factory.addAdvice((MethodInterceptor) invocation -> {
+            java.lang.reflect.Method method = invocation.getMethod();
+            boolean hasPreAuthorize = AnnotatedElementUtils.hasAnnotation(method, PreAuthorize.class)
+                    || AnnotatedElementUtils.hasAnnotation(invocation.getThis().getClass(), PreAuthorize.class);
+            if (hasPreAuthorize) {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                boolean allowed = auth != null && auth.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_HR_ADMIN".equals(a.getAuthority()));
+                if (!allowed) {
+                    throw new org.springframework.security.access.AccessDeniedException("PreAuthorize denied");
+                }
+            }
+            return invocation.proceed();
+        });
+        AbstractResourceQueryController<?, ?, ?> proxiedController =
+                (AbstractResourceQueryController<?, ?, ?>) factory.getProxy();
+
+        // Also register an unmatched alias on governedService so even service-path fallback routes via proxiedController.
+        OptionSourceDescriptor aliasOnlyInService = new OptionSourceDescriptor(
+                "aliasField",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/governed-service-alias",
+                "publicName",
+                null,
+                "publicName",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        );
+        org.mockito.Mockito.when(governedService.hasOptionSource("aliasField")).thenReturn(true);
+        org.mockito.Mockito.when(governedService.resolveOptionSource("aliasField")).thenReturn(aliasOnlyInService);
+        org.mockito.Mockito.when(governedService.getOptionSourceRegistry()).thenReturn(OptionSourceRegistry.of(
+                Map.of(GovernedResponseDto.class, List.of(publicDesc, publicWithDepMapping, aliasOnlyInService))
+        ));
+
+        InProcessOptionSourceService service = new InProcessOptionSourceService(
+                OptionSourceRegistry.empty(),
+                org.mockito.Mockito.mock(OptionSourceQueryExecutor.class),
+                List.of(governedService),
+                List.of(proxiedController),
+                new ObjectMapper().findAndRegisterModules(),
+                List.of(),
+                200,
+                200,
+                "",
+                null
+        );
+
+        // 1. Metadata inspection succeeds even WITHOUT SecurityContext when controller has class-level @PreAuthorize
+        assertTrue(service.resolveDescriptor("/governed-employees", "publicField").isPresent());
+        assertTrue(service.isAiVisibilityAllowed("/governed-employees", "publicField"));
+        assertTrue(service.isResourceOptionsAiVisibilityAllowed("/governed-employees"));
+
+        // 2. Execution without role fails with AccessDeniedException (both directly and even via service-path match)
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+                service.filterOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty()));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+                service.filterOptions("/governed-service-alias", "aliasField",
+                        InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty()));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+                service.filterResourceOptions("/governed-employees/options/filter",
+                        Map.of(), PageRequest.of(0, 10), OptionSourceInvocationContext.empty()));
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+                service.filterResourceOptions("/governed-service-alias/options/filter",
+                        Map.of(), PageRequest.of(0, 10), OptionSourceInvocationContext.empty()));
+
+        // Authenticate as HR_ADMIN for governance + unpaged checks
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("hr", "pw", "ROLE_HR_ADMIN"));
+
+        // 3. Governance enforcement across structured filters(), sort string, Pageable.getSort(), and dependencyFilterMap
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceFilterRequest.builder()
+                                .filters(List.of(new LookupFilterRequest("secretCode", "eq", "X")))
+                                .build(),
+                        PageRequest.of(0, 10), OptionSourceInvocationContext.empty())).getStatusCode());
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.byIdsOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceByIdsRequest.builder()
+                                .ids(List.of(1L))
+                                .filters(List.of(new LookupFilterRequest("maskedPhone", "eq", "999")))
+                                .build(),
+                        OptionSourceInvocationContext.empty())).getStatusCode());
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceFilterRequest.builder().sort("secretCode,desc").build(),
+                        PageRequest.of(0, 10), OptionSourceInvocationContext.empty())).getStatusCode());
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceFilterRequest.empty(),
+                        PageRequest.of(0, 10, Sort.by("maskedPhone")), OptionSourceInvocationContext.empty())).getStatusCode());
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterResourceOptions("/governed-employees/options/filter",
+                        Map.of(), PageRequest.of(0, 10, Sort.by("secretCode")),
+                        OptionSourceInvocationContext.empty())).getStatusCode());
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "publicWithDep",
+                        InProcessOptionSourceFilterRequest.builder().filterParam("deptFilter", "42").build(),
+                        PageRequest.of(0, 10), OptionSourceInvocationContext.empty())).getStatusCode());
+
+        // 4. Rejects Pageable.unpaged() with 422
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceFilterRequest.empty(),
+                        Pageable.unpaged(), OptionSourceInvocationContext.empty())).getStatusCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, assertThrows(ResponseStatusException.class, () ->
+                service.filterResourceOptions("/governed-employees/options/filter",
+                        Map.of(), Pageable.unpaged(), OptionSourceInvocationContext.empty())).getStatusCode());
+
+        // 5. Nested empty/null OptionSourceExecutionScope masks outer scope and restores cleanly
+        try (OptionSourceExecutionScope outer = OptionSourceExecutionScope.open(
+                OptionSourceInvocationContext.builder().tenant("tenant-a").build())) {
+            assertEquals("tenant-a", OptionSourceExecutionScope.current().orElseThrow().tenant());
+            try (OptionSourceExecutionScope nestedEmpty = OptionSourceExecutionScope.open(OptionSourceInvocationContext.empty())) {
+                assertTrue(OptionSourceExecutionScope.current().isEmpty());
+                try (OptionSourceExecutionScope nestedNull = OptionSourceExecutionScope.open(null)) {
+                    assertTrue(OptionSourceExecutionScope.current().isEmpty());
+                }
+                assertTrue(OptionSourceExecutionScope.current().isEmpty());
+            }
+            assertEquals("tenant-a", OptionSourceExecutionScope.current().orElseThrow().tenant());
+        }
+        assertTrue(OptionSourceExecutionScope.current().isEmpty());
     }
 
     public record SecuredResponseDto(Long id, String name) {

@@ -402,6 +402,11 @@ public class FilteredSchemaProjectionService {
         }
         try (FilteredSchemaProjectionScope ignored = FilteredSchemaProjectionScope.open(effectiveContext)) {
             String resolvedTenant = resolveTenantForInProcess(effectiveContext);
+            String env = effectiveContext.resolveEffectiveEnv();
+            String principalName = effectiveContext.principal() != null
+                    ? effectiveContext.principal().getName()
+                    : null;
+            Set<String> authorities = effectiveContext.authorities();
             return openApiDocumentService.withReadOnlyDocumentProjection(() -> projectWithStableCache(
                     validated.effectivePath(),
                     validated.operation(),
@@ -412,7 +417,10 @@ public class FilteredSchemaProjectionService {
                     validated.ifNoneMatch(),
                     resolvedTenant,
                     effectiveContext.effectiveLocale(),
-                    effectiveContext.basePath()
+                    effectiveContext.basePath(),
+                    env,
+                    principalName,
+                    authorities
             ));
         } finally {
             if (localeOverridden) {
@@ -439,18 +447,23 @@ public class FilteredSchemaProjectionService {
         String resolvedTenant = resourceTenantContextResolver == null
                 ? RequestHeaderResourceTenantContextResolver.normalize(headerTenant)
                 : resourceTenantContextResolver.resolveTenant().orElse(null);
-        return openApiDocumentService.withReadOnlyDocumentProjection(() -> projectWithStableCache(
-                validated.effectivePath(),
-                validated.operation(),
-                validated.includeInternalSchemas(),
-                validated.normalizedSchemaType(),
-                validated.idField(),
-                validated.readOnly(),
-                validated.ifNoneMatch(),
-                resolvedTenant,
-                locale,
-                null
-        ));
+        try (FilteredSchemaProjectionScope ignored = FilteredSchemaProjectionScope.open(null)) {
+            return openApiDocumentService.withReadOnlyDocumentProjection(() -> projectWithStableCache(
+                    validated.effectivePath(),
+                    validated.operation(),
+                    validated.includeInternalSchemas(),
+                    validated.normalizedSchemaType(),
+                    validated.idField(),
+                    validated.readOnly(),
+                    validated.ifNoneMatch(),
+                    resolvedTenant,
+                    locale,
+                    null,
+                    null,
+                    null,
+                    Set.of()
+            ));
+        }
     }
 
     private String resolveTenantForInProcess(FilteredSchemaProjectionContext context) {
@@ -521,7 +534,10 @@ public class FilteredSchemaProjectionService {
             String ifNoneMatch,
             String tenant,
             Locale locale,
-            String contextBasePath
+            String contextBasePath,
+            String env,
+            String principalName,
+            Set<String> authorities
     ) {
         if (!"response".equalsIgnoreCase(schemaType) && !"request".equalsIgnoreCase(schemaType)) {
             throw new IllegalArgumentException("Parameter 'schemaType' must be 'response' or 'request'.");
@@ -837,14 +853,37 @@ public class FilteredSchemaProjectionService {
                 computedReadOnly
         );
 
+        boolean hasAdditionalContext = env != null
+                || StringUtils.hasText(principalName)
+                || (authorities != null && !authorities.isEmpty());
+        boolean hasContextualIsolation = tenant != null
+                || !customFieldFingerprint.isEmpty()
+                || hasAdditionalContext;
+        String schemaHashKey;
+        if (!hasContextualIsolation) {
+            schemaHashKey = schemaRef.schemaId();
+        } else if (!hasAdditionalContext) {
+            schemaHashKey = schemaRef.schemaId() + "|custom-context:" + SchemaHashUtil.sha256Hex(
+                    objectMapper.valueToTree(Arrays.asList(tenant, customFieldFingerprint)));
+        } else {
+            List<String> sortedAuthorities = authorities == null || authorities.isEmpty()
+                    ? List.of()
+                    : authorities.stream().sorted().toList();
+            schemaHashKey = schemaRef.schemaId() + "|custom-context:" + SchemaHashUtil.sha256Hex(
+                    objectMapper.valueToTree(Arrays.asList(
+                            tenant,
+                            customFieldFingerprint,
+                            env,
+                            StringUtils.hasText(principalName) ? principalName.trim() : null,
+                            sortedAuthorities
+                    )));
+        }
         String schemaHash = openApiDocumentService.getOrComputeSchemaHash(
-                tenant == null && customFieldFingerprint.isEmpty() ? schemaRef.schemaId()
-                        : schemaRef.schemaId() + "|custom-context:" + SchemaHashUtil.sha256Hex(
-                                objectMapper.valueToTree(Arrays.asList(tenant, customFieldFingerprint))),
+                schemaHashKey,
                 () -> objectMapper.valueToTree(buildStructuralSchemaPayload(schemaMap))
         );
         String eTag = "\"" + schemaHash + "\"";
-        boolean privateCache = tenant != null || !customFieldFingerprint.isEmpty();
+        boolean privateCache = hasContextualIsolation;
         String publicationRevision = Objects.toString(openApiDocumentService.admittedPublicationRevision(), "");
 
         if (IfNoneMatchUtils.matches(ifNoneMatch, eTag)) {
@@ -954,16 +993,45 @@ public class FilteredSchemaProjectionService {
         );
     }
 
-    private List<String> buildPathCandidates(String decodedPath, String contextBasePath) {
-        LinkedHashSet<String> candidates = new LinkedHashSet<>();
-        String strippedBase = stripContextBasePath(decodedPath, contextBasePath);
-        if (strippedBase != null) {
-            candidates.add(strippedBase);
-            candidates.add(strippedBase.startsWith("/api/") ? strippedBase.substring(4) : "/api" + strippedBase);
+    List<String> buildPathCandidates(String decodedPath, String contextBasePath) {
+        String normalizedDecoded = normalizePath(decodedPath);
+        LinkedHashSet<String> tier1 = new LinkedHashSet<>();
+        String strippedBase = stripContextBasePath(
+                StringUtils.hasText(normalizedDecoded) ? normalizedDecoded : decodedPath,
+                contextBasePath
+        );
+        if (StringUtils.hasText(strippedBase)) {
+            tier1.add(strippedBase);
         }
-        candidates.add(decodedPath);
-        candidates.add(decodedPath.startsWith("/api/") ? decodedPath.substring(4) : "/api" + decodedPath);
+        if (StringUtils.hasText(normalizedDecoded)) {
+            tier1.add(normalizedDecoded);
+        } else if (StringUtils.hasText(decodedPath)) {
+            tier1.add(decodedPath);
+        }
+        LinkedHashSet<String> candidates = new LinkedHashSet<>(tier1);
+        for (String candidate : tier1) {
+            String toggled = toggleApiPrefix(candidate);
+            if (StringUtils.hasText(toggled)) {
+                candidates.add(toggled);
+            }
+        }
         return List.copyOf(candidates);
+    }
+
+    private static String toggleApiPrefix(String path) {
+        if (!StringUtils.hasText(path)) {
+            return null;
+        }
+        if ("/api".equals(path)) {
+            return "/";
+        }
+        if (path.startsWith("/api/")) {
+            return path.substring(4);
+        }
+        if ("/".equals(path)) {
+            return "/api";
+        }
+        return "/api" + path;
     }
 
     private String stripContextBasePath(String decodedPath, String contextBasePath) {

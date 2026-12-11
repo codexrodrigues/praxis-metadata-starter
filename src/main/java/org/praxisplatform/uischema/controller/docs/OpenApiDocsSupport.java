@@ -707,7 +707,8 @@ public class OpenApiDocsSupport {
             return Boolean.parseBoolean(explicitSsl.trim());
         }
         return StringUtils.hasText(env.getProperty("server.ssl.key-store"))
-                || StringUtils.hasText(env.getProperty("server.ssl.bundle"));
+                || StringUtils.hasText(env.getProperty("server.ssl.bundle"))
+                || StringUtils.hasText(env.getProperty("server.ssl.certificate"));
     }
 
     private boolean hasReverseProxyHttpsHeader(HttpServletRequest request) {
@@ -865,7 +866,7 @@ public class OpenApiDocsSupport {
         @Override public ServletInputStream getInputStream() { throw new UnsupportedOperationException(); }
         @Override public String getParameter(String name) { return null; }
         @Override public Enumeration<String> getParameterNames() { return Collections.emptyEnumeration(); }
-        @Override public String[] getParameterValues(String name) { return new String[0]; }
+        @Override public String[] getParameterValues(String name) { return null; }
         @Override public Map<String, String[]> getParameterMap() { return Map.of(); }
         @Override public String getProtocol() { return "HTTP/1.1"; }
         @Override public String getScheme() { return scheme; }

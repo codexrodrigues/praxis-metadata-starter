@@ -124,6 +124,28 @@ class OpenApiDocumentWarmupTest {
         assertEquals(1, warmup.warmupCompletion().getNow(-1));
     }
 
+    @Test
+    void warmAfterApplicationReadySkipsDuplicateSchedulingAfterWarmAllNow() {
+        OpenApiDocumentService documentService = mock(OpenApiDocumentService.class);
+        var scheduledTasks = new java.util.concurrent.atomic.AtomicInteger();
+        OpenApiDocumentWarmup warmup = new OpenApiDocumentWarmup(
+                documentService,
+                List.of(group("human-resources")),
+                task -> {
+                    scheduledTasks.incrementAndGet();
+                    task.run();
+                },
+                true);
+
+        assertEquals(1, warmup.warmAllNow());
+        assertTrue(warmup.isWarmed());
+
+        warmup.warmAfterApplicationReady();
+
+        assertEquals(0, scheduledTasks.get());
+        verify(documentService, org.mockito.Mockito.times(1)).getDocumentForGroup("human-resources");
+    }
+
     private GroupedOpenApi group(String name) {
         return GroupedOpenApi.builder().group(name).pathsToMatch("/**").build();
     }

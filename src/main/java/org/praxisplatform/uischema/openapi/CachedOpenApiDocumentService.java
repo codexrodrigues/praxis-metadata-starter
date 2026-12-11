@@ -97,6 +97,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     private volatile Runnable bulkLifecycleInvalidationGuard;
     private final ThreadLocal<Map<String, JsonNode>> lifecycleSnapshot = new ThreadLocal<>();
     private final ThreadLocal<Map<String, String>> preparedSchemaHashes = new ThreadLocal<>();
+    private final ThreadLocal<java.util.concurrent.atomic.AtomicBoolean> inheritedReadLockActive = new ThreadLocal<>();
     private final OpenApiProducerCaptureAccess producerCaptureAccess = new OpenApiProducerCaptureAccess();
     private volatile String bulkOpenApiServingContext;
     private volatile java.util.function.BiConsumer<Long, String> publicationGuard;
@@ -460,11 +461,14 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         // fair-RWLock read-reentry deadlocks when a concurrent writer queues on clearCaches().
         // Each worker also receives an isolated HttpServletRequest snapshot so live Servlet
         // request objects are never shared across threads.
+        var readLockHeldByParent = new java.util.concurrent.atomic.AtomicBoolean(
+                cacheLifecycleLock.getReadHoldCount() > 0 || cacheLifecycleLock.isWriteLockedByCurrentThread());
         Map<String, JsonNode> fetched = new LinkedHashMap<>(missingGroups.size());
         List<Future<JsonNode>> futures = new ArrayList<>(missingGroups.size());
         try {
             for (String group : missingGroups) {
                 futures.add(executor.submit(() -> {
+                    inheritedReadLockActive.set(readLockHeldByParent);
                     if (requestSnapshot != null) {
                         RequestContextHolder.setRequestAttributes(
                                 new ServletRequestAttributes(requestSnapshot.newIsolatedRequest()));
@@ -482,8 +486,12 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                                 ? internalRestTemplate.withDeadline(inheritedDeadline, fetch)
                                 : fetch.get();
                     } finally {
-                        if (requestSnapshot != null) {
-                            RequestContextHolder.resetRequestAttributes();
+                        try {
+                            if (requestSnapshot != null) {
+                                RequestContextHolder.resetRequestAttributes();
+                            }
+                        } finally {
+                            inheritedReadLockActive.remove();
                         }
                     }
                 }));
@@ -506,6 +514,13 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             }
         } finally {
             executor.shutdownNow();
+            try {
+                executor.awaitTermination(2, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } finally {
+                readLockHeldByParent.set(false);
+            }
         }
         return fetched;
     }
@@ -585,6 +600,11 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         if (publishedScope.get() != null) return action.get();
         if (publicationGuard != null && !isInsideLifecycleSnapshot()) {
             if (bulkOpenApiGuardMode == BulkOpenApiGuardMode.BULK_SCOPED) {
+                boolean activeTx = org.springframework.transaction.support.TransactionSynchronizationManager
+                        .isActualTransactionActive();
+                if (activeTx && !cacheLifecycleLock.isWriteLockedByCurrentThread()) {
+                    return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
+                }
                 if (publishedSnapshot != null && !cacheLifecycleLock.isWriteLockedByCurrentThread()) {
                     try {
                         return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
@@ -597,7 +617,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                 return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
             }
         }
-        if (cacheLifecycleLock.getReadHoldCount() > 0 || cacheLifecycleLock.isWriteLockedByCurrentThread()) {
+        if (holdsOrInheritsCacheReadLock()) {
             return action.get();
         }
         cacheLifecycleLock.readLock().lock();
@@ -606,6 +626,14 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         } finally {
             cacheLifecycleLock.readLock().unlock();
         }
+    }
+
+    private boolean holdsOrInheritsCacheReadLock() {
+        if (cacheLifecycleLock.getReadHoldCount() > 0 || cacheLifecycleLock.isWriteLockedByCurrentThread()) {
+            return true;
+        }
+        java.util.concurrent.atomic.AtomicBoolean inherited = inheritedReadLockActive.get();
+        return inherited != null && inherited.get();
     }
 
     @Override
@@ -664,11 +692,11 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     @Override
     public <T> T withReadOnlyDocumentProjection(Supplier<T> action) {
         if (action == null) throw new IllegalArgumentException("action is required");
-        if (publishedScope.get() != null) {
+        if (publishedScope.get() != null || isInsideLifecycleSnapshot()) {
             return action.get();
         }
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
-                && (localPublishedBulkOpenApiPublicationToken() != null || publicationGuard != null)) {
+                && isGovernedBulkOpenApiLifecycleInstalled()) {
             return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
         }
         return withCacheReadLock(action);
@@ -1415,7 +1443,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         @Override public ServletInputStream getInputStream() { throw new UnsupportedOperationException(); }
         @Override public String getParameter(String name) { return null; }
         @Override public Enumeration<String> getParameterNames() { return Collections.emptyEnumeration(); }
-        @Override public String[] getParameterValues(String name) { return new String[0]; }
+        @Override public String[] getParameterValues(String name) { return null; }
         @Override public Map<String, String[]> getParameterMap() { return Map.of(); }
         @Override public String getProtocol() { return snapshot.protocol(); }
         @Override public String getScheme() { return snapshot.scheme(); }

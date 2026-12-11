@@ -434,6 +434,53 @@ class OpenApiDocsSupportInProcessTest {
         }
     }
 
+    @Test
+    void loopbackHostCheckRejectsSpoofedPrefixesAndRecognizesPemCertificateSslConfig() {
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("localhost", null));
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("127.0.0.1", null));
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("127.0.1.1", null));
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("127.255.255.254", null));
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("::1", null));
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("[::1]", null));
+        assertTrue(OpenApiLoopbackTlsSupport.isLoopbackHost("0:0:0:0:0:0:0:1", null));
+
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost("127.evil.com", null));
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost("127.0.0.1.nip.io", null));
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost("127.999.0.1", null));
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost("127.1", null));
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost("+127.0.0.1", null));
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost("example.com", null));
+        assertFalse(OpenApiLoopbackTlsSupport.isLoopbackHost(null, null));
+
+        RestTemplate restTemplate = new RestTemplate();
+        MockRestServiceServer pemServer = MockRestServiceServer.createServer(restTemplate);
+        ServletContext servletContext = mock(ServletContext.class);
+        when(servletContext.getContextPath()).thenReturn("");
+        WebServer webServer = mock(WebServer.class);
+        when(webServer.getPort()).thenReturn(8443);
+        MockEnvironment pemEnv = new MockEnvironment()
+                .withProperty("server.ssl.certificate", "classpath:server.crt");
+        ServletWebServerApplicationContext webCtx = mock(ServletWebServerApplicationContext.class);
+        when(webCtx.getServletContext()).thenReturn(servletContext);
+        when(webCtx.getWebServer()).thenReturn(webServer);
+        when(webCtx.getEnvironment()).thenReturn(pemEnv);
+
+        OpenApiDocsSupport support = new OpenApiDocsSupport();
+        ReflectionTestUtils.setField(support, "applicationContext", webCtx);
+        ReflectionTestUtils.setField(support, "openApiInternalBaseUrl", "");
+        pemServer.expect(once(), requestTo("https://127.0.0.1:8443/v3/api-docs/employees"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"paths\":{\"/employees\":{}}}", MediaType.APPLICATION_JSON));
+        JsonNode pemDoc = support.fetchOpenApiDocument(
+                restTemplate,
+                "/v3/api-docs",
+                "employees",
+                LoggerFactory.getLogger(OpenApiDocsSupportInProcessTest.class)
+        );
+        assertTrue(pemDoc.path("paths").has("/employees"));
+        pemServer.verify();
+    }
+
     private static void generateSelfSignedPkcs12(Path target, String password, String dname) throws Exception {
         Path keytool = Path.of(System.getProperty("java.home"), "bin",
                 System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win") ? "keytool.exe" : "keytool");

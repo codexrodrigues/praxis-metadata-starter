@@ -147,4 +147,160 @@ class CachedOpenApiDocumentServiceConcurrencyTest {
             }
         }
     }
+
+    @Test
+    void parallelStrictGroupFetchWorkerReentrantReadWithQueuedWriterDoesNotDeadlock() throws Exception {
+        AtomicReference<CachedOpenApiDocumentService> serviceRef = new AtomicReference<>();
+        AtomicInteger alphaCalls = new AtomicInteger();
+        CountDownLatch alphaEntered = new CountDownLatch(1);
+        CountDownLatch releaseAlpha = new CountDownLatch(1);
+
+        ProxyFactory pf = new ProxyFactory(new OpenApiDocsSupport());
+        pf.setProxyTargetClass(true);
+        pf.addAdvice((MethodInterceptor) invocation -> {
+            String name = invocation.getMethod().getName();
+            if ("fetchOpenApiGroupDocument".equals(name)) {
+                String group = (String) invocation.getArguments()[2];
+                if ("alpha".equals(group) && alphaCalls.incrementAndGet() == 1) {
+                    alphaEntered.countDown();
+                    releaseAlpha.await(3, TimeUnit.SECONDS);
+                    // Worker thread calls back into service while writer is queued on cacheLifecycleLock.writeLock().
+                    JsonNode nested = serviceRef.get().getDocumentForGroup("secondary");
+                    assertThat(nested.path("paths").has("/secondary")).isTrue();
+                }
+                return MAPPER.readTree("{\"openapi\":\"3.1.0\",\"paths\":{\"/" + group + "\":{\"get\":{}}}}");
+            }
+            if ("fetchOpenApiDocumentWithProvenance".equals(name)) {
+                String group = (String) invocation.getArguments()[2];
+                return new OpenApiDocsSupport.FetchedOpenApiDocument(
+                        MAPPER.readTree("{\"openapi\":\"3.1.0\",\"paths\":{\"/" + group + "\":{\"get\":{}}}}"),
+                        true
+                );
+            }
+            return invocation.proceed();
+        });
+        OpenApiDocsSupport proxiedSource = (OpenApiDocsSupport) pf.getProxy();
+
+        try (OpenApiInternalRestTemplate client = new OpenApiInternalRestTemplate(
+                Duration.ofSeconds(1), Duration.ofSeconds(5))) {
+            CachedOpenApiDocumentService service = new CachedOpenApiDocumentService(client, MAPPER, proxiedSource);
+            ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
+            serviceRef.set(service);
+
+            var executor = Executors.newFixedThreadPool(2);
+            try {
+                var parallelFuture = executor.submit(() -> service.inspectGroupOperationSummariesStrict(List.of("alpha", "beta")));
+                assertThat(alphaEntered.await(2, TimeUnit.SECONDS)).isTrue();
+
+                // Queue writer on fair RWLock while parent holds readLock waiting on worker future.
+                var writerFuture = executor.submit(service::clearCaches);
+                Thread.sleep(50);
+                releaseAlpha.countDown();
+
+                var summaries = parallelFuture.get(3, TimeUnit.SECONDS);
+                assertThat(summaries).containsKeys("alpha", "beta");
+                writerFuture.get(3, TimeUnit.SECONDS);
+            } finally {
+                releaseAlpha.countDown();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    @Test
+    void withReadOnlyDocumentProjectionSucceedsInsidePreparedCommitAndBulkScopedTxFailsClosedWithoutLockInversion()
+            throws Exception {
+        String oasJson = "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"E\",\"version\":\"1\"},\"paths\":{\"/employees\":{\"get\":{}}}}";
+        JsonNode oasNode = MAPPER.readTree(oasJson);
+        OpenApiDocsSupport docsSupport = new OpenApiDocsSupport() {
+            @Override
+            public JsonNode fetchOpenApiDocument(RestTemplate rt, String base, String group, Logger logger) {
+                return oasNode.deepCopy();
+            }
+
+            @Override
+            public JsonNode fetchOpenApiGroupDocument(RestTemplate rt, String base, String group, Logger logger) {
+                return oasNode.deepCopy();
+            }
+        };
+
+        try (OpenApiInternalRestTemplate client = new OpenApiInternalRestTemplate(
+                Duration.ofSeconds(1), Duration.ofSeconds(5))) {
+            CachedOpenApiDocumentService service = new CachedOpenApiDocumentService(
+                    client, MAPPER, docsSupport, true, Duration.ofSeconds(5), BulkOpenApiGuardMode.BULK_SCOPED);
+            ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
+
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+            OpenApiPublicationCandidate candidate;
+            try {
+                ReflectionTestUtils.invokeMethod(service, "markBulkOpenApiServingInstalled", "");
+                service.installBulkLifecyclePublicationGuard((gen, digest) -> { });
+                long transportRevision = ((Number) ReflectionTestUtils.invokeMethod(client, "transportRevision")).longValue();
+                byte[] docBytes = oasJson.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                byte[] swaggerBytes = ("{\"configUrl\":\"/v3/api-docs/swagger-config\",\"url\":\"/v3/api-docs\","
+                        + "\"urls\":[{\"name\":\"employees\",\"url\":\"/v3/api-docs/employees\"}]}")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                var captureClass = Class.forName("org.praxisplatform.uischema.openapi.OpenApiDocumentCapture");
+                var parseMethod = captureClass.getDeclaredMethod("parse", byte[].class, ObjectMapper.class);
+                parseMethod.setAccessible(true);
+                Object docCapture = parseMethod.invoke(null, docBytes, MAPPER);
+                Object configCapture = parseMethod.invoke(null, swaggerBytes, MAPPER);
+                var candidateCtor = OpenApiPublicationCandidate.class.getDeclaredConstructor(
+                        Object.class, long.class, long.class, String.class, String.class, Set.class, Map.class);
+                candidateCtor.setAccessible(true);
+                candidate = (OpenApiPublicationCandidate) candidateCtor.newInstance(
+                        service, 0L, transportRevision, "/v3/api-docs", "", Set.of("employees"),
+                        Map.of(
+                                "/v3/api-docs", docCapture,
+                                "/v3/api-docs/swagger-config", configCapture,
+                                "/v3/api-docs/employees", docCapture
+                        ));
+
+                // 1. withReadOnlyDocumentProjection inside withPreparedBulkOpenApiCommit + active TX must use prepared snapshot
+                JsonNode projected = service.withPreparedBulkOpenApiCommit(candidate, () -> {
+                    org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(true);
+                    try {
+                        return service.withReadOnlyDocumentProjection(() -> service.getDocumentForGroupStrict("employees"));
+                    } finally {
+                        org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(false);
+                    }
+                });
+                assertThat(projected.path("paths").has("/employees")).isTrue();
+            } finally {
+                RequestContextHolder.resetRequestAttributes();
+            }
+
+            // 2. withSchemaCacheReadLock under active TX in BULK_SCOPED with NO publication fails closed WITHOUT lock inversion
+            var writerEntered = new CountDownLatch(1);
+            var releaseWriter = new CountDownLatch(1);
+            var executor = Executors.newSingleThreadExecutor();
+            try {
+                var writer = executor.submit(() -> service.withBulkLifecycleCompositionLock(() -> {
+                    writerEntered.countDown();
+                    try {
+                        releaseWriter.await(3, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return null;
+                }));
+                assertThat(writerEntered.await(2, TimeUnit.SECONDS)).isTrue();
+
+                org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(true);
+                try {
+                    org.junit.jupiter.api.Assertions.assertThrows(
+                            GovernedOpenApiPublicationUnavailableException.class,
+                            () -> service.withSchemaCacheReadLock(() -> "must-fail-lock-free")
+                    );
+                } finally {
+                    org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(false);
+                }
+                releaseWriter.countDown();
+                writer.get(2, TimeUnit.SECONDS);
+            } finally {
+                releaseWriter.countDown();
+                executor.shutdownNow();
+            }
+        }
+    }
 }

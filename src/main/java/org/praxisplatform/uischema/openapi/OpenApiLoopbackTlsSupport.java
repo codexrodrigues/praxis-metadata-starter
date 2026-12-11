@@ -267,6 +267,52 @@ public final class OpenApiLoopbackTlsSupport {
         return host;
     }
 
+    public static boolean isLoopbackHost(String rawHost, String configuredLoopbackAddress) {
+        if (!StringUtils.hasText(rawHost)) {
+            return false;
+        }
+        String host = stripBrackets(rawHost.trim()).toLowerCase(Locale.ROOT);
+        if ("localhost".equals(host)
+                || "127.0.0.1".equals(host)
+                || "::1".equals(host)
+                || "0:0:0:0:0:0:0:1".equals(host)
+                || isIpv4LoopbackLiteral(host)) {
+            return true;
+        }
+        return configuredLoopbackAddress != null && configuredLoopbackAddress.equalsIgnoreCase(host);
+    }
+
+    private static boolean isIpv4LoopbackLiteral(String host) {
+        if (host == null || host.length() < 7 || host.length() > 15) {
+            return false;
+        }
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) {
+            return false;
+        }
+        for (int i = 0; i < 4; i++) {
+            String part = parts[i];
+            if (part.isEmpty() || part.length() > 3) {
+                return false;
+            }
+            int octet = 0;
+            for (int c = 0; c < part.length(); c++) {
+                char ch = part.charAt(c);
+                if (ch < '0' || ch > '9') {
+                    return false;
+                }
+                octet = octet * 10 + (ch - '0');
+            }
+            if (octet > 255) {
+                return false;
+            }
+            if (i == 0 && octet != 127) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static final class LoopbackPinningTrustManager extends X509ExtendedTrustManager {
         private final X509ExtendedTrustManager defaultTrustManager;
         private final X509TrustManager localTrustManager;
@@ -354,18 +400,7 @@ public final class OpenApiLoopbackTlsSupport {
         }
 
         private boolean isLoopbackPeer(String rawHost) {
-            if (!StringUtils.hasText(rawHost)) {
-                return false;
-            }
-            String host = stripBrackets(rawHost.trim()).toLowerCase(Locale.ROOT);
-            if ("localhost".equals(host)
-                    || "127.0.0.1".equals(host)
-                    || "::1".equals(host)
-                    || "0:0:0:0:0:0:0:1".equals(host)
-                    || host.startsWith("127.")) {
-                return true;
-            }
-            return configuredLoopbackAddress != null && configuredLoopbackAddress.equalsIgnoreCase(host);
+            return isLoopbackHost(rawHost, configuredLoopbackAddress);
         }
 
         private static String extractSocketHost(Socket socket) {
