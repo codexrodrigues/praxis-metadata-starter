@@ -124,6 +124,8 @@ class ApiDocsControllerAuthorizationEnricherTest {
         assertNotEquals(baselineHash, hash1);
         assertTrue(r1.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL).contains("private"));
         assertTrue(r1.getHeaders().getVary().contains("Authorization"));
+        assertTrue(r1.getHeaders().getVary().contains("Cookie"));
+        assertTrue(r1.getHeaders().getVary().contains("Accept-Language"));
 
         Map<String, Object> props = (Map<String, Object>) r1.getBody().get("properties");
         Map<String, Object> taxId = (Map<String, Object>) props.get("taxId");
@@ -140,6 +142,8 @@ class ApiDocsControllerAuthorizationEnricherTest {
         assertEquals(hash1, notModified.getHeaders().getFirst("X-Schema-Hash"));
         assertTrue(notModified.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL).contains("private"));
         assertTrue(notModified.getHeaders().getVary().contains("Authorization"));
+        assertTrue(notModified.getHeaders().getVary().contains("Cookie"));
+        assertTrue(notModified.getHeaders().getVary().contains("Accept-Language"));
 
         // Rotating policySetDigest invalidates ETag & X-Schema-Hash (no stale 304)
         policyDigestRef.set("sha256:policy-v2");
@@ -156,5 +160,14 @@ class ApiDocsControllerAuthorizationEnricherTest {
                 path, "get", false, "response", etag2, null, Locale.ENGLISH);
         assertEquals(200, rotatedCaller.getStatusCode().value());
         assertNotEquals(etag2, rotatedCaller.getHeaders().getETag());
+
+        // Even when an enricher returns an empty fingerprint for a caller, Vary keeps Authorization and Cookie consistent
+        ReflectionTestUtils.setField(controller, "filteredSchemaAuthorizationEnricher",
+                (FilteredSchemaAuthorizationEnricher) (schemaMap, resourceKey, canonicalPath, operation, schemaType) -> "");
+        ResponseEntity<Map<String, Object>> emptyFp = controller.getFilteredSchema(
+                path, "get", false, "response", null, null, Locale.ENGLISH);
+        assertEquals(200, emptyFp.getStatusCode().value());
+        assertTrue(emptyFp.getHeaders().getVary().contains("Authorization"));
+        assertTrue(emptyFp.getHeaders().getVary().contains("Cookie"));
     }
 }

@@ -815,16 +815,9 @@ public class ApiDocsController {
                 .maxAge(0, java.util.concurrent.TimeUnit.SECONDS).mustRevalidate();
         responseCache = hasDynamicContext
                 ? responseCache.cachePrivate() : responseCache.cachePublic();
-        String[] varyHeaders;
-        if (!finalAuthzFingerprint.isEmpty()) {
-            varyHeaders = dateRangeShortcutFingerprint.isEmpty()
-                    ? new String[]{"Accept-Encoding", "Authorization", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
-                    : new String[]{"Accept-Encoding", "Accept-Language", "Authorization", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
-        } else {
-            varyHeaders = dateRangeShortcutFingerprint.isEmpty()
-                    ? new String[]{"Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
-                    : new String[]{"Accept-Encoding", "Accept-Language", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
-        }
+        String[] varyHeaders = (filteredSchemaAuthorizationEnricher != null || !finalAuthzFingerprint.isEmpty())
+                ? new String[]{"Accept-Encoding", "Accept-Language", "Authorization", "Cookie", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
+                : new String[]{"Accept-Encoding", "Accept-Language", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
 
         // 5) Conditional request handling (If-None-Match)
         if (org.praxisplatform.uischema.http.IfNoneMatchUtils.matches(ifNoneMatch, eTag)) {
