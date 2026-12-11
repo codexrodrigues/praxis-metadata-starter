@@ -333,6 +333,9 @@ public class ApiDocsController {
     @Autowired(required = false)
     private ReactiveDeterminationMetadataCompiler reactiveDeterminationMetadataCompiler;
 
+    @Autowired(required = false)
+    private org.praxisplatform.uischema.schema.FilteredSchemaAuthorizationEnricher filteredSchemaAuthorizationEnricher;
+
     /**
      * Resolve e devolve o fragmento estrutural de schema para uma operacao OpenAPI concreta.
      *
@@ -730,6 +733,19 @@ public class ApiDocsController {
         String dateRangeShortcutFingerprint = dateRangeShortcutSchemaEnricher == null ? ""
                 : dateRangeShortcutSchemaEnricher.enrich(schemaMap, customFieldResourceKey, tenant, locale, schemaType);
         propagateArrayEnumOptionsRecursive(schemaMap, allSchemas);
+        String authorizationFingerprint = "";
+        if (filteredSchemaAuthorizationEnricher != null) {
+            String rawAuthzFp = filteredSchemaAuthorizationEnricher.enrich(
+                    schemaMap,
+                    customFieldResourceKey,
+                    canonicalPath,
+                    normalizedOperation,
+                    schemaType
+            );
+            if (StringUtils.hasText(rawAuthzFp)) {
+                authorizationFingerprint = rawAuthzFp.trim();
+            }
+        }
         if (reactiveDeterminationMetadataCompiler != null && "request".equalsIgnoreCase(schemaType)) {
             String schemaOperationId = pathsNode.path("operationId").asText(null);
             CanonicalOperationRef exactSchemaOperation = new CanonicalOperationRef(
@@ -763,26 +779,52 @@ public class ApiDocsController {
                 computedReadOnly
         );
 
+        final String finalAuthzFingerprint = authorizationFingerprint;
         boolean hasDynamicContext = tenant != null
                 || !customFieldFingerprint.isEmpty()
-                || !dateRangeShortcutFingerprint.isEmpty();
-        Object cacheContextPayload = dateRangeShortcutFingerprint.isEmpty()
-                ? java.util.Arrays.asList(tenant, customFieldFingerprint)
-                : java.util.Arrays.asList(tenant, customFieldFingerprint, dateRangeShortcutFingerprint);
+                || !dateRangeShortcutFingerprint.isEmpty()
+                || !finalAuthzFingerprint.isEmpty();
+        java.util.List<Object> cacheContextItems = new java.util.ArrayList<>();
+        cacheContextItems.add(tenant);
+        cacheContextItems.add(customFieldFingerprint);
+        if (!dateRangeShortcutFingerprint.isEmpty()) {
+            cacheContextItems.add(dateRangeShortcutFingerprint);
+        }
+        if (!finalAuthzFingerprint.isEmpty()) {
+            cacheContextItems.add(finalAuthzFingerprint);
+        }
+        String hashCacheKey = !hasDynamicContext
+                ? schemaRef.schemaId()
+                : schemaRef.schemaId() + "|custom-context:" + org.praxisplatform.uischema.hash.SchemaHashUtil.sha256Hex(
+                        objectMapper.valueToTree(cacheContextItems));
         String schemaHash = openApiDocumentService.getOrComputeSchemaHash(
-                !hasDynamicContext ? schemaRef.schemaId()
-                        : schemaRef.schemaId() + "|custom-context:" + org.praxisplatform.uischema.hash.SchemaHashUtil.sha256Hex(
-                                objectMapper.valueToTree(cacheContextPayload)),
-                () -> objectMapper.valueToTree(buildStructuralSchemaPayload(schemaMap))
+                hashCacheKey,
+                () -> {
+                    Map<String, Object> structural = buildStructuralSchemaPayload(schemaMap);
+                    if (finalAuthzFingerprint.isEmpty()) {
+                        return objectMapper.valueToTree(structural);
+                    }
+                    ObjectNode envelope = objectMapper.createObjectNode();
+                    envelope.set("schema", objectMapper.valueToTree(structural));
+                    envelope.put("authorizationFingerprint", finalAuthzFingerprint);
+                    return envelope;
+                }
         );
         String eTag = "\"" + schemaHash + "\""; // strong ETag
         org.springframework.http.CacheControl responseCache = org.springframework.http.CacheControl
                 .maxAge(0, java.util.concurrent.TimeUnit.SECONDS).mustRevalidate();
         responseCache = hasDynamicContext
                 ? responseCache.cachePrivate() : responseCache.cachePublic();
-        String[] varyHeaders = dateRangeShortcutFingerprint.isEmpty()
-                ? new String[]{"Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
-                : new String[]{"Accept-Encoding", "Accept-Language", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
+        String[] varyHeaders;
+        if (!finalAuthzFingerprint.isEmpty()) {
+            varyHeaders = dateRangeShortcutFingerprint.isEmpty()
+                    ? new String[]{"Accept-Encoding", "Authorization", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
+                    : new String[]{"Accept-Encoding", "Accept-Language", "Authorization", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
+        } else {
+            varyHeaders = dateRangeShortcutFingerprint.isEmpty()
+                    ? new String[]{"Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
+                    : new String[]{"Accept-Encoding", "Accept-Language", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
+        }
 
         // 5) Conditional request handling (If-None-Match)
         if (org.praxisplatform.uischema.http.IfNoneMatchUtils.matches(ifNoneMatch, eTag)) {
