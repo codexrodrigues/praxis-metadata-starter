@@ -1128,6 +1128,20 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean
+    public org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher(
+            ObjectProvider<org.praxisplatform.uischema.schema.DateRangeShortcutProvider> providers,
+            ObjectProvider<Clock> clockProvider,
+            ObjectMapper mapper
+    ) {
+        return new org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher(
+                providers.orderedStream().toList(),
+                clockProvider.getIfUnique(Clock::systemUTC),
+                mapper
+        );
+    }
+
+    @Bean
     @ConditionalOnMissingBean(ResourceFactCatalogProvider.class)
     public ResourceFactCatalogProvider resourceFactCatalogProvider(org.springframework.beans.factory.ListableBeanFactory beanFactory) {
         return new AnnotationResourceFactCatalogProvider(beanFactory);

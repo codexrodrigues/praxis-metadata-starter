@@ -206,6 +206,8 @@ public enum FieldConfigProperties {
     EMPTY_OPTION_TEXT("emptyOptionText"),
     /** Lista de opções disponíveis para o campo, usado em campos de listas como combobox */
     OPTIONS("options"),
+    /** Opções legadas para periodo relativo; prefira {@code options} tipado ou defaults localizados do componente */
+    RELATIVE_PERIOD_OPTIONS("relativePeriodOptions"),
     /** Catalogo ordenado de atalhos de periodo para controles dateRange e inlineDateRange */
     SHORTCUTS("shortcuts"),
     /** Granularidade inicial de selecao temporal ({@link DateGranularity}) para controles date/dateRange/inlineDate/inlineDateRange */

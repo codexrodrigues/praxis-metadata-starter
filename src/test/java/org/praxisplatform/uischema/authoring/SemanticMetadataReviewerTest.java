@@ -4071,6 +4071,200 @@ class SemanticMetadataReviewerTest {
                 "presentation-icon-affix-redundant", "redundantCurrencyViaPrefix"));
     }
 
+    @java.lang.annotation.Target({
+            java.lang.annotation.ElementType.FIELD,
+            java.lang.annotation.ElementType.METHOD,
+            java.lang.annotation.ElementType.RECORD_COMPONENT,
+            java.lang.annotation.ElementType.ANNOTATION_TYPE
+    })
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+    @org.praxisplatform.uischema.annotation.UiDateRange(
+            builtInShortcuts = {
+                    org.praxisplatform.uischema.annotation.DateRangeBuiltInShortcut.TODAY,
+                    org.praxisplatform.uischema.annotation.DateRangeBuiltInShortcut.THIS_MONTH
+            },
+            quickPresetsEnabled = org.praxisplatform.uischema.annotation.UiBoolean.TRUE,
+            quickPresetsMaxVisible = 4
+    )
+    @interface StandardCompetencePeriodStereotype {
+    }
+
+    static final class ValidUiDateRangeDTO {
+        @Schema(description = "Janela de competencia operacional para filtragem temporal.")
+        @UISchema(label = "Competencia", controlType = FieldControlType.INLINE_DATE_RANGE)
+        @org.praxisplatform.uischema.annotation.UiDateRange(
+                builtInShortcuts = {org.praxisplatform.uischema.annotation.DateRangeBuiltInShortcut.TODAY},
+                presets = @org.praxisplatform.uischema.annotation.UiDateRangePreset(
+                        id = "q1-2026",
+                        label = "1o Trimestre 2026",
+                        startDate = "2026-01-01",
+                        endDate = "2026-03-31",
+                        timeZone = "America/Sao_Paulo",
+                        icon = "event_available",
+                        tone = org.praxisplatform.uischema.annotation.PresentationTone.INFO
+                ),
+                quickPresetsMaxVisible = 4,
+                applyAction = @org.praxisplatform.uischema.annotation.UiOverlayAction(
+                        label = "Aplicar",
+                        icon = "check"
+                )
+        )
+        private java.util.List<java.time.LocalDate> competencePeriod;
+
+        @Schema(description = "Janela herdada de estereotipo composto para filtros de periodo.")
+        @UISchema(label = "Periodo estereotipo")
+        @StandardCompetencePeriodStereotype
+        private java.util.List<java.time.LocalDate> stereotypePeriod;
+
+        @Schema(description = "Filtro de periodo relativo usando opcoes tipadas em vez de relativePeriodOptions.")
+        @UISchema(
+                label = "Periodo relativo",
+                controlType = FieldControlType.INLINE_RELATIVE_PERIOD,
+                optionItems = {
+                        @org.praxisplatform.uischema.annotation.UiOption(value = "last7", label = "Ultimos 7 dias")
+                }
+        )
+        private String relativePeriod;
+    }
+
+    static final class InvalidUiDateRangeDTO {
+        @Schema(description = "Campo textual incompativel anotado com @UiDateRange.")
+        @UISchema(label = "Nome", controlType = FieldControlType.INPUT)
+        @org.praxisplatform.uischema.annotation.UiDateRange(
+                builtInShortcuts = {org.praxisplatform.uischema.annotation.DateRangeBuiltInShortcut.TODAY}
+        )
+        private String incompatibleControl;
+
+        @Schema(description = "Presets invalidos com data incorreta, intervalo invertido, fuso invalido e id duplicado.")
+        @UISchema(label = "Periodo invalido", controlType = FieldControlType.INLINE_DATE_RANGE)
+        @org.praxisplatform.uischema.annotation.UiDateRange(
+                presets = {
+                        @org.praxisplatform.uischema.annotation.UiDateRangePreset(
+                                id = "dup",
+                                label = "Primeiro",
+                                startDate = "2026-05-10",
+                                endDate = "2026-05-01",
+                                timeZone = "Invalid/Zone",
+                                icon = "BadPresetIcon"
+                        ),
+                        @org.praxisplatform.uischema.annotation.UiDateRangePreset(
+                                id = "dup",
+                                label = "Segundo",
+                                startDate = "2026/01/01",
+                                endDate = "2026-01-31"
+                        )
+                },
+                quickPresetsMaxVisible = 0,
+                applyAction = @org.praxisplatform.uischema.annotation.UiOverlayAction(
+                        label = "Aplicar",
+                        icon = "BadActionIcon"
+                )
+        )
+        private java.util.List<java.time.LocalDate> invalidPresetsAndIcons;
+
+        @Schema(description = "Conflito com shortcuts e recomendacao para inlineOverlay.")
+        @UISchema(
+                label = "Conflito extra",
+                controlType = FieldControlType.INLINE_DATE_RANGE,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "shortcuts",
+                                value = "[\"today\"]"
+                        ),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "inlineOverlay",
+                                value = "{\"applyMode\":\"explicit\"}"
+                        )
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiDateRange(
+                builtInShortcuts = {org.praxisplatform.uischema.annotation.DateRangeBuiltInShortcut.THIS_MONTH}
+        )
+        private java.util.List<java.time.LocalDate> conflictAndPrefer;
+
+        @Schema(description = "Campo usando relativePeriodOptions legado em extraProperties.")
+        @UISchema(
+                label = "Relativo legado",
+                controlType = FieldControlType.INLINE_RELATIVE_PERIOD,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "relativePeriodOptions",
+                                value = "[{\"value\":\"last7\",\"label\":\"7 dias\"}]"
+                        )
+                }
+        )
+        private String legacyRelativePeriod;
+
+        @Schema(description = "Chaves pontilhadas de quick presets e overlay em extraProperties.")
+        @UISchema(
+                label = "Chaves pontilhadas",
+                controlType = FieldControlType.INLINE_DATE_RANGE,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "inlineQuickPresets.position",
+                                value = "start"
+                        ),
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "inlineOverlay.actions.apply.label",
+                                value = "Aplicar"
+                        )
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiDateRange(
+                quickPresetsPosition = org.praxisplatform.uischema.annotation.DateRangePresetsPosition.FOOTER
+        )
+        private java.util.List<java.time.LocalDate> dottedExtraKeys;
+    }
+
+    static final class GetterOnlyUiDateRangeDTO {
+        @Schema(description = "Janela calculada com maxVisible invalido no getter.")
+        @UISchema(label = "Janela calculada", controlType = FieldControlType.DATE_RANGE)
+        @org.praxisplatform.uischema.annotation.UiDateRange(quickPresetsMaxVisible = 0)
+        public java.util.List<java.time.LocalDate> getCalculatedWindow() {
+            return java.util.List.of();
+        }
+    }
+
+    @Test
+    void validatesUiDateRangeContractsAndRelativePeriodMigrationGuidance() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+
+        SemanticMetadataReviewReport validReport = reviewer.review(ValidUiDateRangeDTO.class);
+        assertTrue(validReport.issues().isEmpty(), validReport.issues().toString());
+
+        SemanticMetadataReviewReport getterReport = reviewer.review(GetterOnlyUiDateRangeDTO.class);
+        assertTrue(hasIssue(getterReport, SemanticMetadataIssueSeverity.ERROR,
+                "uidaterange-max-visible-invalid", "calculatedWindow"), getterReport.issues().toString());
+
+        SemanticMetadataReviewReport invalidReport = reviewer.review(InvalidUiDateRangeDTO.class);
+        assertTrue(invalidReport.hasErrors(), invalidReport.issues().toString());
+
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uidaterange-incompatible-control", "incompatibleControl"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uidaterange-max-visible-invalid", "invalidPresetsAndIcons"));
+        assertEquals(4, invalidReport.issues().stream()
+                        .filter(i -> "uidaterange-preset-invalid".equals(i.code())
+                                && "invalidPresetsAndIcons".equals(i.fieldName()))
+                        .count(),
+                invalidReport.issues().toString());
+        assertEquals(2, invalidReport.issues().stream()
+                        .filter(i -> "uidaterange-icon-invalid".equals(i.code())
+                                && "invalidPresetsAndIcons".equals(i.fieldName()))
+                        .count(),
+                invalidReport.issues().toString());
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uidaterange-extra-property-conflict", "conflictAndPrefer"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "uidaterange-prefer-typed-annotation", "conflictAndPrefer"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "relative-period-prefer-static-options", "legacyRelativePeriod"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
+                "uidaterange-extra-property-conflict", "dottedExtraKeys"));
+        assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
+                "uidaterange-prefer-typed-annotation", "dottedExtraKeys"));
+    }
+
     private static boolean hasIssue(
             SemanticMetadataReviewReport report,
             SemanticMetadataIssueSeverity severity,

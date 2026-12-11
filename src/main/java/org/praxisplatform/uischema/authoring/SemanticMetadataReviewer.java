@@ -13,7 +13,10 @@ import org.praxisplatform.uischema.annotation.MicroVisualization;
 import org.praxisplatform.uischema.annotation.PresentationPresenter;
 import org.praxisplatform.uischema.annotation.RangeOperatorMode;
 import org.praxisplatform.uischema.annotation.UiBoolean;
+import org.praxisplatform.uischema.annotation.UiDateRange;
+import org.praxisplatform.uischema.annotation.UiDateRangePreset;
 import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiOverlayAction;
 import org.praxisplatform.uischema.annotation.UiPresentation;
 import org.praxisplatform.uischema.annotation.UiRange;
 import org.praxisplatform.uischema.annotation.UiRangeBand;
@@ -694,7 +697,8 @@ public class SemanticMetadataReviewer {
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.ResourceReference.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiFormat.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null
-                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiPresentation.class, annotations) != null;
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiPresentation.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiDateRange.class, annotations) != null;
     }
 
     private void reviewQuickViewAndResourceIdentity(
@@ -4340,6 +4344,14 @@ public class SemanticMetadataReviewer {
                 issues
         );
         reviewPresentationIconAffixRedundancy(targetType, field.getName(), uiSchema, uiFormat, uiPresentation, issues);
+        reviewUiDateRangeMember(
+                targetType,
+                field.getName(),
+                field.getGenericType(),
+                uiSchema,
+                findMemberAnnotation(declaringType, field, UiDateRange.class),
+                issues
+        );
         reviewFilterableProperty(
                 targetType,
                 field.getName(),
@@ -4471,6 +4483,14 @@ public class SemanticMetadataReviewer {
                 issues
         );
         reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, uiFormat, uiPresentation, issues);
+        reviewUiDateRangeMember(
+                targetType,
+                propertyName,
+                getterMethod != null ? getterMethod.getGenericReturnType() : null,
+                uiSchema,
+                findGetterAnnotation(targetType, propertyName, UiDateRange.class),
+                issues
+        );
         reviewFilterableProperty(
                 targetType,
                 propertyName,
@@ -5670,6 +5690,21 @@ public class SemanticMetadataReviewer {
             FieldControlType.INLINE_SCORE_PRIORITY
     );
 
+    private static final Set<FieldControlType> DATE_RANGE_COMPATIBLE_CONTROLS = Set.of(
+            FieldControlType.DATE_RANGE,
+            FieldControlType.DATE_TIME_RANGE,
+            FieldControlType.INLINE_DATE_RANGE,
+            FieldControlType.INLINE_PERIOD_RANGE,
+            FieldControlType.INLINE_YEAR_RANGE,
+            FieldControlType.INLINE_MONTH_RANGE
+    );
+
+    private static final Set<String> UI_DATE_RANGE_EXTRA_KEYS = Set.of(
+            "shortcuts",
+            "inlineQuickPresets",
+            "inlineOverlay"
+    );
+
     private static final Set<String> UI_FORMAT_EXTRA_KEYS = Set.of(
             "currency",
             "locale",
@@ -5890,6 +5925,273 @@ public class SemanticMetadataReviewer {
             case "presentation.interactions.link" -> pres.linkable().toBoolean() != null;
             default -> false;
         };
+    }
+
+    private void reviewUiDateRangeMember(
+            Class<?> targetType,
+            String propertyName,
+            Type memberGenericType,
+            UISchema uiSchema,
+            UiDateRange uiDateRange,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        FieldControlType effectiveControl = resolveEffectiveControlTypeForReview(uiSchema, memberGenericType);
+        java.util.Map<String, String> extraMap = collectExtraPropertiesMap(uiSchema);
+
+        if (uiDateRange != null) {
+            if (!isDateRangeControlCompatible(effectiveControl, memberGenericType)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uidaterange-incompatible-control",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiDateRange is only compatible with date-range controls or temporal collection/array fields."
+                ));
+            }
+            if (uiDateRange.quickPresetsMaxVisible() != -1 && uiDateRange.quickPresetsMaxVisible() < 1) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uidaterange-max-visible-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiDateRange.quickPresetsMaxVisible (" + uiDateRange.quickPresetsMaxVisible()
+                                + ") must be -1 (unset) or >= 1."
+                ));
+            }
+            Set<String> seenPresetIds = new java.util.LinkedHashSet<>();
+            if (uiDateRange.presets() != null) {
+                for (int idx = 0; idx < uiDateRange.presets().length; idx++) {
+                    UiDateRangePreset preset = uiDateRange.presets()[idx];
+                    String prefix = "@UiDateRange.presets[" + idx + "]";
+                    String id = normalize(preset.id());
+                    if (id.isBlank()) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-preset-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".id must not be blank."
+                        ));
+                    } else if (!seenPresetIds.add(id)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-preset-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".id '" + id + "' is duplicated."
+                        ));
+                    }
+                    if (normalize(preset.label()).isBlank()) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-preset-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".label must not be blank."
+                        ));
+                    }
+                    java.time.LocalDate start = parseIsoDateForReview(
+                            targetType, propertyName, prefix + ".startDate", preset.startDate(), true, issues);
+                    java.time.LocalDate end = parseIsoDateForReview(
+                            targetType, propertyName, prefix + ".endDate", preset.endDate(), true, issues);
+                    if (start != null && end != null && start.isAfter(end)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-preset-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".startDate (" + start + ") cannot be after endDate (" + end + ")."
+                        ));
+                    }
+                    String timeZone = normalize(preset.timeZone());
+                    if (!timeZone.isBlank()) {
+                        try {
+                            java.time.ZoneId.of(timeZone);
+                        } catch (Exception ex) {
+                            issues.add(new SemanticMetadataReviewIssue(
+                                    SemanticMetadataIssueSeverity.ERROR,
+                                    "uidaterange-preset-invalid",
+                                    targetType.getName(),
+                                    propertyName,
+                                    prefix + ".timeZone '" + timeZone + "' is not a valid IANA time zone."
+                            ));
+                        }
+                    }
+                    java.time.LocalDate effectiveFrom = parseIsoDateForReview(
+                            targetType, propertyName, prefix + ".effectiveFrom", preset.effectiveFrom(), false, issues);
+                    java.time.LocalDate effectiveTo = parseIsoDateForReview(
+                            targetType, propertyName, prefix + ".effectiveTo", preset.effectiveTo(), false, issues);
+                    if (effectiveFrom != null && effectiveTo != null && effectiveFrom.isAfter(effectiveTo)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-preset-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".effectiveFrom (" + effectiveFrom + ") cannot be after effectiveTo (" + effectiveTo + ")."
+                        ));
+                    }
+                    String presetIcon = normalize(preset.icon());
+                    if (!presetIcon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(presetIcon))) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-icon-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                prefix + ".icon '" + presetIcon + "' must be a lowercase snake_case Material Icons ligature."
+                        ));
+                    }
+                }
+            }
+            checkOverlayActionIcon(targetType, propertyName, "applyAction", uiDateRange.applyAction(), issues);
+            checkOverlayActionIcon(targetType, propertyName, "cancelAction", uiDateRange.cancelAction(), issues);
+            checkOverlayActionIcon(targetType, propertyName, "clearAction", uiDateRange.clearAction(), issues);
+        }
+
+        for (String extraKey : extraMap.keySet()) {
+            String blockKey = resolveUiDateRangeBlockKey(extraKey);
+            if (blockKey == null) {
+                continue;
+            }
+            if (uiDateRange != null && isUiDateRangeAttributeExplicit(uiDateRange, blockKey)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uidaterange-extra-property-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "Key '" + extraKey + "' is declared in both @UiDateRange and @UISchema.extraProperties; remove the extraProperties entry."
+                ));
+            } else {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uidaterange-prefer-typed-annotation",
+                        targetType.getName(),
+                        propertyName,
+                        "Prefer @UiDateRange instead of @ExtensionProperty(name = \"" + extraKey + "\")."
+                ));
+            }
+        }
+
+        if (extraMap.containsKey(org.praxisplatform.uischema.FieldConfigProperties.RELATIVE_PERIOD_OPTIONS.getValue())) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.WARNING,
+                    "relative-period-prefer-static-options",
+                    targetType.getName(),
+                    propertyName,
+                    "Prefer @UISchema(optionItems / optionEnum) or component defaults instead of @ExtensionProperty(name = \"relativePeriodOptions\")."
+            ));
+        }
+    }
+
+    private static String resolveUiDateRangeBlockKey(String extraKey) {
+        if (extraKey == null) {
+            return null;
+        }
+        if (UI_DATE_RANGE_EXTRA_KEYS.contains(extraKey)) {
+            return extraKey;
+        }
+        if (extraKey.startsWith("inlineQuickPresets.")) {
+            return "inlineQuickPresets";
+        }
+        if (extraKey.startsWith("inlineOverlay.")) {
+            return "inlineOverlay";
+        }
+        return null;
+    }
+
+    private void checkOverlayActionIcon(
+            Class<?> targetType,
+            String propertyName,
+            String actionName,
+            UiOverlayAction action,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        if (action == null) {
+            return;
+        }
+        String icon = normalize(action.icon());
+        if (!icon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(icon))) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uidaterange-icon-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    "@UiDateRange." + actionName + ".icon '" + icon + "' must be a lowercase snake_case Material Icons ligature."
+            ));
+        }
+    }
+
+    private java.time.LocalDate parseIsoDateForReview(
+            Class<?> targetType,
+            String propertyName,
+            String attrPath,
+            String raw,
+            boolean required,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String trimmed = normalize(raw);
+        if (trimmed.isBlank()) {
+            if (required) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uidaterange-preset-invalid",
+                        targetType.getName(),
+                        propertyName,
+                        attrPath + " must not be blank."
+                ));
+            }
+            return null;
+        }
+        try {
+            return java.time.LocalDate.parse(trimmed);
+        } catch (java.time.format.DateTimeParseException ex) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uidaterange-preset-invalid",
+                    targetType.getName(),
+                    propertyName,
+                    attrPath + " ('" + raw + "') must be a valid ISO date YYYY-MM-DD."
+            ));
+            return null;
+        }
+    }
+
+    private static boolean isDateRangeControlCompatible(FieldControlType effectiveControl, Type memberGenericType) {
+        if (effectiveControl != null) {
+            return DATE_RANGE_COMPATIBLE_CONTROLS.contains(effectiveControl);
+        }
+        return memberGenericType != null
+                && isCollectionOrArrayMemberType(memberGenericType)
+                && (isDateOnlyJavaMemberType(memberGenericType)
+                        || isDateTimeJavaMemberType(memberGenericType)
+                        || matchesMemberLeafClass(memberGenericType, cls ->
+                                cls == java.time.YearMonth.class || cls == java.time.Year.class));
+    }
+
+    private boolean isUiDateRangeAttributeExplicit(UiDateRange dateRange, String key) {
+        return switch (key) {
+            case "shortcuts" -> (dateRange.builtInShortcuts() != null && dateRange.builtInShortcuts().length > 0)
+                    || (dateRange.presets() != null && dateRange.presets().length > 0);
+            case "inlineQuickPresets" -> dateRange.quickPresetsEnabled().toBoolean() != null
+                    || dateRange.quickPresetsMaxVisible() != -1
+                    || (dateRange.quickPresetsPosition() != null && dateRange.quickPresetsPosition().isExplicit());
+            case "inlineOverlay" -> (dateRange.overlayApplyMode() != null && dateRange.overlayApplyMode().isExplicit())
+                    || isOverlayActionExplicit(dateRange.applyAction())
+                    || isOverlayActionExplicit(dateRange.cancelAction())
+                    || isOverlayActionExplicit(dateRange.clearAction());
+            default -> false;
+        };
+    }
+
+    private boolean isOverlayActionExplicit(UiOverlayAction action) {
+        if (action == null) {
+            return false;
+        }
+        return !normalize(action.label()).isBlank()
+                || !normalize(action.ariaLabel()).isBlank()
+                || !normalize(action.icon()).isBlank()
+                || action.visible().toBoolean() != null
+                || (action.appearance() != null && action.appearance().isExplicit())
+                || (action.colorRole() != null && action.colorRole().isExplicit());
     }
 
     private void reviewUiFormatAndRange(

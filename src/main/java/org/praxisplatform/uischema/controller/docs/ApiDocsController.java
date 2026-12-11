@@ -215,6 +215,9 @@ public class ApiDocsController {
     private org.praxisplatform.uischema.customfields.CustomFieldSchemaEnricher customFieldSchemaEnricher;
 
     @Autowired(required = false)
+    private org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher;
+
+    @Autowired(required = false)
     private org.praxisplatform.uischema.customfields.ResourceTenantContextResolver resourceTenantContextResolver;
 
     @Autowired(required = false)
@@ -724,6 +727,8 @@ public class ApiDocsController {
         }
         enrichArrayItemSchemasInline(schemaMap, allSchemas);
         enrichReferencedComponentSchemas(schemaMap, allSchemas);
+        String dateRangeShortcutFingerprint = dateRangeShortcutSchemaEnricher == null ? ""
+                : dateRangeShortcutSchemaEnricher.enrich(schemaMap, customFieldResourceKey, tenant, locale, schemaType);
         propagateArrayEnumOptionsRecursive(schemaMap, allSchemas);
         if (reactiveDeterminationMetadataCompiler != null && "request".equalsIgnoreCase(schemaType)) {
             String schemaOperationId = pathsNode.path("operationId").asText(null);
@@ -758,17 +763,26 @@ public class ApiDocsController {
                 computedReadOnly
         );
 
+        boolean hasDynamicContext = tenant != null
+                || !customFieldFingerprint.isEmpty()
+                || !dateRangeShortcutFingerprint.isEmpty();
+        Object cacheContextPayload = dateRangeShortcutFingerprint.isEmpty()
+                ? java.util.Arrays.asList(tenant, customFieldFingerprint)
+                : java.util.Arrays.asList(tenant, customFieldFingerprint, dateRangeShortcutFingerprint);
         String schemaHash = openApiDocumentService.getOrComputeSchemaHash(
-                tenant == null && customFieldFingerprint.isEmpty() ? schemaRef.schemaId()
+                !hasDynamicContext ? schemaRef.schemaId()
                         : schemaRef.schemaId() + "|custom-context:" + org.praxisplatform.uischema.hash.SchemaHashUtil.sha256Hex(
-                                objectMapper.valueToTree(java.util.Arrays.asList(tenant, customFieldFingerprint))),
+                                objectMapper.valueToTree(cacheContextPayload)),
                 () -> objectMapper.valueToTree(buildStructuralSchemaPayload(schemaMap))
         );
         String eTag = "\"" + schemaHash + "\""; // strong ETag
         org.springframework.http.CacheControl responseCache = org.springframework.http.CacheControl
                 .maxAge(0, java.util.concurrent.TimeUnit.SECONDS).mustRevalidate();
-        responseCache = tenant != null || !customFieldFingerprint.isEmpty()
+        responseCache = hasDynamicContext
                 ? responseCache.cachePrivate() : responseCache.cachePublic();
+        String[] varyHeaders = dateRangeShortcutFingerprint.isEmpty()
+                ? new String[]{"Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"}
+                : new String[]{"Accept-Encoding", "Accept-Language", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID"};
 
         // 5) Conditional request handling (If-None-Match)
         if (org.praxisplatform.uischema.http.IfNoneMatchUtils.matches(ifNoneMatch, eTag)) {
@@ -779,7 +793,7 @@ public class ApiDocsController {
                     .header("X-Praxis-Schema-Publication", java.util.Objects.toString(openApiDocumentService.admittedPublicationRevision(), ""))
                     .header("Access-Control-Expose-Headers", "ETag,X-Schema-Hash,X-Praxis-Schema-Publication")
                     .cacheControl(responseCache)
-                    .varyBy("Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID")
+                    .varyBy(varyHeaders)
                     .build();
         }
 
@@ -796,7 +810,7 @@ public class ApiDocsController {
                 .header("X-Praxis-Schema-Publication", java.util.Objects.toString(openApiDocumentService.admittedPublicationRevision(), ""))
                     .header("Access-Control-Expose-Headers", "ETag,X-Schema-Hash,X-Praxis-Schema-Publication")
                 .cacheControl(responseCache)
-                .varyBy("Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID")
+                .varyBy(varyHeaders)
                 .body(schemaMap);
     }
 

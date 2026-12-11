@@ -7,6 +7,8 @@ import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
+import org.praxisplatform.uischema.annotation.DateRangeBuiltInShortcut;
+import org.praxisplatform.uischema.annotation.DateRangePresetPlacement;
 import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.annotation.MicroVisualization;
 import org.praxisplatform.uischema.annotation.MicroVisualizationKind;
@@ -16,7 +18,10 @@ import org.praxisplatform.uischema.annotation.PresentationTone;
 import org.praxisplatform.uischema.annotation.RangeOperatorMode;
 import org.praxisplatform.uischema.annotation.ResourceReference;
 import org.praxisplatform.uischema.annotation.Threshold;
+import org.praxisplatform.uischema.annotation.UiDateRange;
+import org.praxisplatform.uischema.annotation.UiDateRangePreset;
 import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiOverlayAction;
 import org.praxisplatform.uischema.annotation.UiPresentation;
 import org.praxisplatform.uischema.annotation.UiRange;
 import org.praxisplatform.uischema.annotation.UiRangeBand;
@@ -35,6 +40,9 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -335,6 +343,7 @@ public class CustomOpenApiResolver extends ModelResolver {
             applyUiFormat(property, annotations);
             applyUiRange(property, annotations);
             applyUiPresentation(property, annotations);
+            applyUiDateRange(property, annotations);
             applyResourceReference(property, annotations);
         }
 
@@ -426,10 +435,11 @@ public class CustomOpenApiResolver extends ModelResolver {
         // Adiciona validações baseadas em @NotNull, @Size, etc.
         processJakartaValidationAnnotations(property, annotations, uiExtension);
 
-        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange, @UiPresentation) ===
+        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange, @UiPresentation, @UiDateRange) ===
         applyUiFormat(property, annotations);
         applyUiRange(property, annotations);
         applyUiPresentation(property, annotations);
+        applyUiDateRange(property, annotations);
 
         // === ETAPA 4.5: Semântica canônica de apresentação de valor ===
         // Publica `x-ui.valuePresentation` a partir do contrato efetivo resolvido.
@@ -2283,6 +2293,18 @@ public class CustomOpenApiResolver extends ModelResolver {
                     uiExtension.put(key, mergePresentationMaps(existingMap, incomingMap));
                     continue;
                 }
+                if (FieldConfigProperties.INLINE_QUICK_PRESETS.getValue().equals(key)
+                        && parsedValue instanceof Map<?, ?> incomingMap
+                        && uiExtension.get(key) instanceof Map<?, ?> existingMap) {
+                    uiExtension.put(key, mergeStringKeyMaps(existingMap, incomingMap));
+                    continue;
+                }
+                if (FieldConfigProperties.INLINE_OVERLAY.getValue().equals(key)
+                        && parsedValue instanceof Map<?, ?> incomingMap
+                        && uiExtension.get(key) instanceof Map<?, ?> existingMap) {
+                    uiExtension.put(key, mergeInlineOverlayMaps(existingMap, incomingMap));
+                    continue;
+                }
                 uiExtension.put(key, parsedValue);
             }
         }
@@ -2758,6 +2780,203 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
     }
 
+    private void applyUiDateRange(Schema<?> property, Annotation[] annotations) {
+        UiDateRange dateRange = ResolverUtils.getAnnotation(UiDateRange.class, annotations);
+        if (dateRange == null) {
+            return;
+        }
+
+        Set<String> builtInValues = new LinkedHashSet<>();
+        if (dateRange.builtInShortcuts() != null) {
+            for (DateRangeBuiltInShortcut shortcut : dateRange.builtInShortcuts()) {
+                if (shortcut != null) {
+                    builtInValues.add(shortcut.wireValue());
+                }
+            }
+        }
+
+        List<Map<String, Object>> serializedPresets = new ArrayList<>();
+        if (dateRange.presets() != null && dateRange.presets().length > 0) {
+            Set<String> seenPresetIds = new LinkedHashSet<>();
+            for (int index = 0; index < dateRange.presets().length; index++) {
+                UiDateRangePreset preset = dateRange.presets()[index];
+                String presetPath = "@UiDateRange.presets[" + index + "]";
+                String id = asTrimmedString(preset.id());
+                if (id == null) {
+                    throw new IllegalArgumentException(presetPath + ".id must not be blank.");
+                }
+                if (!seenPresetIds.add(id)) {
+                    throw new IllegalArgumentException(presetPath + ".id '" + id + "' is duplicated.");
+                }
+                String label = asTrimmedString(preset.label());
+                if (label == null) {
+                    throw new IllegalArgumentException(presetPath + ".label must not be blank.");
+                }
+                LocalDate startDate = parseStrictIsoDate(preset.startDate(), presetPath + ".startDate");
+                LocalDate endDate = parseStrictIsoDate(preset.endDate(), presetPath + ".endDate");
+                if (startDate.isAfter(endDate)) {
+                    throw new IllegalArgumentException(
+                            presetPath + ".startDate (" + startDate + ") cannot be after endDate (" + endDate + ").");
+                }
+                String timeZone = asTrimmedString(preset.timeZone());
+                if (timeZone != null) {
+                    try {
+                        ZoneId.of(timeZone);
+                    } catch (Exception ex) {
+                        throw new IllegalArgumentException(
+                                presetPath + ".timeZone '" + timeZone + "' is not a valid IANA time zone.", ex);
+                    }
+                }
+                String effectiveFromRaw = asTrimmedString(preset.effectiveFrom());
+                String effectiveToRaw = asTrimmedString(preset.effectiveTo());
+                LocalDate effectiveFrom = effectiveFromRaw == null
+                        ? null
+                        : parseStrictIsoDate(effectiveFromRaw, presetPath + ".effectiveFrom");
+                LocalDate effectiveTo = effectiveToRaw == null
+                        ? null
+                        : parseStrictIsoDate(effectiveToRaw, presetPath + ".effectiveTo");
+                if (effectiveFrom != null && effectiveTo != null && effectiveFrom.isAfter(effectiveTo)) {
+                    throw new IllegalArgumentException(
+                            presetPath + ".effectiveFrom (" + effectiveFrom
+                                    + ") cannot be after effectiveTo (" + effectiveTo + ").");
+                }
+
+                Map<String, Object> presetMap = new LinkedHashMap<>();
+                presetMap.put("id", id);
+                presetMap.put("label", label);
+                presetMap.put("startDate", startDate.toString());
+                presetMap.put("endDate", endDate.toString());
+                if (timeZone != null) {
+                    presetMap.put("timeZone", timeZone);
+                }
+                String icon = asTrimmedString(preset.icon());
+                if (icon != null) {
+                    presetMap.put("icon", icon);
+                }
+                String description = asTrimmedString(preset.description());
+                if (description != null) {
+                    presetMap.put("description", description);
+                }
+                if (preset.tone() != null && preset.tone().isExplicit()) {
+                    presetMap.put("tone", preset.tone().wireValue());
+                }
+                if (effectiveFrom != null) {
+                    presetMap.put("effectiveFrom", effectiveFrom.toString());
+                }
+                if (effectiveTo != null) {
+                    presetMap.put("effectiveTo", effectiveTo.toString());
+                }
+                serializedPresets.add(presetMap);
+            }
+        }
+
+        List<Object> shortcuts = new ArrayList<>();
+        if (dateRange.presetPlacement() == DateRangePresetPlacement.BEFORE_BUILT_INS) {
+            shortcuts.addAll(serializedPresets);
+            shortcuts.addAll(builtInValues);
+        } else {
+            shortcuts.addAll(builtInValues);
+            shortcuts.addAll(serializedPresets);
+        }
+
+        Map<String, Object> inlineQuickPresets = new LinkedHashMap<>();
+        Boolean enabled = dateRange.quickPresetsEnabled().toBoolean();
+        if (enabled != null) {
+            inlineQuickPresets.put("enabled", enabled);
+        }
+        int maxVisible = dateRange.quickPresetsMaxVisible();
+        if (maxVisible != -1) {
+            if (maxVisible < 1) {
+                throw new IllegalArgumentException(
+                        "@UiDateRange.quickPresetsMaxVisible must be >= 1 (or -1 to omit), got " + maxVisible + ".");
+            }
+            inlineQuickPresets.put("maxVisible", maxVisible);
+        }
+        if (dateRange.quickPresetsPosition() != null && dateRange.quickPresetsPosition().isExplicit()) {
+            inlineQuickPresets.put("position", dateRange.quickPresetsPosition().wireValue());
+        }
+
+        Map<String, Object> inlineOverlay = new LinkedHashMap<>();
+        if (dateRange.overlayApplyMode() != null && dateRange.overlayApplyMode().isExplicit()) {
+            inlineOverlay.put("applyMode", dateRange.overlayApplyMode().wireValue());
+        }
+        Map<String, Object> overlayActions = new LinkedHashMap<>();
+        putOverlayActionIfNonEmpty(overlayActions, "apply", dateRange.applyAction());
+        putOverlayActionIfNonEmpty(overlayActions, "cancel", dateRange.cancelAction());
+        putOverlayActionIfNonEmpty(overlayActions, "clear", dateRange.clearAction());
+        if (!overlayActions.isEmpty()) {
+            inlineOverlay.put("actions", overlayActions);
+        }
+
+        if (shortcuts.isEmpty() && inlineQuickPresets.isEmpty() && inlineOverlay.isEmpty()) {
+            return;
+        }
+
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (property.getName() != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, property.getName());
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
+        }
+        if (!shortcuts.isEmpty()) {
+            uiExtension.put(FieldConfigProperties.SHORTCUTS.getValue(), shortcuts);
+        }
+        if (!inlineQuickPresets.isEmpty()) {
+            uiExtension.put(FieldConfigProperties.INLINE_QUICK_PRESETS.getValue(), inlineQuickPresets);
+        }
+        if (!inlineOverlay.isEmpty()) {
+            uiExtension.put(FieldConfigProperties.INLINE_OVERLAY.getValue(), inlineOverlay);
+        }
+    }
+
+    private LocalDate parseStrictIsoDate(String raw, String fieldPath) {
+        String trimmed = asTrimmedString(raw);
+        if (trimmed == null) {
+            throw new IllegalArgumentException(fieldPath + " must be a non-blank ISO date (YYYY-MM-DD).");
+        }
+        try {
+            return LocalDate.parse(trimmed);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(
+                    fieldPath + " must be a valid ISO date YYYY-MM-DD (got '" + raw + "').", ex);
+        }
+    }
+
+    private void putOverlayActionIfNonEmpty(
+            Map<String, Object> targetActions,
+            String key,
+            UiOverlayAction action
+    ) {
+        if (action == null) {
+            return;
+        }
+        Map<String, Object> serialized = new LinkedHashMap<>();
+        String label = asTrimmedString(action.label());
+        if (label != null) {
+            serialized.put("label", label);
+        }
+        String ariaLabel = asTrimmedString(action.ariaLabel());
+        if (ariaLabel != null) {
+            serialized.put("ariaLabel", ariaLabel);
+        }
+        String icon = asTrimmedString(action.icon());
+        if (icon != null) {
+            serialized.put("icon", icon);
+        }
+        Boolean visible = action.visible().toBoolean();
+        if (visible != null) {
+            serialized.put("visible", visible);
+        }
+        if (action.appearance() != null && action.appearance().isExplicit()) {
+            serialized.put("appearance", action.appearance().wireValue());
+        }
+        if (action.colorRole() != null && action.colorRole().isExplicit()) {
+            serialized.put("colorRole", action.colorRole().wireValue());
+        }
+        if (!serialized.isEmpty()) {
+            targetActions.put(key, serialized);
+        }
+    }
+
     private void applyResourceReference(Schema<?> property, Annotation[] annotations) {
         ResourceReference reference = ResolverUtils.getAnnotation(ResourceReference.class, annotations);
         if (reference == null) {
@@ -3065,7 +3284,44 @@ public class CustomOpenApiResolver extends ModelResolver {
             current.put("interactions", mergeStringKeyMaps(existingInteractions, incomingInteractions));
             return;
         }
+        if ("inlineOverlay.actions".equals(dottedName)
+                && value instanceof Map<?, ?> incomingActions
+                && current.get("actions") instanceof Map<?, ?> existingActions) {
+            current.put("actions", mergeInlineOverlayActionsMaps(existingActions, incomingActions));
+            return;
+        }
         current.put(parts[parts.length - 1], value);
+    }
+
+    private Map<String, Object> mergeInlineOverlayMaps(Map<?, ?> existingMap, Map<?, ?> incomingMap) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        existingMap.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        incomingMap.forEach((rawKey, rawVal) -> {
+            String key = String.valueOf(rawKey);
+            if ("actions".equals(key)
+                    && rawVal instanceof Map<?, ?> incomingActions
+                    && merged.get("actions") instanceof Map<?, ?> existingActions) {
+                merged.put("actions", mergeInlineOverlayActionsMaps(existingActions, incomingActions));
+            } else {
+                merged.put(key, rawVal);
+            }
+        });
+        return merged;
+    }
+
+    private Map<String, Object> mergeInlineOverlayActionsMaps(Map<?, ?> existingActions, Map<?, ?> incomingActions) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        existingActions.forEach((k, v) -> merged.put(String.valueOf(k), v));
+        incomingActions.forEach((rawActionKey, rawActionVal) -> {
+            String actionKey = String.valueOf(rawActionKey);
+            if (rawActionVal instanceof Map<?, ?> incomingActionMap
+                    && merged.get(actionKey) instanceof Map<?, ?> existingActionMap) {
+                merged.put(actionKey, mergeStringKeyMaps(existingActionMap, incomingActionMap));
+            } else {
+                merged.put(actionKey, rawActionVal);
+            }
+        });
+        return merged;
     }
 
     private Map<String, Object> mergePresentationMaps(Map<?, ?> existingMap, Map<?, ?> incomingMap) {
@@ -3166,12 +3422,14 @@ public class CustomOpenApiResolver extends ModelResolver {
                 || FieldConfigProperties.INLINE_DISTRIBUTION.getValue().equals(propertyName)
                 || FieldConfigProperties.SHORTCUTS.getValue().equals(propertyName)
                 || FieldConfigProperties.INLINE_QUICK_PRESETS.getValue().equals(propertyName)
-                || FieldConfigProperties.INLINE_OVERLAY.getValue().equals(propertyName);
+                || FieldConfigProperties.INLINE_OVERLAY.getValue().equals(propertyName)
+                || FieldConfigProperties.RELATIVE_PERIOD_OPTIONS.getValue().equals(propertyName);
     }
 
     private Object parseStrictRangeOrDateExtraProperty(String propertyName, String rawValue) {
         if (FieldConfigProperties.SHORTCUTS.getValue().equals(propertyName)
-                || FieldConfigProperties.SEMANTIC_BANDS.getValue().equals(propertyName)) {
+                || FieldConfigProperties.SEMANTIC_BANDS.getValue().equals(propertyName)
+                || FieldConfigProperties.RELATIVE_PERIOD_OPTIONS.getValue().equals(propertyName)) {
             return parseStrictTypedJsonValue(rawValue, propertyName, false, true, false);
         }
         if (FieldConfigProperties.INLINE_OVERLAY.getValue().equals(propertyName)) {
