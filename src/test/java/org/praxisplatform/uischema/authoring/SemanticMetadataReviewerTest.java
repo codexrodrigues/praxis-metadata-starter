@@ -4256,13 +4256,121 @@ class SemanticMetadataReviewerTest {
         assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
                 "uidaterange-extra-property-conflict", "conflictAndPrefer"));
         assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
-                "uidaterange-prefer-typed-annotation", "conflictAndPrefer"));
+                "uiinlineoverlay-prefer-typed-annotation", "conflictAndPrefer"));
         assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
                 "relative-period-prefer-static-options", "legacyRelativePeriod"));
         assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.ERROR,
                 "uidaterange-extra-property-conflict", "dottedExtraKeys"));
         assertTrue(hasIssue(invalidReport, SemanticMetadataIssueSeverity.WARNING,
-                "uidaterange-prefer-typed-annotation", "dottedExtraKeys"));
+                "uiinlineoverlay-prefer-typed-annotation", "dottedExtraKeys"));
+    }
+
+    @java.lang.annotation.Target({
+            java.lang.annotation.ElementType.FIELD,
+            java.lang.annotation.ElementType.METHOD,
+            java.lang.annotation.ElementType.RECORD_COMPONENT,
+            java.lang.annotation.ElementType.ANNOTATION_TYPE
+    })
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+    @org.praxisplatform.uischema.annotation.UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)
+    @interface BrlCurrencyForReviewTest {
+    }
+
+    static final class UiInlineOverlayAndStereotypeMergeReviewDTO {
+        @Schema(description = "Lookup inline com configuracao de overlay por anotacao dedicada.")
+        @UISchema(label = "Departamento", controlType = FieldControlType.INLINE_ENTITY_LOOKUP)
+        @org.praxisplatform.uischema.annotation.UiInlineOverlay(
+                applyMode = org.praxisplatform.uischema.annotation.DateRangeOverlayApplyMode.CONFIRM,
+                applyAction = @org.praxisplatform.uischema.annotation.UiOverlayAction(label = "Aplicar", icon = "done")
+        )
+        private Long validInlineLookup;
+
+        @Schema(description = "Faixa monetaria inline com preferencia legada em extraProperties.")
+        @UISchema(
+                label = "Faixa monetaria",
+                controlType = FieldControlType.INLINE_CURRENCY_RANGE,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "inlineOverlay.applyMode",
+                                value = "explicit"
+                        )
+                }
+        )
+        private java.util.List<java.math.BigDecimal> currencyRangeExtraOverlay;
+
+        @Schema(description = "Overlay aplicado em controle nao inline.")
+        @UISchema(label = "Nome", controlType = FieldControlType.INPUT)
+        @org.praxisplatform.uischema.annotation.UiInlineOverlay(
+                applyMode = org.praxisplatform.uischema.annotation.DateRangeOverlayApplyMode.EXPLICIT
+        )
+        private String incompatibleNonInline;
+
+        @Schema(description = "Overlay inline com icone invalido e conflito em extraProperties.")
+        @UISchema(
+                label = "Selecao multipla",
+                controlType = FieldControlType.INLINE_MULTISELECT,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "inlineOverlay.applyMode",
+                                value = "confirm"
+                        )
+                }
+        )
+        @org.praxisplatform.uischema.annotation.UiInlineOverlay(
+                applyMode = org.praxisplatform.uischema.annotation.DateRangeOverlayApplyMode.EXPLICIT,
+                applyAction = @org.praxisplatform.uischema.annotation.UiOverlayAction(icon = "InvalidCamelIcon")
+        )
+        private java.util.List<String> invalidAndConflictOverlay;
+
+        @Schema(description = "DateRange nao-inline usando opcoes exclusivas de componente inline.")
+        @UISchema(label = "Periodo padrao", controlType = FieldControlType.DATE_RANGE)
+        @org.praxisplatform.uischema.annotation.UiDateRange(
+                quickPresetsEnabled = org.praxisplatform.uischema.annotation.UiBoolean.TRUE
+        )
+        private java.util.List<java.time.LocalDate> nonInlineDateRangeWithInlineOptions;
+
+        @Schema(description = "Estereotipo @UiFormat parcial combinado com override direto e extraProperties conflitante.")
+        @UISchema(
+                label = "Valor unitario",
+                controlType = FieldControlType.CURRENCY_INPUT,
+                extraProperties = {
+                        @io.swagger.v3.oas.annotations.extensions.ExtensionProperty(
+                                name = "currency",
+                                value = "USD"
+                        )
+                }
+        )
+        @BrlCurrencyForReviewTest
+        @org.praxisplatform.uischema.annotation.UiFormat(decimalPlaces = 4)
+        private java.math.BigDecimal mergedCurrencyStereotypeConflict;
+    }
+
+    @Test
+    void validatesUiInlineOverlayStereotypeMergeAndNonInlineDateRangeWarnings() {
+        SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
+        SemanticMetadataReviewReport report = reviewer.review(UiInlineOverlayAndStereotypeMergeReviewDTO.class);
+
+        assertTrue(report.issues().stream().noneMatch(i -> "validInlineLookup".equals(i.fieldName())),
+                report.issues().toString());
+
+        assertTrue(hasIssue(report, SemanticMetadataIssueSeverity.WARNING,
+                "uiinlineoverlay-prefer-typed-annotation", "currencyRangeExtraOverlay"));
+        assertFalse(hasIssue(report, SemanticMetadataIssueSeverity.WARNING,
+                "uidaterange-prefer-typed-annotation", "currencyRangeExtraOverlay"));
+
+        assertTrue(hasIssue(report, SemanticMetadataIssueSeverity.ERROR,
+                "uiinlineoverlay-incompatible-control", "incompatibleNonInline"));
+
+        assertTrue(hasIssue(report, SemanticMetadataIssueSeverity.ERROR,
+                "uiinlineoverlay-icon-invalid", "invalidAndConflictOverlay"));
+        assertTrue(hasIssue(report, SemanticMetadataIssueSeverity.ERROR,
+                "uiinlineoverlay-extra-property-conflict", "invalidAndConflictOverlay"));
+
+        assertTrue(hasIssue(report, SemanticMetadataIssueSeverity.WARNING,
+                "uidaterange-inline-options-on-non-inline-control", "nonInlineDateRangeWithInlineOptions"));
+
+        assertTrue(hasIssue(report, SemanticMetadataIssueSeverity.ERROR,
+                "uiformat-extra-property-conflict", "mergedCurrencyStereotypeConflict"));
     }
 
     private static boolean hasIssue(

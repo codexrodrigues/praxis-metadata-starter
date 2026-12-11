@@ -29,8 +29,22 @@ public class ResolverUtils {
      * @return instância da anotação encontrada ou {@code null}
      */
     public static <T> T getAnnotation(Class<T> cls, Annotation... annotations) {
+        List<T> ordered = getAnnotationsInPrecedenceOrder(cls, annotations);
+        return ordered.isEmpty() ? null : ordered.get(ordered.size() - 1);
+    }
+
+    /**
+     * Coleta todas as instâncias da anotação alvo ordenadas da menor precedência
+     * (meta-anotações mais profundas) para a maior precedência (anotações diretas),
+     * permitindo merge atributo-a-atributo em estereótipos compostos.
+     *
+     * @param cls tipo da anotação alvo
+     * @param annotations anotações a inspecionar
+     * @return lista imutável ordenada do estereótipo base até a anotação direta
+     */
+    public static <T> List<T> getAnnotationsInPrecedenceOrder(Class<T> cls, Annotation... annotations) {
         if (cls == null || annotations == null || annotations.length == 0) {
-            return null;
+            return List.of();
         }
         Set<Class<?>> visited = buildVisitedSet();
         List<Annotation> currentLevel = new ArrayList<>(annotations.length);
@@ -40,11 +54,13 @@ public class ResolverUtils {
             }
         }
 
+        List<List<T>> levels = new ArrayList<>();
         while (!currentLevel.isEmpty()) {
+            List<T> levelMatches = new ArrayList<>();
             List<Annotation> nextLevel = new ArrayList<>();
             for (Annotation annotation : currentLevel) {
                 if (cls.isAssignableFrom(annotation.annotationType()) || cls.isAssignableFrom(annotation.getClass())) {
-                    return cls.cast(annotation);
+                    levelMatches.add(cls.cast(annotation));
                 }
                 Class<? extends Annotation> annotationType = annotation.annotationType();
                 if (visited.add(annotationType)) {
@@ -55,9 +71,25 @@ public class ResolverUtils {
                     }
                 }
             }
+            if (!levelMatches.isEmpty()) {
+                levels.add(levelMatches);
+            }
             currentLevel = nextLevel;
         }
-        return null;
+
+        if (levels.isEmpty()) {
+            return List.of();
+        }
+        List<T> ordered = new ArrayList<>();
+        for (int idx = levels.size() - 1; idx >= 0; idx--) {
+            List<T> levelMatches = levels.get(idx);
+            // Dentro do mesmo nivel, o primeiro elemento tem precedencia sobre os demais;
+            // invertendo ao anexar, o mais prioritario permanece no final da lista.
+            for (int matchIdx = levelMatches.size() - 1; matchIdx >= 0; matchIdx--) {
+                ordered.add(levelMatches.get(matchIdx));
+            }
+        }
+        return List.copyOf(ordered);
     }
 
     private static Set<Class<?>> buildVisitedSet() {

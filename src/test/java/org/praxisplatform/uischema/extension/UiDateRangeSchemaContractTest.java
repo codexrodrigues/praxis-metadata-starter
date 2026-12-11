@@ -25,6 +25,7 @@ import org.praxisplatform.uischema.annotation.PresentationTone;
 import org.praxisplatform.uischema.annotation.UiBoolean;
 import org.praxisplatform.uischema.annotation.UiDateRange;
 import org.praxisplatform.uischema.annotation.UiDateRangePreset;
+import org.praxisplatform.uischema.annotation.UiInlineOverlay;
 import org.praxisplatform.uischema.annotation.UiOverlayAction;
 import org.praxisplatform.uischema.authoring.XUiFieldSchemaRegistry;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
@@ -207,6 +208,37 @@ class UiDateRangeSchemaContractTest {
         @UISchema(label = "Max visible zero", controlType = FieldControlType.INLINE_DATE_RANGE)
         @UiDateRange(quickPresetsMaxVisible = 0)
         List<LocalDate> invalidMaxVisible;
+    }
+
+    @Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})
+    @Retention(RetentionPolicy.RUNTIME)
+    @UiInlineOverlay(
+            applyMode = DateRangeOverlayApplyMode.CONFIRM,
+            applyAction = @UiOverlayAction(
+                    label = "Aplicar",
+                    icon = "done",
+                    colorRole = OverlayActionColorRole.PRIMARY
+            )
+    )
+    @interface ConfirmInlineOverlay {
+    }
+
+    private static class InlineOverlayFixtures {
+        @UISchema(label = "Departamento", controlType = FieldControlType.INLINE_ENTITY_LOOKUP)
+        @ConfirmInlineOverlay
+        @UiInlineOverlay(clearAction = @UiOverlayAction(label = "Limpar", icon = "clear_all"))
+        Long inlineLookupWithOverlay;
+
+        @UISchema(label = "Competencia", type = FieldDataType.ARRAY, controlType = FieldControlType.INLINE_DATE_RANGE)
+        @UiDateRange(
+                builtInShortcuts = {DateRangeBuiltInShortcut.TODAY},
+                applyAction = @UiOverlayAction(label = "Confirmar periodo", appearance = OverlayActionAppearance.FILLED)
+        )
+        @UiInlineOverlay(
+                applyMode = DateRangeOverlayApplyMode.ON_DONE,
+                applyAction = @UiOverlayAction(icon = "check")
+        )
+        List<LocalDate> inlineDateRangeCombinedOverlay;
     }
 
     static class DateRangeGetterDto {
@@ -419,6 +451,55 @@ class UiDateRangeSchemaContractTest {
         Map<String, Object> recordXui = getXui(recordProp);
         assertEquals(List.of("today", "thisMonth"), recordXui.get("shortcuts"));
         assertTrue(projectSpec.validate(objectMapper.valueToTree(recordXui)).isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void resolverShouldMaterializeUiInlineOverlayAcrossInlineControlsWithStereotypeMerge() throws Exception {
+        CustomOpenApiResolver resolver = new CustomOpenApiResolver(objectMapper);
+        JsonSchema projectSpec = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(readProjectJson("docs/spec/x-ui-field.schema.json"));
+        JsonSchema classpathSpec = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(XUiFieldSchemaRegistry.loadSchema(objectMapper));
+
+        Schema<?> lookup = new Schema<>().type("integer");
+        lookup.setName("inlineLookupWithOverlay");
+        resolver.applyBeanValidatorAnnotations(
+                lookup,
+                InlineOverlayFixtures.class.getDeclaredField("inlineLookupWithOverlay").getAnnotations(),
+                null,
+                false
+        );
+        Map<String, Object> lookupXui = getXui(lookup);
+        Map<String, Object> lookupOverlay = (Map<String, Object>) lookupXui.get(FieldConfigProperties.INLINE_OVERLAY.getValue());
+        assertNotNull(lookupOverlay);
+        assertEquals("confirm", lookupOverlay.get("applyMode"));
+        Map<String, Object> lookupActions = (Map<String, Object>) lookupOverlay.get("actions");
+        assertEquals("Aplicar", ((Map<?, ?>) lookupActions.get("apply")).get("label"));
+        assertEquals("done", ((Map<?, ?>) lookupActions.get("apply")).get("icon"));
+        assertEquals("primary", ((Map<?, ?>) lookupActions.get("apply")).get("colorRole"));
+        assertEquals("Limpar", ((Map<?, ?>) lookupActions.get("clear")).get("label"));
+        assertEquals("clear_all", ((Map<?, ?>) lookupActions.get("clear")).get("icon"));
+        validateAgainstSchemas(lookupXui, projectSpec, classpathSpec);
+
+        ArraySchema dateRange = new ArraySchema();
+        dateRange.setName("inlineDateRangeCombinedOverlay");
+        resolver.applyBeanValidatorAnnotations(
+                dateRange,
+                InlineOverlayFixtures.class.getDeclaredField("inlineDateRangeCombinedOverlay").getAnnotations(),
+                null,
+                false
+        );
+        Map<String, Object> dateRangeXui = getXui(dateRange);
+        Map<String, Object> dateRangeOverlay = (Map<String, Object>) dateRangeXui.get(FieldConfigProperties.INLINE_OVERLAY.getValue());
+        assertNotNull(dateRangeOverlay);
+        assertEquals("onDone", dateRangeOverlay.get("applyMode"));
+        Map<String, Object> dateRangeActions = (Map<String, Object>) dateRangeOverlay.get("actions");
+        Map<?, ?> applyAction = (Map<?, ?>) dateRangeActions.get("apply");
+        assertEquals("Confirmar periodo", applyAction.get("label"));
+        assertEquals("filled", applyAction.get("appearance"));
+        assertEquals("check", applyAction.get("icon"));
+        validateAgainstSchemas(dateRangeXui, projectSpec, classpathSpec);
     }
 
     private void validateAgainstSchemas(Map<String, Object> xui, JsonSchema projectSpec, JsonSchema classpathSpec) {

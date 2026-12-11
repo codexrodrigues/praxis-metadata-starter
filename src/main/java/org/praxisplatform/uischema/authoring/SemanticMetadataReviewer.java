@@ -16,6 +16,7 @@ import org.praxisplatform.uischema.annotation.UiBoolean;
 import org.praxisplatform.uischema.annotation.UiDateRange;
 import org.praxisplatform.uischema.annotation.UiDateRangePreset;
 import org.praxisplatform.uischema.annotation.UiFormat;
+import org.praxisplatform.uischema.annotation.UiInlineOverlay;
 import org.praxisplatform.uischema.annotation.UiOverlayAction;
 import org.praxisplatform.uischema.annotation.UiPresentation;
 import org.praxisplatform.uischema.annotation.UiRange;
@@ -698,7 +699,8 @@ public class SemanticMetadataReviewer {
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiFormat.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiPresentation.class, annotations) != null
-                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiDateRange.class, annotations) != null;
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiDateRange.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiInlineOverlay.class, annotations) != null;
     }
 
     private void reviewQuickViewAndResourceIdentity(
@@ -4320,36 +4322,47 @@ public class SemanticMetadataReviewer {
         }
         reviewUiSchemaOptions(targetType, field.getName(), uiSchema, issues);
         reviewUiSchemaStructuralContracts(targetType, field.getName(), field.getGenericType(), uiSchema, issues);
-        UiFormat uiFormat = findMemberAnnotation(declaringType, field, UiFormat.class);
+        List<UiFormat> uiFormats = findMemberAnnotationsInPrecedenceOrder(declaringType, field, UiFormat.class);
+        List<UiRange> uiRanges = findMemberAnnotationsInPrecedenceOrder(declaringType, field, UiRange.class);
         reviewUiFormatAndRange(
                 targetType,
                 field.getName(),
                 field.getGenericType(),
                 uiSchema,
-                uiFormat,
-                findMemberAnnotation(declaringType, field, UiRange.class),
+                uiFormats,
+                uiRanges,
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.Min.class),
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.Max.class),
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.DecimalMin.class),
                 findMemberAnnotation(declaringType, field, jakarta.validation.constraints.DecimalMax.class),
                 issues
         );
-        UiPresentation uiPresentation = findMemberAnnotation(declaringType, field, UiPresentation.class);
+        List<UiPresentation> uiPresentations = findMemberAnnotationsInPrecedenceOrder(declaringType, field, UiPresentation.class);
         reviewUiPresentationMember(
                 targetType,
                 field.getName(),
                 uiSchema,
-                uiPresentation,
+                uiPresentations,
                 findMemberAnnotation(declaringType, field, MicroVisualization.class),
                 issues
         );
-        reviewPresentationIconAffixRedundancy(targetType, field.getName(), uiSchema, uiFormat, uiPresentation, issues);
+        reviewPresentationIconAffixRedundancy(targetType, field.getName(), uiSchema, uiFormats, uiPresentations, issues);
+        List<UiDateRange> uiDateRanges = findMemberAnnotationsInPrecedenceOrder(declaringType, field, UiDateRange.class);
         reviewUiDateRangeMember(
                 targetType,
                 field.getName(),
                 field.getGenericType(),
                 uiSchema,
-                findMemberAnnotation(declaringType, field, UiDateRange.class),
+                uiDateRanges,
+                issues
+        );
+        reviewUiInlineOverlayMember(
+                targetType,
+                field.getName(),
+                field.getGenericType(),
+                uiSchema,
+                findMemberAnnotationsInPrecedenceOrder(declaringType, field, UiInlineOverlay.class),
+                uiDateRanges,
                 issues
         );
         reviewFilterableProperty(
@@ -4459,36 +4472,47 @@ public class SemanticMetadataReviewer {
                 uiSchema,
                 issues
         );
-        UiFormat uiFormat = findGetterAnnotation(targetType, propertyName, UiFormat.class);
+        List<UiFormat> uiFormats = findGetterAnnotationsInPrecedenceOrder(targetType, propertyName, UiFormat.class);
+        List<UiRange> uiRanges = findGetterAnnotationsInPrecedenceOrder(targetType, propertyName, UiRange.class);
         reviewUiFormatAndRange(
                 targetType,
                 propertyName,
                 getterMethod != null ? getterMethod.getGenericReturnType() : null,
                 uiSchema,
-                uiFormat,
-                findGetterAnnotation(targetType, propertyName, UiRange.class),
+                uiFormats,
+                uiRanges,
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.Min.class),
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.Max.class),
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.DecimalMin.class),
                 findGetterAnnotation(targetType, propertyName, jakarta.validation.constraints.DecimalMax.class),
                 issues
         );
-        UiPresentation uiPresentation = findGetterAnnotation(targetType, propertyName, UiPresentation.class);
+        List<UiPresentation> uiPresentations = findGetterAnnotationsInPrecedenceOrder(targetType, propertyName, UiPresentation.class);
         reviewUiPresentationMember(
                 targetType,
                 propertyName,
                 uiSchema,
-                uiPresentation,
+                uiPresentations,
                 findGetterAnnotation(targetType, propertyName, MicroVisualization.class),
                 issues
         );
-        reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, uiFormat, uiPresentation, issues);
+        reviewPresentationIconAffixRedundancy(targetType, propertyName, uiSchema, uiFormats, uiPresentations, issues);
+        List<UiDateRange> uiDateRanges = findGetterAnnotationsInPrecedenceOrder(targetType, propertyName, UiDateRange.class);
         reviewUiDateRangeMember(
                 targetType,
                 propertyName,
                 getterMethod != null ? getterMethod.getGenericReturnType() : null,
                 uiSchema,
-                findGetterAnnotation(targetType, propertyName, UiDateRange.class),
+                uiDateRanges,
+                issues
+        );
+        reviewUiInlineOverlayMember(
+                targetType,
+                propertyName,
+                getterMethod != null ? getterMethod.getGenericReturnType() : null,
+                uiSchema,
+                findGetterAnnotationsInPrecedenceOrder(targetType, propertyName, UiInlineOverlay.class),
+                uiDateRanges,
                 issues
         );
         reviewFilterableProperty(
@@ -4965,6 +4989,101 @@ public class SemanticMetadataReviewer {
             }
         }
         return null;
+    }
+
+    private <A extends Annotation> List<A> findMemberAnnotationsInPrecedenceOrder(
+            Class<?> targetType,
+            Field field,
+            Class<A> annotationType
+    ) {
+        String propertyName = field.getName();
+        List<Class<?>> hierarchy = new ArrayList<>();
+        Class<?> current = targetType != null ? targetType : field.getDeclaringClass();
+        while (current != null && current != Object.class && current != Record.class) {
+            hierarchy.add(current);
+            current = current.getSuperclass();
+        }
+        List<A> ordered = new ArrayList<>();
+        boolean sawField = false;
+        for (int i = hierarchy.size() - 1; i >= 0; i--) {
+            Class<?> type = hierarchy.get(i);
+            if (type == field.getDeclaringClass()) {
+                appendAnnotationsInPrecedenceOrder(ordered, annotationType, field.getAnnotations());
+                sawField = true;
+                if (type.isRecord() && type.getRecordComponents() != null) {
+                    for (RecordComponent component : type.getRecordComponents()) {
+                        if (component.getName().equals(propertyName)) {
+                            appendAnnotationsInPrecedenceOrder(ordered, annotationType, component.getAnnotations());
+                            Method accessor = component.getAccessor();
+                            if (accessor != null) {
+                                appendAnnotationsInPrecedenceOrder(ordered, annotationType, accessor.getAnnotations());
+                            }
+                        }
+                    }
+                }
+            }
+            appendDeclaredAccessorAnnotationsInPrecedenceOrder(ordered, type, propertyName, annotationType);
+        }
+        if (!sawField) {
+            appendAnnotationsInPrecedenceOrder(ordered, annotationType, field.getAnnotations());
+        }
+        return List.copyOf(ordered);
+    }
+
+    private <A extends Annotation> List<A> findGetterAnnotationsInPrecedenceOrder(
+            Class<?> targetType,
+            String propertyName,
+            Class<A> annotationType
+    ) {
+        List<Class<?>> hierarchy = new ArrayList<>();
+        Class<?> current = targetType;
+        while (current != null && current != Object.class && current != Record.class) {
+            hierarchy.add(current);
+            current = current.getSuperclass();
+        }
+        List<A> ordered = new ArrayList<>();
+        for (int i = hierarchy.size() - 1; i >= 0; i--) {
+            appendDeclaredAccessorAnnotationsInPrecedenceOrder(ordered, hierarchy.get(i), propertyName, annotationType);
+        }
+        return List.copyOf(ordered);
+    }
+
+    private <A extends Annotation> void appendDeclaredAccessorAnnotationsInPrecedenceOrder(
+            List<A> ordered,
+            Class<?> type,
+            String propertyName,
+            Class<A> annotationType
+    ) {
+        try {
+            Method accessor = type.getDeclaredMethod(propertyName);
+            appendAnnotationsInPrecedenceOrder(ordered, annotationType, accessor.getAnnotations());
+        } catch (NoSuchMethodException ignored) {
+            // Not a record-style accessor; check standard JavaBean getter below.
+        }
+        String capitalized = propertyName.isEmpty()
+                ? ""
+                : Character.toUpperCase(propertyName.charAt(0)) + propertyName.substring(1);
+        for (String prefix : List.of("get", "is")) {
+            try {
+                Method getter = type.getDeclaredMethod(prefix + capitalized);
+                appendAnnotationsInPrecedenceOrder(ordered, annotationType, getter.getAnnotations());
+            } catch (NoSuchMethodException ignored) {
+                // No getter with this prefix.
+            }
+        }
+    }
+
+    private static <A extends Annotation> void appendAnnotationsInPrecedenceOrder(
+            List<A> ordered,
+            Class<A> annotationType,
+            Annotation[] annotations
+    ) {
+        for (A found : org.praxisplatform.uischema.extension.ResolverUtils.getAnnotationsInPrecedenceOrder(
+                annotationType, annotations)) {
+            if (!ordered.contains(found)) {
+                ordered.add(found);
+            }
+        }
     }
 
     private SemanticMetadataReviewIssue issue(
@@ -5547,20 +5666,35 @@ public class SemanticMetadataReviewer {
             Class<?> targetType,
             String propertyName,
             UISchema uiSchema,
-            UiFormat uiFormat,
-            UiPresentation uiPresentation,
+            List<UiFormat> uiFormats,
+            List<UiPresentation> uiPresentations,
             List<SemanticMetadataReviewIssue> issues
     ) {
-        if (uiSchema == null && uiPresentation == null) {
+        boolean hasPresentation = uiPresentations != null && !uiPresentations.isEmpty();
+        if (uiSchema == null && !hasPresentation) {
             return;
         }
         String explicitPresIcon = extractExtraPropertyValue(uiSchema, "presentation.icon");
         String explicitPresPrefix = extractExtraPropertyValue(uiSchema, "presentation.prefix");
         String explicitPresSuffix = extractExtraPropertyValue(uiSchema, "presentation.suffix");
 
-        String typedPresIcon = uiPresentation != null ? normalize(uiPresentation.icon()) : "";
-        String typedPresPrefix = uiPresentation != null ? normalize(uiPresentation.prefix()) : "";
-        String typedPresSuffix = uiPresentation != null ? normalize(uiPresentation.suffix()) : "";
+        String typedPresIcon = "";
+        String typedPresPrefix = "";
+        String typedPresSuffix = "";
+        if (uiPresentations != null) {
+            for (UiPresentation uiPresentation : uiPresentations) {
+                String candidateIcon = normalize(uiPresentation.icon());
+                if (!candidateIcon.isBlank()) {
+                    typedPresIcon = candidateIcon;
+                }
+                if (uiPresentation.prefix() != null && !uiPresentation.prefix().isBlank()) {
+                    typedPresPrefix = normalize(uiPresentation.prefix());
+                }
+                if (uiPresentation.suffix() != null && !uiPresentation.suffix().isBlank()) {
+                    typedPresSuffix = normalize(uiPresentation.suffix());
+                }
+            }
+        }
 
         String effectivePrefix = !explicitPresPrefix.isBlank()
                 ? explicitPresPrefix
@@ -5585,10 +5719,21 @@ public class SemanticMetadataReviewer {
                 || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.FRACTION);
         boolean percentRedundant = "percent".equals(normalizedIcon)
                 && (effectiveSuffix.contains("%") || isPercentFormat);
+        String formatCurrency = "";
+        UiBoolean formatShowCurrencySymbol = UiBoolean.AUTO;
+        if (uiFormats != null) {
+            for (UiFormat uiFormat : uiFormats) {
+                if (!normalize(uiFormat.currency()).isBlank()) {
+                    formatCurrency = normalize(uiFormat.currency());
+                }
+                if (uiFormat.showCurrencySymbol().toBoolean() != null) {
+                    formatShowCurrencySymbol = uiFormat.showCurrencySymbol();
+                }
+            }
+        }
         boolean isCurrencyFormat = (uiSchema != null && (uiSchema.preset() == UISchemaPreset.MONETARY_AMOUNT
                 || uiSchema.numericFormat() == org.praxisplatform.uischema.NumericFormat.CURRENCY))
-                || (uiFormat != null && !normalize(uiFormat.currency()).isBlank()
-                        && uiFormat.showCurrencySymbol() != UiBoolean.FALSE);
+                || (!formatCurrency.isBlank() && formatShowCurrencySymbol != UiBoolean.FALSE);
         boolean hasCurrencyPrefix = effectivePrefix.contains("$")
                 || effectivePrefix.contains("\u20AC")
                 || effectivePrefix.contains("\u00A3");
@@ -5701,8 +5846,7 @@ public class SemanticMetadataReviewer {
 
     private static final Set<String> UI_DATE_RANGE_EXTRA_KEYS = Set.of(
             "shortcuts",
-            "inlineQuickPresets",
-            "inlineOverlay"
+            "inlineQuickPresets"
     );
 
     private static final Set<String> UI_FORMAT_EXTRA_KEYS = Set.of(
@@ -5768,7 +5912,7 @@ public class SemanticMetadataReviewer {
             Class<?> targetType,
             String propertyName,
             UISchema uiSchema,
-            UiPresentation uiPresentation,
+            List<UiPresentation> uiPresentations,
             MicroVisualization microVisualization,
             List<SemanticMetadataReviewIssue> issues
     ) {
@@ -5778,20 +5922,29 @@ public class SemanticMetadataReviewer {
                 .anyMatch(key -> "presentation.visualization".equals(key)
                         || key.startsWith("presentation.visualization."));
 
-        if (uiPresentation != null) {
+        if (uiPresentations != null && !uiPresentations.isEmpty()) {
+            PresentationPresenter effectivePresenter = PresentationPresenter.AUTO;
+            for (UiPresentation pres : uiPresentations) {
+                if (pres.presenter().isExplicit()) {
+                    effectivePresenter = pres.presenter();
+                }
+                checkUiPresentationIcon(targetType, propertyName, "icon", pres.icon(), issues);
+                checkUiPresentationIcon(targetType, propertyName, "iconTrue", pres.iconTrue(), issues);
+                checkUiPresentationIcon(targetType, propertyName, "iconFalse", pres.iconFalse(), issues);
+            }
             if (microVisualization != null
-                    && uiPresentation.presenter().isExplicit()
-                    && uiPresentation.presenter() != PresentationPresenter.MICRO_VISUALIZATION) {
+                    && effectivePresenter.isExplicit()
+                    && effectivePresenter != PresentationPresenter.MICRO_VISUALIZATION) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uipresentation-conflict-with-microvisualization",
                         targetType.getName(),
                         propertyName,
-                        "@UiPresentation(presenter=" + uiPresentation.presenter().name()
+                        "@UiPresentation(presenter=" + effectivePresenter.name()
                                 + ") conflicts with @MicroVisualization."
                 ));
             }
-            if (uiPresentation.presenter() == PresentationPresenter.MICRO_VISUALIZATION
+            if (effectivePresenter == PresentationPresenter.MICRO_VISUALIZATION
                     && microVisualization == null
                     && !hasVisualizationExtra) {
                 issues.add(new SemanticMetadataReviewIssue(
@@ -5802,16 +5955,13 @@ public class SemanticMetadataReviewer {
                         "@UiPresentation(presenter=MICRO_VISUALIZATION) requires @MicroVisualization or x-ui.presentation.visualization."
                 ));
             }
-            checkUiPresentationIcon(targetType, propertyName, "icon", uiPresentation.icon(), issues);
-            checkUiPresentationIcon(targetType, propertyName, "iconTrue", uiPresentation.iconTrue(), issues);
-            checkUiPresentationIcon(targetType, propertyName, "iconFalse", uiPresentation.iconFalse(), issues);
         }
 
         for (String key : UI_PRESENTATION_EXTRA_KEYS) {
             if (!presentationExtraKeys.contains(key)) {
                 continue;
             }
-            if (uiPresentation != null && isUiPresentationAttributeExplicit(uiPresentation, key)) {
+            if (isAnyUiPresentationAttributeExplicit(uiPresentations, key)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uipresentation-extra-property-conflict",
@@ -5829,6 +5979,18 @@ public class SemanticMetadataReviewer {
                 ));
             }
         }
+    }
+
+    private boolean isAnyUiPresentationAttributeExplicit(List<UiPresentation> uiPresentations, String key) {
+        if (uiPresentations == null || uiPresentations.isEmpty()) {
+            return false;
+        }
+        for (UiPresentation pres : uiPresentations) {
+            if (isUiPresentationAttributeExplicit(pres, key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private java.util.Set<String> collectEffectivePresentationExtraKeys(java.util.Map<String, String> extraMap) {
@@ -5932,13 +6094,13 @@ public class SemanticMetadataReviewer {
             String propertyName,
             Type memberGenericType,
             UISchema uiSchema,
-            UiDateRange uiDateRange,
+            List<UiDateRange> uiDateRanges,
             List<SemanticMetadataReviewIssue> issues
     ) {
         FieldControlType effectiveControl = resolveEffectiveControlTypeForReview(uiSchema, memberGenericType);
         java.util.Map<String, String> extraMap = collectExtraPropertiesMap(uiSchema);
 
-        if (uiDateRange != null) {
+        if (uiDateRanges != null && !uiDateRanges.isEmpty()) {
             if (!isDateRangeControlCompatible(effectiveControl, memberGenericType)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
@@ -5948,20 +6110,55 @@ public class SemanticMetadataReviewer {
                         "@UiDateRange is only compatible with date-range controls or temporal collection/array fields."
                 ));
             }
-            if (uiDateRange.quickPresetsMaxVisible() != -1 && uiDateRange.quickPresetsMaxVisible() < 1) {
+            int quickPresetsMaxVisible = -1;
+            UiDateRangePreset[] effectivePresets = null;
+            boolean hasInlineQuickPresets = false;
+            boolean hasInlineOverlay = false;
+            for (UiDateRange uiDateRange : uiDateRanges) {
+                if (uiDateRange.quickPresetsMaxVisible() != -1) {
+                    if (uiDateRange.quickPresetsMaxVisible() < 1) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uidaterange-max-visible-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                "@UiDateRange.quickPresetsMaxVisible (" + uiDateRange.quickPresetsMaxVisible()
+                                        + ") must be -1 (unset) or >= 1."
+                        ));
+                    }
+                    quickPresetsMaxVisible = uiDateRange.quickPresetsMaxVisible();
+                }
+                if (uiDateRange.presets() != null && uiDateRange.presets().length > 0) {
+                    effectivePresets = uiDateRange.presets();
+                }
+                if (isUiDateRangeAttributeExplicit(uiDateRange, "inlineQuickPresets")) {
+                    hasInlineQuickPresets = true;
+                }
+                if (isUiDateRangeAttributeExplicit(uiDateRange, "inlineOverlay")) {
+                    hasInlineOverlay = true;
+                }
+                checkOverlayActionIcon(targetType, propertyName, "@UiDateRange", "applyAction", uiDateRange.applyAction(),
+                        "uidaterange-icon-invalid", issues);
+                checkOverlayActionIcon(targetType, propertyName, "@UiDateRange", "cancelAction", uiDateRange.cancelAction(),
+                        "uidaterange-icon-invalid", issues);
+                checkOverlayActionIcon(targetType, propertyName, "@UiDateRange", "clearAction", uiDateRange.clearAction(),
+                        "uidaterange-icon-invalid", issues);
+            }
+            if ((effectiveControl == FieldControlType.DATE_RANGE || effectiveControl == FieldControlType.DATE_TIME_RANGE)
+                    && (hasInlineQuickPresets || hasInlineOverlay)) {
                 issues.add(new SemanticMetadataReviewIssue(
-                        SemanticMetadataIssueSeverity.ERROR,
-                        "uidaterange-max-visible-invalid",
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uidaterange-inline-options-on-non-inline-control",
                         targetType.getName(),
                         propertyName,
-                        "@UiDateRange.quickPresetsMaxVisible (" + uiDateRange.quickPresetsMaxVisible()
-                                + ") must be -1 (unset) or >= 1."
+                        "@UiDateRange inlineQuickPresets/inlineOverlay options are only consumed by INLINE_* date-range controls, not by "
+                                + effectiveControl.getValue() + "."
                 ));
             }
             Set<String> seenPresetIds = new java.util.LinkedHashSet<>();
-            if (uiDateRange.presets() != null) {
-                for (int idx = 0; idx < uiDateRange.presets().length; idx++) {
-                    UiDateRangePreset preset = uiDateRange.presets()[idx];
+            if (effectivePresets != null) {
+                for (int idx = 0; idx < effectivePresets.length; idx++) {
+                    UiDateRangePreset preset = effectivePresets[idx];
                     String prefix = "@UiDateRange.presets[" + idx + "]";
                     String id = normalize(preset.id());
                     if (id.isBlank()) {
@@ -6042,9 +6239,6 @@ public class SemanticMetadataReviewer {
                     }
                 }
             }
-            checkOverlayActionIcon(targetType, propertyName, "applyAction", uiDateRange.applyAction(), issues);
-            checkOverlayActionIcon(targetType, propertyName, "cancelAction", uiDateRange.cancelAction(), issues);
-            checkOverlayActionIcon(targetType, propertyName, "clearAction", uiDateRange.clearAction(), issues);
         }
 
         for (String extraKey : extraMap.keySet()) {
@@ -6052,7 +6246,7 @@ public class SemanticMetadataReviewer {
             if (blockKey == null) {
                 continue;
             }
-            if (uiDateRange != null && isUiDateRangeAttributeExplicit(uiDateRange, blockKey)) {
+            if (isAnyUiDateRangeAttributeExplicit(uiDateRanges, blockKey)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uidaterange-extra-property-conflict",
@@ -6082,6 +6276,71 @@ public class SemanticMetadataReviewer {
         }
     }
 
+    private void reviewUiInlineOverlayMember(
+            Class<?> targetType,
+            String propertyName,
+            Type memberGenericType,
+            UISchema uiSchema,
+            List<UiInlineOverlay> uiInlineOverlays,
+            List<UiDateRange> uiDateRanges,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        FieldControlType effectiveControl = resolveEffectiveControlTypeForReview(uiSchema, memberGenericType);
+        java.util.Map<String, String> extraMap = collectExtraPropertiesMap(uiSchema);
+
+        if (uiInlineOverlays != null && !uiInlineOverlays.isEmpty()) {
+            if (effectiveControl != null && !effectiveControl.name().startsWith("INLINE_")) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiinlineoverlay-incompatible-control",
+                        targetType.getName(),
+                        propertyName,
+                        "@UiInlineOverlay is only compatible with inline (INLINE_*) controls, not with "
+                                + effectiveControl.getValue() + "."
+                ));
+            }
+            for (UiInlineOverlay overlay : uiInlineOverlays) {
+                checkOverlayActionIcon(targetType, propertyName, "@UiInlineOverlay", "applyAction", overlay.applyAction(),
+                        "uiinlineoverlay-icon-invalid", issues);
+                checkOverlayActionIcon(targetType, propertyName, "@UiInlineOverlay", "cancelAction", overlay.cancelAction(),
+                        "uiinlineoverlay-icon-invalid", issues);
+                checkOverlayActionIcon(targetType, propertyName, "@UiInlineOverlay", "clearAction", overlay.clearAction(),
+                        "uiinlineoverlay-icon-invalid", issues);
+            }
+        }
+
+        for (String extraKey : extraMap.keySet()) {
+            if (!"inlineOverlay".equals(extraKey) && !extraKey.startsWith("inlineOverlay.")) {
+                continue;
+            }
+            if (isAnyUiInlineOverlayKeyExplicit(uiInlineOverlays, extraKey)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uiinlineoverlay-extra-property-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "Key '" + extraKey + "' is declared in both @UiInlineOverlay and @UISchema.extraProperties; remove the extraProperties entry."
+                ));
+            } else if (isAnyUiDateRangeAttributeExplicit(uiDateRanges, "inlineOverlay")) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uidaterange-extra-property-conflict",
+                        targetType.getName(),
+                        propertyName,
+                        "Key '" + extraKey + "' is declared in both @UiDateRange and @UISchema.extraProperties; remove the extraProperties entry."
+                ));
+            } else {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uiinlineoverlay-prefer-typed-annotation",
+                        targetType.getName(),
+                        propertyName,
+                        "Prefer @UiInlineOverlay instead of @ExtensionProperty(name = \"" + extraKey + "\")."
+                ));
+            }
+        }
+    }
+
     private static String resolveUiDateRangeBlockKey(String extraKey) {
         if (extraKey == null) {
             return null;
@@ -6092,17 +6351,16 @@ public class SemanticMetadataReviewer {
         if (extraKey.startsWith("inlineQuickPresets.")) {
             return "inlineQuickPresets";
         }
-        if (extraKey.startsWith("inlineOverlay.")) {
-            return "inlineOverlay";
-        }
         return null;
     }
 
     private void checkOverlayActionIcon(
             Class<?> targetType,
             String propertyName,
+            String annotationLabel,
             String actionName,
             UiOverlayAction action,
+            String code,
             List<SemanticMetadataReviewIssue> issues
     ) {
         if (action == null) {
@@ -6112,12 +6370,64 @@ public class SemanticMetadataReviewer {
         if (!icon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(icon))) {
             issues.add(new SemanticMetadataReviewIssue(
                     SemanticMetadataIssueSeverity.ERROR,
-                    "uidaterange-icon-invalid",
+                    code,
                     targetType.getName(),
                     propertyName,
-                    "@UiDateRange." + actionName + ".icon '" + icon + "' must be a lowercase snake_case Material Icons ligature."
+                    annotationLabel + "." + actionName + ".icon '" + icon + "' must be a lowercase snake_case Material Icons ligature."
             ));
         }
+    }
+
+    private boolean isAnyUiInlineOverlayKeyExplicit(List<UiInlineOverlay> uiInlineOverlays, String extraKey) {
+        if (uiInlineOverlays == null || uiInlineOverlays.isEmpty()) {
+            return false;
+        }
+        for (UiInlineOverlay overlay : uiInlineOverlays) {
+            if (isUiInlineOverlayKeyExplicit(overlay, extraKey)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isUiInlineOverlayKeyExplicit(UiInlineOverlay overlay, String extraKey) {
+        if (overlay == null || extraKey == null) {
+            return false;
+        }
+        if ("inlineOverlay".equals(extraKey)) {
+            return (overlay.applyMode() != null && overlay.applyMode().isExplicit())
+                    || isOverlayActionExplicit(overlay.applyAction())
+                    || isOverlayActionExplicit(overlay.cancelAction())
+                    || isOverlayActionExplicit(overlay.clearAction());
+        }
+        if ("inlineOverlay.applyMode".equals(extraKey)) {
+            return overlay.applyMode() != null && overlay.applyMode().isExplicit();
+        }
+        if (extraKey.startsWith("inlineOverlay.actions.apply.") || extraKey.equals("inlineOverlay.actions.apply")
+                || extraKey.startsWith("inlineOverlay.applyAction.")) {
+            return isOverlayActionExplicit(overlay.applyAction());
+        }
+        if (extraKey.startsWith("inlineOverlay.actions.cancel.") || extraKey.equals("inlineOverlay.actions.cancel")
+                || extraKey.startsWith("inlineOverlay.cancelAction.")) {
+            return isOverlayActionExplicit(overlay.cancelAction());
+        }
+        if (extraKey.startsWith("inlineOverlay.actions.clear.") || extraKey.equals("inlineOverlay.actions.clear")
+                || extraKey.startsWith("inlineOverlay.clearAction.")) {
+            return isOverlayActionExplicit(overlay.clearAction());
+        }
+        return false;
+    }
+
+    private boolean isAnyUiDateRangeAttributeExplicit(List<UiDateRange> uiDateRanges, String key) {
+        if (uiDateRanges == null || uiDateRanges.isEmpty()) {
+            return false;
+        }
+        for (UiDateRange dateRange : uiDateRanges) {
+            if (isUiDateRangeAttributeExplicit(dateRange, key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private java.time.LocalDate parseIsoDateForReview(
@@ -6199,8 +6509,8 @@ public class SemanticMetadataReviewer {
             String propertyName,
             Type memberGenericType,
             UISchema uiSchema,
-            UiFormat uiFormat,
-            UiRange uiRange,
+            List<UiFormat> uiFormats,
+            List<UiRange> uiRanges,
             jakarta.validation.constraints.Min minAnno,
             jakarta.validation.constraints.Max maxAnno,
             jakarta.validation.constraints.DecimalMin decimalMinAnno,
@@ -6210,14 +6520,14 @@ public class SemanticMetadataReviewer {
         FieldControlType effectiveControl = resolveEffectiveControlTypeForReview(uiSchema, memberGenericType);
         java.util.Map<String, String> extraMap = collectExtraPropertiesMap(uiSchema);
 
-        reviewUiFormatMember(targetType, propertyName, memberGenericType, uiSchema, effectiveControl, uiFormat, extraMap, issues);
+        reviewUiFormatMember(targetType, propertyName, memberGenericType, uiSchema, effectiveControl, uiFormats, extraMap, issues);
         reviewUiRangeMember(
                 targetType,
                 propertyName,
                 memberGenericType,
                 uiSchema,
                 effectiveControl,
-                uiRange,
+                uiRanges,
                 minAnno,
                 maxAnno,
                 decimalMinAnno,
@@ -6233,45 +6543,77 @@ public class SemanticMetadataReviewer {
             Type memberGenericType,
             UISchema uiSchema,
             FieldControlType effectiveControl,
-            UiFormat uiFormat,
+            List<UiFormat> uiFormats,
             java.util.Map<String, String> extraMap,
             List<SemanticMetadataReviewIssue> issues
     ) {
-        if (uiFormat != null) {
-            String currency = normalize(uiFormat.currency());
-            if (!currency.isBlank() && !isValidIso4217Currency(currency)) {
-                issues.add(new SemanticMetadataReviewIssue(
-                        SemanticMetadataIssueSeverity.ERROR,
-                        "uiformat-currency-invalid-iso4217",
-                        targetType.getName(),
-                        propertyName,
-                        "@UiFormat(currency='" + currency + "') must be a valid uppercase 3-letter ISO-4217 currency code (e.g., 'BRL', 'USD')."
-                ));
-            }
-            String locale = normalize(uiFormat.locale());
-            if (!locale.isBlank() && !isValidBcp47Locale(locale)) {
-                issues.add(new SemanticMetadataReviewIssue(
-                        SemanticMetadataIssueSeverity.ERROR,
-                        "uiformat-locale-invalid",
-                        targetType.getName(),
-                        propertyName,
-                        "@UiFormat(locale='" + locale + "') must be a valid BCP-47 language tag (e.g., 'pt-BR')."
-                ));
-            }
-            if (uiFormat.decimalPlaces() < -1) {
-                issues.add(new SemanticMetadataReviewIssue(
-                        SemanticMetadataIssueSeverity.ERROR,
-                        "uiformat-decimal-places-invalid",
-                        targetType.getName(),
-                        propertyName,
-                        "@UiFormat(decimalPlaces=" + uiFormat.decimalPlaces() + ") must be -1 (unset) or >= 0."
-                ));
+        if (uiFormats != null && !uiFormats.isEmpty()) {
+            String currency = "";
+            String locale = "";
+            org.praxisplatform.uischema.annotation.CurrencyPosition currencyPosition =
+                    org.praxisplatform.uischema.annotation.CurrencyPosition.AUTO;
+            UiBoolean showCurrencySymbol = UiBoolean.AUTO;
+            int decimalPlaces = -1;
+            UiBoolean allowNegative = UiBoolean.AUTO;
+            String displayFormat = "";
+
+            for (UiFormat uiFormat : uiFormats) {
+                String c = normalize(uiFormat.currency());
+                if (!c.isBlank()) {
+                    if (!isValidIso4217Currency(c)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uiformat-currency-invalid-iso4217",
+                                targetType.getName(),
+                                propertyName,
+                                "@UiFormat(currency='" + c + "') must be a valid uppercase 3-letter ISO-4217 currency code (e.g., 'BRL', 'USD')."
+                        ));
+                    }
+                    currency = c;
+                }
+                String l = normalize(uiFormat.locale());
+                if (!l.isBlank()) {
+                    if (!isValidBcp47Locale(l)) {
+                        issues.add(new SemanticMetadataReviewIssue(
+                                SemanticMetadataIssueSeverity.ERROR,
+                                "uiformat-locale-invalid",
+                                targetType.getName(),
+                                propertyName,
+                                "@UiFormat(locale='" + l + "') must be a valid BCP-47 language tag (e.g., 'pt-BR')."
+                        ));
+                    }
+                    locale = l;
+                }
+                if (uiFormat.currencyPosition().isExplicit()) {
+                    currencyPosition = uiFormat.currencyPosition();
+                }
+                if (uiFormat.showCurrencySymbol().toBoolean() != null) {
+                    showCurrencySymbol = uiFormat.showCurrencySymbol();
+                }
+                if (uiFormat.decimalPlaces() < -1) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "uiformat-decimal-places-invalid",
+                            targetType.getName(),
+                            propertyName,
+                            "@UiFormat(decimalPlaces=" + uiFormat.decimalPlaces() + ") must be -1 (unset) or >= 0."
+                    ));
+                } else if (uiFormat.decimalPlaces() >= 0) {
+                    decimalPlaces = uiFormat.decimalPlaces();
+                }
+                if (uiFormat.allowNegative().toBoolean() != null) {
+                    allowNegative = uiFormat.allowNegative();
+                }
+                String df = normalize(uiFormat.displayFormat());
+                if (!df.isBlank()) {
+                    displayFormat = df;
+                }
             }
             boolean hasCurrencyOrNumericFormatting = !currency.isBlank()
-                    || uiFormat.currencyPosition().isExplicit()
-                    || uiFormat.showCurrencySymbol().toBoolean() != null
-                    || uiFormat.decimalPlaces() >= 0
-                    || uiFormat.allowNegative().toBoolean() != null;
+                    || currencyPosition.isExplicit()
+                    || showCurrencySymbol.toBoolean() != null
+                    || decimalPlaces >= 0
+                    || allowNegative.toBoolean() != null;
             if (hasCurrencyOrNumericFormatting && !isNumericFormattingCompatible(effectiveControl, uiSchema, memberGenericType)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
@@ -6281,7 +6623,6 @@ public class SemanticMetadataReviewer {
                         "@UiFormat currency/decimal attributes require a numeric or currency control/type."
                 ));
             }
-            String displayFormat = normalize(uiFormat.displayFormat());
             if (!displayFormat.isBlank() && !isDisplayFormatCompatible(effectiveControl, uiSchema, memberGenericType)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
@@ -6297,7 +6638,7 @@ public class SemanticMetadataReviewer {
             if (!extraMap.containsKey(key)) {
                 continue;
             }
-            if (uiFormat != null && isUiFormatAttributeExplicit(uiFormat, key)) {
+            if (isAnyUiFormatAttributeExplicit(uiFormats, key)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uiformat-extra-property-conflict",
@@ -6317,13 +6658,25 @@ public class SemanticMetadataReviewer {
         }
     }
 
+    private boolean isAnyUiFormatAttributeExplicit(List<UiFormat> uiFormats, String key) {
+        if (uiFormats == null || uiFormats.isEmpty()) {
+            return false;
+        }
+        for (UiFormat format : uiFormats) {
+            if (isUiFormatAttributeExplicit(format, key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void reviewUiRangeMember(
             Class<?> targetType,
             String propertyName,
             Type memberGenericType,
             UISchema uiSchema,
             FieldControlType effectiveControl,
-            UiRange uiRange,
+            List<UiRange> uiRanges,
             jakarta.validation.constraints.Min minAnno,
             jakarta.validation.constraints.Max maxAnno,
             jakarta.validation.constraints.DecimalMin decimalMinAnno,
@@ -6331,7 +6684,7 @@ public class SemanticMetadataReviewer {
             java.util.Map<String, String> extraMap,
             List<SemanticMetadataReviewIssue> issues
     ) {
-        if (uiRange != null) {
+        if (uiRanges != null && !uiRanges.isEmpty()) {
             if (!isRangeControlCompatible(effectiveControl, uiSchema, memberGenericType)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
@@ -6342,19 +6695,72 @@ public class SemanticMetadataReviewer {
                 ));
             }
 
+            UiRangePreset[] mergedPresets = null;
+            UiRangeMark[] mergedMarks = null;
+            UiRangeBand[] mergedSemanticBands = null;
+            RangeOperatorMode[] mergedOperatorModes = null;
+            RangeOperatorMode mergedDefaultOperatorMode = RangeOperatorMode.UNSPECIFIED;
+            UiBoolean mergedShowOperatorModes = UiBoolean.AUTO;
+            UiBoolean mergedShowMarks = UiBoolean.AUTO;
+            String mergedPanelIcon = "";
+            String mergedSliderStep = "";
+            String mergedShiftStep = "";
+            String mergedMinDistance = "";
+            String mergedMaxDistance = "";
+
+            for (UiRange uiRange : uiRanges) {
+                if (uiRange.presets() != null && uiRange.presets().length > 0) {
+                    mergedPresets = uiRange.presets();
+                }
+                if (uiRange.marks() != null && uiRange.marks().length > 0) {
+                    mergedMarks = uiRange.marks();
+                }
+                if (uiRange.semanticBands() != null && uiRange.semanticBands().length > 0) {
+                    mergedSemanticBands = uiRange.semanticBands();
+                }
+                if (uiRange.operatorModes() != null
+                        && Arrays.stream(uiRange.operatorModes()).anyMatch(m -> m != null && m.isExplicit())) {
+                    mergedOperatorModes = uiRange.operatorModes();
+                }
+                if (uiRange.defaultOperatorMode() != null && uiRange.defaultOperatorMode().isExplicit()) {
+                    mergedDefaultOperatorMode = uiRange.defaultOperatorMode();
+                }
+                if (uiRange.showOperatorModes() != UiBoolean.AUTO) {
+                    mergedShowOperatorModes = uiRange.showOperatorModes();
+                }
+                if (uiRange.showMarks() != UiBoolean.AUTO) {
+                    mergedShowMarks = uiRange.showMarks();
+                }
+                if (!normalize(uiRange.panelIcon()).isBlank()) {
+                    mergedPanelIcon = normalize(uiRange.panelIcon());
+                }
+                if (!normalize(uiRange.sliderStep()).isBlank()) {
+                    mergedSliderStep = uiRange.sliderStep();
+                }
+                if (!normalize(uiRange.shiftStep()).isBlank()) {
+                    mergedShiftStep = uiRange.shiftStep();
+                }
+                if (!normalize(uiRange.minDistance()).isBlank()) {
+                    mergedMinDistance = uiRange.minDistance();
+                }
+                if (!normalize(uiRange.maxDistance()).isBlank()) {
+                    mergedMaxDistance = uiRange.maxDistance();
+                }
+            }
+
             if (effectiveControl == FieldControlType.RANGE_SLIDER || effectiveControl == FieldControlType.INLINE_RANGE) {
                 boolean hasPresetMode = false;
-                if (uiRange.presets() != null) {
-                    for (UiRangePreset preset : uiRange.presets()) {
+                if (mergedPresets != null) {
+                    for (UiRangePreset preset : mergedPresets) {
                         if (preset.mode() != null && preset.mode().isExplicit()) {
                             hasPresetMode = true;
                             break;
                         }
                     }
                 }
-                if ((uiRange.operatorModes() != null && Arrays.stream(uiRange.operatorModes()).anyMatch(m -> m != null && m.isExplicit()))
-                        || (uiRange.defaultOperatorMode() != null && uiRange.defaultOperatorMode().isExplicit())
-                        || uiRange.showOperatorModes() != UiBoolean.AUTO
+                if ((mergedOperatorModes != null && Arrays.stream(mergedOperatorModes).anyMatch(m -> m != null && m.isExplicit()))
+                        || (mergedDefaultOperatorMode != null && mergedDefaultOperatorMode.isExplicit())
+                        || mergedShowOperatorModes != UiBoolean.AUTO
                         || hasPresetMode) {
                     issues.add(new SemanticMetadataReviewIssue(
                             SemanticMetadataIssueSeverity.ERROR,
@@ -6366,26 +6772,25 @@ public class SemanticMetadataReviewer {
                 }
             }
 
-            String panelIcon = normalize(uiRange.panelIcon());
-            if (!panelIcon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(panelIcon))) {
+            if (!mergedPanelIcon.isBlank() && !isValidSnakeCaseIcon(stripIconFamilyPrefix(mergedPanelIcon))) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uirange-panel-icon-invalid",
                         targetType.getName(),
                         propertyName,
-                        "@UiRange(panelIcon='" + panelIcon + "') must be a lowercase snake_case Material Icons ligature."
+                        "@UiRange(panelIcon='" + mergedPanelIcon + "') must be a lowercase snake_case Material Icons ligature."
                 ));
             }
 
             Set<RangeOperatorMode> enabledOperators = new java.util.LinkedHashSet<>();
-            if (uiRange.operatorModes() != null) {
-                for (RangeOperatorMode mode : uiRange.operatorModes()) {
+            if (mergedOperatorModes != null) {
+                for (RangeOperatorMode mode : mergedOperatorModes) {
                     if (mode != null && mode.isExplicit()) {
                         enabledOperators.add(mode);
                     }
                 }
             }
-            if (uiRange.showOperatorModes() == UiBoolean.FALSE && !enabledOperators.isEmpty()) {
+            if (mergedShowOperatorModes == UiBoolean.FALSE && !enabledOperators.isEmpty()) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uirange-operator-modes-conflict",
@@ -6394,21 +6799,21 @@ public class SemanticMetadataReviewer {
                         "@UiRange declares showOperatorModes = FALSE together with non-empty operatorModes."
                 ));
             }
-            if (uiRange.defaultOperatorMode() != null && uiRange.defaultOperatorMode().isExplicit()) {
-                boolean disabledByFlag = uiRange.showOperatorModes() == UiBoolean.FALSE;
-                boolean missingFromList = !enabledOperators.isEmpty() && !enabledOperators.contains(uiRange.defaultOperatorMode());
+            if (mergedDefaultOperatorMode != null && mergedDefaultOperatorMode.isExplicit()) {
+                boolean disabledByFlag = mergedShowOperatorModes == UiBoolean.FALSE;
+                boolean missingFromList = !enabledOperators.isEmpty() && !enabledOperators.contains(mergedDefaultOperatorMode);
                 if (disabledByFlag || missingFromList) {
                     issues.add(new SemanticMetadataReviewIssue(
                             SemanticMetadataIssueSeverity.ERROR,
                             "uirange-default-operator-not-enabled",
                             targetType.getName(),
                             propertyName,
-                            "@UiRange(defaultOperatorMode=" + uiRange.defaultOperatorMode().name()
+                            "@UiRange(defaultOperatorMode=" + mergedDefaultOperatorMode.name()
                                     + ") is not enabled by operatorModes/showOperatorModes."
                     ));
                 }
             }
-            if (uiRange.showMarks() == UiBoolean.FALSE && uiRange.marks() != null && uiRange.marks().length > 0) {
+            if (mergedShowMarks == UiBoolean.FALSE && mergedMarks != null && mergedMarks.length > 0) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uirange-marks-conflict",
@@ -6419,13 +6824,13 @@ public class SemanticMetadataReviewer {
             }
 
             parseAndCheckPositiveStep(
-                    targetType, propertyName, "@UiRange.sliderStep", uiRange.sliderStep(), false, issues);
+                    targetType, propertyName, "@UiRange.sliderStep", mergedSliderStep, false, issues);
             parseAndCheckPositiveStep(
-                    targetType, propertyName, "@UiRange.shiftStep", uiRange.shiftStep(), false, issues);
+                    targetType, propertyName, "@UiRange.shiftStep", mergedShiftStep, false, issues);
             java.math.BigDecimal minDistance = parseAndCheckPositiveStep(
-                    targetType, propertyName, "@UiRange.minDistance", uiRange.minDistance(), true, issues);
+                    targetType, propertyName, "@UiRange.minDistance", mergedMinDistance, true, issues);
             java.math.BigDecimal maxDistance = parseAndCheckPositiveStep(
-                    targetType, propertyName, "@UiRange.maxDistance", uiRange.maxDistance(), false, issues);
+                    targetType, propertyName, "@UiRange.maxDistance", mergedMaxDistance, false, issues);
             if (minDistance != null && maxDistance != null && minDistance.compareTo(maxDistance) > 0) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
@@ -6441,10 +6846,10 @@ public class SemanticMetadataReviewer {
             java.math.BigDecimal effectiveMin = effectiveRange[0];
             java.math.BigDecimal effectiveMax = effectiveRange[1];
 
-            if (uiRange.presets() != null) {
+            if (mergedPresets != null) {
                 Set<String> seenIds = new java.util.HashSet<>();
-                for (int idx = 0; idx < uiRange.presets().length; idx++) {
-                    UiRangePreset preset = uiRange.presets()[idx];
+                for (int idx = 0; idx < mergedPresets.length; idx++) {
+                    UiRangePreset preset = mergedPresets[idx];
                     String prefix = "@UiRange.presets[" + idx + "]";
                     if (normalize(preset.label()).isBlank()) {
                         issues.add(new SemanticMetadataReviewIssue(
@@ -6525,9 +6930,9 @@ public class SemanticMetadataReviewer {
                 }
             }
 
-            if (uiRange.marks() != null) {
-                for (int idx = 0; idx < uiRange.marks().length; idx++) {
-                    UiRangeMark mark = uiRange.marks()[idx];
+            if (mergedMarks != null) {
+                for (int idx = 0; idx < mergedMarks.length; idx++) {
+                    UiRangeMark mark = mergedMarks[idx];
                     String prefix = "@UiRange.marks[" + idx + "]";
                     if (normalize(mark.value()).isBlank()) {
                         issues.add(new SemanticMetadataReviewIssue(
@@ -6546,9 +6951,9 @@ public class SemanticMetadataReviewer {
                 }
             }
 
-            if (uiRange.semanticBands() != null) {
-                for (int idx = 0; idx < uiRange.semanticBands().length; idx++) {
-                    UiRangeBand band = uiRange.semanticBands()[idx];
+            if (mergedSemanticBands != null) {
+                for (int idx = 0; idx < mergedSemanticBands.length; idx++) {
+                    UiRangeBand band = mergedSemanticBands[idx];
                     String prefix = "@UiRange.semanticBands[" + idx + "]";
                     java.math.BigDecimal start = normalize(band.start()).isBlank()
                             ? null
@@ -6589,7 +6994,7 @@ public class SemanticMetadataReviewer {
             if (!extraMap.containsKey(key)) {
                 continue;
             }
-            if (uiRange != null && isUiRangeAttributeExplicit(uiRange, key)) {
+            if (isAnyUiRangeAttributeExplicit(uiRanges, key)) {
                 issues.add(new SemanticMetadataReviewIssue(
                         SemanticMetadataIssueSeverity.ERROR,
                         "uirange-extra-property-conflict",
@@ -6607,6 +7012,18 @@ public class SemanticMetadataReviewer {
                 ));
             }
         }
+    }
+
+    private boolean isAnyUiRangeAttributeExplicit(List<UiRange> uiRanges, String key) {
+        if (uiRanges == null || uiRanges.isEmpty()) {
+            return false;
+        }
+        for (UiRange range : uiRanges) {
+            if (isUiRangeAttributeExplicit(range, key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private FieldControlType resolveEffectiveControlTypeForReview(UISchema uiSchema, Type memberGenericType) {

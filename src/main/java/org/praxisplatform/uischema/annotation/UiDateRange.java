@@ -45,15 +45,28 @@ public @interface UiDateRange {
     /** Posicao logica de exibicao dos atalhos ({@code x-ui.inlineQuickPresets.position}). */
     DateRangePresetsPosition quickPresetsPosition() default DateRangePresetsPosition.UNSPECIFIED;
 
-    /** Estrategia de aplicacao do overlay inline ({@code x-ui.inlineOverlay.applyMode}). */
+    /**
+     * Estrategia de aplicacao do overlay inline ({@code x-ui.inlineOverlay.applyMode}).
+     * <p>Para novos contratos ou qualquer controle {@code INLINE_*} fora de intervalos de data,
+     * prefira {@link UiInlineOverlay#applyMode()}.</p>
+     */
     DateRangeOverlayApplyMode overlayApplyMode() default DateRangeOverlayApplyMode.UNSPECIFIED;
 
-    /** Configuracao da acao {@code apply} no overlay inline. */
+    /**
+     * Configuracao da acao {@code apply} no overlay inline.
+     * <p>Prefira {@link UiInlineOverlay#applyAction()} quando configurar overlays inline de forma ortogonal.</p>
+     */
     UiOverlayAction applyAction() default @UiOverlayAction;
 
-    /** Configuracao da acao {@code cancel} no overlay inline. */
+    /**
+     * Configuracao da acao {@code cancel} no overlay inline.
+     * <p>Prefira {@link UiInlineOverlay#cancelAction()} quando configurar overlays inline de forma ortogonal.</p>
+     */
     UiOverlayAction cancelAction() default @UiOverlayAction;
 
-    /** Configuracao da acao {@code clear} no overlay inline. */
+    /**
+     * Configuracao da acao {@code clear} no overlay inline.
+     * <p>Prefira {@link UiInlineOverlay#clearAction()} quando configurar overlays inline de forma ortogonal.</p>
+     */
     UiOverlayAction clearAction() default @UiOverlayAction;
 }

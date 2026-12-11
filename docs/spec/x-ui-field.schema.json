@@ -940,7 +940,11 @@
           "description": "Semantic tone resolved by Praxis/host tokens, never an arbitrary color."
         },
         "effectiveFrom": { "$ref": "#/definitions/isoDateOnly" },
-        "effectiveTo": { "$ref": "#/definitions/isoDateOnly" }
+        "effectiveTo": { "$ref": "#/definitions/isoDateOnly" },
+        "order": {
+          "type": "integer",
+          "description": "Optional display priority for backend-resolved shortcuts (lower values appear first)."
+        }
       },
       "required": ["id", "label", "startDate", "endDate"]
     },

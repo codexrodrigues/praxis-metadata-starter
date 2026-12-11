@@ -58,6 +58,11 @@ class ResolverUtilsTest {
     @OneHopStatusStereotype
     private String deeperDeclaredFirst;
 
+    @TwoHopWrapperStereotype
+    @OneHopStatusStereotype
+    @UiPresentation(presenter = PresentationPresenter.BADGE, tone = PresentationTone.WARNING)
+    private String multiLevelWithDirect;
+
     @CycleA
     private String cyclicOnly;
 
@@ -95,5 +100,24 @@ class ResolverUtilsTest {
                 ResolverUtilsTest.class.getDeclaredField("cyclicOnly").getAnnotations()
         );
         assertNull(cyclic);
+    }
+
+    @Test
+    void precedenceOrderReturnsDeepestStereotypeFirstAndDirectAnnotationLast() throws Exception {
+        var ordered = ResolverUtils.getAnnotationsInPrecedenceOrder(
+                UiPresentation.class,
+                ResolverUtilsTest.class.getDeclaredField("multiLevelWithDirect").getAnnotations()
+        );
+        assertEquals(3, ordered.size());
+        assertEquals(PresentationPresenter.CHIP, ordered.get(0).presenter());
+        assertEquals(PresentationPresenter.STATUS, ordered.get(1).presenter());
+        assertEquals(PresentationPresenter.BADGE, ordered.get(2).presenter());
+
+        var highest = ResolverUtils.getAnnotation(
+                UiPresentation.class,
+                ResolverUtilsTest.class.getDeclaredField("multiLevelWithDirect").getAnnotations()
+        );
+        assertNotNull(highest);
+        assertEquals(PresentationPresenter.BADGE, highest.presenter());
     }
 }

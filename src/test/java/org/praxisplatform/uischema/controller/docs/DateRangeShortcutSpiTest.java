@@ -9,6 +9,7 @@ import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.annotation.DateRangePresetPlacement;
 import org.praxisplatform.uischema.annotation.PresentationTone;
 import org.praxisplatform.uischema.capability.OpenApiCanonicalCapabilityResolver;
 import org.praxisplatform.uischema.customfields.ResourceTenantContextResolver;
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -299,6 +301,91 @@ class DateRangeShortcutSpiTest {
         assertThatThrownBy(() -> duplicateEnricher.enrich(schemaMap, "payroll.runs", "t1", Locale.ROOT, "request"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("dup-id");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void dynamicPresetsHonorOrderPlacementAndAffectEtagWithoutSerializingPlacement() {
+        AtomicReference<DateRangePresetPlacement> firstPlacement =
+                new AtomicReference<>(DateRangePresetPlacement.BEFORE_BUILT_INS);
+        DateRangeShortcutProvider provider = ctx -> "competencePeriod".equals(ctx.fieldName())
+                ? List.of(
+                        new StaticDateRangePreset(
+                                "second-before",
+                                "Segundo Antes",
+                                LocalDate.of(2026, 4, 1),
+                                LocalDate.of(2026, 4, 15)
+                        ).withOrder(2).withPlacement(firstPlacement.get()),
+                        new StaticDateRangePreset(
+                                "first-before",
+                                "Primeiro Antes",
+                                LocalDate.of(2026, 3, 1),
+                                LocalDate.of(2026, 3, 31)
+                        ).withOrder(1).withPlacement(firstPlacement.get()),
+                        new StaticDateRangePreset(
+                                "after-last",
+                                "Ultimo Depois",
+                                LocalDate.of(2026, 5, 1),
+                                LocalDate.of(2026, 5, 31)
+                        ).withOrder(5).withPlacement(DateRangePresetPlacement.AFTER_BUILT_INS)
+                )
+                : List.of();
+
+        ApiDocsController controller = createController(
+                createDocuments(),
+                new DateRangeShortcutSchemaEnricher(
+                        List.of(provider),
+                        Clock.fixed(Instant.parse("2026-04-02T12:00:00Z"), ZoneOffset.UTC),
+                        mapper
+                ),
+                () -> Optional.of("tenant-order")
+        );
+
+        ResponseEntity<Map<String, Object>> beforeResponse = getFilterRequest(controller, null, Locale.ENGLISH);
+        JsonNode shortcutsBefore = mapper.valueToTree(beforeResponse.getBody())
+                .at("/properties/competencePeriod/x-ui/shortcuts");
+        assertThat(shortcutsBefore.isArray()).isTrue();
+        assertThat(shortcutsBefore.size()).isEqualTo(5);
+        assertThat(shortcutsBefore.get(0).path("id").asText()).isEqualTo("first-before");
+        assertThat(shortcutsBefore.get(0).path("order").asInt()).isEqualTo(1);
+        assertThat(shortcutsBefore.get(0).has("placement")).isFalse();
+        assertThat(shortcutsBefore.get(1).path("id").asText()).isEqualTo("second-before");
+        assertThat(shortcutsBefore.get(1).path("order").asInt()).isEqualTo(2);
+        assertThat(shortcutsBefore.get(2).asText()).isEqualTo("today");
+        assertThat(shortcutsBefore.get(3).path("id").asText()).isEqualTo("static-override");
+        assertThat(shortcutsBefore.get(4).path("id").asText()).isEqualTo("after-last");
+        assertThat(shortcutsBefore.get(4).path("order").asInt()).isEqualTo(5);
+
+        firstPlacement.set(DateRangePresetPlacement.AFTER_BUILT_INS);
+        ResponseEntity<Map<String, Object>> afterResponse = getFilterRequest(
+                controller, beforeResponse.getHeaders().getETag(), Locale.ENGLISH);
+        assertThat(afterResponse.getStatusCode().value()).isEqualTo(200);
+        assertThat(afterResponse.getHeaders().getETag()).isNotEqualTo(beforeResponse.getHeaders().getETag());
+        JsonNode shortcutsAfter = mapper.valueToTree(afterResponse.getBody())
+                .at("/properties/competencePeriod/x-ui/shortcuts");
+        assertThat(shortcutsAfter.size()).isEqualTo(5);
+        assertThat(shortcutsAfter.get(0).asText()).isEqualTo("today");
+        assertThat(shortcutsAfter.get(1).path("id").asText()).isEqualTo("static-override");
+        assertThat(shortcutsAfter.get(2).path("id").asText()).isEqualTo("first-before");
+        assertThat(shortcutsAfter.get(3).path("id").asText()).isEqualTo("second-before");
+        assertThat(shortcutsAfter.get(4).path("id").asText()).isEqualTo("after-last");
+    }
+
+    @Test
+    void contextReferenceDateResolvesZoneRelativeToClock() {
+        Clock utcMidnightPlusOne = Clock.fixed(Instant.parse("2026-04-02T01:30:00Z"), ZoneOffset.UTC);
+        DateRangeShortcutContext context = new DateRangeShortcutContext(
+                "payroll.runs",
+                "competencePeriod",
+                "tenant-a",
+                Locale.forLanguageTag("pt-BR"),
+                "request",
+                LocalDate.now(utcMidnightPlusOne),
+                utcMidnightPlusOne
+        );
+
+        assertThat(context.referenceDate(ZoneId.of("UTC"))).isEqualTo(LocalDate.of(2026, 4, 2));
+        assertThat(context.referenceDate(ZoneId.of("America/Sao_Paulo"))).isEqualTo(LocalDate.of(2026, 4, 1));
     }
 
     private ResponseEntity<Map<String, Object>> getFilterRequest(

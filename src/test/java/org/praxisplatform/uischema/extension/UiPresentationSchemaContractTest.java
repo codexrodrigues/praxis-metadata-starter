@@ -480,6 +480,8 @@ class UiPresentationSchemaContractTest {
         Map<String, Object> statusXui = getXui(statusProp);
         Map<String, Object> statusPres = (Map<String, Object>) statusXui.get("presentation");
         assertEquals("badge", statusPres.get("presenter"));
+        assertEquals("soft", statusPres.get("appearance"));
+        assertEquals("success", statusPres.get("tone"));
         assertEquals("Ativo no ciclo", statusPres.get("tooltip"));
         assertTrue(projectSpec.validate(objectMapper.valueToTree(statusXui)).isEmpty());
     }

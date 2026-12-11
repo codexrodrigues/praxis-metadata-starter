@@ -3,6 +3,7 @@ package org.praxisplatform.uischema.schema;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.praxisplatform.uischema.FieldConfigProperties;
 import org.praxisplatform.uischema.FieldControlType;
+import org.praxisplatform.uischema.annotation.DateRangePresetPlacement;
 import org.praxisplatform.uischema.hash.SchemaCanonicalizer;
 import org.praxisplatform.uischema.hash.SchemaHashUtil;
 
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -73,7 +75,7 @@ public final class DateRangeShortcutSchemaEnricher {
         }
 
         LocalDate referenceDate = LocalDate.now(clock);
-        Map<String, List<Map<String, Object>>> contributedByField = new TreeMap<>();
+        Map<String, List<Object>> contributedByField = new TreeMap<>();
         Set<Object> visited = Collections.newSetFromMap(new IdentityHashMap<>());
 
         enrichPropertiesMap(
@@ -105,7 +107,7 @@ public final class DateRangeShortcutSchemaEnricher {
             Locale locale,
             String schemaType,
             LocalDate referenceDate,
-            Map<String, List<Map<String, Object>>> contributedByField,
+            Map<String, List<Object>> contributedByField,
             Set<Object> visited
     ) {
         if (propertiesMap == null || propertiesMap.isEmpty() || !visited.add(propertiesMap)) {
@@ -126,7 +128,7 @@ public final class DateRangeShortcutSchemaEnricher {
 
             Object rawXui = propertyMap.get("x-ui");
             if (rawXui instanceof Map<?, ?> xuiMap && isEligibleDateRangeField(xuiMap)) {
-                List<Map<String, Object>> dynamicPresets = resolveDynamicPresets(
+                List<StaticDateRangePreset> dynamicPresets = resolveDynamicPresets(
                         resourceKey, fieldName, tenant, locale, schemaType, referenceDate
                 );
                 if (!dynamicPresets.isEmpty()) {
@@ -138,7 +140,7 @@ public final class DateRangeShortcutSchemaEnricher {
                     );
                     mutableXui.put(FieldConfigProperties.SHORTCUTS.getValue(), mergedShortcuts);
                     putUpdatedXui(propertiesMap, propertyMap, fieldName, mutableXui);
-                    contributedByField.put(fieldPath, dynamicPresets);
+                    contributedByField.put(fieldPath, mergedShortcuts);
                 }
             }
 
@@ -176,7 +178,7 @@ public final class DateRangeShortcutSchemaEnricher {
         }
     }
 
-    private List<Map<String, Object>> resolveDynamicPresets(
+    private List<StaticDateRangePreset> resolveDynamicPresets(
             String resourceKey,
             String fieldName,
             String tenant,
@@ -193,7 +195,7 @@ public final class DateRangeShortcutSchemaEnricher {
                 referenceDate,
                 clock
         );
-        List<Map<String, Object>> dynamicPresets = new ArrayList<>();
+        List<StaticDateRangePreset> dynamicPresets = new ArrayList<>();
         Set<String> seenDynamicIds = new LinkedHashSet<>();
         for (DateRangeShortcutProvider provider : providers) {
             List<StaticDateRangePreset> resolved = provider.resolveShortcuts(context);
@@ -210,7 +212,7 @@ public final class DateRangeShortcutSchemaEnricher {
                             "Duplicate dynamic date-range shortcut id '" + preset.id()
                                     + "' for field '" + fieldName + "'.");
                 }
-                dynamicPresets.add(preset.toMap());
+                dynamicPresets.add(preset);
             }
         }
         return dynamicPresets;
@@ -242,8 +244,8 @@ public final class DateRangeShortcutSchemaEnricher {
                 && DATE_RANGE_CONTROL_TYPES.contains(controlType.trim());
     }
 
-    private static List<Object> mergeShortcuts(Object rawExisting, List<Map<String, Object>> dynamicPresets) {
-        List<Object> merged = new ArrayList<>();
+    private static List<Object> mergeShortcuts(Object rawExisting, List<StaticDateRangePreset> dynamicPresets) {
+        List<Object> base = new ArrayList<>();
         Map<String, Integer> staticIndexById = new LinkedHashMap<>();
         if (rawExisting instanceof List<?> existingList) {
             for (Object item : existingList) {
@@ -252,23 +254,42 @@ public final class DateRangeShortcutSchemaEnricher {
                     mapItem.forEach((k, v) -> copied.put(String.valueOf(k), v));
                     Object id = copied.get("id");
                     if (id instanceof String strId && !strId.isBlank()) {
-                        staticIndexById.put(strId.trim(), merged.size());
+                        staticIndexById.put(strId.trim(), base.size());
                     }
-                    merged.add(copied);
+                    base.add(copied);
                 } else if (item != null) {
-                    merged.add(item);
+                    base.add(item);
                 }
             }
         }
-        for (Map<String, Object> preset : dynamicPresets) {
-            String presetId = String.valueOf(preset.get("id"));
-            Integer existingIdx = staticIndexById.get(presetId);
+
+        List<StaticDateRangePreset> beforeBuiltIns = new ArrayList<>();
+        List<StaticDateRangePreset> afterBuiltIns = new ArrayList<>();
+        for (StaticDateRangePreset preset : dynamicPresets) {
+            Integer existingIdx = staticIndexById.get(preset.id());
             if (existingIdx != null) {
-                merged.set(existingIdx, preset);
+                base.set(existingIdx, preset.toMap());
+            } else if (preset.placement() == DateRangePresetPlacement.BEFORE_BUILT_INS) {
+                beforeBuiltIns.add(preset);
             } else {
-                staticIndexById.put(presetId, merged.size());
-                merged.add(preset);
+                afterBuiltIns.add(preset);
             }
+        }
+
+        Comparator<StaticDateRangePreset> byOrder = Comparator.comparing(
+                StaticDateRangePreset::order,
+                Comparator.nullsLast(Integer::compareTo)
+        );
+        beforeBuiltIns.sort(byOrder);
+        afterBuiltIns.sort(byOrder);
+
+        List<Object> merged = new ArrayList<>(beforeBuiltIns.size() + base.size() + afterBuiltIns.size());
+        for (StaticDateRangePreset preset : beforeBuiltIns) {
+            merged.add(preset.toMap());
+        }
+        merged.addAll(base);
+        for (StaticDateRangePreset preset : afterBuiltIns) {
+            merged.add(preset.toMap());
         }
         return merged;
     }

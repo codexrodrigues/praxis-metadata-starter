@@ -164,6 +164,27 @@ class UiFormatAndRangeSchemaContractTest {
         BigDecimal untouchedScalar;
     }
 
+    private static class ScalarCurrencyInferenceAndMergeFixture {
+        @UISchema(label = "Comissao")
+        @UiFormat(currency = "BRL")
+        BigDecimal scalarCurrencyWithoutPreset;
+
+        @UISchema(label = "Faixa com moeda", type = FieldDataType.ARRAY, controlType = FieldControlType.INLINE_CURRENCY_RANGE)
+        @UiFormat(currency = "BRL")
+        List<BigDecimal> rangeWithCurrencyNoValuePresentation;
+
+        @UISchema(label = "Valor unitario", controlType = FieldControlType.CURRENCY_INPUT)
+        @BrlCurrency
+        @UiFormat(decimalPlaces = 4)
+        BigDecimal stereotypeWithPartialFormatOverride;
+
+        @UISchema(label = "Faixa orcamentaria", type = FieldDataType.ARRAY, controlType = FieldControlType.INLINE_CURRENCY_RANGE)
+        @BrlCurrency
+        @SalaryRangeDefaults
+        @UiRange(sliderStep = "1000", maxDistance = "10000")
+        List<BigDecimal> stereotypeWithPartialRangeOverride;
+    }
+
     private static class InvalidJsonExtraFixtures {
         @UISchema(controlType = FieldControlType.INLINE_CURRENCY_RANGE,
                 extraProperties = @ExtensionProperty(name = "quickPresets", value = "[{broken"))
@@ -435,6 +456,75 @@ class UiFormatAndRangeSchemaContractTest {
                     "Expected fail-closed rejection for @UiRange fixture " + field.getName()
             );
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void resolverShouldInferCurrencyValuePresentationAndMergeStereotypeOverrides() throws Exception {
+        CustomOpenApiResolver resolver = new CustomOpenApiResolver(objectMapper);
+        JsonSchema projectSpec = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(readProjectJson("docs/spec/x-ui-field.schema.json"));
+        JsonSchema classpathSpec = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(XUiFieldSchemaRegistry.loadSchema(objectMapper));
+
+        Schema<?> scalar = new Schema<BigDecimal>().type("number");
+        scalar.setName("scalarCurrencyWithoutPreset");
+        resolver.applyBeanValidatorAnnotations(
+                scalar,
+                ScalarCurrencyInferenceAndMergeFixture.class.getDeclaredField("scalarCurrencyWithoutPreset").getAnnotations(),
+                null,
+                false
+        );
+        Map<String, Object> scalarXui = getXui(scalar);
+        assertEquals("BRL", scalarXui.get("currency"));
+        assertTrue(scalarXui.get("valuePresentation") instanceof Map<?, ?>);
+        assertEquals("currency", ((Map<?, ?>) scalarXui.get("valuePresentation")).get("type"));
+        validateAgainstSchemas(scalarXui, projectSpec, classpathSpec);
+
+        Schema<?> range = new Schema<>().type("array");
+        range.setName("rangeWithCurrencyNoValuePresentation");
+        resolver.applyBeanValidatorAnnotations(
+                range,
+                ScalarCurrencyInferenceAndMergeFixture.class.getDeclaredField("rangeWithCurrencyNoValuePresentation").getAnnotations(),
+                null,
+                false
+        );
+        Map<String, Object> rangeXui = getXui(range);
+        assertEquals("BRL", rangeXui.get("currency"));
+        assertFalse(rangeXui.containsKey("valuePresentation"));
+        validateAgainstSchemas(rangeXui, projectSpec, classpathSpec);
+
+        Schema<?> formatMerged = new Schema<BigDecimal>().type("number");
+        formatMerged.setName("stereotypeWithPartialFormatOverride");
+        resolver.applyBeanValidatorAnnotations(
+                formatMerged,
+                ScalarCurrencyInferenceAndMergeFixture.class.getDeclaredField("stereotypeWithPartialFormatOverride").getAnnotations(),
+                null,
+                false
+        );
+        Map<String, Object> formatMergedXui = getXui(formatMerged);
+        assertEquals("BRL", formatMergedXui.get("currency"));
+        assertEquals("pt-BR", formatMergedXui.get("locale"));
+        assertEquals("before", formatMergedXui.get("currencyPosition"));
+        assertEquals(4, formatMergedXui.get("decimalPlaces"));
+        validateAgainstSchemas(formatMergedXui, projectSpec, classpathSpec);
+
+        Schema<?> rangeMerged = new Schema<>().type("array");
+        rangeMerged.setName("stereotypeWithPartialRangeOverride");
+        resolver.applyBeanValidatorAnnotations(
+                rangeMerged,
+                ScalarCurrencyInferenceAndMergeFixture.class.getDeclaredField("stereotypeWithPartialRangeOverride").getAnnotations(),
+                null,
+                false
+        );
+        Map<String, Object> rangeMergedXui = getXui(rangeMerged);
+        assertEquals("BRL", rangeMergedXui.get("currency"));
+        assertEquals("Faixa padrao", rangeMergedXui.get("inlinePanelTitle"));
+        assertEquals("payments", rangeMergedXui.get("inlinePanelIcon"));
+        assertEquals("auto", rangeMergedXui.get("showAnchors"));
+        assertEquals(1000, ((Number) rangeMergedXui.get("sliderStep")).intValue());
+        assertEquals(10000, ((Number) rangeMergedXui.get("maxDistance")).intValue());
+        validateAgainstSchemas(rangeMergedXui, projectSpec, classpathSpec);
     }
 
     private void validateAgainstSchemas(Map<String, Object> xui, JsonSchema projectSpec, JsonSchema classpathSpec) {

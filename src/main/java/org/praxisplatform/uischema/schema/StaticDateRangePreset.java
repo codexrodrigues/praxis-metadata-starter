@@ -1,5 +1,6 @@
 package org.praxisplatform.uischema.schema;
 
+import org.praxisplatform.uischema.annotation.DateRangePresetPlacement;
 import org.praxisplatform.uischema.annotation.PresentationTone;
 
 import java.time.LocalDate;
@@ -23,7 +24,9 @@ public record StaticDateRangePreset(
         String description,
         PresentationTone tone,
         LocalDate effectiveFrom,
-        LocalDate effectiveTo
+        LocalDate effectiveTo,
+        Integer order,
+        DateRangePresetPlacement placement
 ) {
 
     public StaticDateRangePreset {
@@ -54,13 +57,54 @@ public record StaticDateRangePreset(
         icon = trimToNull(icon);
         description = trimToNull(description);
         tone = tone == null ? PresentationTone.UNSPECIFIED : tone;
+        placement = placement == null ? DateRangePresetPlacement.AFTER_BUILT_INS : placement;
     }
 
     /**
      * Construtor conveniente com apenas os quatro atributos obrigatorios do contrato.
      */
     public StaticDateRangePreset(String id, String label, LocalDate startDate, LocalDate endDate) {
-        this(id, label, startDate, endDate, null, null, null, PresentationTone.UNSPECIFIED, null, null);
+        this(id, label, startDate, endDate, null, null, null, PresentationTone.UNSPECIFIED,
+                null, null, null, DateRangePresetPlacement.AFTER_BUILT_INS);
+    }
+
+    /**
+     * Construtor de compatibilidade sem ordenacao ou posicionamento explicitos.
+     */
+    public StaticDateRangePreset(
+            String id,
+            String label,
+            LocalDate startDate,
+            LocalDate endDate,
+            String timeZone,
+            String icon,
+            String description,
+            PresentationTone tone,
+            LocalDate effectiveFrom,
+            LocalDate effectiveTo
+    ) {
+        this(id, label, startDate, endDate, timeZone, icon, description, tone,
+                effectiveFrom, effectiveTo, null, DateRangePresetPlacement.AFTER_BUILT_INS);
+    }
+
+    /**
+     * Retorna uma copia deste preset com prioridade de exibicao explicita (menor aparece primeiro).
+     */
+    public StaticDateRangePreset withOrder(Integer order) {
+        return new StaticDateRangePreset(
+                id, label, startDate, endDate, timeZone, icon, description, tone,
+                effectiveFrom, effectiveTo, order, placement
+        );
+    }
+
+    /**
+     * Retorna uma copia deste preset com posicionamento server-side explicito em {@code x-ui.shortcuts}.
+     */
+    public StaticDateRangePreset withPlacement(DateRangePresetPlacement placement) {
+        return new StaticDateRangePreset(
+                id, label, startDate, endDate, timeZone, icon, description, tone,
+                effectiveFrom, effectiveTo, order, placement
+        );
     }
 
     /**
@@ -91,6 +135,9 @@ public record StaticDateRangePreset(
         }
         if (effectiveTo != null) {
             map.put("effectiveTo", effectiveTo.toString());
+        }
+        if (order != null) {
+            map.put("order", order);
         }
         return map;
     }

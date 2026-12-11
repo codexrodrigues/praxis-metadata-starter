@@ -1038,4 +1038,147 @@ class FilterableBetweenListDetectionTest {
         assertEquals("account_tree", multiXUi.get(FieldConfigProperties.ICON.getValue()));
         assertNotNull(multiXUi.get("options"));
     }
+
+    static class FormattedFilterDto {
+        @UISchema(label = "Faixa salarial", controlType = FieldControlType.INLINE_CURRENCY_RANGE)
+        @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "salary")
+        private List<java.math.BigDecimal> salaryBetween;
+
+        @UISchema(label = "Salario minimo", type = FieldDataType.NUMBER, controlType = FieldControlType.CURRENCY_INPUT)
+        @Filterable(operation = Filterable.FilterOperation.GREATER_OR_EQUAL, relation = "salary")
+        private java.math.BigDecimal minSalary;
+
+        @UISchema(label = "Periodo de admissao", controlType = FieldControlType.DATE_RANGE)
+        @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "hiredAt")
+        private List<java.time.LocalDate> hiredBetween;
+
+        @UISchema(label = "Data de admissao", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER)
+        @Filterable(operation = Filterable.FilterOperation.ON_DATE, relation = "hiredAt")
+        private java.time.LocalDate hiredOnDate;
+
+        @UISchema(label = "Admitidos nos ultimos dias", type = FieldDataType.NUMBER)
+        @Filterable(operation = Filterable.FilterOperation.IN_LAST_DAYS, relation = "hiredAt")
+        private Integer hiredInLastDays;
+
+        @UISchema(label = "Sem salario informado", type = FieldDataType.BOOLEAN)
+        @Filterable(operation = Filterable.FilterOperation.IS_NULL, relation = "salary")
+        private Boolean salaryNullCheck;
+
+        @UISchema(label = "Busca textual em admissao", type = FieldDataType.TEXT, controlType = FieldControlType.INPUT)
+        @Filterable(operation = Filterable.FilterOperation.LIKE, relation = "hiredAt")
+        private String hiredFreeText;
+
+        public List<java.math.BigDecimal> getSalaryBetween() { return salaryBetween; }
+        public void setSalaryBetween(List<java.math.BigDecimal> salaryBetween) { this.salaryBetween = salaryBetween; }
+        public java.math.BigDecimal getMinSalary() { return minSalary; }
+        public void setMinSalary(java.math.BigDecimal minSalary) { this.minSalary = minSalary; }
+        public List<java.time.LocalDate> getHiredBetween() { return hiredBetween; }
+        public void setHiredBetween(List<java.time.LocalDate> hiredBetween) { this.hiredBetween = hiredBetween; }
+        public java.time.LocalDate getHiredOnDate() { return hiredOnDate; }
+        public void setHiredOnDate(java.time.LocalDate hiredOnDate) { this.hiredOnDate = hiredOnDate; }
+        public Integer getHiredInLastDays() { return hiredInLastDays; }
+        public void setHiredInLastDays(Integer hiredInLastDays) { this.hiredInLastDays = hiredInLastDays; }
+        public Boolean getSalaryNullCheck() { return salaryNullCheck; }
+        public void setSalaryNullCheck(Boolean salaryNullCheck) { this.salaryNullCheck = salaryNullCheck; }
+        public String getHiredFreeText() { return hiredFreeText; }
+        public void setHiredFreeText(String hiredFreeText) { this.hiredFreeText = hiredFreeText; }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void numericAndTemporalFiltersInheritUiFormatKeysWithoutLeakingToIncompatibleOperations() {
+        Map<String, Object> salarySourceXUi = new java.util.LinkedHashMap<>();
+        salarySourceXUi.put(FieldConfigProperties.TYPE.getValue(), FieldDataType.NUMBER.getValue());
+        salarySourceXUi.put(FieldConfigProperties.ICON.getValue(), "payments");
+        salarySourceXUi.put(FieldConfigProperties.CURRENCY.getValue(), "BRL");
+        salarySourceXUi.put(FieldConfigProperties.LOCALE.getValue(), "pt-BR");
+        salarySourceXUi.put(FieldConfigProperties.DECIMAL_PLACES.getValue(), 2);
+        salarySourceXUi.put(FieldConfigProperties.CURRENCY_POSITION.getValue(), "before");
+        salarySourceXUi.put(FieldConfigProperties.SHOW_CURRENCY_SYMBOL.getValue(), Boolean.TRUE);
+        salarySourceXUi.put(FieldConfigProperties.ALLOW_NEGATIVE.getValue(), Boolean.FALSE);
+
+        Map<String, Object> hiredAtSourceXUi = new java.util.LinkedHashMap<>();
+        hiredAtSourceXUi.put(FieldConfigProperties.TYPE.getValue(), FieldDataType.DATE.getValue());
+        hiredAtSourceXUi.put(FieldConfigProperties.ICON.getValue(), "event");
+        hiredAtSourceXUi.put(FieldConfigProperties.LOCALE.getValue(), "pt-BR");
+        hiredAtSourceXUi.put(FieldConfigProperties.DISPLAY_FORMAT.getValue(), "dd/MM/yyyy");
+
+        Map<String, Object> responseSchemaMap = Map.of(
+                "properties", Map.of(
+                        "salary", Map.of("type", "number", "x-ui", salarySourceXUi),
+                        "hiredAt", Map.of("type", "string", "format", "date", "x-ui", hiredAtSourceXUi)
+                )
+        );
+
+        Map<String, Object> salaryBetweenXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.ARRAY.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.INLINE_CURRENCY_RANGE.getValue()
+        ));
+        Map<String, Object> minSalaryXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.NUMBER.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.CURRENCY_INPUT.getValue(),
+                FieldConfigProperties.DECIMAL_PLACES.getValue(), 4
+        ));
+        Map<String, Object> hiredBetweenXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.ARRAY.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.DATE_RANGE.getValue()
+        ));
+        Map<String, Object> hiredOnDateXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.DATE.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.DATE_PICKER.getValue()
+        ));
+        Map<String, Object> hiredLastDaysXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.NUMBER.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.INPUT.getValue()
+        ));
+        Map<String, Object> salaryNullXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.BOOLEAN.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.TOGGLE.getValue()
+        ));
+        Map<String, Object> hiredFreeTextXui = new java.util.LinkedHashMap<>(Map.of(
+                FieldConfigProperties.TYPE.getValue(), FieldDataType.TEXT.getValue(),
+                FieldConfigProperties.CONTROL_TYPE.getValue(), FieldControlType.INPUT.getValue()
+        ));
+
+        Map<String, Object> filterProps = new java.util.LinkedHashMap<>();
+        filterProps.put("salaryBetween", new java.util.LinkedHashMap<>(Map.of("type", "array", "x-ui", salaryBetweenXui)));
+        filterProps.put("minSalary", new java.util.LinkedHashMap<>(Map.of("type", "number", "x-ui", minSalaryXui)));
+        filterProps.put("hiredBetween", new java.util.LinkedHashMap<>(Map.of("type", "array", "x-ui", hiredBetweenXui)));
+        filterProps.put("hiredOnDate", new java.util.LinkedHashMap<>(Map.of("type", "string", "x-ui", hiredOnDateXui)));
+        filterProps.put("hiredInLastDays", new java.util.LinkedHashMap<>(Map.of("type", "integer", "x-ui", hiredLastDaysXui)));
+        filterProps.put("salaryNullCheck", new java.util.LinkedHashMap<>(Map.of("type", "boolean", "x-ui", salaryNullXui)));
+        filterProps.put("hiredFreeText", new java.util.LinkedHashMap<>(Map.of("type", "string", "x-ui", hiredFreeTextXui)));
+        Map<String, Object> filterSchemaMap = new java.util.LinkedHashMap<>();
+        filterSchemaMap.put("properties", filterProps);
+
+        FilterFieldMetadataInheritanceSupport.inheritToSchemaMap(
+                filterSchemaMap,
+                FormattedFilterDto.class,
+                responseSchemaMap,
+                Map.of()
+        );
+
+        assertEquals("BRL", salaryBetweenXui.get("currency"));
+        assertEquals("pt-BR", salaryBetweenXui.get("locale"));
+        assertEquals(2, salaryBetweenXui.get("decimalPlaces"));
+        assertEquals("before", salaryBetweenXui.get("currencyPosition"));
+        assertEquals(Boolean.TRUE, salaryBetweenXui.get("showCurrencySymbol"));
+        assertEquals(Boolean.FALSE, salaryBetweenXui.get("allowNegative"));
+
+        assertEquals("BRL", minSalaryXui.get("currency"));
+        assertEquals("pt-BR", minSalaryXui.get("locale"));
+        assertEquals(4, minSalaryXui.get("decimalPlaces"), "Explicit decimalPlaces on FilterDTO must not be overwritten");
+
+        assertEquals("pt-BR", hiredBetweenXui.get("locale"));
+        assertEquals("dd/MM/yyyy", hiredBetweenXui.get("displayFormat"));
+
+        assertEquals("pt-BR", hiredOnDateXui.get("locale"));
+        assertEquals("dd/MM/yyyy", hiredOnDateXui.get("displayFormat"));
+
+        assertNull(hiredLastDaysXui.get("displayFormat"));
+        assertNull(salaryNullXui.get("currency"));
+        assertNull(salaryNullXui.get("decimalPlaces"));
+        assertNull(hiredFreeTextXui.get("displayFormat"));
+        assertNull(hiredFreeTextXui.get("locale"));
+    }
 }
