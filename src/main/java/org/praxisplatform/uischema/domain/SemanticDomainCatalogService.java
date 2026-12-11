@@ -3878,7 +3878,10 @@ public class SemanticDomainCatalogService {
                             return new ResolvedOpenApiSchema(preferredDoc, preferredSchema);
                         }
                     } catch (RuntimeException ignored) {
-                        // Fall back to the declared group when the per-resource group lacks the schema/path.
+                        // Fall through to ownership check before attempting aggregate-group fallback.
+                    }
+                    if (documentOwnsSchemaOperation(preferredDoc, schemaRef)) {
+                        return null;
                     }
                 }
             }
@@ -3930,6 +3933,27 @@ public class SemanticDomainCatalogService {
             }
         }
         return false;
+    }
+
+    private boolean documentOwnsSchemaOperation(JsonNode document, CanonicalSchemaRef schemaRef) {
+        if (document == null || document.isMissingNode() || schemaRef == null || openApiDocumentService == null) {
+            return false;
+        }
+        Map<String, String> query = parseQuery(schemaRef.url());
+        String path = query.get("path");
+        if (!StringUtils.hasText(path)) {
+            return false;
+        }
+        String operation = firstText(query.get("operation"), "get").toLowerCase(Locale.ROOT);
+        JsonNode paths = document.path("paths");
+        if (!paths.isObject()) {
+            return false;
+        }
+        String resolvedPath = openApiDocumentService.resolveDocumentPath(paths, path, operation);
+        if (!StringUtils.hasText(resolvedPath)) {
+            return false;
+        }
+        return !paths.path(resolvedPath).path(operation).isMissingNode();
     }
 
     private JsonNode resolveSchemaFromDocument(JsonNode document, CanonicalSchemaRef schemaRef) {
@@ -4843,7 +4867,10 @@ public class SemanticDomainCatalogService {
                             return new ResolvedOpenApiSchema(preferredDoc, preferredSchema);
                         }
                     } catch (RuntimeException ignored) {
-                        // Fall back to the declared group when the per-resource group lacks the schema/path.
+                        // Fall through to ownership check before attempting aggregate-group fallback.
+                    }
+                    if (documentOwnsSchemaOperation(preferredDoc, schemaRef)) {
+                        return null;
                     }
                 }
             }
