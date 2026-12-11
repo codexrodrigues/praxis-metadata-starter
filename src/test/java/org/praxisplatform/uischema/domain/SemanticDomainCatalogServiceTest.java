@@ -2,6 +2,7 @@ package org.praxisplatform.uischema.domain;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.praxisplatform.rules.contract.CompositionPolicy;
 import org.praxisplatform.rules.contract.DecisionAggregationPolicy;
@@ -3156,6 +3157,111 @@ class SemanticDomainCatalogServiceTest {
         service.findByResourceKey("human-resources.folhas-pagamento");
         assertThat(failingGroupCalls.get()).isEqualTo(2);
         assertThat(aggregateGroupCalls.get()).isEqualTo(2);
+    }
+
+    @Test
+    void doesNotFallBackToAggregateGroupWhenResourceGroupOwnsOperationWithoutSchema() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode perResourceDoc = (ObjectNode) new StubOpenApiDocumentService().getDocumentForGroup("human-resources").deepCopy();
+        // Add a 204 No Content action owned by the per-resource group with no request/response schema
+        perResourceDoc.withObject("/paths")
+                .putObject("/api/human-resources/folhas-pagamento/{id}/actions/noop")
+                .putObject("post")
+                .put("operationId", "noopAction")
+                .putObject("responses")
+                .putObject("204")
+                .put("description", "No Content");
+
+        AtomicInteger perResourceGroupCalls = new AtomicInteger();
+        AtomicInteger aggregateGroupCalls = new AtomicInteger();
+
+        OpenApiDocumentService docs = new OpenApiDocumentService() {
+            @Override
+            public String resolveGroupFromPath(String path) {
+                return "api-human-resources-folhas-pagamento";
+            }
+
+            @Override
+            public JsonNode getDocumentForGroup(String groupName) {
+                if ("api-human-resources-folhas-pagamento".equals(groupName)) {
+                    perResourceGroupCalls.incrementAndGet();
+                    return perResourceDoc;
+                }
+                if ("human-resources".equals(groupName)) {
+                    aggregateGroupCalls.incrementAndGet();
+                    return perResourceDoc;
+                }
+                return null;
+            }
+
+            @Override
+            public JsonNode getDocumentForGroupStrict(String groupName) {
+                return getDocumentForGroup(groupName);
+            }
+
+            @Override
+            public String getOrComputeSchemaHash(String schemaId, Supplier<JsonNode> payloadSupplier) {
+                return "h";
+            }
+
+            @Override
+            public void clearCaches() {
+            }
+        };
+
+        ActionDefinition noopAction = new ActionDefinition(
+                "noop",
+                "human-resources.folhas-pagamento",
+                "/api/human-resources/folhas-pagamento",
+                "human-resources",
+                ActionScope.ITEM,
+                "Noop",
+                "Acao sem schema",
+                new CanonicalOperationRef(
+                        "human-resources",
+                        "noopAction",
+                        "/api/human-resources/folhas-pagamento/{id}/actions/noop",
+                        "POST"
+                ),
+                new CanonicalSchemaRef(
+                        "/api/human-resources/folhas-pagamento/{id}/actions/noop|post|request",
+                        "request",
+                        "/schemas/filtered?path=%2Fapi%2Fhuman-resources%2Ffolhas-pagamento%2F%7Bid%7D%2Factions%2Fnoop&operation=post&schemaType=request"
+                ),
+                new CanonicalSchemaRef(
+                        "/api/human-resources/folhas-pagamento/{id}/actions/noop|post|response",
+                        "response",
+                        "/schemas/filtered?path=%2Fapi%2Fhuman-resources%2Ffolhas-pagamento%2F%7Bid%7D%2Factions%2Fnoop&operation=post&schemaType=response"
+                ),
+                10,
+                null,
+                List.of(),
+                List.of(),
+                List.of(),
+                null
+        );
+        SurfaceDefinitionRegistry baseSurfaces = new StubSurfaceDefinitionRegistry();
+        SemanticDomainCatalogService service = new SemanticDomainCatalogService(
+                new ActionDefinitionRegistry() {
+                    @Override public List<ActionDefinition> findByResourceKey(String resourceKey) { return List.of(noopAction); }
+                    @Override public List<ActionDefinition> findByGroup(String group) { return "human-resources".equals(group) ? List.of(noopAction) : List.of(); }
+                },
+                new SurfaceDefinitionRegistry() {
+                    @Override public List<SurfaceDefinition> findByResourceKey(String resourceKey) { return baseSurfaces.findByResourceKey(resourceKey); }
+                    @Override public List<SurfaceDefinition> findByGroup(String group) { return "human-resources".equals(group) ? baseSurfaces.findByGroup(group) : List.of(); }
+                },
+                OptionSourceRegistry.empty(),
+                docs,
+                Clock.fixed(Instant.parse("2026-04-21T10:30:00Z"), ZoneOffset.UTC),
+                "praxis-api-quickstart",
+                "Praxis API Quickstart",
+                "test"
+        );
+
+        DomainCatalogResponse response = service.findByResourceKey("human-resources.folhas-pagamento");
+        assertThat(response.nodes()).isNotEmpty();
+        assertThat(perResourceGroupCalls.get()).isGreaterThanOrEqualTo(1);
+        assertThat(aggregateGroupCalls.get()).isZero();
     }
 
     private OptionSourceRegistry optionSources() {
