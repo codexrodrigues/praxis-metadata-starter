@@ -1,6 +1,9 @@
 package org.praxisplatform.uischema.options.service;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.praxisplatform.uischema.annotation.ApiResource;
+import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.praxisplatform.uischema.dto.OptionDTO;
 import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
 import org.praxisplatform.uischema.options.EntityLookupDescriptor;
@@ -16,10 +19,15 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.i18n.LocaleContext;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.core.ResolvableType;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.util.ReflectionUtils;
 import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+import java.lang.reflect.Method;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -50,12 +58,14 @@ public class InProcessOptionSourceService {
     private final OptionSourceRegistry optionSourceRegistry;
     private final OptionSourceQueryExecutor optionSourceQueryExecutor;
     private final Supplier<List<BaseResourceQueryService<?, ?, ?>>> queryServicesSupplier;
+    private final Supplier<List<AbstractResourceQueryController<?, ?, ?>>> controllersSupplier;
     private final ObjectMapper objectMapper;
 
     public InProcessOptionSourceService(
             OptionSourceRegistry optionSourceRegistry,
             OptionSourceQueryExecutor optionSourceQueryExecutor,
             ObjectProvider<BaseResourceQueryService<?, ?, ?>> queryServicesProvider,
+            ObjectProvider<AbstractResourceQueryController<?, ?, ?>> controllersProvider,
             ObjectMapper objectMapper
     ) {
         this(
@@ -64,8 +74,20 @@ public class InProcessOptionSourceService {
                 queryServicesProvider != null
                         ? () -> queryServicesProvider.orderedStream().toList()
                         : List::of,
+                controllersProvider != null
+                        ? () -> controllersProvider.orderedStream().toList()
+                        : List::of,
                 objectMapper
         );
+    }
+
+    public InProcessOptionSourceService(
+            OptionSourceRegistry optionSourceRegistry,
+            OptionSourceQueryExecutor optionSourceQueryExecutor,
+            ObjectProvider<BaseResourceQueryService<?, ?, ?>> queryServicesProvider,
+            ObjectMapper objectMapper
+    ) {
+        this(optionSourceRegistry, optionSourceQueryExecutor, queryServicesProvider, null, objectMapper);
     }
 
     public InProcessOptionSourceService(
@@ -78,6 +100,7 @@ public class InProcessOptionSourceService {
                 optionSourceRegistry,
                 optionSourceQueryExecutor,
                 queryServices == null ? List::of : () -> List.copyOf(queryServices),
+                List::of,
                 objectMapper
         );
     }
@@ -86,6 +109,7 @@ public class InProcessOptionSourceService {
             OptionSourceRegistry optionSourceRegistry,
             OptionSourceQueryExecutor optionSourceQueryExecutor,
             Supplier<List<BaseResourceQueryService<?, ?, ?>>> queryServicesSupplier,
+            Supplier<List<AbstractResourceQueryController<?, ?, ?>>> controllersSupplier,
             ObjectMapper objectMapper
     ) {
         this.optionSourceRegistry = optionSourceRegistry != null
@@ -96,7 +120,12 @@ public class InProcessOptionSourceService {
                 "optionSourceQueryExecutor"
         );
         this.queryServicesSupplier = queryServicesSupplier;
-        this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
+        this.controllersSupplier = controllersSupplier != null ? controllersSupplier : List::of;
+        this.objectMapper = objectMapper != null
+                ? objectMapper
+                : new ObjectMapper()
+                        .findAndRegisterModules()
+                        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
     /** Resolves an {@link OptionSourceDescriptor} by normalized {@code resourcePath} and {@code sourceKey}. */
@@ -106,10 +135,12 @@ public class InProcessOptionSourceService {
         }
         String normalizedPath = normalizePath(resourcePath);
         String trimmedKey = sourceKey.trim();
-        Optional<OptionSourceDescriptor> fromRegistry = optionSourceRegistry
-                .resolveByResourcePathAndKey(normalizedPath, trimmedKey);
-        if (fromRegistry.isPresent()) {
-            return fromRegistry;
+        for (String candidatePath : pathCandidates(normalizedPath)) {
+            Optional<OptionSourceDescriptor> fromRegistry = optionSourceRegistry
+                    .resolveByResourcePathAndKey(candidatePath, trimmedKey);
+            if (fromRegistry.isPresent()) {
+                return fromRegistry;
+            }
         }
         BaseResourceQueryService<?, ?, ?> service = findMatchingService(normalizedPath, trimmedKey);
         if (service != null) {
@@ -144,8 +175,7 @@ public class InProcessOptionSourceService {
             if (service != null) {
                 return executeServiceFilter(service, trimmedKey, effectiveRequest, effectivePageable);
             }
-            OptionSourceDescriptor descriptor = optionSourceRegistry
-                    .resolveByResourcePathAndKey(normalizedPath, trimmedKey)
+            OptionSourceDescriptor descriptor = resolveRegistryDescriptor(normalizedPath, trimmedKey)
                     .orElseThrow(() -> new UnknownOptionSourceException(null, trimmedKey));
             Object filterPayload = effectiveRequest.filter().isEmpty() ? null : effectiveRequest.filter();
             return optionSourceQueryExecutor.filterOptions(
@@ -189,8 +219,7 @@ public class InProcessOptionSourceService {
             if (service != null) {
                 return executeServiceByIds(service, trimmedKey, effectiveRequest);
             }
-            OptionSourceDescriptor descriptor = optionSourceRegistry
-                    .resolveByResourcePathAndKey(normalizedPath, trimmedKey)
+            OptionSourceDescriptor descriptor = resolveRegistryDescriptor(normalizedPath, trimmedKey)
                     .orElseThrow(() -> new UnknownOptionSourceException(null, trimmedKey));
             Object filterPayload = effectiveRequest.filter().isEmpty() ? null : effectiveRequest.filter();
             return optionSourceQueryExecutor.byIdsOptions(
@@ -318,21 +347,108 @@ public class InProcessOptionSourceService {
         return keys;
     }
 
-    private BaseResourceQueryService<?, ?, ?> findMatchingService(String normalizedResourcePath, String sourceKey) {
-        List<BaseResourceQueryService<?, ?, ?>> services = queryServicesSupplier.get();
-        if (services == null || services.isEmpty()) {
-            return null;
-        }
-        for (BaseResourceQueryService<?, ?, ?> service : services) {
-            if (service == null || !service.hasOptionSource(sourceKey)) {
-                continue;
+    private Optional<OptionSourceDescriptor> resolveRegistryDescriptor(String normalizedResourcePath, String sourceKey) {
+        for (String candidatePath : pathCandidates(normalizedResourcePath)) {
+            Optional<OptionSourceDescriptor> resolved = optionSourceRegistry
+                    .resolveByResourcePathAndKey(candidatePath, sourceKey);
+            if (resolved.isPresent()) {
+                return resolved;
             }
-            OptionSourceDescriptor descriptor = service.resolveOptionSource(sourceKey);
-            if (descriptor != null && normalizedResourcePath.equals(normalizePath(descriptor.resourcePath()))) {
-                return service;
+        }
+        return Optional.empty();
+    }
+
+    private BaseResourceQueryService<?, ?, ?> findMatchingService(String normalizedResourcePath, String sourceKey) {
+        Set<String> candidates = pathCandidates(normalizedResourcePath);
+        List<BaseResourceQueryService<?, ?, ?>> services = queryServicesSupplier.get();
+        if (services != null && !services.isEmpty()) {
+            for (BaseResourceQueryService<?, ?, ?> service : services) {
+                if (service == null || !service.hasOptionSource(sourceKey)) {
+                    continue;
+                }
+                OptionSourceDescriptor descriptor = service.resolveOptionSource(sourceKey);
+                if (descriptor != null && candidates.contains(normalizePath(descriptor.resourcePath()))) {
+                    return service;
+                }
+            }
+        }
+        List<AbstractResourceQueryController<?, ?, ?>> controllers = controllersSupplier.get();
+        if (controllers != null && !controllers.isEmpty()) {
+            for (AbstractResourceQueryController<?, ?, ?> controller : controllers) {
+                if (controller == null) {
+                    continue;
+                }
+                String controllerPath = resolveControllerBasePath(controller);
+                if (!StringUtils.hasText(controllerPath) || !candidates.contains(controllerPath)) {
+                    continue;
+                }
+                BaseResourceQueryService<?, ?, ?> service = extractControllerService(controller);
+                if (service != null && service.hasOptionSource(sourceKey)) {
+                    return service;
+                }
             }
         }
         return null;
+    }
+
+    private Set<String> pathCandidates(String normalizedPath) {
+        Set<String> candidates = new LinkedHashSet<>();
+        if (StringUtils.hasText(normalizedPath)) {
+            candidates.add(normalizedPath);
+            if (normalizedPath.startsWith("/api/")) {
+                candidates.add(normalizedPath.substring(4));
+            } else if (!"/api".equals(normalizedPath)) {
+                candidates.add("/api" + normalizedPath);
+            }
+        }
+        return candidates;
+    }
+
+    private String resolveControllerBasePath(AbstractResourceQueryController<?, ?, ?> controller) {
+        Class<?> targetClass = AopProxyUtils.ultimateTargetClass(controller);
+        ApiResource apiResource = AnnotatedElementUtils.findMergedAnnotation(targetClass, ApiResource.class);
+        if (apiResource != null) {
+            for (String candidate : apiResource.value()) {
+                if (StringUtils.hasText(candidate)) {
+                    return normalizePath(candidate);
+                }
+            }
+            for (String candidate : apiResource.path()) {
+                if (StringUtils.hasText(candidate)) {
+                    return normalizePath(candidate);
+                }
+            }
+        }
+        RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(targetClass, RequestMapping.class);
+        if (mapping != null) {
+            for (String candidate : mapping.value()) {
+                if (StringUtils.hasText(candidate)) {
+                    return normalizePath(candidate);
+                }
+            }
+            for (String candidate : mapping.path()) {
+                if (StringUtils.hasText(candidate)) {
+                    return normalizePath(candidate);
+                }
+            }
+        }
+        return "";
+    }
+
+    private BaseResourceQueryService<?, ?, ?> extractControllerService(AbstractResourceQueryController<?, ?, ?> controller) {
+        Object unwrapped = AopProxyUtils.getSingletonTarget(controller);
+        Object target = unwrapped != null ? unwrapped : controller;
+        Method method = ReflectionUtils.findMethod(target.getClass(), "getService");
+        if (method == null) {
+            return null;
+        }
+        try {
+            ReflectionUtils.makeAccessible(method);
+            Object result = method.invoke(target);
+            return result instanceof BaseResourceQueryService<?, ?, ?> service ? service : null;
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     private <T> T withInvocationScope(OptionSourceInvocationContext context, Supplier<T> action) {

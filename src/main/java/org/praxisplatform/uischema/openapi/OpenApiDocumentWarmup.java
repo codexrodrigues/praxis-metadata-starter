@@ -23,6 +23,7 @@ public final class OpenApiDocumentWarmup {
     private final List<GroupedOpenApi> groups;
     private final Executor executor;
     private final boolean enabled;
+    private final Object warmupMonitor = new Object();
     private final AtomicBoolean warmed = new AtomicBoolean(false);
     private volatile CompletableFuture<Integer> warmupFuture = new CompletableFuture<>();
 
@@ -72,26 +73,28 @@ public final class OpenApiDocumentWarmup {
     }
 
     private int runWarmup() {
-        long startedAt = System.nanoTime();
-        int count = 0;
-        for (String group : groups.stream()
-                .map(GroupedOpenApi::getGroup)
-                .filter(name -> name != null && !name.isBlank())
-                .distinct()
-                .toList()) {
-            try {
-                documentService.getDocumentForGroup(group);
-                count++;
-            } catch (RuntimeException exception) {
-                LOGGER.warn("OpenAPI prewarm skipped group '{}': {}", group, exception.getMessage());
+        synchronized (warmupMonitor) {
+            long startedAt = System.nanoTime();
+            int count = 0;
+            for (String group : groups.stream()
+                    .map(GroupedOpenApi::getGroup)
+                    .filter(name -> name != null && !name.isBlank())
+                    .distinct()
+                    .toList()) {
+                try {
+                    documentService.getDocumentForGroup(group);
+                    count++;
+                } catch (RuntimeException exception) {
+                    LOGGER.warn("OpenAPI prewarm skipped group '{}': {}", group, exception.getMessage());
+                }
             }
+            warmed.set(true);
+            if (!warmupFuture.complete(count)) {
+                warmupFuture = CompletableFuture.completedFuture(count);
+            }
+            long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000;
+            LOGGER.info("OpenAPI document prewarm completed (groups={}, elapsedMs={})", count, elapsedMs);
+            return count;
         }
-        warmed.set(true);
-        if (!warmupFuture.complete(count)) {
-            warmupFuture = CompletableFuture.completedFuture(count);
-        }
-        long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000;
-        LOGGER.info("OpenAPI document prewarm completed (groups={}, elapsedMs={})", count, elapsedMs);
-        return count;
     }
 }

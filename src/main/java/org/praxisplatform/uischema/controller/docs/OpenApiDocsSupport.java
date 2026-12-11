@@ -70,6 +70,8 @@ import java.util.Objects;
 @Component
 public class OpenApiDocsSupport {
 
+    private static final ObjectMapper FALLBACK_OBJECT_MAPPER = new ObjectMapper();
+
     @Value("${app.openapi.internal-base-url:}")
     private String openApiInternalBaseUrl;
 
@@ -260,6 +262,11 @@ public class OpenApiDocsSupport {
     public JsonNode fetchFreshOpenApiGroupDocument(RestTemplate restTemplate, String openApiBasePath,
                                                    String group, Logger logger) {
         if (!StringUtils.hasText(group)) throw new IllegalArgumentException("OpenAPI group name must not be blank");
+        if ("application".equals(group) && !isApplicationGroupAvailable()) {
+            throw new IllegalStateException(
+                    "OpenAPI group 'application' is disabled (praxis.openapi.application-group.enabled=false); "
+                            + "specify an explicit published group or register a custom 'application' GroupedOpenApi bean.");
+        }
         if (isInProcessResolutionAvailable()) {
             return fetchExactOpenApiGroupDocumentInProcess(openApiBasePath, group, logger);
         }
@@ -436,7 +443,7 @@ public class OpenApiDocsSupport {
     }
 
     private JsonNode parseOpenApiBytes(byte[] bytes) throws IOException {
-        ObjectMapper mapper = this.objectMapper != null ? this.objectMapper : new ObjectMapper();
+        ObjectMapper mapper = this.objectMapper != null ? this.objectMapper : FALLBACK_OBJECT_MAPPER;
         return mapper.readTree(bytes);
     }
 
@@ -692,8 +699,12 @@ public class OpenApiDocsSupport {
 
     private boolean hasReverseProxyHttpsHeader(HttpServletRequest request) {
         String forwardedProto = request.getHeader("X-Forwarded-Proto");
-        if (StringUtils.hasText(forwardedProto) && "https".equalsIgnoreCase(forwardedProto.trim())) {
-            return true;
+        if (StringUtils.hasText(forwardedProto)) {
+            for (String token : forwardedProto.split(",")) {
+                if ("https".equalsIgnoreCase(token.trim())) {
+                    return true;
+                }
+            }
         }
         String forwarded = request.getHeader("Forwarded");
         return StringUtils.hasText(forwarded)

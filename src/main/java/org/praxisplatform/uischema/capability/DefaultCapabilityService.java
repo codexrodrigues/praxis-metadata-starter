@@ -681,7 +681,7 @@ public class DefaultCapabilityService implements CapabilityService {
             return Map.copyOf(canonicalCapabilityResolver.resolveOperations(resourcePath));
         }
         return openApiDocumentService.withReadOnlyDocumentProjection(() -> {
-            if (openApiDocumentService.localPublishedBulkOpenApiPublicationToken() != null) {
+            if (openApiDocumentService.admittedPublicationRevision() != null) {
                 var document = OpenApiDocumentReaders.readOnlyGroupDocument(
                         openApiDocumentService,
                         openApiDocumentService.resolveGroupFromPath(resourcePath),

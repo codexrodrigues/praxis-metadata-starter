@@ -348,7 +348,7 @@ public class SurfaceCatalogService {
             return Map.of();
         }
         java.util.function.Supplier<Map<String, RelatedResourceSurface>> resolve = () -> {
-            boolean published = documents != null && documents.localPublishedBulkOpenApiPublicationToken() != null;
+            boolean published = documents != null && documents.admittedPublicationRevision() != null;
             Map<String, ChildCapabilities> children = new LinkedHashMap<>();
             Map<String, RelatedResourceSurface> result = new LinkedHashMap<>();
             for (SurfaceDefinition definition : definitions) {

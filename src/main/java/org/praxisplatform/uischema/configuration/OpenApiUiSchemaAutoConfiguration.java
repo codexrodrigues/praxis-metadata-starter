@@ -538,12 +538,14 @@ public class OpenApiUiSchemaAutoConfiguration {
             OptionSourceRegistry optionSourceRegistry,
             OptionSourceQueryExecutor optionSourceQueryExecutor,
             ObjectProvider<BaseResourceQueryService<?, ?, ?>> queryServices,
+            ObjectProvider<org.praxisplatform.uischema.controller.base.AbstractResourceQueryController<?, ?, ?>> controllers,
             ObjectMapper objectMapper
     ) {
         return new InProcessOptionSourceService(
                 optionSourceRegistry,
                 optionSourceQueryExecutor,
                 queryServices,
+                controllers,
                 objectMapper
         );
     }

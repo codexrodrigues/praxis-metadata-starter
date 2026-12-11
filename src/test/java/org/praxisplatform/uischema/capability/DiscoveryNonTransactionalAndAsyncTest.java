@@ -11,6 +11,7 @@ import org.praxisplatform.uischema.action.DefaultActionAvailabilityEvaluator;
 import org.praxisplatform.uischema.controller.docs.OpenApiDocsSupport;
 import org.praxisplatform.uischema.openapi.CanonicalOperationRef;
 import org.praxisplatform.uischema.openapi.CachedOpenApiDocumentService;
+import org.praxisplatform.uischema.openapi.GovernedOpenApiPublicationUnavailableException;
 import org.praxisplatform.uischema.openapi.OpenApiInternalRestTemplate;
 import org.praxisplatform.uischema.openapi.OpenApiPublicationCandidate;
 import org.praxisplatform.uischema.schema.CanonicalSchemaRef;
@@ -189,6 +190,97 @@ class DiscoveryNonTransactionalAndAsyncTest {
                 Map<String, RelatedResourceSurface> related = surfaceService.resolveStructuralRelatedResources("sales.orders");
                 assertThat(related.get("items").childOperations())
                         .containsExactly(RelatedResourceChildOperation.LIST, RelatedResourceChildOperation.FILTER);
+
+                releaseWriter.countDown();
+                writer.get(2, TimeUnit.SECONDS);
+            } finally {
+                releaseWriter.countDown();
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    @Test
+    void bulkScopedStructuralReadsFailClosedInsideTransactionWithoutLockInversionWhenPublicationIsAbsent() throws Exception {
+        try (var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(5))) {
+            JsonNode docNode = JSON.readTree(OAS);
+            OpenApiDocsSupport source = new OpenApiDocsSupport() {
+                @Override
+                public JsonNode fetchOpenApiDocument(org.springframework.web.client.RestTemplate c, String base, String group, org.slf4j.Logger logger) {
+                    return docNode.deepCopy();
+                }
+
+                @Override
+                public JsonNode fetchOpenApiGroupDocument(org.springframework.web.client.RestTemplate c, String base, String group, org.slf4j.Logger logger) {
+                    return docNode.deepCopy();
+                }
+            };
+            CachedOpenApiDocumentService documents = new CachedOpenApiDocumentService(client, JSON, source, true);
+            ReflectionTestUtils.setField(documents, "openApiBasePath", "/v3/api-docs");
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+            try {
+                ReflectionTestUtils.invokeMethod(documents, "markBulkOpenApiServingInstalled", "");
+                documents.installBulkLifecyclePublicationGuard((generation, digest) -> { });
+            } finally {
+                RequestContextHolder.resetRequestAttributes();
+            }
+
+            OpenApiCanonicalCapabilityResolver capabilityResolver = new OpenApiCanonicalCapabilityResolver(documents);
+            SurfaceDefinitionRegistry surfaceRegistry = new SurfaceDefinitionRegistry() {
+                @Override
+                public List<SurfaceDefinition> findByResourceKey(String resourceKey) {
+                    return "sales.orders".equals(resourceKey) ? List.of(relatedSurface()) : List.of();
+                }
+
+                @Override
+                public List<SurfaceDefinition> findByGroup(String group) {
+                    return "orders".equals(group) ? List.of(relatedSurface()) : List.of();
+                }
+            };
+            SurfaceCatalogService surfaceService = new SurfaceCatalogService(
+                    surfaceRegistry,
+                    new DefaultSurfaceAvailabilityEvaluator(List.of()),
+                    new DefaultSurfaceAvailabilityContextResolver(),
+                    capabilityResolver,
+                    documents
+            );
+            DefaultCapabilityService capabilityService = new DefaultCapabilityService(
+                    capabilityResolver,
+                    surfaceService,
+                    new ActionCatalogService(
+                            new ActionDefinitionRegistry() {
+                                @Override public List<org.praxisplatform.uischema.action.ActionDefinition> findByResourceKey(String k) { return List.of(); }
+                                @Override public List<org.praxisplatform.uischema.action.ActionDefinition> findByGroup(String g) { return List.of(); }
+                            },
+                            new DefaultActionAvailabilityEvaluator(List.of()),
+                            new DefaultActionAvailabilityContextResolver()
+                    ),
+                    documents
+            );
+
+            ReentrantReadWriteLock lock = (ReentrantReadWriteLock) ReflectionTestUtils.getField(documents, "cacheLifecycleLock");
+            var writerEntered = new CountDownLatch(1);
+            var releaseWriter = new CountDownLatch(1);
+            var executor = Executors.newSingleThreadExecutor();
+            try {
+                var writer = executor.submit(() -> documents.withBulkLifecycleCompositionLock(() -> {
+                    writerEntered.countDown();
+                    try {
+                        releaseWriter.await(3, TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return null;
+                }));
+                assertThat(writerEntered.await(2, TimeUnit.SECONDS)).isTrue();
+                assertThat(lock.isWriteLocked()).isTrue();
+
+                TransactionSynchronizationManager.setActualTransactionActive(true);
+                // Must fail closed immediately without acquiring cacheLifecycleLock.readLock() even in BULK_SCOPED mode!
+                assertThrows(GovernedOpenApiPublicationUnavailableException.class,
+                        () -> capabilityService.structuralOperations("/orders"));
+                assertThrows(GovernedOpenApiPublicationUnavailableException.class,
+                        () -> surfaceService.resolveStructuralRelatedResources("sales.orders"));
 
                 releaseWriter.countDown();
                 writer.get(2, TimeUnit.SECONDS);

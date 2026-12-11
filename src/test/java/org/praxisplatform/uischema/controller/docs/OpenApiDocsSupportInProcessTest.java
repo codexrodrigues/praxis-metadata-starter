@@ -190,6 +190,26 @@ class OpenApiDocsSupportInProcessTest {
                 LoggerFactory.getLogger(OpenApiDocsSupportInProcessTest.class)
         );
         directHttpsServer.verify();
+
+        // Multi-hop X-Forwarded-Proto indicates reverse proxy TLS termination -> keep local http scheme.
+        ReflectionTestUtils.setField(support, "applicationContext", null);
+        MockHttpServletRequest proxiedHttpsRequest = new MockHttpServletRequest("GET", "/api/employees");
+        proxiedHttpsRequest.setScheme("https");
+        proxiedHttpsRequest.addHeader("X-Forwarded-Proto", "https, http");
+        proxiedHttpsRequest.setLocalAddr("127.0.0.1");
+        proxiedHttpsRequest.setLocalPort(8080);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(proxiedHttpsRequest));
+        MockRestServiceServer proxiedServer = MockRestServiceServer.createServer(restTemplate);
+        proxiedServer.expect(once(), requestTo("http://127.0.0.1:8080/v3/api-docs/employees"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"paths\":{\"/employees\":{}}}", MediaType.APPLICATION_JSON));
+        support.fetchOpenApiDocument(
+                restTemplate,
+                "/v3/api-docs",
+                "employees",
+                LoggerFactory.getLogger(OpenApiDocsSupportInProcessTest.class)
+        );
+        proxiedServer.verify();
     }
 
     @Nested

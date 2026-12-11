@@ -3,6 +3,8 @@ package org.praxisplatform.uischema.options.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.annotation.ApiResource;
+import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.praxisplatform.uischema.dto.OptionDTO;
 import org.praxisplatform.uischema.e2e.fixture.E2eFixtureApplication;
 import org.praxisplatform.uischema.e2e.fixture.E2eFixtureDataSupport;
@@ -12,6 +14,8 @@ import org.praxisplatform.uischema.options.OptionSourcePolicy;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.options.OptionSourceType;
 import org.praxisplatform.uischema.schema.FilteredSchemaProjectionService;
+import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
@@ -166,6 +170,77 @@ class InProcessOptionSourceServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void resolvesControllerOwnedCrossResourceOptionSourceAndApiPrefixToggle() throws Exception {
+        OptionSourceDescriptor crossResourceDescriptor = new OptionSourceDescriptor(
+                "departmentRef",
+                OptionSourceType.RESOURCE_ENTITY,
+                "/departments",
+                "departmentId",
+                null,
+                "nome",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+
+        BaseResourceQueryService<Object, Long, org.praxisplatform.uischema.filter.dto.GenericFilterDTO> owningService =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(owningService.hasOptionSource("departmentRef")).thenReturn(true);
+        org.mockito.Mockito.when(owningService.resolveOptionSource("departmentRef")).thenReturn(crossResourceDescriptor);
+        org.mockito.Mockito.when(owningService.filterOptionSourceOptions(
+                org.mockito.ArgumentMatchers.eq("departmentRef"),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any()
+        )).thenReturn(new PageImpl<>(List.of(new OptionDTO<>(7L, "Finance", null))));
+
+        @ApiResource(value = "/employees", resourceKey = "hr.employees")
+        class DummyEmployeeController extends AbstractResourceQueryController<Object, Long, org.praxisplatform.uischema.filter.dto.GenericFilterDTO> {
+            @Override
+            protected BaseResourceQueryService<Object, Long, org.praxisplatform.uischema.filter.dto.GenericFilterDTO> getService() {
+                return owningService;
+            }
+
+            @Override
+            protected Long getResponseId(Object dto) {
+                return null;
+            }
+        }
+
+        ObjectProvider<BaseResourceQueryService<?, ?, ?>> emptyServices =
+                new org.springframework.beans.factory.support.StaticListableBeanFactory().getBeanProvider(
+                        org.springframework.core.ResolvableType.forClass(BaseResourceQueryService.class));
+        var controllerFactory = new org.springframework.beans.factory.support.StaticListableBeanFactory();
+        controllerFactory.addBean("dummyEmployeeController", new DummyEmployeeController());
+        ObjectProvider<AbstractResourceQueryController<?, ?, ?>> controllersProvider =
+                controllerFactory.getBeanProvider(org.springframework.core.ResolvableType.forClass(AbstractResourceQueryController.class));
+
+        OptionSourceQueryExecutor unusedExecutor = org.mockito.Mockito.mock(OptionSourceQueryExecutor.class);
+        InProcessOptionSourceService service = new InProcessOptionSourceService(
+                OptionSourceRegistry.empty(),
+                unusedExecutor,
+                emptyServices,
+                controllersProvider,
+                null
+        );
+
+        assertTrue(service.resolveDescriptor("/api/employees", "departmentRef").isPresent());
+        Page<OptionDTO<Object>> page = CompletableFuture.supplyAsync(() -> {
+            assertNull(RequestContextHolder.getRequestAttributes());
+            return service.filterOptions(
+                    "/api/employees",
+                    "departmentRef",
+                    InProcessOptionSourceFilterRequest.empty(),
+                    PageRequest.of(0, 10),
+                    OptionSourceInvocationContext.builder().tenant("t-1").build()
+            );
+        }).get();
+        assertEquals(1, page.getTotalElements());
+        assertEquals("Finance", page.getContent().getFirst().label());
+    }
+
+    @Test
     void autoConfigurationRegistersBeansWithConditionalOnMissingBean() {
         ApplicationContextRunner runner = new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(
@@ -243,6 +318,19 @@ class InProcessOptionSourceServiceTest {
 
             assertEquals(1, reloaded.size());
             assertEquals(firstId, reloaded.getFirst().id());
+
+            assertTrue(inProcessOptionSourceService.resolveDescriptor("/api/employees", "payrollProfile").isPresent());
+            Page<OptionDTO<Object>> prefixedPage = CompletableFuture.supplyAsync(() -> {
+                assertNull(RequestContextHolder.getRequestAttributes());
+                return inProcessOptionSourceService.filterOptions(
+                        "/api/employees",
+                        "payrollProfile",
+                        InProcessOptionSourceFilterRequest.empty(),
+                        PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.builder().tenant("fixture-tenant").build()
+                );
+            }).get();
+            assertFalse(prefixedPage.isEmpty());
         }
     }
 }

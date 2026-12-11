@@ -81,6 +81,8 @@ public record FilteredSchemaProjectionContext(
     /**
      * Resolves the effective tenant identifier from the explicit {@code tenant} field or
      * {@code X-Tenant}/{@code X-Tenant-ID} headers, validating format and header consistency.
+     * Explicit {@code tenant} (populated by a trusted host resolver) intentionally takes
+     * precedence over raw forwarded headers.
      */
     public String resolveEffectiveTenant() {
         if (tenant != null) {

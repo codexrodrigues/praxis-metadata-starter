@@ -620,13 +620,9 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         if (publishedScope.get() != null) {
             return action.get();
         }
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
-            if (localPublishedBulkOpenApiPublicationToken() != null) {
-                return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
-            }
-            if (publicationGuard != null && bulkOpenApiGuardMode != BulkOpenApiGuardMode.BULK_SCOPED) {
-                return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
-            }
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                && (localPublishedBulkOpenApiPublicationToken() != null || publicationGuard != null)) {
+            return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
         }
         return withCacheReadLock(action);
     }

@@ -84,7 +84,8 @@ public record OptionSourceInvocationContext(
 
     /**
      * Resolves the effective tenant identifier from {@link #tenant()} or {@code X-Tenant}/
-     * {@code X-Tenant-ID} headers, validating format and header consistency.
+     * {@code X-Tenant-ID} headers, validating format and header consistency. Explicit
+     * {@link #tenant()} intentionally takes precedence over raw forwarded headers.
      */
     public String resolveEffectiveTenant() {
         if (tenant != null) {
