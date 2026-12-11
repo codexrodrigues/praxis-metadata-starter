@@ -101,6 +101,16 @@ public interface OpenApiDocumentService {
     }
 
     /**
+     * Executes a pure read-only structural document projection safely outside or inside
+     * operational transactions. When a governed published photograph is installed and an
+     * operational transaction is active, implementations read the immutable published photograph
+     * via {@link #withPublishedBulkOpenApiPublication} without acquiring cache locks.
+     */
+    default <T> T withReadOnlyDocumentProjection(Supplier<T> action) {
+        return withSchemaCacheReadLock(action);
+    }
+
+    /**
      * Fetches the supplied exact groups into an isolated, immutable lifecycle snapshot, verifies
      * that ordinary public document reads on this node resolve the same JSON, and makes the
      * snapshot visible to strict reads only for the duration of {@code action}. If the public

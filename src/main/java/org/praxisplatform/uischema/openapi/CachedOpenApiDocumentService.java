@@ -615,6 +615,23 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     }
 
     @Override
+    public <T> T withReadOnlyDocumentProjection(Supplier<T> action) {
+        if (action == null) throw new IllegalArgumentException("action is required");
+        if (publishedScope.get() != null) {
+            return action.get();
+        }
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            if (localPublishedBulkOpenApiPublicationToken() != null) {
+                return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
+            }
+            if (publicationGuard != null && bulkOpenApiGuardMode != BulkOpenApiGuardMode.BULK_SCOPED) {
+                return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
+            }
+        }
+        return withCacheReadLock(action);
+    }
+
+    @Override
     public <T> T withFreshBulkLifecycleDocuments(Set<String> groups, Supplier<T> action) {
         if (publicationGuard != null)
             throw new IllegalStateException("Governed lifecycle must compose its published photograph, not a fresh source");
@@ -1048,7 +1065,9 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
                 || (!isInsideLifecycleSnapshot() && publishedScope.get() == null)
                 || (!cacheLifecycleLock.isWriteLockedByCurrentThread() && publishedScope.get() == null))
-            throw new IllegalStateException("A document fence must be captured inside its prepared or published lifecycle photograph outside transactions");
+            throw new IllegalStateException(
+                    "A document fence must be captured inside its prepared or published lifecycle photograph outside transactions "
+                            + "(run discovery outside @Transactional / Propagation.NOT_SUPPORTED, or use withReadOnlyDocumentProjection / withPublishedBulkOpenApiPublication for immutable structural reads)");
         return newDocumentFence(publishedScope.get());
     }
 
@@ -1065,7 +1084,9 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
             private void validate() {
                 if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-                    throw new IllegalStateException("Response document fences must be read outside operational transactions");
+                    throw new IllegalStateException(
+                            "Response document fences must be read outside operational transactions "
+                                    + "(use withReadOnlyDocumentProjection / withPublishedBulkOpenApiPublication for immutable structural reads inside transactions)");
                 if (closed || Thread.currentThread() != owner)
                     throw new IllegalStateException("The lifecycle document fence is closed or belongs to another thread");
                 deadline.remainingNanos();
@@ -1086,7 +1107,9 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                 if (closed || Thread.currentThread() != owner)
                     throw new IllegalStateException("The lifecycle document fence is closed or belongs to another thread");
                 if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-                    throw new IllegalStateException("Response document fences must be read outside operational transactions");
+                    throw new IllegalStateException(
+                            "Response document fences must be read outside operational transactions "
+                                    + "(use withReadOnlyDocumentProjection / withPublishedBulkOpenApiPublication for immutable structural reads inside transactions)");
                 return withTimedLock(cacheLifecycleLock.readLock(), deadline, verification);
             }
 

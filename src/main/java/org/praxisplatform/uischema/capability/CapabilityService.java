@@ -305,4 +305,15 @@ public interface CapabilityService {
     ) {
         return action.get();
     }
+
+    /**
+     * Resolves only the structural operation descriptors for {@code resourcePath} from the
+     * canonical OpenAPI document or installed photograph, without opening a cross-callback fence
+     * or evaluating host availability rules. Safe in async threads without
+     * {@code RequestContextHolder} and inside operational transactions when backed by an
+     * immutable published photograph.
+     */
+    default java.util.Map<String, CapabilityOperation> structuralOperations(String resourcePath) {
+        return java.util.Map.of();
+    }
 }

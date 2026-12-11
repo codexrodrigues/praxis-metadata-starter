@@ -18,4 +18,20 @@ public interface OptionSourceContextResolver {
             OptionSourceDescriptor descriptor,
             OptionSourceOperation operation
     );
+
+    /**
+     * Resolves execution context combining host-resolved private attributes with an explicit
+     * in-process {@link OptionSourceInvocationContext}. Host-resolved attributes retain
+     * precedence over invocation attributes.
+     */
+    default OptionSourceExecutionContext resolve(
+            OptionSourceDescriptor descriptor,
+            OptionSourceOperation operation,
+            OptionSourceInvocationContext invocationContext
+    ) {
+        OptionSourceExecutionContext base = resolve(descriptor, operation);
+        return invocationContext == null || invocationContext.isEmpty()
+                ? base
+                : base.withInvocationContext(invocationContext);
+    }
 }

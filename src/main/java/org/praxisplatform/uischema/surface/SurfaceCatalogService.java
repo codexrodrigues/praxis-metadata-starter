@@ -332,6 +332,43 @@ public class SurfaceCatalogService {
         );
     }
 
+    /**
+     * Resolves structural {@link RelatedResourceSurface} metadata (with child operations filtered
+     * against canonical OpenAPI capabilities) without running host availability callbacks or
+     * capturing a cross-callback fence. Safe inside or outside operational transactions when backed
+     * by an immutable published photograph.
+     */
+    public Map<String, RelatedResourceSurface> resolveStructuralRelatedResources(String resourceKey) {
+        List<SurfaceDefinition> definitions = requireDefinitions(
+                sort(surfaceDefinitionRegistry.findByResourceKey(resourceKey)),
+                SurfaceCatalogNotFoundException.unknownResourceKey(resourceKey)
+        );
+        if (canonicalCapabilityResolver == null || definitions.stream().noneMatch(definition ->
+                definition.relatedResource() != null && definition.relatedResource().present())) {
+            return Map.of();
+        }
+        java.util.function.Supplier<Map<String, RelatedResourceSurface>> resolve = () -> {
+            boolean published = documents != null && documents.localPublishedBulkOpenApiPublicationToken() != null;
+            Map<String, ChildCapabilities> children = new LinkedHashMap<>();
+            Map<String, RelatedResourceSurface> result = new LinkedHashMap<>();
+            for (SurfaceDefinition definition : definitions) {
+                RelatedResourceSurface child = definition.relatedResource();
+                if (child == null || !child.present()) {
+                    continue;
+                }
+                children.computeIfAbsent(
+                        child.childResourcePath(),
+                        path -> published
+                                ? resolveChildCapabilities(path)
+                                : resolveDirectChildCapabilities(path)
+                );
+                result.put(definition.id(), resolveRelatedResource(definition, children));
+            }
+            return java.util.Collections.unmodifiableMap(result);
+        };
+        return documents != null ? documents.withReadOnlyDocumentProjection(resolve) : resolve.get();
+    }
+
     // A bounded structural phase owns the photograph; contextual resolvers never run under it.
     private <T> T withRelatedProjection(List<SurfaceDefinition> definitions,
             java.util.function.Function<RelatedProjection, T> consumer) {
@@ -341,9 +378,11 @@ public class SurfaceCatalogService {
         if (canonicalCapabilityResolver == null || definitions.stream().noneMatch(definition ->
                 definition.relatedResource() != null && definition.relatedResource().present())) return consumer.apply(null);
         if (documents == null) return consumer.apply(null);
-        if (documents.hasLocalPublishedBulkOpenApiPublication()
-                && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-            throw new IllegalStateException("Discovery projection must start outside operational transactions");
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                && documents.localPublishedBulkOpenApiPublicationToken() != null)
+            throw new IllegalStateException(
+                    "Discovery projection must start outside operational transactions "
+                            + "(run outside @Transactional or use resolveStructuralRelatedResources() for immutable published reads)");
         class Owner implements AutoCloseable {
             RelatedProjection projection;
             @Override public void close() {
@@ -354,7 +393,9 @@ public class SurfaceCatalogService {
             RelatedProjection projection = documents.withSchemaCacheReadLock(() -> {
                 boolean published = documents.hasLocalPublishedBulkOpenApiPublication();
                 if (published && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-                    throw new IllegalStateException("Discovery projection must start outside operational transactions");
+                    throw new IllegalStateException(
+                            "Discovery projection must start outside operational transactions "
+                                    + "(run outside @Transactional or use resolveStructuralRelatedResources() for immutable published reads)");
                 Map<String, ChildCapabilities> children = new LinkedHashMap<>();
                 Map<SurfaceDefinition, RelatedResourceSurface> related = new LinkedHashMap<>();
                 for (var definition : definitions) {

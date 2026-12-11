@@ -139,9 +139,18 @@ public final class OptionSourceRegistry {
         if (resourcePath == null || resourcePath.isBlank() || fieldName == null || fieldName.isBlank()) {
             return Optional.empty();
         }
-        return descriptorsByResource.values().stream()
+        Optional<OptionSourceDescriptor> exact = descriptorsByResource.values().stream()
                 .flatMap(byKey -> byKey.values().stream())
                 .filter(descriptor -> resourcePath.equals(descriptor.resourcePath()))
+                .filter(descriptor -> fieldName.equals(descriptor.effectiveFilterField()))
+                .findFirst();
+        if (exact.isPresent()) {
+            return exact;
+        }
+        String normalizedPath = normalizePath(resourcePath);
+        return descriptorsByResource.values().stream()
+                .flatMap(byKey -> byKey.values().stream())
+                .filter(descriptor -> normalizedPath.equals(normalizePath(descriptor.resourcePath())))
                 .filter(descriptor -> fieldName.equals(descriptor.effectiveFilterField()))
                 .findFirst();
     }
@@ -163,11 +172,37 @@ public final class OptionSourceRegistry {
         if (resourcePath == null || resourcePath.isBlank() || sourceKey == null || sourceKey.isBlank()) {
             return Optional.empty();
         }
-        return descriptorsByResource.values().stream()
+        Optional<OptionSourceDescriptor> exact = descriptorsByResource.values().stream()
                 .flatMap(byKey -> byKey.values().stream())
                 .filter(descriptor -> resourcePath.equals(descriptor.resourcePath()))
                 .filter(descriptor -> sourceKey.equals(descriptor.key()))
                 .findFirst();
+        if (exact.isPresent()) {
+            return exact;
+        }
+        String normalizedPath = normalizePath(resourcePath);
+        return descriptorsByResource.values().stream()
+                .flatMap(byKey -> byKey.values().stream())
+                .filter(descriptor -> normalizedPath.equals(normalizePath(descriptor.resourcePath())))
+                .filter(descriptor -> sourceKey.equals(descriptor.key()))
+                .findFirst();
+    }
+
+    private static String normalizePath(String path) {
+        if (path == null || path.isBlank()) {
+            return "";
+        }
+        String normalized = path.trim();
+        while (normalized.contains("//")) {
+            normalized = normalized.replace("//", "/");
+        }
+        if (!normalized.startsWith("/")) {
+            normalized = "/" + normalized;
+        }
+        if (normalized.length() > 1 && normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        return normalized;
     }
 
     /**

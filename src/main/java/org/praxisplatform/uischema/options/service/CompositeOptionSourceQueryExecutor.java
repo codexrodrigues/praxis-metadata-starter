@@ -79,9 +79,10 @@ public class CompositeOptionSourceQueryExecutor implements OptionSourceQueryExec
             Pageable pageable,
             Collection<Object> includeIds
     ) {
-        OptionSourceExecutionContext context = contextResolver.resolve(descriptor, OptionSourceOperation.FILTER);
-        OptionSourceExecutionRequest<E> request = new OptionSourceExecutionRequest<>(
-                new JpaOptionSourceHostContext<>(entityManager, entityClass, specification),
+        return filterOptions(
+                entityManager,
+                entityClass,
+                specification,
                 filterPayload,
                 descriptor,
                 search,
@@ -90,11 +91,50 @@ public class CompositeOptionSourceQueryExecutor implements OptionSourceQueryExec
                 sortKey,
                 pageable,
                 includeIds,
-                List.of(),
-                context
+                OptionSourceExecutionScope.current().orElse(null)
         );
-        requestValidator.validate(request);
-        return providerRegistry.resolve(descriptor, context, OptionSourceOperation.FILTER).filter(request);
+    }
+
+    @Override
+    public <E> Page<OptionDTO<Object>> filterOptions(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            Object filterPayload,
+            OptionSourceDescriptor descriptor,
+            String search,
+            String searchStrategy,
+            List<LookupFilterRequest> filters,
+            String sortKey,
+            Pageable pageable,
+            Collection<Object> includeIds,
+            OptionSourceInvocationContext invocationContext
+    ) {
+        OptionSourceInvocationContext effectiveInvocation = invocationContext != null && !invocationContext.isEmpty()
+                ? invocationContext
+                : OptionSourceExecutionScope.current().orElse(null);
+        try (OptionSourceExecutionScope ignored = OptionSourceExecutionScope.open(effectiveInvocation)) {
+            OptionSourceExecutionContext context = contextResolver.resolve(
+                    descriptor,
+                    OptionSourceOperation.FILTER,
+                    effectiveInvocation
+            );
+            OptionSourceExecutionRequest<E> request = new OptionSourceExecutionRequest<>(
+                    new JpaOptionSourceHostContext<>(entityManager, entityClass, specification),
+                    filterPayload,
+                    descriptor,
+                    search,
+                    searchStrategy,
+                    filters,
+                    sortKey,
+                    pageable,
+                    includeIds,
+                    List.of(),
+                    context
+            );
+            requestValidator.validate(request);
+            return providerRegistry.resolve(descriptor, context, OptionSourceOperation.FILTER).filter(request);
+        }
     }
 
     @Override
@@ -117,24 +157,56 @@ public class CompositeOptionSourceQueryExecutor implements OptionSourceQueryExec
             List<LookupFilterRequest> filters,
             Collection<Object> ids
     ) {
-        OptionSourceExecutionContext context = contextResolver.resolve(descriptor, OptionSourceOperation.BY_IDS);
-        OptionSourceExecutionRequest<E> request = new OptionSourceExecutionRequest<>(
-                new JpaOptionSourceHostContext<>(entityManager, entityClass, specification),
+        return byIdsOptions(
+                entityManager,
+                entityClass,
+                specification,
                 filterPayload,
                 descriptor,
-                null,
                 filters,
-                null,
-                null,
-                List.of(),
                 ids,
-                context
+                OptionSourceExecutionScope.current().orElse(null)
         );
-        requestValidator.validate(request);
-        List<OptionDTO<Object>> options = providerRegistry
-                .resolve(descriptor, context, OptionSourceOperation.BY_IDS)
-                .byIds(request);
-        return normalizeByIdsResponse(ids, options);
+    }
+
+    @Override
+    public <E> List<OptionDTO<Object>> byIdsOptions(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            Object filterPayload,
+            OptionSourceDescriptor descriptor,
+            List<LookupFilterRequest> filters,
+            Collection<Object> ids,
+            OptionSourceInvocationContext invocationContext
+    ) {
+        OptionSourceInvocationContext effectiveInvocation = invocationContext != null && !invocationContext.isEmpty()
+                ? invocationContext
+                : OptionSourceExecutionScope.current().orElse(null);
+        try (OptionSourceExecutionScope ignored = OptionSourceExecutionScope.open(effectiveInvocation)) {
+            OptionSourceExecutionContext context = contextResolver.resolve(
+                    descriptor,
+                    OptionSourceOperation.BY_IDS,
+                    effectiveInvocation
+            );
+            OptionSourceExecutionRequest<E> request = new OptionSourceExecutionRequest<>(
+                    new JpaOptionSourceHostContext<>(entityManager, entityClass, specification),
+                    filterPayload,
+                    descriptor,
+                    null,
+                    filters,
+                    null,
+                    null,
+                    List.of(),
+                    ids,
+                    context
+            );
+            requestValidator.validate(request);
+            List<OptionDTO<Object>> options = providerRegistry
+                    .resolve(descriptor, context, OptionSourceOperation.BY_IDS)
+                    .byIds(request);
+            return normalizeByIdsResponse(ids, options);
+        }
     }
 
     private List<OptionDTO<Object>> normalizeByIdsResponse(

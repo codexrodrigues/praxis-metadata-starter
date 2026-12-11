@@ -84,4 +84,66 @@ public interface OptionSourceQueryExecutor {
             List<LookupFilterRequest> filters,
             Collection<Object> ids
     );
+
+    /**
+     * Executes a filter in-process with an explicit {@link OptionSourceInvocationContext}
+     * bound for the duration of the call, without requiring {@code RequestContextHolder}.
+     */
+    default <E> Page<OptionDTO<Object>> filterOptions(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            Object filterPayload,
+            OptionSourceDescriptor descriptor,
+            String search,
+            String searchStrategy,
+            List<LookupFilterRequest> filters,
+            String sortKey,
+            Pageable pageable,
+            Collection<Object> includeIds,
+            OptionSourceInvocationContext invocationContext
+    ) {
+        try (OptionSourceExecutionScope ignored = OptionSourceExecutionScope.open(invocationContext)) {
+            return filterOptions(
+                    entityManager,
+                    entityClass,
+                    specification,
+                    filterPayload,
+                    descriptor,
+                    search,
+                    searchStrategy,
+                    filters,
+                    sortKey,
+                    pageable,
+                    includeIds
+            );
+        }
+    }
+
+    /**
+     * Executes a by-ids lookup in-process with an explicit {@link OptionSourceInvocationContext}
+     * bound for the duration of the call, without requiring {@code RequestContextHolder}.
+     */
+    default <E> List<OptionDTO<Object>> byIdsOptions(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            Object filterPayload,
+            OptionSourceDescriptor descriptor,
+            List<LookupFilterRequest> filters,
+            Collection<Object> ids,
+            OptionSourceInvocationContext invocationContext
+    ) {
+        try (OptionSourceExecutionScope ignored = OptionSourceExecutionScope.open(invocationContext)) {
+            return byIdsOptions(
+                    entityManager,
+                    entityClass,
+                    specification,
+                    filterPayload,
+                    descriptor,
+                    filters,
+                    ids
+            );
+        }
+    }
 }

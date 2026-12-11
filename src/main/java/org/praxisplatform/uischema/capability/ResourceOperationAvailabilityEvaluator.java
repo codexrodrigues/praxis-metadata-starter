@@ -60,9 +60,11 @@ public final class ResourceOperationAvailabilityEvaluator {
         if (existing != null && existing.owner == this && java.util.Objects.equals(existing.path, path)) {
             return consumer.apply(existing.operations);
         }
-        if (documents.hasLocalPublishedBulkOpenApiPublication()
-                && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-            throw new IllegalStateException("Discovery projection must start outside operational transactions");
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                && documents.localPublishedBulkOpenApiPublicationToken() != null)
+            throw new IllegalStateException(
+                    "Discovery projection must start outside operational transactions "
+                            + "(run outside @Transactional or use CapabilityService.structuralOperations() for immutable published reads)");
         class Capture implements AutoCloseable {
             OpenApiDocumentService.BulkLifecycleDocumentFence fence;
             @Override public void close() { if (fence != null) fence.close(); }
@@ -72,7 +74,9 @@ public final class ResourceOperationAvailabilityEvaluator {
                 boolean published = documents.hasLocalPublishedBulkOpenApiPublication();
                 if (published && org.springframework.transaction.support.TransactionSynchronizationManager
                         .isActualTransactionActive())
-                    throw new IllegalStateException("Discovery projection must start outside operational transactions");
+                    throw new IllegalStateException(
+                            "Discovery projection must start outside operational transactions "
+                                    + "(run outside @Transactional or use CapabilityService.structuralOperations() for immutable published reads)");
                 var resolved = published
                         ? resolver.resolveOperations(
                                 OpenApiDocumentReaders.readOnlyGroupDocument(documents, documents.resolveGroupFromPath(path), false),

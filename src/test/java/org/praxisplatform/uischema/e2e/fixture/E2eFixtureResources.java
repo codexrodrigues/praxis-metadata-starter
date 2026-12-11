@@ -438,9 +438,21 @@ class EmployeeService extends AbstractBaseResourceService<
         return Optional.of("e2e");
     }
 
+    private String resolvePrincipalName() {
+        var scope = org.praxisplatform.uischema.options.service.OptionSourceExecutionScope.current();
+        if (scope.isPresent() && scope.get().principal() != null) {
+            return scope.get().principal().getName();
+        }
+        if (org.springframework.web.context.request.RequestContextHolder.getRequestAttributes() != null
+                && request.getUserPrincipal() != null) {
+            return request.getUserPrincipal().getName();
+        }
+        return null;
+    }
+
     @Override
     protected ResourceFilterAccessScope<EmployeeEntity> resolveResourceFilterAccessScope() {
-        String principalName = request.getUserPrincipal() == null ? null : request.getUserPrincipal().getName();
+        String principalName = resolvePrincipalName();
         if ("blocked-resource-user".equals(principalName)) {
             return ResourceFilterAccessScope.denied();
         }
@@ -487,7 +499,7 @@ class EmployeeService extends AbstractBaseResourceService<
             OptionSourceOperation operation,
             EmployeeFilterDTO filter
     ) {
-        String principalName = request.getUserPrincipal() == null ? null : request.getUserPrincipal().getName();
+        String principalName = resolvePrincipalName();
         if ("blocked-option-source-user".equals(principalName)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No option-source rows are authorized.");
         }

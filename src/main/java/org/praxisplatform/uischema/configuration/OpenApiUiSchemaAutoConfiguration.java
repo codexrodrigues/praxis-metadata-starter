@@ -60,11 +60,13 @@ import org.praxisplatform.uischema.options.diagnostics.OptionSourcePublicationIn
 import org.praxisplatform.uischema.options.service.CompositeOptionSourceQueryExecutor;
 import org.praxisplatform.uischema.options.service.DefaultOptionSourceProviderRegistry;
 import org.praxisplatform.uischema.options.service.DefaultOptionSourceContextResolver;
+import org.praxisplatform.uischema.options.service.InProcessOptionSourceService;
 import org.praxisplatform.uischema.options.service.OptionSourceContextResolver;
 import org.praxisplatform.uischema.options.service.OptionSourceProvider;
 import org.praxisplatform.uischema.options.service.OptionSourceProviderRegistry;
 import org.praxisplatform.uischema.options.service.OptionSourceQueryExecutor;
 import org.praxisplatform.uischema.options.service.jpa.JpaOptionSourceProvider;
+import org.praxisplatform.uischema.schema.FilteredSchemaProjectionService;
 import org.praxisplatform.uischema.schema.FilteredSchemaReferenceResolver;
 import org.praxisplatform.uischema.schema.SchemaReferenceResolver;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
@@ -528,6 +530,22 @@ public class OpenApiUiSchemaAutoConfiguration {
             ObjectProvider<OptionSourcePublicationInventory> inventories
     ) {
         return new OptionSourcePublicationDiagnostics(optionSourceRegistry, inventories.orderedStream().toList());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public InProcessOptionSourceService inProcessOptionSourceService(
+            OptionSourceRegistry optionSourceRegistry,
+            OptionSourceQueryExecutor optionSourceQueryExecutor,
+            ObjectProvider<BaseResourceQueryService<?, ?, ?>> queryServices,
+            ObjectMapper objectMapper
+    ) {
+        return new InProcessOptionSourceService(
+                optionSourceRegistry,
+                optionSourceQueryExecutor,
+                queryServices,
+                objectMapper
+        );
     }
 
     private OptionSourceRegistry resolveRegistryForAggregation(BaseResourceQueryService<?, ?, ?> service) {
@@ -1247,6 +1265,42 @@ public class OpenApiUiSchemaAutoConfiguration {
                 resourceStructuralCapabilityResolver,
                 bulkLifecycle::getIfAvailable,
                 bulkContractProvider::getIfAvailable
+        );
+    }
+
+    /**
+     * Publica o servico canonico de projecao in-process para {@code /schemas/filtered}, utilizavel
+     * tanto pelo {@link ApiDocsController} quanto por threads assincronas sem {@code RequestContextHolder}.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public FilteredSchemaProjectionService filteredSchemaProjectionService(
+            ObjectMapper objectMapper,
+            OpenApiDocsSupport openApiDocsSupport,
+            OpenApiDocumentService openApiDocumentService,
+            CanonicalOperationResolver canonicalOperationResolver,
+            SchemaReferenceResolver schemaReferenceResolver,
+            CanonicalCapabilityResolver canonicalCapabilityResolver,
+            ObjectProvider<OptionSourceRegistry> optionSourceRegistryProvider,
+            ObjectProvider<ReactiveDeterminationMetadataCompiler> reactiveDeterminationMetadataCompilerProvider,
+            ObjectProvider<CustomFieldSchemaEnricher> customFieldSchemaEnricherProvider,
+            ObjectProvider<ResourceTenantContextResolver> resourceTenantContextResolverProvider,
+            ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceIdentityResolver> apiResourceIdentityResolverProvider,
+            ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver> apiResourceQuickFilterResolverProvider
+    ) {
+        return new FilteredSchemaProjectionService(
+                objectMapper,
+                openApiDocsSupport,
+                openApiDocumentService,
+                canonicalOperationResolver,
+                schemaReferenceResolver,
+                canonicalCapabilityResolver,
+                optionSourceRegistryProvider,
+                reactiveDeterminationMetadataCompilerProvider.getIfAvailable(),
+                customFieldSchemaEnricherProvider.getIfAvailable(),
+                resourceTenantContextResolverProvider.getIfAvailable(),
+                apiResourceIdentityResolverProvider.getIfAvailable(),
+                apiResourceQuickFilterResolverProvider.getIfAvailable()
         );
     }
 

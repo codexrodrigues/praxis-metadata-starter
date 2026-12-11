@@ -631,9 +631,11 @@ public class DefaultCapabilityService implements CapabilityService {
     // after it closes; the short final fence rejects drift even when a host caught a denial.
     private <T> T withCanonicalProjection(String resourcePath,
             java.util.function.Function<CanonicalProjection, T> consumer) {
-        if (openApiDocumentService.hasLocalPublishedBulkOpenApiPublication()
-                && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-            throw new IllegalStateException("Discovery projection must start outside operational transactions");
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                && openApiDocumentService.localPublishedBulkOpenApiPublicationToken() != null)
+            throw new IllegalStateException(
+                    "Discovery projection must start outside operational transactions "
+                            + "(run outside @Transactional or use structuralOperations() for immutable published reads)");
         class Owner implements AutoCloseable {
             CanonicalProjection projection;
             @Override public void close() {
@@ -646,7 +648,9 @@ public class DefaultCapabilityService implements CapabilityService {
                 // enclosing schema scope and final fence independently validate a governed tuple.
                 boolean published = openApiDocumentService.hasLocalPublishedBulkOpenApiPublication();
                 if (published && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
-                    throw new IllegalStateException("Discovery projection must start outside operational transactions");
+                    throw new IllegalStateException(
+                            "Discovery projection must start outside operational transactions "
+                                    + "(run outside @Transactional or use structuralOperations() for immutable published reads)");
                 Map<String, Boolean> indicators;
                 Map<String, CapabilityOperation> operations;
                 if (published) {
@@ -666,6 +670,27 @@ public class DefaultCapabilityService implements CapabilityService {
             if (projection.fence() != null) projection.fence().verify();
             return result;
         }
+    }
+
+    @Override
+    public Map<String, CapabilityOperation> structuralOperations(String resourcePath) {
+        if (canonicalCapabilityResolver == null) {
+            return Map.of();
+        }
+        if (openApiDocumentService == null) {
+            return Map.copyOf(canonicalCapabilityResolver.resolveOperations(resourcePath));
+        }
+        return openApiDocumentService.withReadOnlyDocumentProjection(() -> {
+            if (openApiDocumentService.localPublishedBulkOpenApiPublicationToken() != null) {
+                var document = OpenApiDocumentReaders.readOnlyGroupDocument(
+                        openApiDocumentService,
+                        openApiDocumentService.resolveGroupFromPath(resourcePath),
+                        false
+                );
+                return Map.copyOf(canonicalCapabilityResolver.resolveOperations(document, resourcePath));
+            }
+            return Map.copyOf(canonicalCapabilityResolver.resolveOperations(resourcePath));
+        });
     }
 
     private record CanonicalProjection(Map<String, Boolean> indicators,
