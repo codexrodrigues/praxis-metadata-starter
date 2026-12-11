@@ -125,8 +125,8 @@ public class CustomOpenApiResolver extends ModelResolver {
             List<String> compNames = CompositeIdSupport.componentNames(rawClass);
             if (!compNames.isEmpty() && type.isSchemaProperty()) {
                 Map<String, Object> uiExt = getUIExtensionMap(primitive);
-                uiExt.putIfAbsent("compositeIdComponents", compNames);
-                uiExt.putIfAbsent("compositeIdSeparator", CompositeIdSupport.SEPARATOR);
+                uiExt.putIfAbsent(FieldConfigProperties.COMPOSITE_ID_COMPONENTS.getValue(), compNames);
+                uiExt.putIfAbsent(FieldConfigProperties.COMPOSITE_ID_SEPARATOR.getValue(), CompositeIdSupport.SEPARATOR);
             }
             return primitive;
         }
@@ -1411,7 +1411,7 @@ public class CustomOpenApiResolver extends ModelResolver {
                         : FieldControlType.RANGE_SLIDER.getValue();
                 if (!monetaryRange) {
                     // Numeric range filters should default to dual-thumb mode in consumers.
-                    uiExtension.putIfAbsent("mode", "range");
+                    uiExtension.putIfAbsent(FieldConfigProperties.MODE.getValue(), "range");
                 }
                 if (percentRange) {
                     uiExtension.putIfAbsent(

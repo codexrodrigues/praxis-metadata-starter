@@ -356,7 +356,17 @@ public enum FieldConfigProperties {
     /** Modo de edição e renderização para controles {@code textarea} ({@code x-ui.textAreaMode}) */
     TEXT_AREA_MODE("textAreaMode"),
     /** Formato do conteúdo textual em apresentação declarativa ({@code x-ui.contentFormat}) */
-    CONTENT_FORMAT("contentFormat");
+    CONTENT_FORMAT("contentFormat"),
+
+    // ----------------------------------------------------------
+    // 16. Controles de Faixa e Identificadores Compostos Emitidos
+    // ----------------------------------------------------------
+    /** Modo operacional de controles de faixa/slider emitido automaticamente ({@code x-ui.mode}) */
+    MODE("mode"),
+    /** Lista ordenada dos nomes dos componentes de um identificador composto ({@code x-ui.compositeIdComponents}) */
+    COMPOSITE_ID_COMPONENTS("compositeIdComponents"),
+    /** Separador de fio adotado para compor e decompor identificadores compostos ({@code x-ui.compositeIdSeparator}) */
+    COMPOSITE_ID_SEPARATOR("compositeIdSeparator");
 
     // --- Store the string value ---
     private final String value;

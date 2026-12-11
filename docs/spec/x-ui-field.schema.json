@@ -140,7 +140,12 @@
       ]
     },
     "group": { "type": "string" },
-    "order": { "type": "integer" },
+    "order": {
+      "oneOf": [
+        { "type": "integer" },
+        { "type": "string", "pattern": "^-?[0-9]+$" }
+      ]
+    },
     "width": { "oneOf": [ { "type": "number" }, { "type": "string" } ] },
     "isFlex": { "type": "boolean" },
     "displayOrientation": { "type": "string" },
@@ -268,7 +273,12 @@
 
     "inlineEditing": { "type": "boolean" },
     "transformValueFunction": { "type": "string" },
-    "debounceTime": { "type": "number", "minimum": 0 },
+    "debounceTime": {
+      "oneOf": [
+        { "type": "number", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
+      ]
+    },
     "helpText": { "type": "string" },
     "hint": { "type": "string" },
     "tooltipOnHover": { "type": ["string", "boolean"] },
@@ -868,13 +878,28 @@
     "numericStep": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
     "numericMin": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
     "numericMax": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
-    "numericMaxLength": { "type": "integer", "minimum": 0 },
+    "numericMaxLength": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
 
     "required": { "type": "boolean" },
     "requiredMessage": { "type": "string" },
-    "minLength": { "type": "integer", "minimum": 0 },
+    "minLength": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
     "minLengthMessage": { "type": "string" },
-    "maxLength": { "type": "integer", "minimum": 0 },
+    "maxLength": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
     "maxLengthMessage": { "type": "string" },
     "min": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
     "max": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
@@ -914,7 +939,12 @@
     "maxFileSize": { "type": "number", "minimum": 0 },
     "customValidator": { "type": "string" },
     "asyncValidator": { "type": "string" },
-    "minWords": { "type": "integer", "minimum": 0 },
+    "minWords": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
     "validationTrigger": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
     "validationTriggers": { "type": "array", "items": { "type": "string" } },
     "validationDebounce": { "type": "number", "minimum": 0 },
@@ -945,6 +975,22 @@
         "rangeMessage": { "type": "string" },
         "conditionalRequired": { "$ref": "#/definitions/jsonLogicExpression" }
       }
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["single", "range"],
+      "description": "Slider or range control mode emitted automatically (e.g., 'range' for dual-thumb numeric BETWEEN filters)."
+    },
+    "compositeIdComponents": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1,
+      "description": "Ordered component property names of a composite identifier field emitted from CompositeIdSupport."
+    },
+    "compositeIdSeparator": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Wire separator token used to encode and decode composite identifier components."
     }
   },
   "definitions": {

@@ -6,14 +6,19 @@ import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
+import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.annotations.extensions.ExtensionProperty;
 import io.swagger.v3.oas.models.media.Schema;
+import jakarta.persistence.Embeddable;
 import org.junit.jupiter.api.Test;
 import org.praxisplatform.uischema.FieldConfigProperties;
 import org.praxisplatform.uischema.FieldControlType;
 import org.praxisplatform.uischema.FieldDataType;
+import org.praxisplatform.uischema.ValidationProperties;
 import org.praxisplatform.uischema.authoring.XUiFieldSchemaRegistry;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
+import org.praxisplatform.uischema.filter.annotation.Filterable;
 
 import java.lang.annotation.Annotation;
 import java.math.BigDecimal;
@@ -120,19 +125,118 @@ class FieldConfigPropertiesSchemaParityTest {
         JsonSchema fieldSchema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
                 .getSchema(XUiFieldSchemaRegistry.loadSchema(objectMapper));
 
-        for (Map.Entry<String, String> invalid : List.of(
+        for (Map.Entry<String, Object> invalid : List.<Map.Entry<String, Object>>of(
                 Map.entry("textAreaMode", "rtf"),
                 Map.entry("contentFormat", "docx"),
                 Map.entry("valueLabelDisplay", "always"),
                 Map.entry("tone", "rainbow"),
                 Map.entry("toneTrue", "rainbow"),
-                Map.entry("toneFalse", "rainbow")
+                Map.entry("toneFalse", "rainbow"),
+                Map.entry("order", "abc"),
+                Map.entry("maxLength", "-5"),
+                Map.entry("debounceTime", "fast"),
+                Map.entry("mode", "invalid"),
+                Map.entry("compositeIdComponents", List.of())
         )) {
             Set<ValidationMessage> errors = fieldSchema.validate(
                     objectMapper.valueToTree(Map.of("label", "Exemplo", invalid.getKey(), invalid.getValue()))
             );
             assertFalse(errors.isEmpty(),
                     () -> invalid.getKey() + "=" + invalid.getValue() + " must be rejected by x-ui-field.schema.json");
+        }
+    }
+
+    @Test
+    void numericStringPropertiesRangeModeAndCompositeIdOutputsPassStrictFieldSchema() {
+        JsonSchema fieldSchema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(XUiFieldSchemaRegistry.loadSchema(objectMapper));
+
+        ModelConverters converters = new ModelConverters();
+        converters.addConverter(new CustomOpenApiResolver(objectMapper));
+        Schema<?> dtoSchema = converters.resolveAsResolvedSchema(
+                new AnnotatedType(SampleResourceFilterDTO.class).resolveAsRef(false)
+        ).schema;
+        assertNotNull(dtoSchema);
+        assertNotNull(dtoSchema.getProperties());
+
+        Map<String, Object> codeXui = getXui(dtoSchema.getProperties().get("entryCode"));
+        assertEquals("10", codeXui.get(FieldConfigProperties.ORDER.getValue()));
+        assertEquals("300", codeXui.get(FieldConfigProperties.DEBOUNCE_TIME.getValue()));
+        assertEquals("2", codeXui.get(ValidationProperties.MIN_LENGTH.getValue()));
+        assertEquals("80", codeXui.get(ValidationProperties.MAX_LENGTH.getValue()));
+        assertEquals("3", codeXui.get(ValidationProperties.MIN_WORDS.getValue()));
+        assertEquals("10", codeXui.get(FieldConfigProperties.NUMERIC_MAX_LENGTH.getValue()));
+        assertTrue(XUiFieldSchemaRegistry.findUnknownTopLevelKeys(codeXui).isEmpty());
+        Set<ValidationMessage> codeErrors = fieldSchema.validate(objectMapper.valueToTree(codeXui));
+        assertTrue(codeErrors.isEmpty(), "String-serialized numeric properties must pass x-ui-field.schema.json: " + codeErrors);
+
+        Map<String, Object> rangeXui = getXui(dtoSchema.getProperties().get("scoreBetween"));
+        assertEquals("range", rangeXui.get(FieldConfigProperties.MODE.getValue()));
+        assertTrue(XUiFieldSchemaRegistry.findUnknownTopLevelKeys(rangeXui).isEmpty());
+        Set<ValidationMessage> rangeErrors = fieldSchema.validate(objectMapper.valueToTree(rangeXui));
+        assertTrue(rangeErrors.isEmpty(), "Numeric BETWEEN filter with mode=range must pass x-ui-field.schema.json: " + rangeErrors);
+
+        Map<String, Object> compositeXui = getXui(dtoSchema.getProperties().get("entryId"));
+        assertEquals(List.of("tenantId", "entrySequence"),
+                compositeXui.get(FieldConfigProperties.COMPOSITE_ID_COMPONENTS.getValue()));
+        assertEquals(":", compositeXui.get(FieldConfigProperties.COMPOSITE_ID_SEPARATOR.getValue()));
+        assertTrue(XUiFieldSchemaRegistry.findUnknownTopLevelKeys(compositeXui).isEmpty());
+        Set<ValidationMessage> compositeErrors = fieldSchema.validate(objectMapper.valueToTree(compositeXui));
+        assertTrue(compositeErrors.isEmpty(), "Composite ID metadata must pass x-ui-field.schema.json: " + compositeErrors);
+    }
+
+    @Embeddable
+    private static class SampleEntryId {
+        private Long tenantId;
+        private Long entrySequence;
+
+        public Long getTenantId() {
+            return tenantId;
+        }
+
+        public Long getEntrySequence() {
+            return entrySequence;
+        }
+    }
+
+    private static class SampleResourceFilterDTO {
+        @UISchema(
+                label = "Codigo",
+                type = FieldDataType.TEXT,
+                order = 10,
+                debounceTime = 300,
+                minLength = 2,
+                maxLength = 80,
+                minWords = 3,
+                numericMaxLength = "10"
+        )
+        String entryCode;
+
+        @UISchema(
+                label = "Pontuacao",
+                type = FieldDataType.NUMBER,
+                controlType = FieldControlType.RANGE_SLIDER
+        )
+        @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "score")
+        List<Integer> scoreBetween;
+
+        @UISchema(
+                label = "Registro",
+                type = FieldDataType.TEXT,
+                controlType = FieldControlType.INPUT
+        )
+        SampleEntryId entryId;
+
+        public String getEntryCode() {
+            return entryCode;
+        }
+
+        public List<Integer> getScoreBetween() {
+            return scoreBetween;
+        }
+
+        public SampleEntryId getEntryId() {
+            return entryId;
         }
     }
 
