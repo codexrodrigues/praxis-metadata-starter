@@ -971,6 +971,22 @@ class PlatformOpenApiPerformanceAndTokenTest {
                 RequestMappingInfo.paths("/api/employees/det-b").methods(RequestMethod.POST).build(),
                 new HandlerMethod(empCtrl, EmployeesIdentityController.class.getMethod("childByKey"))));
 
+        ObjectNode formDoc = (ObjectNode) MAPPER.readTree("""
+                {
+                  "openapi": "3.1.0",
+                  "paths": {
+                    "/api/employees": {
+                      "post": {"operationId": "createEmployee", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EmpForm"}}}}}
+                    }
+                  },
+                  "components": {"schemas": {
+                    "EmpForm": {"type": "object", "properties": {
+                      "a": {"type": "string"}, "b": {"type": "string"}, "c": {"type": "string"}, "d": {"type": "string"}
+                    }}
+                  }}
+                }
+                """);
+
         ObjectNode detDoc = (ObjectNode) MAPPER.readTree("""
                 {
                   "openapi": "3.1.0",
@@ -1026,16 +1042,22 @@ class PlatformOpenApiPerformanceAndTokenTest {
         var compiler = new ReactiveDeterminationMetadataCompiler(
                 registry, opResolver, new FilteredSchemaReferenceResolver(), docs);
         var formRef = new CanonicalOperationRef("determinations", "createEmployee", "/api/employees", "POST");
-        JsonNode formSchema = detDoc.path("components").path("schemas").path("EmpForm");
+        JsonNode formSchema = formDoc.path("components").path("schemas").path("EmpForm");
 
         org.mockito.Mockito.clearInvocations(detMvc, docs);
-        assertThat(compiler.compile(formRef, "request", detDoc, formSchema, false)).hasSize(3);
+        assertThat(compiler.compile(formRef, "request", formDoc, formSchema, false)).hasSize(3);
         verify(detMvc, times(1)).getHandlerMethods();
         verify(docs, times(1)).getDocumentForGroup("determinations");
         verify(docs, times(0)).getDocumentForGroupStrict(anyString());
 
-        assertThat(compiler.compile(formRef, "request", detDoc, formSchema, true)).hasSize(3);
+        assertThat(compiler.compile(formRef, "request", formDoc, formSchema, true)).hasSize(3);
         verify(detMvc, times(2)).getHandlerMethods();
+        verify(docs, times(1)).getDocumentForGroup("determinations");
+        verify(docs, times(1)).getDocumentForGroupStrict("determinations");
+
+        // When the schemaDocument already owns the determination operations, non-strict compilation reuses it without refetching the group.
+        assertThat(compiler.compile(formRef, "request", detDoc, formSchema, false)).hasSize(3);
+        verify(detMvc, times(3)).getHandlerMethods();
         verify(docs, times(1)).getDocumentForGroup("determinations");
         verify(docs, times(1)).getDocumentForGroupStrict("determinations");
     }
