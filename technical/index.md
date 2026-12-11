@@ -27,6 +27,7 @@ Material técnico e de engenharia do `praxis-metadata-starter`.
 - [RFC (`PLAT-EVO-D`) - Declarative `k-anonymity` in `AbstractReadOnlyResourceService`](READ-ONLY-K-ANONYMITY-RFC.html)
 - [RFC (`PLAT-EVO-E`) - `VersionedAsyncCommandOrchestrator`](VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.html)
 - [RFC (`PLAT-EVO-F`) - Cross-OS Private File Custody (`PrivateFileCustody`)](PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.html)
+- [RFC (`PLAT-EVO-G`) - Typed Field-Level `x-ui` Annotations (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`)](TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.html)
 
 ## Registros de rollout e piloto
 

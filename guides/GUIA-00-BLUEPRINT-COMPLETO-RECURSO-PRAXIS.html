@@ -530,21 +530,48 @@ e <code>workflowInitial()</code>; mutuamente exclusivos; proibido
 <code>select-options-legacy-string-deprecated</code>,
 <code>select-options-mutual-exclusivity</code>,
 <code>ui-option-label-invalid</code> e
-<code>ui-option-icon-not-snake-case</code>); e
-<code>extraProperties</code> de apresentação
+<code>ui-option-icon-not-snake-case</code>); use <code>@UiFormat</code>
+(<code>currency</code>, <code>locale</code>, <code>decimalPlaces</code>,
+<code>displayFormat</code>, <code>currencyPosition</code>,
+<code>showCurrencySymbol</code>, <code>allowNegative</code>) para
+formatação escalar/compartilhada, <code>@UiRange</code>
+(<code>@UiRangePreset</code>, <code>@UiRangeMark</code>,
+<code>@UiRangeBand</code>, <code>operatorModes</code>,
+<code>showAnchors</code>, <code>sliderStep</code>,
+<code>panelTitle</code>, <code>panelIcon</code>) para controles de
+faixa, <code>@UiPresentation</code> (<code>presenter</code>,
+<code>appearance</code>, <code>tone</code>, <code>icon</code>,
+<code>label</code>, <code>prefix</code>, <code>suffix</code>,
+<code>badge</code>, <code>tooltip</code>,
+<code>iconTrue</code>/<code>iconFalse</code>/<code>labelTrue</code>/<code>labelFalse</code>/<code>toneTrue</code>/<code>toneFalse</code>,
+<code>copyable</code>/<code>details</code>/<code>expandable</code>/<code>linkable</code>)
+para apresentação declarativa em leitura/tabela, e
+<code>@UiDateRange</code> (<code>builtInShortcuts</code>,
+<code>@UiDateRangePreset</code>, <code>presetPlacement</code>,
+<code>quickPresetsEnabled</code>/<code>MaxVisible</code>/<code>Position</code>),
+e <code>@UiInlineOverlay</code> (<code>applyMode</code>,
+<code>applyAction</code>, <code>cancelAction</code>,
+<code>clearAction</code> em qualquer controle <code>INLINE_*</code>),
+com períodos móveis por tenant/data injetados por requisição em
+<code>/schemas/filtered</code> via
+<code>DateRangeShortcutProvider</code> SPI (<code>order</code>,
+<code>placement</code>, <code>referenceDate(ZoneId)</code>), e
+<code>INLINE_RELATIVE_PERIOD</code> usando
+<code>@UISchema(optionItems / optionEnum)</code> ou defaults do
+componente (ver
+<code>docs/guides/TYPED-XUI-ANNOTATIONS-GUIDE.md</code>); atributos
+booleanos legados na raiz
 (<code>labelTrue</code>/<code>labelFalse</code>,
 <code>toneTrue</code>/<code>toneFalse</code>,
-<code>presentation.presenter</code>, <code>presentation.prefix</code>,
-<code>presentation.suffix</code>, <code>presentation.tooltip</code>,
-<code>presentationRules</code> —
+<code>iconTrue</code>/<code>iconFalse</code>) permanecem atributos
+tipados diretos de <code>@UISchema</code> quando necessários para
+compatibilidade na raiz, reservando <code>extraProperties</code> apenas
+para regras condicionais e bindings especializados não-estáticos
+(<code>presentationRules</code> —
 <code>FieldConfigProperties.PRESENTATION_RULES</code> em Json Logic
 canônico validado fail-closed com precedência <code>first-match</code>
-em tabela/resumo, além das chaves canônicas de faixa monetária de
-<code>FieldConfigProperties</code> como <code>currency</code>,
-<code>inlinePanelTitle</code>, <code>inlinePanelIcon</code>,
-<code>showAnchors</code>, <code>operatorModes</code>,
-<code>sliderStep</code>, <code>quickPresets</code>, <code>marks</code>,
-<code>semanticBands</code> e <code>inlineDistribution</code>).</td>
+em tabela/resumo —, <code>inlineDistribution</code> e
+<code>presentation.interactions.quickView</code>).</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong>4</strong></td>
@@ -722,12 +749,11 @@ multi-operador sobre o mesmo atributo
 (<code>LIKE</code>/<code>STARTS_WITH</code>/<code>EQUAL</code>/<code>IN</code>,
 intervalos <code>BETWEEN</code> com
 <code>DATE_RANGE</code>/<code>PRICE_RANGE</code>/<code>INLINE_CURRENCY_RANGE</code>
-— incluindo chaves <code>FieldConfigProperties</code> de popover
-monetário como <code>inlinePanelTitle</code>,
-<code>inlinePanelIcon</code>, <code>showAnchors</code>,
-<code>operatorModes</code>, <code>quickPresets</code>,
-<code>marks</code>, <code>semanticBands</code>,
-<code>inlineDistribution</code>, janelas relativas
+— usando <code>@UiFormat</code> + <code>@UiRange</code> /
+<code>@UiRangePreset</code> / <code>@UiRangeMark</code> /
+<code>@UiRangeBand</code> para popover monetário e
+<code>inlineDistribution</code> quando houver histograma, janelas
+relativas
 <code>IN_LAST_DAYS</code>/<code>IN_NEXT_DAYS</code>/<code>ON_DATE</code>,
 <strong>janelas de ausência/estagnação e auditoria de nulidade</strong>
 <code>IS_NULL</code>/<code>IS_NOT_NULL</code>/<code>IS_FALSE</code>,
@@ -1653,11 +1679,11 @@ atende nativamente aos quatro modos do popover inline
 apenas quando integrações externas exigirem parâmetros planos). Utilize
 <code>@UISchema</code> com
 <code>numericFormat = NumericFormat.CURRENCY</code>, ícone
-<code>snake_case</code> minúsculo (<code>"payments"</code>) e
-<code>extraProperties</code> tipadas de
-<code>FieldConfigProperties</code> validadas por
-<code>x-ui-field.schema.json</code> (sem inventar chaves fora do
-schema):</p>
+<code>snake_case</code> minúsculo (<code>"payments"</code>) combinado às
+anotações tipadas <code>@UiFormat</code> e <code>@UiRange</code>
+(<code>@UiRangePreset</code> com <code>min</code>/<code>max</code>,
+<code>@UiRangeMark</code>, <code>@UiRangeBand</code>), evitando JSON
+escapado em <code>extraProperties</code>:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Faixa de remuneração bruta contratual utilizada para filtrar registros.&quot;</span><span class="op">)</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span></span>
@@ -1668,21 +1694,27 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    numericMin <span class="op">=</span> <span class="st">&quot;0&quot;</span><span class="op">,</span></span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    numericMax <span class="op">=</span> <span class="st">&quot;50000&quot;</span><span class="op">,</span></span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    numericStep <span class="op">=</span> <span class="st">&quot;100&quot;</span><span class="op">,</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;payments&quot;</span><span class="op">,</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    extraProperties <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;currency&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;BRL&quot;</span><span class="op">),</span></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;locale&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;pt-BR&quot;</span><span class="op">),</span></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;inlinePanelTitle&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;Faixa salarial contratada&quot;</span><span class="op">),</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;inlinePanelIcon&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;payments&quot;</span><span class="op">),</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;showAnchors&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;auto&quot;</span><span class="op">),</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;operatorModes&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;[</span><span class="sc">\&quot;</span><span class="st">between</span><span class="sc">\&quot;</span><span class="st">,</span><span class="sc">\&quot;</span><span class="st">gte</span><span class="sc">\&quot;</span><span class="st">,</span><span class="sc">\&quot;</span><span class="st">lte</span><span class="sc">\&quot;</span><span class="st">,</span><span class="sc">\&quot;</span><span class="st">eq</span><span class="sc">\&quot;</span><span class="st">]&quot;</span><span class="op">),</span></span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;defaultOperatorMode&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;between&quot;</span><span class="op">),</span></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;sliderStep&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;500&quot;</span><span class="op">),</span></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;quickPresets&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;[{</span><span class="sc">\&quot;</span><span class="st">id</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">upto-5k</span><span class="sc">\&quot;</span><span class="st">,</span><span class="sc">\&quot;</span><span class="st">label</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">Até R$ 5 mil</span><span class="sc">\&quot;</span><span class="st">,</span><span class="sc">\&quot;</span><span class="st">maxPrice</span><span class="sc">\&quot;</span><span class="st">:5000,</span><span class="sc">\&quot;</span><span class="st">mode</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">lte</span><span class="sc">\&quot;</span><span class="st">}]&quot;</span><span class="op">)</span></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a><span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span> relation <span class="op">=</span> <span class="st">&quot;baseSalary&quot;</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">List</span><span class="op">&lt;</span><span class="bu">BigDecimal</span><span class="op">&gt;</span> salaryBetween<span class="op">;</span></span></code></pre></div></li>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;payments&quot;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="at">@UiFormat</span><span class="op">(</span>currency <span class="op">=</span> <span class="st">&quot;BRL&quot;</span><span class="op">,</span> locale <span class="op">=</span> <span class="st">&quot;pt-BR&quot;</span><span class="op">,</span> decimalPlaces <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="at">@UiRange</span><span class="op">(</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    panelTitle <span class="op">=</span> <span class="st">&quot;Faixa salarial contratada&quot;</span><span class="op">,</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    panelIcon <span class="op">=</span> <span class="st">&quot;payments&quot;</span><span class="op">,</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    showAnchors <span class="op">=</span> UiAutoBoolean<span class="op">.</span><span class="fu">AUTO</span><span class="op">,</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    operatorModes <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">GTE</span><span class="op">,</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">LTE</span><span class="op">,</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">EQ</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">},</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    defaultOperatorMode <span class="op">=</span> RangeOperatorMode<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    sliderStep <span class="op">=</span> <span class="st">&quot;500&quot;</span><span class="op">,</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    presets <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UiRangePreset</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;upto-5k&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Até R$ 5 mil&quot;</span><span class="op">,</span> max <span class="op">=</span> <span class="st">&quot;5000&quot;</span><span class="op">,</span> mode <span class="op">=</span> RangeOperatorMode<span class="op">.</span><span class="fu">LTE</span><span class="op">)</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span> relation <span class="op">=</span> <span class="st">&quot;baseSalary&quot;</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">List</span><span class="op">&lt;</span><span class="bu">BigDecimal</span><span class="op">&gt;</span> salaryBetween<span class="op">;</span></span></code></pre></div></li>
 <li><p><strong>Auditoria de Completude Cadastral e Predicados de
 Ausência/Estagnação (<code>IS_NULL</code> / <code>IS_NOT_NULL</code> /
 <code>IS_FALSE</code> / Anti-Event Windows):</strong> criar filtros

@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Guia Prático — Annotations Tipadas de Metadados `x-ui` (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`)</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">Guia Prático — Annotations Tipadas de Metadados `x-ui`
+(`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`,
+`@UiInlineOverlay`)</h1>
+</header>
+<h1
+id="guia-prático-annotations-tipadas-de-metadados-x-ui-uiformat-uirange-uipresentation-uidaterange-uiinlineoverlay">Guia
+Prático — Annotations Tipadas de Metadados <code>x-ui</code>
+(<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>)</h1>
+<p>Este guia descreve como declarar formatação escalar, configurações de
+faixa numérica/temporal, apresentação declarativa de leitura/tabela,
+atalhos de intervalo de datas (estáticos e dinâmicos por requisição) e
+overlays inline usando annotations Java tipadas — eliminando JSON
+escapado e strings soltas em
+<code>@UISchema(extraProperties = ...)</code>.</p>
+<p>Especificação técnica completa: <a
+href="../technical/TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md"><code>TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md</code></a>
+e <a
+href="../spec/x-ui-field.schema.json"><code>x-ui-field.schema.json</code></a>.</p>
+<hr />
+<h2 id="visão-geral-das-annotations-e-precedência">1. Visão Geral das
+Annotations e Precedência</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Annotation</th>
+<th>Alvo principal</th>
+<th>Contrato publicado em <code>x-ui</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@UiFormat</code></td>
+<td>Campos monetários, decimais, numéricos escalares/faixa e
+temporais</td>
+<td><code>currency</code>, <code>locale</code>,
+<code>currencyPosition</code>, <code>showCurrencySymbol</code>,
+<code>decimalPlaces</code>, <code>allowNegative</code>,
+<code>displayFormat</code> (+ inferência de
+<code>valuePresentation</code>)</td>
+</tr>
+<tr>
+<td><code>@UiRange</code></td>
+<td><code>PRICE_RANGE</code>, <code>INLINE_CURRENCY_RANGE</code>,
+<code>RANGE_SLIDER</code>, <code>INLINE_RANGE</code>,
+<code>SLIDER</code></td>
+<td><code>quickPresets</code>, <code>quickPresetsAuto</code>,
+<code>operatorModes</code>, <code>defaultOperatorMode</code>,
+<code>marks</code>, <code>semanticBands</code>,
+<code>inlinePanelTitle</code>, <code>sliderStep</code>,
+<code>minDistance</code>, etc.</td>
+</tr>
+<tr>
+<td><code>@UiPresentation</code></td>
+<td>Colunas/campos de exibição (badges, chips, booleanos, ícones,
+afixos, interações)</td>
+<td><code>presentation.*</code> (com merge não-destrutivo sobre
+<code>@MicroVisualization</code> e atributos de
+<code>@UISchema</code>)</td>
+</tr>
+<tr>
+<td><code>@UiDateRange</code></td>
+<td><code>DATE_RANGE</code>, <code>DATE_TIME_RANGE</code>,
+<code>INLINE_DATE_RANGE</code>, <code>INLINE_PERIOD_RANGE</code>,
+<code>INLINE_YEAR_RANGE</code>, <code>INLINE_MONTH_RANGE</code></td>
+<td><code>shortcuts</code> (built-ins + estáticos
+<code>@UiDateRangePreset</code>) e <code>inlineQuickPresets</code></td>
+</tr>
+<tr>
+<td><code>@UiInlineOverlay</code></td>
+<td>Qualquer controle <code>INLINE_*</code>
+(<code>INLINE_CURRENCY_RANGE</code>, <code>INLINE_ENTITY_LOOKUP</code>,
+<code>INLINE_MULTISELECT</code>, <code>INLINE_DATE_RANGE</code>, …)</td>
+<td><code>inlineOverlay</code> (<code>applyMode</code>,
+<code>actions.apply</code>, <code>actions.cancel</code>,
+<code>actions.clear</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ordem-de-precedência-e-estereótipos-compostos">Ordem de
+Precedência e Estereótipos Compostos</h3>
+<p>Todas as cinco annotations possuem
+<code>@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})</code>
+e suportam <strong>estereótipos de domínio</strong> compostos no projeto
+host com <strong>merge por atributo</strong>:</p>
+<ol type="1">
+<li>Estereótipos mais profundos / meta-annotations (ex.:
+<code>@BrlCurrency</code> anotada com
+<code>@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)</code>).</li>
+<li>Annotation tipada declarada diretamente no campo/getter (sobrescreve
+apenas os atributos explícitos, preservando os demais herdados do
+estereótipo).</li>
+<li><code>@UISchema(extraProperties = ...)</code> (mantém precedência de
+escape legado; porém declarar o mesmo atributo em ambos gera
+<code>ERROR</code> no <code>SemanticMetadataReviewer</code>).</li>
+</ol>
+<hr />
+<h2 id="uiformat-formatação-escalar-temporal-e-herança-em-filtros">2.
+<code>@UiFormat</code> — Formatação Escalar, Temporal e Herança em
+Filtros</h2>
+<p>Use <code>@UiFormat</code> diretamente em campos escalares
+(<code>BigDecimal</code>, <code>LocalDate</code>,
+<code>OffsetDateTime</code>) ou de filtro em vez de
+<code>extraProperties</code> manuais:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">FIELD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">METHOD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">RECORD_COMPONENT</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">ANNOTATION_TYPE</span><span class="op">})</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">@UiFormat</span><span class="op">(</span>currency <span class="op">=</span> <span class="st">&quot;BRL&quot;</span><span class="op">,</span> locale <span class="op">=</span> <span class="st">&quot;pt-BR&quot;</span><span class="op">,</span> decimalPlaces <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> BrlCurrency <span class="op">{}</span></span></code></pre></div>
+<p>Sobrescrevendo apenas a precisão decimal no DTO:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Valor unitário de referência do item na tabela de custos.&quot;</span><span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Valor unitário&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">CURRENCY_INPUT</span><span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">@BrlCurrency</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">@UiFormat</span><span class="op">(</span>decimalPlaces <span class="op">=</span> <span class="dv">4</span><span class="op">)</span> <span class="co">// herda currency=&quot;BRL&quot; e locale=&quot;pt-BR&quot; do estereótipo</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">BigDecimal</span> unitCost<span class="op">;</span></span></code></pre></div>
+<ul>
+<li><strong>Promoção de <code>valuePresentation</code>:</strong> quando
+um campo numérico escalar publica <code>x-ui.currency</code> via
+<code>@UiFormat(currency = ...)</code> (mesmo sem
+<code>preset = MONETARY_AMOUNT</code> ou
+<code>numericFormat = CURRENCY</code>), o
+<code>CustomOpenApiResolver</code> promove automaticamente
+<code>x-ui.valuePresentation.type = "currency"</code>. Em campos de
+faixa/array ou <code>input</code> textual puro,
+<code>valuePresentation</code> não é mutado.</li>
+<li><strong>Herança automática para <code>FilterDTO</code>:</strong> o
+<code>FilterFieldMetadataInheritanceSupport</code> herda do
+<code>ResponseDTO</code> (ou de campos irmãos) as chaves omitidas de
+<code>@UiFormat</code>:
+<ul>
+<li>chaves numéricas (<code>currency</code>, <code>locale</code>,
+<code>decimalPlaces</code>, <code>currencyPosition</code>,
+<code>showCurrencySymbol</code>, <code>allowNegative</code>) para
+filtros compatíveis (<code>BETWEEN</code>,
+<code>GREATER_OR_EQUAL</code>, <code>LESS_OR_EQUAL</code>,
+<code>EQUAL</code>, ranges numéricos);</li>
+<li>chaves temporais (<code>locale</code>, <code>displayFormat</code>)
+para filtros temporais (<code>BETWEEN</code>, <code>ON_DATE</code>,
+<code>GREATER_OR_EQUAL</code>, <code>LESS_OR_EQUAL</code>).</li>
+<li>Filtros de texto livre (<code>LIKE</code>), booleanos
+(<code>IS_TRUE</code>/<code>IS_NULL</code>), cardinalidade
+(<code>SIZE_*</code>) e janelas inteiras relativas
+(<code>IN_LAST_DAYS</code>/<code>IN_NEXT_DAYS</code>) não herdam
+formatação monetária ou <code>displayFormat</code>.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="uirange-sliders-e-popovers-numéricosmonetários">3.
+<code>@UiRange</code> — Sliders e Popovers Numéricos/Monetários</h2>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Faixa de orçamento mensal alocada ao centro de custo.&quot;</span><span class="op">)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="st">&quot;Orçamento mensal&quot;</span><span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    type <span class="op">=</span> FieldDataType<span class="op">.</span><span class="fu">NUMBER</span><span class="op">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">INLINE_CURRENCY_RANGE</span><span class="op">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    numericMin <span class="op">=</span> <span class="st">&quot;0&quot;</span><span class="op">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    numericMax <span class="op">=</span> <span class="st">&quot;100000&quot;</span><span class="op">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    numericStep <span class="op">=</span> <span class="st">&quot;500&quot;</span><span class="op">,</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;payments&quot;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="at">@BrlCurrency</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="at">@UiRange</span><span class="op">(</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    panelTitle <span class="op">=</span> <span class="st">&quot;Faixa orçamentária&quot;</span><span class="op">,</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    panelIcon <span class="op">=</span> <span class="st">&quot;payments&quot;</span><span class="op">,</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    showAnchors <span class="op">=</span> UiAutoBoolean<span class="op">.</span><span class="fu">AUTO</span><span class="op">,</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    operatorModes <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">GTE</span><span class="op">,</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">LTE</span><span class="op">,</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        RangeOperatorMode<span class="op">.</span><span class="fu">EQ</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">},</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    defaultOperatorMode <span class="op">=</span> RangeOperatorMode<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    sliderStep <span class="op">=</span> <span class="st">&quot;1000&quot;</span><span class="op">,</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    presets <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UiRangePreset</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;upto-10k&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Até R$ 10 mil&quot;</span><span class="op">,</span> max <span class="op">=</span> <span class="st">&quot;10000&quot;</span><span class="op">,</span> mode <span class="op">=</span> RangeOperatorMode<span class="op">.</span><span class="fu">LTE</span><span class="op">)</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="at">@UiInlineOverlay</span><span class="op">(</span>applyMode <span class="op">=</span> DateRangeOverlayApplyMode<span class="op">.</span><span class="fu">EXPLICIT</span><span class="op">)</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a><span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span> relation <span class="op">=</span> <span class="st">&quot;monthlyBudget&quot;</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">List</span><span class="op">&lt;</span><span class="bu">BigDecimal</span><span class="op">&gt;</span> monthlyBudgetRange<span class="op">;</span></span></code></pre></div>
+<ul>
+<li>Controles puramente contínuos (<code>RANGE_SLIDER</code>,
+<code>INLINE_RANGE</code>) não consomem
+<code>operatorModes</code>/<code>defaultOperatorMode</code>/<code>showOperatorModes</code>
+— o <code>SemanticMetadataReviewer</code> acusa erro caso sejam
+declarados neles.</li>
+<li>Use <code>min</code>/<code>max</code>/<code>value</code> (nunca
+limites legados inconsistentes) respeitando
+<code>numericMin</code>/<code>numericMax</code> e
+<code>@Min</code>/<code>@Max</code>/<code>@DecimalMin</code>/<code>@DecimalMax</code>.</li>
+</ul>
+<hr />
+<h2 id="uipresentation-apresentação-em-leitura-e-tabela">4.
+<code>@UiPresentation</code> — Apresentação em Leitura e Tabela</h2>
+<p>Use <code>@UiPresentation</code> para <code>badge</code>,
+<code>chip</code>, <code>status</code>, <code>iconValue</code>,
+booleanos semânticos e interações de exibição:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Indica se o centro de custo está ativo para novos lançamentos.&quot;</span><span class="op">)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">TOGGLE</span><span class="op">)</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">@UiPresentation</span><span class="op">(</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    presenter <span class="op">=</span> PresentationPresenter<span class="op">.</span><span class="fu">BADGE</span><span class="op">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    appearance <span class="op">=</span> PresentationAppearance<span class="op">.</span><span class="fu">SOFT</span><span class="op">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    iconTrue <span class="op">=</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    iconFalse <span class="op">=</span> <span class="st">&quot;pause_circle&quot;</span><span class="op">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    labelTrue <span class="op">=</span> <span class="st">&quot;Ativo&quot;</span><span class="op">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    labelFalse <span class="op">=</span> <span class="st">&quot;Suspenso&quot;</span><span class="op">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    toneTrue <span class="op">=</span> PresentationTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    toneFalse <span class="op">=</span> PresentationTone<span class="op">.</span><span class="fu">WARNING</span><span class="op">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    copyable <span class="op">=</span> UiBoolean<span class="op">.</span><span class="fu">FALSE</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Boolean</span> active<span class="op">;</span></span></code></pre></div>
+<ul>
+<li>Mantém compatibilidade com atributos diretos de
+<code>@UISchema</code> e faz merge de submapas com
+<code>@MicroVisualization</code>.</li>
+<li>Ícones em <code>@UiPresentation</code> devem ser ligaduras Material
+em <code>snake_case</code> minúsculo
+(<code>uipresentation-icon-invalid</code>), e redundâncias como ícone
+<code>attach_money</code> junto de formato monetário ou prefixo
+<code>$</code> são sinalizadas por
+<code>presentation-icon-affix-redundant</code>.</li>
+</ul>
+<hr />
+<h2 id="uidaterange-daterangeshortcutprovider-spi">5.
+<code>@UiDateRange</code> &amp; <code>DateRangeShortcutProvider</code>
+SPI</h2>
+<p>Para atalhos estáticos de calendário e opções de exibição rápida em
+controles de período (<code>DATE_RANGE</code>,
+<code>INLINE_DATE_RANGE</code>, etc.):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Intervalo de competência para apuração dos lançamentos.&quot;</span><span class="op">)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Competência&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">INLINE_DATE_RANGE</span><span class="op">)</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">@UiDateRange</span><span class="op">(</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    builtInShortcuts <span class="op">=</span> <span class="op">{</span>DateRangeBuiltInShortcut<span class="op">.</span><span class="fu">THIS_MONTH</span><span class="op">,</span> DateRangeBuiltInShortcut<span class="op">.</span><span class="fu">LAST_MONTH</span><span class="op">},</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    quickPresetsEnabled <span class="op">=</span> UiBoolean<span class="op">.</span><span class="fu">TRUE</span><span class="op">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    quickPresetsMaxVisible <span class="op">=</span> <span class="dv">3</span><span class="op">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    quickPresetsPosition <span class="op">=</span> DateRangePresetsPosition<span class="op">.</span><span class="fu">FOOTER</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="at">@UiInlineOverlay</span><span class="op">(</span>applyMode <span class="op">=</span> DateRangeOverlayApplyMode<span class="op">.</span><span class="fu">ON_DONE</span><span class="op">)</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span> relation <span class="op">=</span> <span class="st">&quot;referenceDate&quot;</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">List</span><span class="op">&lt;</span>LocalDate<span class="op">&gt;</span> competencePeriod<span class="op">;</span></span></code></pre></div>
+<h3
+id="atalhos-dinâmicos-por-requisição-daterangeshortcutprovider">Atalhos
+Dinâmicos por Requisição (<code>DateRangeShortcutProvider</code>)</h3>
+<p>Períodos que dependem da data corrente, do fuso horário civil ou do
+tenant <strong>nunca</strong> devem ir para
+<code>CustomOpenApiResolver</code> (que gera cache estático de OpenAPI).
+Implemente um bean <code>DateRangeShortcutProvider</code> para
+enriquecer <code>/schemas/filtered</code> por requisição:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Component</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FiscalQuarterShortcutProvider <span class="kw">implements</span> DateRangeShortcutProvider <span class="op">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> ZoneId BUSINESS_ZONE <span class="op">=</span> ZoneId<span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;America/Sao_Paulo&quot;</span><span class="op">);</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">List</span><span class="op">&lt;</span>StaticDateRangePreset<span class="op">&gt;</span> <span class="fu">resolveShortcuts</span><span class="op">(</span>DateRangeShortcutContext context<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span><span class="st">&quot;payrolls&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>context<span class="op">.</span><span class="fu">resourceKey</span><span class="op">())</span> <span class="op">||</span> <span class="op">!</span><span class="st">&quot;competencePeriod&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>context<span class="op">.</span><span class="fu">fieldName</span><span class="op">()))</span> <span class="op">{</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">();</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        LocalDate today <span class="op">=</span> context<span class="op">.</span><span class="fu">referenceDate</span><span class="op">(</span>BUSINESS_ZONE<span class="op">);</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        LocalDate monthStart <span class="op">=</span> today<span class="op">.</span><span class="fu">withDayOfMonth</span><span class="op">(</span><span class="dv">1</span><span class="op">);</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>            <span class="kw">new</span> <span class="fu">StaticDateRangePreset</span><span class="op">(</span><span class="st">&quot;current-competence&quot;</span><span class="op">,</span> <span class="st">&quot;Competência atual&quot;</span><span class="op">,</span> monthStart<span class="op">,</span> monthStart<span class="op">.</span><span class="fu">withDayOfMonth</span><span class="op">(</span>today<span class="op">.</span><span class="fu">lengthOfMonth</span><span class="op">()))</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">withOrder</span><span class="op">(</span><span class="dv">1</span><span class="op">)</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">withPlacement</span><span class="op">(</span>DateRangePresetPlacement<span class="op">.</span><span class="fu">BEFORE_BUILT_INS</span><span class="op">)</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li><code>context.referenceDate(ZoneId)</code> projeta o instante do
+<code>Clock</code> do enricher para o fuso informado (evitando viradas
+incorretas de data entre UTC e o fuso operacional do cliente).</li>
+<li><code>withOrder(Integer)</code> ordena os presets retornados (menor
+primeiro) e é serializado em <code>x-ui.shortcuts[].order</code>.</li>
+<li><code>withPlacement(DateRangePresetPlacement.BEFORE_BUILT_INS | AFTER_BUILT_INS)</code>
+controla apenas no servidor se o preset entra antes ou depois dos
+atalhos declarados no DTO (não é serializado no JSON final).</li>
+<li>Sempre que <code>DateRangeShortcutSchemaEnricher</code> contribui
+atalhos dinâmicos, <code>/schemas/filtered</code> incorpora o
+fingerprint em <code>ETag</code>/<code>X-Schema-Hash</code> e responde
+com <code>Cache-Control: private</code>.</li>
+<li>Evite configurar <code>quickPresetsEnabled</code> /
+<code>quickPresetsPosition</code> em <code>DATE_RANGE</code> ou
+<code>DATE_TIME_RANGE</code> não-inline
+(<code>uidaterange-inline-options-on-non-inline-control</code>).</li>
+</ul>
+<hr />
+<h2
+id="uiinlineoverlay-configuração-de-overlay-para-todos-os-controles-inline_">6.
+<code>@UiInlineOverlay</code> — Configuração de Overlay para Todos os
+Controles <code>INLINE_*</code></h2>
+<p>Use <code>@UiInlineOverlay</code> de forma ortogonal em qualquer
+controle inline (<code>INLINE_ENTITY_LOOKUP</code>,
+<code>INLINE_CURRENCY_RANGE</code>, <code>INLINE_MULTISELECT</code>,
+<code>INLINE_DATE_RANGE</code>, <code>INLINE_NUMBER</code>, etc.) para
+configurar <code>applyMode</code> e os botões <code>applyAction</code>,
+<code>cancelAction</code> e <code>clearAction</code>:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Departamento&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">INLINE_ENTITY_LOOKUP</span><span class="op">)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UiInlineOverlay</span><span class="op">(</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    applyMode <span class="op">=</span> DateRangeOverlayApplyMode<span class="op">.</span><span class="fu">CONFIRM</span><span class="op">,</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    applyAction <span class="op">=</span> <span class="at">@UiOverlayAction</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Aplicar filtro&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;done&quot;</span><span class="op">,</span> colorRole <span class="op">=</span> OverlayActionColorRole<span class="op">.</span><span class="fu">PRIMARY</span><span class="op">),</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    clearAction <span class="op">=</span> <span class="at">@UiOverlayAction</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Limpar&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;clear_all&quot;</span><span class="op">,</span> appearance <span class="op">=</span> OverlayActionAppearance<span class="op">.</span><span class="fu">TEXT</span><span class="op">)</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">IN</span><span class="op">,</span> relation <span class="op">=</span> <span class="st">&quot;department.id&quot;</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">List</span><span class="op">&lt;</span><span class="bu">Long</span><span class="op">&gt;</span> departmentIds<span class="op">;</span></span></code></pre></div>
+<ul>
+<li>Declarar <code>@UiInlineOverlay</code> em controle não-inline (como
+<code>INPUT</code> ou <code>DATE_RANGE</code>) acusa <code>ERROR</code>
+(<code>uiinlineoverlay-incompatible-control</code>).</li>
+<li>Em <code>@UiDateRange</code>, os atributos
+<code>overlayApplyMode</code>, <code>applyAction</code>,
+<code>cancelAction</code> e <code>clearAction</code> seguem suportados
+por compatibilidade, mas prefira <code>@UiInlineOverlay</code> como
+superfície ortogonal para qualquer controle <code>INLINE_*</code>.</li>
+</ul>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

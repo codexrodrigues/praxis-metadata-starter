@@ -72,6 +72,7 @@ Use após a implementação para validar build, endpoints, schemas, exportação
 - [Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 - [Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 - [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md)
+- [Annotations Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
 - [Core Resource Service](CORE-RESOURCE-SERVICE.md)
 - [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.md)
