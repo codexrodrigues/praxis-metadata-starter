@@ -325,6 +325,10 @@ public enum FieldConfigProperties {
     QUICK_PRESETS("quickPresets"),
     /** Habilita geração automática de atalhos rápidos de faixa ({@code x-ui.quickPresetsAuto}) */
     QUICK_PRESETS_AUTO("quickPresetsAuto"),
+    /** Controla a exibição do rótulo de valor no thumb do slider ({@code x-ui.valueLabelDisplay}) */
+    VALUE_LABEL_DISPLAY("valueLabelDisplay"),
+    /** Formato declarativo do rótulo de valor no slider ({@code x-ui.valueLabelFormat}) */
+    VALUE_LABEL_FORMAT("valueLabelFormat"),
     /** Rótulos customizados para atalhos rápidos automáticos ({@code x-ui.quickPresetsLabels}) */
     QUICK_PRESETS_LABELS("quickPresetsLabels"),
 
@@ -344,7 +348,15 @@ public enum FieldConfigProperties {
     /** Permite valores negativos em campos monetários/numéricos ({@code x-ui.allowNegative}) */
     ALLOW_NEGATIVE("allowNegative"),
     /** Padrão ou preset de exibição para campos temporais e faixas ({@code x-ui.displayFormat}) */
-    DISPLAY_FORMAT("displayFormat");
+    DISPLAY_FORMAT("displayFormat"),
+
+    // ----------------------------------------------------------
+    // 15. Área de Texto e Conteúdo Editorial
+    // ----------------------------------------------------------
+    /** Modo de edição e renderização para controles {@code textarea} ({@code x-ui.textAreaMode}) */
+    TEXT_AREA_MODE("textAreaMode"),
+    /** Formato do conteúdo textual em apresentação declarativa ({@code x-ui.contentFormat}) */
+    CONTENT_FORMAT("contentFormat");
 
     // --- Store the string value ---
     private final String value;

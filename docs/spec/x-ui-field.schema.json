@@ -144,6 +144,51 @@
     "width": { "oneOf": [ { "type": "number" }, { "type": "string" } ] },
     "isFlex": { "type": "boolean" },
     "displayOrientation": { "type": "string" },
+    "viewOnlyStyle": {
+      "type": "string",
+      "description": "Visual presentation style applied when rendering the field in read-only/view mode."
+    },
+    "tone": {
+      "type": "string",
+      "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+      "description": "Semantic tone emitted at x-ui root from @UISchema(tone)."
+    },
+    "iconTrue": {
+      "type": "string",
+      "description": "Material Icons ligature emitted at x-ui root for boolean true values."
+    },
+    "iconFalse": {
+      "type": "string",
+      "description": "Material Icons ligature emitted at x-ui root for boolean false values."
+    },
+    "labelTrue": {
+      "type": "string",
+      "description": "Display label emitted at x-ui root for boolean true values."
+    },
+    "labelFalse": {
+      "type": "string",
+      "description": "Display label emitted at x-ui root for boolean false values."
+    },
+    "toneTrue": {
+      "type": "string",
+      "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+      "description": "Semantic tone emitted at x-ui root for boolean true values."
+    },
+    "toneFalse": {
+      "type": "string",
+      "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+      "description": "Semantic tone emitted at x-ui root for boolean false values."
+    },
+    "textAreaMode": {
+      "type": "string",
+      "enum": ["plain", "code", "json", "xml", "sql", "log", "markdown"],
+      "description": "Editing and presentation mode for textarea controls."
+    },
+    "contentFormat": {
+      "type": "string",
+      "enum": ["plain", "markdown"],
+      "description": "Declared text content format for presentation rendering."
+    },
 
     "placeholder": { "type": "string" },
     "defaultValue": {},
@@ -214,6 +259,10 @@
       "$ref": "#/definitions/jsonLogicExpression",
       "description": "Canonical Json Logic condition making the field read-only when evaluated truthy, validated against the Praxis runtime operator matrix."
     },
+    "hiddenCondition": {
+      "type": "string",
+      "description": "Legacy/declarative visibility condition expression emitted from @UISchema(hiddenCondition)."
+    },
     "dependentField": { "type": "string" },
     "resetOnDependentChange": { "type": "boolean" },
 
@@ -283,6 +332,17 @@
       ]
     },
     "discrete": { "type": "boolean" },
+    "valueLabelDisplay": {
+      "type": "string",
+      "enum": ["off", "auto", "on"],
+      "description": "Controls when slider or range slider value labels are displayed."
+    },
+    "valueLabelFormat": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Declarative value label format for sliders and range sliders (standard presets: number, percent, currency, compact, storage, or custom format token).",
+      "examples": ["number", "percent", "currency", "compact", "storage"]
+    },
     "step": { "oneOf": [ { "type": "number" }, { "type": "string" } ] },
     "minYear": { "oneOf": [ { "type": "integer" }, { "type": "string" } ] },
     "maxYear": { "oneOf": [ { "type": "integer" }, { "type": "string" } ] },
