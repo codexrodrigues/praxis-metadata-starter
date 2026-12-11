@@ -632,7 +632,7 @@ public class DefaultCapabilityService implements CapabilityService {
     private <T> T withCanonicalProjection(String resourcePath,
             java.util.function.Function<CanonicalProjection, T> consumer) {
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
-                && openApiDocumentService.localPublishedBulkOpenApiPublicationToken() != null)
+                && openApiDocumentService.isGovernedBulkOpenApiLifecycleInstalled())
             throw new IllegalStateException(
                     "Discovery projection must start outside operational transactions "
                             + "(run outside @Transactional or use structuralOperations() for immutable published reads)");
@@ -646,7 +646,7 @@ public class DefaultCapabilityService implements CapabilityService {
             CanonicalProjection projection = openApiDocumentService.withSchemaCacheReadLock(() -> {
                 // Presence selects the existing resolver overload, never supplies authority. The
                 // enclosing schema scope and final fence independently validate a governed tuple.
-                boolean published = openApiDocumentService.hasLocalPublishedBulkOpenApiPublication();
+                boolean published = openApiDocumentService.admittedPublicationRevision() != null;
                 if (published && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
                     throw new IllegalStateException(
                             "Discovery projection must start outside operational transactions "

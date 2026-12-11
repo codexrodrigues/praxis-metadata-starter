@@ -1,20 +1,34 @@
 package org.praxisplatform.uischema.options.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.aopalliance.intercept.MethodInterceptor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.FieldControlType;
+import org.praxisplatform.uischema.annotation.AiUsagePolicy;
+import org.praxisplatform.uischema.annotation.AiVisibilityMode;
 import org.praxisplatform.uischema.annotation.ApiResource;
+import org.praxisplatform.uischema.annotation.DomainGovernance;
 import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.praxisplatform.uischema.dto.OptionDTO;
 import org.praxisplatform.uischema.e2e.fixture.E2eFixtureApplication;
 import org.praxisplatform.uischema.e2e.fixture.E2eFixtureDataSupport;
+import org.praxisplatform.uischema.extension.annotation.UISchema;
+import org.praxisplatform.uischema.filter.annotation.Filterable;
+import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
+import org.praxisplatform.uischema.filter.range.RangePayloadNormalizer;
+import org.praxisplatform.uischema.filter.relativeperiod.RelativePeriodPayloadNormalizer;
+import org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor;
+import org.praxisplatform.uischema.options.OptionSourceByIdsRequest;
 import org.praxisplatform.uischema.options.OptionSourceDescriptor;
 import org.praxisplatform.uischema.options.OptionSourceExecutionMode;
+import org.praxisplatform.uischema.options.OptionSourceFilterRequest;
 import org.praxisplatform.uischema.options.OptionSourcePolicy;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.options.OptionSourceType;
 import org.praxisplatform.uischema.schema.FilteredSchemaProjectionService;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
+import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -24,18 +38,36 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,6 +75,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InProcessOptionSourceServiceTest {
@@ -51,6 +84,7 @@ class InProcessOptionSourceServiceTest {
     void cleanUp() {
         RequestContextHolder.resetRequestAttributes();
         LocaleContextHolder.resetLocaleContext();
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -114,7 +148,17 @@ class InProcessOptionSourceServiceTest {
                 registry,
                 executor,
                 List.of(),
-                new ObjectMapper()
+                List.of(),
+                new ObjectMapper(),
+                List.of(),
+                200,
+                200,
+                "",
+                (desc, op, ctx) -> {
+                    if (!ctx.authorities().contains("COST_CENTER_READ")) {
+                        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "missing authority");
+                    }
+                }
         );
 
         Principal principal = () -> "agent-runner";
@@ -258,6 +302,570 @@ class InProcessOptionSourceServiceTest {
         runner.withUserConfiguration(CustomBeansConfig.class).run(ctx -> {
             assertSame(ctx.getBean(CustomBeansConfig.class).customInProcess, ctx.getBean(InProcessOptionSourceService.class));
         });
+    }
+
+    @Test
+    void standaloneFallbackFailsClosedWithoutAuthorizerAndAlwaysBlocksJpaWithoutOwner() {
+        OptionSourceDescriptor nonJpaDescriptor = new OptionSourceDescriptor(
+                "costCenters",
+                OptionSourceType.LIGHT_LOOKUP,
+                "/cost-centers",
+                "costCenterId",
+                null,
+                "label",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+        OptionSourceDescriptor jpaDescriptor = new OptionSourceDescriptor(
+                "employeesLookup",
+                OptionSourceType.RESOURCE_ENTITY,
+                "/employees",
+                "employeeId",
+                null,
+                "name",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.JPA);
+
+        OptionSourceRegistry registry = OptionSourceRegistry.of(Map.of(
+                Object.class, List.of(nonJpaDescriptor, jpaDescriptor)
+        ));
+        OptionSourceQueryExecutor executor = org.mockito.Mockito.mock(OptionSourceQueryExecutor.class);
+
+        InProcessOptionSourceService unguarded = new InProcessOptionSourceService(
+                registry, executor, List.of(), new ObjectMapper());
+
+        ResponseStatusException noAuthFilter = assertThrows(ResponseStatusException.class, () ->
+                unguarded.filterOptions("/cost-centers", "costCenters",
+                        InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty()));
+        assertEquals(HttpStatus.FORBIDDEN, noAuthFilter.getStatusCode());
+
+        ResponseStatusException noAuthByIds = assertThrows(ResponseStatusException.class, () ->
+                unguarded.byIdsOptions("/cost-centers", "costCenters",
+                        InProcessOptionSourceByIdsRequest.ofIds(List.of("CC-01")),
+                        OptionSourceInvocationContext.empty()));
+        assertEquals(HttpStatus.FORBIDDEN, noAuthByIds.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(executor);
+
+        InProcessOptionSourceService withAuthorizer = new InProcessOptionSourceService(
+                registry,
+                executor,
+                List.of(),
+                List.of(),
+                new ObjectMapper(),
+                List.of(),
+                200,
+                200,
+                "",
+                (d, op, ctx) -> { }
+        );
+        ResponseStatusException jpaWithoutOwner = assertThrows(ResponseStatusException.class, () ->
+                withAuthorizer.filterOptions("/employees", "employeesLookup",
+                        InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty()));
+        assertEquals(HttpStatus.FORBIDDEN, jpaWithoutOwner.getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(executor);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void invokesProxiedControllerPreservingPreAuthorizeLimitsAndNormalizers() {
+        OptionSourceDescriptor descriptor = new OptionSourceDescriptor(
+                "payrollProfile",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/secured-employees",
+                "payrollProfile",
+                null,
+                "payrollProfileLabel",
+                "payrollProfile",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+
+        AtomicReference<OptionSourceFilterRequest<SecuredFilterDto>> capturedFilterRequest = new AtomicReference<>();
+        BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> backingService =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(backingService.hasOptionSource("payrollProfile")).thenReturn(true);
+        org.mockito.Mockito.when(backingService.resolveOptionSource("payrollProfile")).thenReturn(descriptor);
+        org.mockito.Mockito.when(backingService.getOptionSourceDatasetVersion("payrollProfile"))
+                .thenReturn(Optional.empty());
+        org.mockito.Mockito.when(backingService.filterOptionSourceOptions(
+                org.mockito.ArgumentMatchers.eq("payrollProfile"),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any()
+        )).thenAnswer(inv -> {
+            capturedFilterRequest.set(inv.getArgument(1));
+            return new PageImpl<>(List.of(new OptionDTO<>("CLT", "CLT", null)));
+        });
+
+        @ApiResource(value = "/secured-employees", resourceKey = "hr.secured-employees")
+        class SecuredController extends AbstractResourceQueryController<SecuredResponseDto, Long, SecuredFilterDto> {
+            @Override
+            protected BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> getService() {
+                return backingService;
+            }
+
+            @Override
+            protected Long getResponseId(SecuredResponseDto dto) {
+                return dto != null ? dto.id() : null;
+            }
+
+            @Override
+            @PreAuthorize("hasRole('ADMIN')")
+            public ResponseEntity<Page<OptionDTO<Object>>> filterOptionSourceOptions(
+                    String sourceKey,
+                    com.fasterxml.jackson.databind.JsonNode request,
+                    String search,
+                    String searchStrategy,
+                    List<String> includeIds,
+                    int page,
+                    int size,
+                    MultiValueMap<String, String> queryParams
+            ) {
+                return super.filterOptionSourceOptions(
+                        sourceKey, request, search, searchStrategy, includeIds, page, size, queryParams);
+            }
+        }
+
+        ProxyFactory proxyFactory = new ProxyFactory(new SecuredController());
+        proxyFactory.setProxyTargetClass(true);
+        proxyFactory.addAdvice((MethodInterceptor) invocation -> {
+            PreAuthorize preAuth = AnnotatedElementUtils.findMergedAnnotation(
+                    invocation.getMethod(), PreAuthorize.class);
+            if (preAuth != null) {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                boolean hasAdmin = auth != null && auth.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+                if (!hasAdmin) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "PreAuthorize denied");
+                }
+            }
+            return invocation.proceed();
+        });
+        AbstractResourceQueryController<?, ?, ?> proxiedController =
+                (AbstractResourceQueryController<?, ?, ?>) proxyFactory.getProxy();
+
+        Clock fixedClock = Clock.fixed(Instant.parse("2026-06-15T12:00:00Z"), ZoneOffset.UTC);
+        InProcessOptionSourceService service = new InProcessOptionSourceService(
+                OptionSourceRegistry.empty(),
+                org.mockito.Mockito.mock(OptionSourceQueryExecutor.class),
+                List.of(),
+                List.of(proxiedController),
+                new ObjectMapper().findAndRegisterModules(),
+                List.of(new RangePayloadNormalizer(), new RelativePeriodPayloadNormalizer(fixedClock)),
+                25,
+                5,
+                "",
+                null
+        );
+
+        // Even with ROLE_ADMIN inside OptionSourceInvocationContext, SecurityContext lacks ROLE_ADMIN -> proxy denies!
+        ResponseStatusException denied = assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions(
+                        "/secured-employees",
+                        "payrollProfile",
+                        InProcessOptionSourceFilterRequest.empty(),
+                        PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.builder().authorities(Set.of("ROLE_ADMIN")).build()
+                ));
+        assertEquals(HttpStatus.FORBIDDEN, denied.getStatusCode());
+
+        // Pagination max size and by-ids max are enforced before execution
+        ResponseStatusException pageTooBig = assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/secured-employees", "payrollProfile",
+                        InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 26),
+                        OptionSourceInvocationContext.empty()));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, pageTooBig.getStatusCode());
+
+        ResponseStatusException idsTooMany = assertThrows(ResponseStatusException.class, () ->
+                service.byIdsOptions("/secured-employees", "payrollProfile",
+                        InProcessOptionSourceByIdsRequest.ofIds(List.of(1, 2, 3, 4, 5, 6)),
+                        OptionSourceInvocationContext.empty()));
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, idsTooMany.getStatusCode());
+
+        // With real SecurityContext authentication, proxied controller succeeds and applies Range + RelativePeriod normalizers
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("admin", "pw", "ROLE_ADMIN"));
+        Page<OptionDTO<Object>> page = service.filterOptions(
+                "/secured-employees",
+                "payrollProfile",
+                InProcessOptionSourceFilterRequest.builder()
+                        .filterParam("salary", Map.of("from", 1000, "to", 2500))
+                        .filterParam("admissionDatePreset", "thisMonth")
+                        .build(),
+                PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()
+        );
+        assertEquals(1, page.getTotalElements());
+        assertNotNull(capturedFilterRequest.get());
+        SecuredFilterDto normalized = capturedFilterRequest.get().filter();
+        assertNotNull(normalized);
+        assertEquals(List.of(new BigDecimal("1000"), new BigDecimal("2500")), normalized.getSalary());
+        assertEquals(List.of(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 15)), normalized.getAdmissionDate());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void supportsStandardOptionsEndpointsInvokingApplyOptionsGovernanceAndPreAuthorize() {
+        AtomicBoolean governanceDecorated = new AtomicBoolean(false);
+        ResourceGovernanceInterceptor governanceInterceptor = new ResourceGovernanceInterceptor() {
+            @Override
+            public <E, ID> List<OptionDTO<ID>> decorateOptions(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    List<E> entities,
+                    List<OptionDTO<ID>> options,
+                    String operation
+            ) {
+                governanceDecorated.set(true);
+                return options.stream()
+                        .map(opt -> new OptionDTO<>(opt.id(), opt.label() + " [gov:" + operation + "]", opt.extra()))
+                        .toList();
+            }
+        };
+
+        org.praxisplatform.uischema.repository.base.BaseCrudRepository<SecuredResponseDto, Long> repository =
+                org.mockito.Mockito.mock(org.praxisplatform.uischema.repository.base.BaseCrudRepository.class);
+        org.mockito.Mockito.when(repository.findAll(
+                org.mockito.ArgumentMatchers.any(org.springframework.data.jpa.domain.Specification.class),
+                org.mockito.ArgumentMatchers.any(Pageable.class)
+        )).thenAnswer(inv -> new PageImpl<>(
+                List.of(new SecuredResponseDto(1L, "Alice")),
+                inv.getArgument(1),
+                1
+        ));
+        org.mockito.Mockito.when(repository.findAllById(org.mockito.ArgumentMatchers.anyIterable()))
+                .thenReturn(List.of(new SecuredResponseDto(1L, "Alice")));
+
+        org.praxisplatform.uischema.mapper.base.ResourceMapper<
+                SecuredResponseDto, SecuredResponseDto, ?, ?, Long> mapper =
+                org.mockito.Mockito.mock(org.praxisplatform.uischema.mapper.base.ResourceMapper.class);
+        org.mockito.Mockito.when(mapper.extractId(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(inv -> {
+                    SecuredResponseDto dto = inv.getArgument(0);
+                    return dto != null ? dto.id() : null;
+                });
+
+        org.praxisplatform.uischema.service.base.AbstractReadOnlyResourceService<
+                SecuredResponseDto, SecuredResponseDto, Long, SecuredFilterDto> resourceService =
+                new org.praxisplatform.uischema.service.base.AbstractReadOnlyResourceService<>(
+                        repository, SecuredResponseDto.class) {
+                    @Override
+                    protected org.praxisplatform.uischema.mapper.base.ResourceMapper<
+                            SecuredResponseDto, SecuredResponseDto, ?, ?, Long> getResourceMapper() {
+                        return mapper;
+                    }
+
+                    @Override
+                    protected org.praxisplatform.uischema.mapper.base.OptionMapper<SecuredResponseDto, Long> getOptionMapper() {
+                        return dto -> new OptionDTO<>(dto.id(), dto.name(), null);
+                    }
+                };
+        resourceService.setResourceGovernanceInterceptors(List.of(governanceInterceptor));
+
+        @ApiResource(value = "/standard-opts", resourceKey = "hr.standard-opts")
+        class StandardOptionsController extends AbstractResourceQueryController<SecuredResponseDto, Long, SecuredFilterDto> {
+            @Override
+            protected BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> getService() {
+                return resourceService;
+            }
+
+            @Override
+            protected Long getResponseId(SecuredResponseDto dto) {
+                return dto != null ? dto.id() : null;
+            }
+
+            @Override
+            @PreAuthorize("hasRole('OPTIONS_USER')")
+            public ResponseEntity<Page<OptionDTO<Long>>> filterOptions(
+                    SecuredFilterDto filterDTO, int page, int size, MultiValueMap<String, String> queryParams) {
+                return super.filterOptions(filterDTO, page, size, queryParams);
+            }
+
+            @Override
+            @PreAuthorize("hasRole('OPTIONS_USER')")
+            public ResponseEntity<List<OptionDTO<Long>>> getOptionsByIds(List<Long> ids) {
+                return super.getOptionsByIds(ids);
+            }
+        }
+
+        ProxyFactory pf = new ProxyFactory(new StandardOptionsController());
+        pf.setProxyTargetClass(true);
+        pf.addAdvice((MethodInterceptor) invocation -> {
+            if (AnnotatedElementUtils.findMergedAnnotation(invocation.getMethod(), PreAuthorize.class) != null) {
+                var auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth == null || auth.getAuthorities().stream().noneMatch(a -> "ROLE_OPTIONS_USER".equals(a.getAuthority()))) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Denied");
+                }
+            }
+            return invocation.proceed();
+        });
+        AbstractResourceQueryController<?, ?, ?> controller = (AbstractResourceQueryController<?, ?, ?>) pf.getProxy();
+
+        InProcessOptionSourceService service = new InProcessOptionSourceService(
+                OptionSourceRegistry.empty(),
+                org.mockito.Mockito.mock(OptionSourceQueryExecutor.class),
+                List.of(),
+                List.of(controller),
+                new ObjectMapper().findAndRegisterModules(),
+                List.of(new RangePayloadNormalizer()),
+                200,
+                200,
+                "",
+                null
+        );
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterResourceOptions("/standard-opts", Map.of(), PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty())).getStatusCode());
+        assertFalse(governanceDecorated.get());
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("user", "pw", "ROLE_OPTIONS_USER"));
+        Page<OptionDTO<Object>> filterResult = service.filterOptions(
+                "/standard-opts/options/filter",
+                null,
+                InProcessOptionSourceFilterRequest.builder().filterParam("salary", Map.of("from", 500)).build(),
+                PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()
+        );
+        assertTrue(governanceDecorated.get());
+        assertEquals("Alice [gov:filterOptions]", filterResult.getContent().getFirst().label());
+
+        List<OptionDTO<Object>> byIdsResult = service.byIdsOptions(
+                "/standard-opts/options/by-ids",
+                null,
+                InProcessOptionSourceByIdsRequest.ofIds(List.of(1L)),
+                OptionSourceInvocationContext.empty()
+        );
+        assertEquals("Alice [gov:byIdsOptions]", byIdsResult.getFirst().label());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void enforcesDomainGovernanceAiVisibilityAndPathPrecedenceAndFailClosedFilterDto() {
+        OptionSourceDescriptor hiddenDescriptor = new OptionSourceDescriptor(
+                "secretField",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/governed-employees",
+                "secretCode",
+                null,
+                "secretCode",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+        OptionSourceDescriptor maskedDescriptor = new OptionSourceDescriptor(
+                "maskedField",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/governed-employees",
+                "maskedPhone",
+                null,
+                "maskedPhone",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+        OptionSourceDescriptor publicDescriptor = new OptionSourceDescriptor(
+                "publicField",
+                OptionSourceType.DISTINCT_DIMENSION,
+                "/governed-employees",
+                "publicName",
+                null,
+                "publicName",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        ).withExecutionMode(OptionSourceExecutionMode.PROVIDER_REQUIRED);
+
+        BaseResourceQueryService<GovernedResponseDto, Long, SecuredFilterDto> governedService =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(governedService.hasOptionSource("secretField")).thenReturn(true);
+        org.mockito.Mockito.when(governedService.resolveOptionSource("secretField")).thenReturn(hiddenDescriptor);
+        org.mockito.Mockito.when(governedService.hasOptionSource("maskedField")).thenReturn(true);
+        org.mockito.Mockito.when(governedService.resolveOptionSource("maskedField")).thenReturn(maskedDescriptor);
+        org.mockito.Mockito.when(governedService.hasOptionSource("publicField")).thenReturn(true);
+        org.mockito.Mockito.when(governedService.resolveOptionSource("publicField")).thenReturn(publicDescriptor);
+        org.mockito.Mockito.when(governedService.filterOptionSourceOptions(
+                org.mockito.ArgumentMatchers.eq("publicField"),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any()
+        )).thenReturn(new PageImpl<>(List.of(new OptionDTO<>(1L, "Public", null))));
+
+        @ApiResource(value = "/governed-employees", resourceKey = "hr.governed")
+        class GovernedController extends AbstractResourceQueryController<GovernedResponseDto, Long, SecuredFilterDto> {
+            @Override protected BaseResourceQueryService<GovernedResponseDto, Long, SecuredFilterDto> getService() { return governedService; }
+            @Override protected Long getResponseId(GovernedResponseDto dto) { return dto != null ? dto.id() : null; }
+        }
+
+        // Exact collision (/collision vs /api/collision) + multi-path (@ApiResource/@RequestMapping) + root "/"
+        OptionSourceDescriptor exactDesc = new OptionSourceDescriptor(
+                "tag", OptionSourceType.LIGHT_LOOKUP, "/collision", "tag", null, "tag", "id", List.of(), OptionSourcePolicy.defaults());
+        OptionSourceDescriptor apiDesc = new OptionSourceDescriptor(
+                "tag", OptionSourceType.LIGHT_LOOKUP, "/api/collision", "tag", null, "tag", "id", List.of(), OptionSourcePolicy.defaults());
+        BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> exactSvc =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(exactSvc.hasOptionSource("tag")).thenReturn(true);
+        org.mockito.Mockito.when(exactSvc.resolveOptionSource("tag")).thenReturn(exactDesc);
+        org.mockito.Mockito.when(exactSvc.filterOptionSourceOptions(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new PageImpl<>(List.of(new OptionDTO<>("EXACT", "Exact Controller", null))));
+
+        BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> apiSvc =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(apiSvc.hasOptionSource("tag")).thenReturn(true);
+        org.mockito.Mockito.when(apiSvc.resolveOptionSource("tag")).thenReturn(apiDesc);
+        org.mockito.Mockito.when(apiSvc.filterOptionSourceOptions(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new PageImpl<>(List.of(new OptionDTO<>("API", "Api Controller", null))));
+
+        @ApiResource(value = {"/collision", "/multi-alias"}, resourceKey = "hr.exact")
+        @RequestMapping({"/collision", "/legacy-alias"})
+        class ExactController extends AbstractResourceQueryController<SecuredResponseDto, Long, SecuredFilterDto> {
+            @Override protected BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> getService() { return exactSvc; }
+            @Override protected Long getResponseId(SecuredResponseDto dto) { return null; }
+        }
+
+        @ApiResource(value = "/api/collision", resourceKey = "hr.api")
+        class ApiController extends AbstractResourceQueryController<SecuredResponseDto, Long, SecuredFilterDto> {
+            @Override protected BaseResourceQueryService<SecuredResponseDto, Long, SecuredFilterDto> getService() { return apiSvc; }
+            @Override protected Long getResponseId(SecuredResponseDto dto) { return null; }
+        }
+
+        // Root "/" controller + abstract GenericFilterDTO fail-closed check
+        OptionSourceDescriptor rootDesc = new OptionSourceDescriptor(
+                "rootOpt", OptionSourceType.LIGHT_LOOKUP, "/", "rootOpt", null, "rootOpt", "id", List.of(), OptionSourcePolicy.defaults());
+        BaseResourceQueryService<Object, Long, GenericFilterDTO> rootSvc =
+                org.mockito.Mockito.mock(BaseResourceQueryService.class);
+        org.mockito.Mockito.when(rootSvc.hasOptionSource("rootOpt")).thenReturn(true);
+        org.mockito.Mockito.when(rootSvc.resolveOptionSource("rootOpt")).thenReturn(rootDesc);
+        org.mockito.Mockito.when(rootSvc.filterOptionSourceOptions(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new PageImpl<>(List.of(new OptionDTO<>("R", "Root", null))));
+
+        @ApiResource(value = "/", resourceKey = "hr.root")
+        class RootController extends AbstractResourceQueryController<Object, Long, GenericFilterDTO> {
+            @Override protected BaseResourceQueryService<Object, Long, GenericFilterDTO> getService() { return rootSvc; }
+            @Override protected Long getResponseId(Object dto) { return null; }
+        }
+
+        InProcessOptionSourceService service = new InProcessOptionSourceService(
+                OptionSourceRegistry.empty(),
+                org.mockito.Mockito.mock(OptionSourceQueryExecutor.class),
+                List.of(),
+                List.of(new GovernedController(), new ExactController(), new ApiController(), new RootController()),
+                new ObjectMapper().findAndRegisterModules(),
+                List.of(),
+                200,
+                200,
+                "/ctx",
+                null
+        );
+
+        // 1. @DomainGovernance / aiUsage.visibility checks
+        assertFalse(service.isAiVisibilityAllowed("/governed-employees", "secretField"));
+        assertFalse(service.isAiVisibilityAllowed("/governed-employees", "maskedField"));
+        assertTrue(service.isAiVisibilityAllowed("/governed-employees", "publicField"));
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "secretField",
+                        InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty())).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.byIdsOptions("/governed-employees", "maskedField",
+                        InProcessOptionSourceByIdsRequest.ofIds(List.of(1L)),
+                        OptionSourceInvocationContext.empty())).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class, () ->
+                service.filterOptions("/governed-employees", "publicField",
+                        InProcessOptionSourceFilterRequest.builder().filterParam("secretCode", "X").build(),
+                        PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty())).getStatusCode());
+        assertEquals(1, service.filterOptions("/governed-employees", "publicField",
+                InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()).getTotalElements());
+
+        // 2. Exact match precedence on /collision vs /api/collision + multi-paths + /ctx root normalization
+        assertEquals("EXACT", service.filterOptions("/collision", "tag",
+                InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()).getContent().getFirst().id());
+        assertEquals("API", service.filterOptions("/api/collision", "tag",
+                InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()).getContent().getFirst().id());
+        assertEquals("EXACT", service.filterOptions("/legacy-alias", "tag",
+                InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()).getContent().getFirst().id());
+        assertEquals("R", service.filterOptions("/ctx", "rootOpt",
+                InProcessOptionSourceFilterRequest.empty(), PageRequest.of(0, 10),
+                OptionSourceInvocationContext.empty()).getContent().getFirst().id());
+
+        // 3. Fail-closed when non-empty resourceFilterMap cannot resolve a concrete FilterDTO class
+        assertThrows(IllegalStateException.class, () ->
+                service.filterOptions("/", "rootOpt",
+                        InProcessOptionSourceFilterRequest.builder().filterParam("name", "abc").build(),
+                        PageRequest.of(0, 10),
+                        OptionSourceInvocationContext.empty()));
+    }
+
+    public record SecuredResponseDto(Long id, String name) {
+    }
+
+    public record GovernedResponseDto(
+            Long id,
+            String publicName,
+            @DomainGovernance(aiUsage = @AiUsagePolicy(visibility = AiVisibilityMode.DENY))
+            String secretCode,
+            @DomainGovernance(aiUsage = @AiUsagePolicy(visibility = AiVisibilityMode.MASK))
+            String maskedPhone
+    ) {
+    }
+
+    public static class SecuredFilterDto implements GenericFilterDTO {
+        @Filterable(operation = Filterable.FilterOperation.BETWEEN)
+        private List<BigDecimal> salary;
+
+        @Filterable(operation = Filterable.FilterOperation.BETWEEN)
+        private List<LocalDate> admissionDate;
+
+        @UISchema(controlType = FieldControlType.INLINE_RELATIVE_PERIOD)
+        private String admissionDatePreset;
+
+        private String secretCode;
+
+        public List<BigDecimal> getSalary() {
+            return salary;
+        }
+
+        public void setSalary(List<BigDecimal> salary) {
+            this.salary = salary;
+        }
+
+        public List<LocalDate> getAdmissionDate() {
+            return admissionDate;
+        }
+
+        public void setAdmissionDate(List<LocalDate> admissionDate) {
+            this.admissionDate = admissionDate;
+        }
+
+        public String getAdmissionDatePreset() {
+            return admissionDatePreset;
+        }
+
+        public void setAdmissionDatePreset(String admissionDatePreset) {
+            this.admissionDatePreset = admissionDatePreset;
+        }
+
+        public String getSecretCode() {
+            return secretCode;
+        }
+
+        public void setSecretCode(String secretCode) {
+            this.secretCode = secretCode;
+        }
     }
 
     @Configuration

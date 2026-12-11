@@ -41,10 +41,19 @@ public final class OpenApiDocumentWarmup {
     @EventListener(ApplicationReadyEvent.class)
     public void warmAfterApplicationReady() {
         if (!enabled || groups.isEmpty()) {
+            warmed.set(true);
             warmupFuture.complete(0);
             return;
         }
-        executor.execute(this::runWarmup);
+        try {
+            executor.execute(this::runWarmup);
+        } catch (Throwable failure) {
+            warmupFuture.completeExceptionally(failure);
+            if (failure instanceof Error error) {
+                throw error;
+            }
+            LOGGER.warn("OpenAPI prewarm scheduling failed: {}", failure.getMessage(), failure);
+        }
     }
 
     /**
@@ -67,34 +76,41 @@ public final class OpenApiDocumentWarmup {
         return warmed.get();
     }
 
-    /** Returns a future completed with the count of warmed groups when warmup finishes. */
+    /** Returns a defensive copy of the future completed when warmup finishes. */
     public CompletableFuture<Integer> warmupCompletion() {
-        return warmupFuture;
+        return warmupFuture.copy();
     }
 
     private int runWarmup() {
         synchronized (warmupMonitor) {
-            long startedAt = System.nanoTime();
-            int count = 0;
-            for (String group : groups.stream()
-                    .map(GroupedOpenApi::getGroup)
-                    .filter(name -> name != null && !name.isBlank())
-                    .distinct()
-                    .toList()) {
-                try {
-                    documentService.getDocumentForGroup(group);
-                    count++;
-                } catch (RuntimeException exception) {
-                    LOGGER.warn("OpenAPI prewarm skipped group '{}': {}", group, exception.getMessage());
+            try {
+                long startedAt = System.nanoTime();
+                int count = 0;
+                for (String group : groups.stream()
+                        .map(GroupedOpenApi::getGroup)
+                        .filter(name -> name != null && !name.isBlank())
+                        .distinct()
+                        .toList()) {
+                    try {
+                        documentService.getDocumentForGroup(group);
+                        count++;
+                    } catch (RuntimeException exception) {
+                        LOGGER.warn("OpenAPI prewarm skipped group '{}': {}", group, exception.getMessage());
+                    }
                 }
+                warmed.set(true);
+                if (!warmupFuture.complete(count)) {
+                    warmupFuture = CompletableFuture.completedFuture(count);
+                }
+                long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000;
+                LOGGER.info("OpenAPI document prewarm completed (groups={}, elapsedMs={})", count, elapsedMs);
+                return count;
+            } catch (Throwable failure) {
+                if (!warmupFuture.completeExceptionally(failure)) {
+                    warmupFuture = CompletableFuture.failedFuture(failure);
+                }
+                throw failure;
             }
-            warmed.set(true);
-            if (!warmupFuture.complete(count)) {
-                warmupFuture = CompletableFuture.completedFuture(count);
-            }
-            long elapsedMs = (System.nanoTime() - startedAt) / 1_000_000;
-            LOGGER.info("OpenAPI document prewarm completed (groups={}, elapsedMs={})", count, elapsedMs);
-            return count;
         }
     }
 }

@@ -26,7 +26,8 @@ public record OptionSourceInvocationContext(
         Principal principal,
         Set<String> authorities,
         Map<String, String> headers,
-        Map<String, Object> attributes
+        Map<String, Object> attributes,
+        String basePath
 ) {
 
     private static final OptionSourceInvocationContext EMPTY = new OptionSourceInvocationContext(
@@ -35,11 +36,24 @@ public record OptionSourceInvocationContext(
             null,
             Set.of(),
             Map.of(),
-            Map.of()
+            Map.of(),
+            null
     );
+
+    public OptionSourceInvocationContext(
+            String tenant,
+            Locale locale,
+            Principal principal,
+            Set<String> authorities,
+            Map<String, String> headers,
+            Map<String, Object> attributes
+    ) {
+        this(tenant, locale, principal, authorities, headers, attributes, null);
+    }
 
     public OptionSourceInvocationContext {
         tenant = normalizeBlankToNull(tenant);
+        basePath = normalizeBlankToNull(basePath);
         authorities = authorities == null || authorities.isEmpty() ? Set.of() : Set.copyOf(authorities);
         headers = normalizeHeaders(headers);
         attributes = normalizeAttributes(attributes);
@@ -62,7 +76,8 @@ public record OptionSourceInvocationContext(
                 && principal == null
                 && authorities.isEmpty()
                 && headers.isEmpty()
-                && attributes.isEmpty();
+                && attributes.isEmpty()
+                && basePath == null;
     }
 
     /** Looks up a header value case-insensitively. */
@@ -164,6 +179,7 @@ public record OptionSourceInvocationContext(
         private Set<String> authorities = Set.of();
         private final Map<String, String> headers = new LinkedHashMap<>();
         private final Map<String, Object> attributes = new LinkedHashMap<>();
+        private String basePath;
 
         private Builder() {
         }
@@ -216,8 +232,13 @@ public record OptionSourceInvocationContext(
             return this;
         }
 
+        public Builder basePath(String basePath) {
+            this.basePath = basePath;
+            return this;
+        }
+
         public OptionSourceInvocationContext build() {
-            return new OptionSourceInvocationContext(tenant, locale, principal, authorities, headers, attributes);
+            return new OptionSourceInvocationContext(tenant, locale, principal, authorities, headers, attributes, basePath);
         }
     }
 }

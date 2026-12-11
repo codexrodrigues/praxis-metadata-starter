@@ -26,6 +26,8 @@ import org.praxisplatform.uischema.util.OpenApiUiUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.i18n.LocaleContext;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
@@ -391,23 +393,36 @@ public class FilteredSchemaProjectionService {
         FilteredSchemaProjectionContext effectiveContext = context != null
                 ? context
                 : FilteredSchemaProjectionContext.empty();
-        String resolvedTenant = effectiveContext.hasExplicitTenantContext()
-                ? effectiveContext.resolveEffectiveTenant()
-                : (resourceTenantContextResolver == null
-                        ? null
-                        : resourceTenantContextResolver.resolveTenant().orElse(null));
-        return openApiDocumentService.withSchemaCacheReadLock(() -> projectWithStableCache(
-                validated.effectivePath(),
-                validated.operation(),
-                validated.includeInternalSchemas(),
-                validated.normalizedSchemaType(),
-                validated.idField(),
-                validated.readOnly(),
-                validated.ifNoneMatch(),
-                resolvedTenant,
-                effectiveContext.effectiveLocale(),
-                effectiveContext.basePath()
-        ));
+        LocaleContext previousLocaleContext = null;
+        boolean localeOverridden = false;
+        if (effectiveContext.locale() != null) {
+            previousLocaleContext = LocaleContextHolder.getLocaleContext();
+            LocaleContextHolder.setLocale(effectiveContext.locale());
+            localeOverridden = true;
+        }
+        try (FilteredSchemaProjectionScope ignored = FilteredSchemaProjectionScope.open(effectiveContext)) {
+            String resolvedTenant = resolveTenantForInProcess(effectiveContext);
+            return openApiDocumentService.withReadOnlyDocumentProjection(() -> projectWithStableCache(
+                    validated.effectivePath(),
+                    validated.operation(),
+                    validated.includeInternalSchemas(),
+                    validated.normalizedSchemaType(),
+                    validated.idField(),
+                    validated.readOnly(),
+                    validated.ifNoneMatch(),
+                    resolvedTenant,
+                    effectiveContext.effectiveLocale(),
+                    effectiveContext.basePath()
+            ));
+        } finally {
+            if (localeOverridden) {
+                if (previousLocaleContext == null) {
+                    LocaleContextHolder.resetLocaleContext();
+                } else {
+                    LocaleContextHolder.setLocaleContext(previousLocaleContext);
+                }
+            }
+        }
     }
 
     /**
@@ -424,7 +439,7 @@ public class FilteredSchemaProjectionService {
         String resolvedTenant = resourceTenantContextResolver == null
                 ? RequestHeaderResourceTenantContextResolver.normalize(headerTenant)
                 : resourceTenantContextResolver.resolveTenant().orElse(null);
-        return openApiDocumentService.withSchemaCacheReadLock(() -> projectWithStableCache(
+        return openApiDocumentService.withReadOnlyDocumentProjection(() -> projectWithStableCache(
                 validated.effectivePath(),
                 validated.operation(),
                 validated.includeInternalSchemas(),
@@ -436,6 +451,19 @@ public class FilteredSchemaProjectionService {
                 locale,
                 null
         ));
+    }
+
+    private String resolveTenantForInProcess(FilteredSchemaProjectionContext context) {
+        if (context.tenant() != null) {
+            return RequestHeaderResourceTenantContextResolver.normalize(context.tenant());
+        }
+        // Custom host resolvers (authenticated/tenant-claims) take precedence over raw headers,
+        // whereas the default header-only resolver must not read RequestContextHolder in async scopes.
+        if (resourceTenantContextResolver != null
+                && !(resourceTenantContextResolver instanceof RequestHeaderResourceTenantContextResolver)) {
+            return resourceTenantContextResolver.resolveTenant().orElse(null);
+        }
+        return context.resolveEffectiveTenant();
     }
 
     /** Clears shared OpenAPI document and structural schema-hash caches. */

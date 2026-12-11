@@ -139,6 +139,8 @@ class VersionedItemCommandHelpersTest {
         CanonicalCapabilityResolver resolver = mock(CanonicalCapabilityResolver.class);
         org.praxisplatform.uischema.openapi.OpenApiDocumentService documents = mock(org.praxisplatform.uischema.openapi.OpenApiDocumentService.class);
         when(documents.hasLocalPublishedBulkOpenApiPublication()).thenReturn(true);
+        when(documents.isGovernedBulkOpenApiLifecycleInstalled()).thenReturn(true);
+        when(documents.admittedPublicationRevision()).thenReturn("1:digest");
         when(documents.withSchemaCacheReadLock(any())).thenAnswer(inv -> ((Supplier<?>) inv.getArgument(0)).get());
         when(documents.resolveGroupFromPath("/helper-items")).thenReturn("helper");
         when(documents.getDocumentForGroup("helper")).thenReturn(new ObjectMapper().createObjectNode());

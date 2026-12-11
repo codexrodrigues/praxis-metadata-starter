@@ -16,6 +16,8 @@ import jakarta.servlet.http.Part;
 import org.praxisplatform.uischema.openapi.OpenApiContentSupport;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentCapture;
 import org.praxisplatform.uischema.openapi.OpenApiInternalRestTemplate;
+import org.praxisplatform.uischema.openapi.OpenApiJsonMemberOrder;
+import org.praxisplatform.uischema.openapi.OrderedOpenApiJsonResponse;
 import org.praxisplatform.uischema.util.OpenApiGroupResolver;
 import org.slf4j.Logger;
 import org.springdoc.api.OpenApiResourceNotFoundException;
@@ -118,6 +120,11 @@ public class OpenApiDocsSupport {
                         || findOptionalBean(OpenApiWebMvcResource.class) != null);
     }
 
+    private boolean shouldResolveInProcess(RestTemplate restTemplate) {
+        return isInProcessResolutionAvailable()
+                && !(restTemplate instanceof OpenApiInternalRestTemplate internal && internal.hasActiveDeadline());
+    }
+
     /**
      * Resolve o grupo OpenAPI mais adequado a partir do path do recurso.
      */
@@ -176,7 +183,7 @@ public class OpenApiDocsSupport {
                     "OpenAPI group 'application' is disabled (praxis.openapi.application-group.enabled=false); "
                             + "specify an explicit published group or register a custom 'application' GroupedOpenApi bean.");
         }
-        if (isInProcessResolutionAvailable()) {
+        if (shouldResolveInProcess(restTemplate)) {
             return fetchOpenApiDocumentWithProvenanceInProcess(openApiBasePath, group, logger);
         }
         String baseUrl = resolveOpenApiBaseUrl();
@@ -229,7 +236,7 @@ public class OpenApiDocsSupport {
                     "OpenAPI group 'application' is disabled (praxis.openapi.application-group.enabled=false); "
                             + "specify an explicit published group or register a custom 'application' GroupedOpenApi bean.");
         }
-        if (isInProcessResolutionAvailable()) {
+        if (shouldResolveInProcess(restTemplate)) {
             return fetchExactOpenApiGroupDocumentInProcess(openApiBasePath, group, logger);
         }
         String groupDocUrl = resolveOpenApiBaseUrl() + openApiBasePath + "/"
@@ -266,9 +273,6 @@ public class OpenApiDocsSupport {
             throw new IllegalStateException(
                     "OpenAPI group 'application' is disabled (praxis.openapi.application-group.enabled=false); "
                             + "specify an explicit published group or register a custom 'application' GroupedOpenApi bean.");
-        }
-        if (isInProcessResolutionAvailable()) {
-            return fetchExactOpenApiGroupDocumentInProcess(openApiBasePath, group, logger);
         }
         String groupDocUrl = resolveOpenApiBaseUrl() + openApiBasePath + "/"
                 + UriUtils.encodePathSegment(group, StandardCharsets.UTF_8);
@@ -443,8 +447,17 @@ public class OpenApiDocsSupport {
     }
 
     private JsonNode parseOpenApiBytes(byte[] bytes) throws IOException {
+        byte[] effectiveBytes = shouldOrderOpenApiJsonKeys() ? OpenApiJsonMemberOrder.sort(bytes) : bytes;
         ObjectMapper mapper = this.objectMapper != null ? this.objectMapper : FALLBACK_OBJECT_MAPPER;
-        return mapper.readTree(bytes);
+        return mapper.readTree(effectiveBytes);
+    }
+
+    private boolean shouldOrderOpenApiJsonKeys() {
+        if (findOptionalBean(OrderedOpenApiJsonResponse.class) != null) {
+            return true;
+        }
+        Environment env = applicationContext != null ? applicationContext.getEnvironment() : null;
+        return env != null && Boolean.parseBoolean(env.getProperty("springdoc.writer-with-order-by-keys", "false"));
     }
 
     private String normalizeApiDocsBasePath(String openApiBasePath) {

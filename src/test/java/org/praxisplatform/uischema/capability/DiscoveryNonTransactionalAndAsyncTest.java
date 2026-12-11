@@ -9,6 +9,7 @@ import org.praxisplatform.uischema.action.ActionDefinitionRegistry;
 import org.praxisplatform.uischema.action.DefaultActionAvailabilityContextResolver;
 import org.praxisplatform.uischema.action.DefaultActionAvailabilityEvaluator;
 import org.praxisplatform.uischema.controller.docs.OpenApiDocsSupport;
+import org.praxisplatform.uischema.openapi.BulkOpenApiGuardMode;
 import org.praxisplatform.uischema.openapi.CanonicalOperationRef;
 import org.praxisplatform.uischema.openapi.CachedOpenApiDocumentService;
 import org.praxisplatform.uischema.openapi.GovernedOpenApiPublicationUnavailableException;
@@ -178,6 +179,14 @@ class DiscoveryNonTransactionalAndAsyncTest {
                         () -> capabilityService.collectionCapabilities("sales.orders", "/orders"));
                 assertThat(capEx.getMessage()).contains("outside operational transactions");
 
+                IllegalStateException itemCapEx = assertThrows(IllegalStateException.class,
+                        () -> capabilityService.itemCapabilities("sales.orders", "/orders", 10L));
+                assertThat(itemCapEx.getMessage()).contains("outside operational transactions");
+
+                IllegalStateException availEx = assertThrows(IllegalStateException.class,
+                        () -> capabilityService.collectionOperationAvailability("sales.orders", "/orders", "filter"));
+                assertThat(availEx.getMessage()).contains("outside operational transactions");
+
                 IllegalStateException surfEx = assertThrows(IllegalStateException.class,
                         () -> surfaceService.findByResourceKey("sales.orders"));
                 assertThat(surfEx.getMessage()).contains("outside operational transactions");
@@ -201,7 +210,114 @@ class DiscoveryNonTransactionalAndAsyncTest {
     }
 
     @Test
-    void bulkScopedStructuralReadsFailClosedInsideTransactionWithoutLockInversionWhenPublicationIsAbsent() throws Exception {
+    void structuralAndFullDiscoveryFailClosedWithoutLockInversionWhenPublicationIsAbsentInBothModes() throws Exception {
+        for (BulkOpenApiGuardMode mode : List.of(BulkOpenApiGuardMode.GLOBAL_STRICT, BulkOpenApiGuardMode.BULK_SCOPED)) {
+            try (var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(5))) {
+                JsonNode docNode = JSON.readTree(OAS);
+                OpenApiDocsSupport source = new OpenApiDocsSupport() {
+                    @Override
+                    public JsonNode fetchOpenApiDocument(org.springframework.web.client.RestTemplate c, String base, String group, org.slf4j.Logger logger) {
+                        return docNode.deepCopy();
+                    }
+
+                    @Override
+                    public JsonNode fetchOpenApiGroupDocument(org.springframework.web.client.RestTemplate c, String base, String group, org.slf4j.Logger logger) {
+                        return docNode.deepCopy();
+                    }
+                };
+                CachedOpenApiDocumentService documents = new CachedOpenApiDocumentService(
+                        client, JSON, source, true, Duration.ofSeconds(5), mode);
+                ReflectionTestUtils.setField(documents, "openApiBasePath", "/v3/api-docs");
+                RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
+                try {
+                    ReflectionTestUtils.invokeMethod(documents, "markBulkOpenApiServingInstalled", "");
+                    documents.installBulkLifecyclePublicationGuard((generation, digest) -> { });
+                } finally {
+                    RequestContextHolder.resetRequestAttributes();
+                }
+
+                OpenApiCanonicalCapabilityResolver capabilityResolver = new OpenApiCanonicalCapabilityResolver(documents);
+                SurfaceDefinitionRegistry surfaceRegistry = new SurfaceDefinitionRegistry() {
+                    @Override
+                    public List<SurfaceDefinition> findByResourceKey(String resourceKey) {
+                        return "sales.orders".equals(resourceKey) ? List.of(relatedSurface()) : List.of();
+                    }
+
+                    @Override
+                    public List<SurfaceDefinition> findByGroup(String group) {
+                        return "orders".equals(group) ? List.of(relatedSurface()) : List.of();
+                    }
+                };
+                SurfaceCatalogService surfaceService = new SurfaceCatalogService(
+                        surfaceRegistry,
+                        new DefaultSurfaceAvailabilityEvaluator(List.of()),
+                        new DefaultSurfaceAvailabilityContextResolver(),
+                        capabilityResolver,
+                        documents
+                );
+                DefaultCapabilityService capabilityService = new DefaultCapabilityService(
+                        capabilityResolver,
+                        surfaceService,
+                        new ActionCatalogService(
+                                new ActionDefinitionRegistry() {
+                                    @Override public List<org.praxisplatform.uischema.action.ActionDefinition> findByResourceKey(String k) { return List.of(); }
+                                    @Override public List<org.praxisplatform.uischema.action.ActionDefinition> findByGroup(String g) { return List.of(); }
+                                },
+                                new DefaultActionAvailabilityEvaluator(List.of()),
+                                new DefaultActionAvailabilityContextResolver()
+                        ),
+                        documents
+                );
+
+                ReentrantReadWriteLock lock = (ReentrantReadWriteLock) ReflectionTestUtils.getField(documents, "cacheLifecycleLock");
+                var writerEntered = new CountDownLatch(1);
+                var releaseWriter = new CountDownLatch(1);
+                var executor = Executors.newSingleThreadExecutor();
+                try {
+                    var writer = executor.submit(() -> documents.withBulkLifecycleCompositionLock(() -> {
+                        writerEntered.countDown();
+                        try {
+                            releaseWriter.await(3, TimeUnit.SECONDS);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                        return null;
+                    }));
+                    assertThat(writerEntered.await(2, TimeUnit.SECONDS)).isTrue();
+                    assertThat(lock.isWriteLocked()).isTrue();
+
+                    TransactionSynchronizationManager.setActualTransactionActive(true);
+                    try {
+                        // Must fail closed immediately without acquiring cacheLifecycleLock.readLock() in BOTH modes!
+                        assertThrows(IllegalStateException.class,
+                                () -> capabilityService.collectionCapabilities("sales.orders", "/orders"));
+                        assertThrows(IllegalStateException.class,
+                                () -> capabilityService.itemCapabilities("sales.orders", "/orders", 10L));
+                        assertThrows(IllegalStateException.class,
+                                () -> capabilityService.collectionOperationAvailability("sales.orders", "/orders", "filter"));
+                        assertThrows(IllegalStateException.class,
+                                () -> surfaceService.findByResourceKey("sales.orders"));
+
+                        assertThrows(GovernedOpenApiPublicationUnavailableException.class,
+                                () -> capabilityService.structuralOperations("/orders"));
+                        assertThrows(GovernedOpenApiPublicationUnavailableException.class,
+                                () -> surfaceService.resolveStructuralRelatedResources("sales.orders"));
+                    } finally {
+                        TransactionSynchronizationManager.setActualTransactionActive(false);
+                    }
+
+                    releaseWriter.countDown();
+                    writer.get(2, TimeUnit.SECONDS);
+                } finally {
+                    releaseWriter.countDown();
+                    executor.shutdownNow();
+                }
+            }
+        }
+    }
+
+    @Test
+    void bulkScopedModeWithInstalledPublicationAvoidsLockInversionAndHasLocalCheck() throws Exception {
         try (var client = new OpenApiInternalRestTemplate(Duration.ofSeconds(1), Duration.ofSeconds(5))) {
             JsonNode docNode = JSON.readTree(OAS);
             OpenApiDocsSupport source = new OpenApiDocsSupport() {
@@ -214,13 +330,28 @@ class DiscoveryNonTransactionalAndAsyncTest {
                 public JsonNode fetchOpenApiGroupDocument(org.springframework.web.client.RestTemplate c, String base, String group, org.slf4j.Logger logger) {
                     return docNode.deepCopy();
                 }
+
+                @Override
+                public JsonNode fetchFreshOpenApiGroupDocument(org.springframework.web.client.RestTemplate c, String base, String group, org.slf4j.Logger logger) {
+                    return docNode.deepCopy();
+                }
             };
-            CachedOpenApiDocumentService documents = new CachedOpenApiDocumentService(client, JSON, source, true);
+            CachedOpenApiDocumentService documents = new CachedOpenApiDocumentService(
+                    client, JSON, source, true, Duration.ofSeconds(5), BulkOpenApiGuardMode.BULK_SCOPED) {
+                @Override
+                public boolean hasLocalPublishedBulkOpenApiPublication() {
+                    throw new AssertionError("Discovery must use isGovernedBulkOpenApiLifecycleInstalled / admittedPublicationRevision");
+                }
+            };
             ReflectionTestUtils.setField(documents, "openApiBasePath", "/v3/api-docs");
+
             RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest()));
             try {
                 ReflectionTestUtils.invokeMethod(documents, "markBulkOpenApiServingInstalled", "");
                 documents.installBulkLifecyclePublicationGuard((generation, digest) -> { });
+                long transportRevision = ((Number) ReflectionTestUtils.invokeMethod(client, "transportRevision")).longValue();
+                OpenApiPublicationCandidate candidate = prepareStaticCandidate(documents, transportRevision);
+                documents.installBulkOpenApiPublication(candidate, 1L);
             } finally {
                 RequestContextHolder.resetRequestAttributes();
             }
@@ -258,6 +389,15 @@ class DiscoveryNonTransactionalAndAsyncTest {
                     documents
             );
 
+            // Outside TX: full discovery uses admittedPublicationRevision() without calling hasLocalPublishedBulkOpenApiPublication()
+            assertThat(capabilityService.collectionCapabilities("sales.orders", "/orders").canonicalOperations().get("filter"))
+                    .isTrue();
+            assertThat(capabilityService.itemCapabilities("sales.orders", "/orders", 10L).surfaces()).hasSize(1);
+            assertThat(capabilityService.collectionOperationAvailability("sales.orders", "/orders", "filter").allowed())
+                    .isTrue();
+            assertThat(surfaceService.findByResourceKey("sales.orders").surfaces()).hasSize(1);
+
+            // Concurrent writer + active TX: full discovery fails closed without readLock; structural reads succeed
             ReentrantReadWriteLock lock = (ReentrantReadWriteLock) ReflectionTestUtils.getField(documents, "cacheLifecycleLock");
             var writerEntered = new CountDownLatch(1);
             var releaseWriter = new CountDownLatch(1);
@@ -276,11 +416,19 @@ class DiscoveryNonTransactionalAndAsyncTest {
                 assertThat(lock.isWriteLocked()).isTrue();
 
                 TransactionSynchronizationManager.setActualTransactionActive(true);
-                // Must fail closed immediately without acquiring cacheLifecycleLock.readLock() even in BULK_SCOPED mode!
-                assertThrows(GovernedOpenApiPublicationUnavailableException.class,
-                        () -> capabilityService.structuralOperations("/orders"));
-                assertThrows(GovernedOpenApiPublicationUnavailableException.class,
-                        () -> surfaceService.resolveStructuralRelatedResources("sales.orders"));
+                try {
+                    assertThrows(IllegalStateException.class,
+                            () -> capabilityService.collectionCapabilities("sales.orders", "/orders"));
+                    assertThrows(IllegalStateException.class,
+                            () -> capabilityService.collectionOperationAvailability("sales.orders", "/orders", "filter"));
+                    assertThrows(IllegalStateException.class,
+                            () -> surfaceService.findByResourceKey("sales.orders"));
+                    assertThat(capabilityService.structuralOperations("/orders").get("filter").supported()).isTrue();
+                    assertThat(surfaceService.resolveStructuralRelatedResources("sales.orders").get("items").childOperations())
+                            .containsExactly(RelatedResourceChildOperation.LIST, RelatedResourceChildOperation.FILTER);
+                } finally {
+                    TransactionSynchronizationManager.setActualTransactionActive(false);
+                }
 
                 releaseWriter.countDown();
                 writer.get(2, TimeUnit.SECONDS);

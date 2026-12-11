@@ -10,7 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /** Orders object members of JSON already emitted by the producer, preserving each scalar token. */
-final class OpenApiJsonMemberOrder {
+public final class OpenApiJsonMemberOrder {
     private static final JsonFactory KEY_DECODER = JsonFactory.builder()
             .streamReadConstraints(StreamReadConstraints.builder().maxStringLength(Integer.MAX_VALUE).build())
             .build();
@@ -21,7 +21,7 @@ final class OpenApiJsonMemberOrder {
         this.json = json;
     }
 
-    static byte[] sort(byte[] json) throws IOException {
+    public static byte[] sort(byte[] json) throws IOException {
         var input = new OpenApiJsonMemberOrder(json);
         var root = input.value();
         input.whitespace();

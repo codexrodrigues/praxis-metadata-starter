@@ -13,14 +13,33 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletConnection;
+import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletMapping;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpUpgradeHandler;
+import jakarta.servlet.http.Part;
+import java.io.BufferedReader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -166,60 +185,76 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
     private JsonNode resolveDocumentForGroup(String groupName, boolean readOnly) {
         return withCacheReadLock(() -> {
-            PublishedSnapshot publication = publishedScope.get();
-            if (publication != null) return publishedGroupDocument(publication, groupName, readOnly);
-            OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
-            if (prepared != null) {
-                if (!prepared.groups().contains(groupName))
-                    throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
-                OpenApiDocumentCapture capture = prepared.groupCapture(groupName);
-                return readOnly ? capture.readOnlyDocument() : capture.document();
+            JsonNode scoped = resolveScopedGroupDocument(groupName, readOnly);
+            if (scoped != null) {
+                return scoped;
             }
-            Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
-            if (snapshot != null) {
-                JsonNode document = snapshot.get(groupName);
-                if (document == null)
-                    throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
-                return readOnly ? document : document.deepCopy();
+            CachedDocument cached = documentCache.get(groupName);
+            if (cached != null) {
+                return readOnly ? cached.readOnlyDocument() : cached.document();
             }
-            CachedDocument cached = documentCache.computeIfAbsent(groupName, group -> {
-                try {
-                    boolean useExactProvenance = isDirectOrSpringProxyOpenApiDocsSupport(openApiDocsSupport);
-                    if (useExactProvenance) {
-                        OpenApiDocsSupport.FetchedOpenApiDocument fetched =
-                                openApiDocsSupport.fetchOpenApiDocumentWithProvenance(
-                                        restTemplate, openApiBasePath, group, LOGGER);
-                        JsonNode groupDoc = fetched != null ? fetched.document() : null;
-                        if (groupDoc != null) {
-                            if (LOGGER.isInfoEnabled()) {
-                                long sizeKB = estimateJsonSize(groupDoc) / 1024;
-                                LOGGER.info("Documento OpenAPI {} cacheado para grupo '{}' (~{}KB)",
-                                        fetched.exactGroupDocument() ? "exato" : "especifico", group, sizeKB);
-                            }
-                            return new CachedDocument(
-                                    documentEntrySequence.incrementAndGet(),
-                                    groupDoc,
-                                    fetched.exactGroupDocument());
-                        }
-                    } else {
-                        JsonNode groupDoc = openApiDocsSupport.fetchOpenApiDocument(
-                                restTemplate, openApiBasePath, group, LOGGER);
-                        if (groupDoc != null) {
-                            if (LOGGER.isInfoEnabled()) {
-                                long sizeKB = estimateJsonSize(groupDoc) / 1024;
-                                LOGGER.info("Documento OpenAPI especifico cacheado para grupo '{}' (~{}KB)", group, sizeKB);
-                            }
-                            return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, false);
-                        }
-                    }
-                    throw new IllegalStateException("OpenAPI document helper returned null for group: " + group);
-                } catch (Exception e) {
-                    LOGGER.error("Falha critica ao buscar documento OpenAPI para grupo '{}': {}", group, e.getMessage());
-                    throw new IllegalStateException("Failed to retrieve the OpenAPI document for group: " + group, e);
-                }
-            });
-            return readOnly ? cached.readOnlyDocument() : cached.document();
+            CachedDocument loaded = fetchOrdinaryCachedDocument(groupName);
+            CachedDocument raced = documentCache.putIfAbsent(groupName, loaded);
+            CachedDocument effective = raced != null ? raced : loaded;
+            return readOnly ? effective.readOnlyDocument() : effective.document();
         });
+    }
+
+    private JsonNode resolveScopedGroupDocument(String groupName, boolean readOnly) {
+        PublishedSnapshot publication = publishedScope.get();
+        if (publication != null) return publishedGroupDocument(publication, groupName, readOnly);
+        OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
+        if (prepared != null) {
+            if (!prepared.groups().contains(groupName))
+                throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
+            OpenApiDocumentCapture capture = prepared.groupCapture(groupName);
+            return readOnly ? capture.readOnlyDocument() : capture.document();
+        }
+        Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
+        if (snapshot != null) {
+            JsonNode document = snapshot.get(groupName);
+            if (document == null)
+                throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
+            return readOnly ? document : document.deepCopy();
+        }
+        return null;
+    }
+
+    private CachedDocument fetchOrdinaryCachedDocument(String group) {
+        try {
+            boolean useExactProvenance = isDirectOrSpringProxyOpenApiDocsSupport(openApiDocsSupport);
+            if (useExactProvenance) {
+                OpenApiDocsSupport.FetchedOpenApiDocument fetched =
+                        openApiDocsSupport.fetchOpenApiDocumentWithProvenance(
+                                restTemplate, openApiBasePath, group, LOGGER);
+                JsonNode groupDoc = fetched != null ? fetched.document() : null;
+                if (groupDoc != null) {
+                    if (LOGGER.isInfoEnabled()) {
+                        long sizeKB = estimateJsonSize(groupDoc) / 1024;
+                        LOGGER.info("Documento OpenAPI {} cacheado para grupo '{}' (~{}KB)",
+                                fetched.exactGroupDocument() ? "exato" : "especifico", group, sizeKB);
+                    }
+                    return new CachedDocument(
+                            documentEntrySequence.incrementAndGet(),
+                            groupDoc,
+                            fetched.exactGroupDocument());
+                }
+            } else {
+                JsonNode groupDoc = openApiDocsSupport.fetchOpenApiDocument(
+                        restTemplate, openApiBasePath, group, LOGGER);
+                if (groupDoc != null) {
+                    if (LOGGER.isInfoEnabled()) {
+                        long sizeKB = estimateJsonSize(groupDoc) / 1024;
+                        LOGGER.info("Documento OpenAPI especifico cacheado para grupo '{}' (~{}KB)", group, sizeKB);
+                    }
+                    return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, false);
+                }
+            }
+            throw new IllegalStateException("OpenAPI document helper returned null for group: " + group);
+        } catch (Exception e) {
+            LOGGER.error("Falha critica ao buscar documento OpenAPI para grupo '{}': {}", group, e.getMessage());
+            throw new IllegalStateException("Failed to retrieve the OpenAPI document for group: " + group, e);
+        }
     }
 
     @Override
@@ -237,43 +272,32 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
     private JsonNode resolveDocumentForGroupStrict(String groupName, boolean readOnly) {
         return withCacheReadLock(() -> {
-            PublishedSnapshot publication = publishedScope.get();
-            if (publication != null) return publishedGroupDocument(publication, groupName, readOnly);
-            OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
-            if (prepared != null) {
-                if (!prepared.groups().contains(groupName))
-                    throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
-                OpenApiDocumentCapture capture = prepared.groupCapture(groupName);
-                return readOnly ? capture.readOnlyDocument() : capture.document();
+            JsonNode scoped = resolveScopedGroupDocument(groupName, readOnly);
+            if (scoped != null) {
+                return scoped;
             }
-            Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
-            if (snapshot != null) {
-                JsonNode document = snapshot.get(groupName);
-                if (document == null) throw new IllegalStateException("Group is outside the fresh lifecycle snapshot: " + groupName);
-                return readOnly ? document : document.deepCopy();
+            CachedDocument cached = documentCache.get(groupName);
+            if (cached != null && cached.exactGroupDocument()) {
+                return readOnly ? cached.readOnlyDocument() : cached.document();
             }
-            CachedDocument cached = getOrLoadStrictCachedDocument(groupName);
-            return readOnly ? cached.readOnlyDocument() : cached.document();
+            JsonNode fetched = fetchStrictGroupDocument(groupName);
+            CachedDocument stored = storeStrictCachedDocument(groupName, fetched);
+            return readOnly ? stored.readOnlyDocument() : stored.document();
         });
     }
 
-    private CachedDocument getOrLoadStrictCachedDocument(String groupName) {
-        return documentCache.compute(groupName, (group, cached) -> {
-            if (cached != null && cached.exactGroupDocument()) {
-                return cached;
+    private JsonNode fetchStrictGroupDocument(String group) {
+        try {
+            JsonNode groupDoc = openApiDocsSupport.fetchOpenApiGroupDocument(
+                    restTemplate, openApiBasePath, group, LOGGER);
+            if (groupDoc == null) {
+                throw new IllegalStateException("OpenAPI strict group helper returned null for: " + group);
             }
-            try {
-                JsonNode groupDoc = openApiDocsSupport.fetchOpenApiGroupDocument(
-                        restTemplate, openApiBasePath, group, LOGGER);
-                if (groupDoc == null) {
-                    throw new IllegalStateException("OpenAPI strict group helper returned null for: " + group);
-                }
-                return promoteStrictCachedDocument(group, cached, groupDoc);
-            } catch (Exception e) {
-                LOGGER.error("Falha ao buscar documento OpenAPI estrito para grupo '{}': {}", group, e.getMessage());
-                throw new IllegalStateException("Failed to retrieve the exact OpenAPI document for group: " + group, e);
-            }
-        });
+            return groupDoc;
+        } catch (Exception e) {
+            LOGGER.error("Falha ao buscar documento OpenAPI estrito para grupo '{}': {}", group, e.getMessage());
+            throw new IllegalStateException("Failed to retrieve the exact OpenAPI document for group: " + group, e);
+        }
     }
 
     private CachedDocument storeStrictCachedDocument(String groupName, JsonNode groupDoc) {
@@ -306,20 +330,32 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
     OpenApiCanonicalOperationResolver.GroupOperationSummary inspectGroupOperationSummaryStrict(String groupName) {
         return withCacheReadLock(() -> {
-            PublishedSnapshot publication = publishedScope.get();
-            if (publication != null) {
-                return inspectPublishedSummary(publication, groupName);
+            OpenApiCanonicalOperationResolver.GroupOperationSummary scoped = inspectScopedSummary(groupName);
+            if (scoped != null) {
+                return scoped;
             }
-            OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
-            if (prepared != null) {
-                return inspectPreparedSummary(prepared, groupName);
+            CachedDocument cached = documentCache.get(groupName);
+            if (cached != null && cached.exactGroupDocument()) {
+                return cached.operationSummary();
             }
-            Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
-            if (snapshot != null) {
-                return inspectSnapshotSummary(snapshot, groupName);
-            }
-            return getOrLoadStrictCachedDocument(groupName).operationSummary();
+            return storeStrictCachedDocument(groupName, fetchStrictGroupDocument(groupName)).operationSummary();
         });
+    }
+
+    private OpenApiCanonicalOperationResolver.GroupOperationSummary inspectScopedSummary(String groupName) {
+        PublishedSnapshot publication = publishedScope.get();
+        if (publication != null) {
+            return inspectPublishedSummary(publication, groupName);
+        }
+        OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
+        if (prepared != null) {
+            return inspectPreparedSummary(prepared, groupName);
+        }
+        Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
+        if (snapshot != null) {
+            return inspectSnapshotSummary(snapshot, groupName);
+        }
+        return null;
     }
 
     Map<String, OpenApiCanonicalOperationResolver.GroupOperationSummary> inspectGroupOperationSummariesStrict(
@@ -332,25 +368,13 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         return withCacheReadLock(() -> {
             Map<String, OpenApiCanonicalOperationResolver.GroupOperationSummary> summaries =
                     new LinkedHashMap<>(orderedGroups.size());
-            PublishedSnapshot publication = publishedScope.get();
-            if (publication != null) {
-                for (String group : orderedGroups) {
-                    summaries.put(group, inspectPublishedSummary(publication, group));
+            for (String group : orderedGroups) {
+                OpenApiCanonicalOperationResolver.GroupOperationSummary scoped = inspectScopedSummary(group);
+                if (scoped != null) {
+                    summaries.put(group, scoped);
                 }
-                return Collections.unmodifiableMap(summaries);
             }
-            OpenApiPublicationCandidate prepared = preparedCandidateScope.get();
-            if (prepared != null) {
-                for (String group : orderedGroups) {
-                    summaries.put(group, inspectPreparedSummary(prepared, group));
-                }
-                return Collections.unmodifiableMap(summaries);
-            }
-            Map<String, JsonNode> snapshot = lifecycleSnapshot.get();
-            if (snapshot != null) {
-                for (String group : orderedGroups) {
-                    summaries.put(group, inspectSnapshotSummary(snapshot, group));
-                }
+            if (summaries.size() == orderedGroups.size()) {
                 return Collections.unmodifiableMap(summaries);
             }
 
@@ -371,7 +395,8 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                     || !(restTemplate instanceof OpenApiInternalRestTemplate internalRestTemplate)
                     || !internalRestTemplate.hasOwnedRequestFactory()) {
                 for (String group : missing) {
-                    summaries.put(group, getOrLoadStrictCachedDocument(group).operationSummary());
+                    CachedDocument stored = storeStrictCachedDocument(group, fetchStrictGroupDocument(group));
+                    summaries.put(group, stored.operationSummary());
                 }
                 return Collections.unmodifiableMap(summaries);
             }
@@ -416,6 +441,9 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     ) {
         OpenApiInternalRestTemplate.Deadline inheritedDeadline = compositionDeadline.get();
         RequestAttributes inheritedRequestAttributes = RequestContextHolder.getRequestAttributes();
+        ParallelRequestOriginSnapshot requestSnapshot = inheritedRequestAttributes instanceof ServletRequestAttributes servlet
+                ? ParallelRequestOriginSnapshot.capture(servlet.getRequest())
+                : null;
         int cpuCount = Math.max(1, Runtime.getRuntime().availableProcessors());
         int workerCount = Math.min(MAX_STRICT_GROUP_FETCH_CONCURRENCY, Math.min(cpuCount, missingGroups.size()));
         AtomicInteger threadCounter = new AtomicInteger();
@@ -430,13 +458,16 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
 
         // Worker threads never acquire cacheLifecycleLock or touch documentCache; this avoids
         // fair-RWLock read-reentry deadlocks when a concurrent writer queues on clearCaches().
+        // Each worker also receives an isolated HttpServletRequest snapshot so live Servlet
+        // request objects are never shared across threads.
         Map<String, JsonNode> fetched = new LinkedHashMap<>(missingGroups.size());
         List<Future<JsonNode>> futures = new ArrayList<>(missingGroups.size());
         try {
             for (String group : missingGroups) {
                 futures.add(executor.submit(() -> {
-                    if (inheritedRequestAttributes != null) {
-                        RequestContextHolder.setRequestAttributes(inheritedRequestAttributes);
+                    if (requestSnapshot != null) {
+                        RequestContextHolder.setRequestAttributes(
+                                new ServletRequestAttributes(requestSnapshot.newIsolatedRequest()));
                     }
                     try {
                         Supplier<JsonNode> fetch = () -> {
@@ -451,7 +482,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                                 ? internalRestTemplate.withDeadline(inheritedDeadline, fetch)
                                 : fetch.get();
                     } finally {
-                        if (inheritedRequestAttributes != null) {
+                        if (requestSnapshot != null) {
                             RequestContextHolder.resetRequestAttributes();
                         }
                     }
@@ -504,24 +535,32 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             runBulkLifecycleInvalidationGuard();
             if (groupName == null || groupName.isBlank())
                 throw new IllegalArgumentException("An exact published OpenAPI group is required");
-            JsonNode refreshed = documentCache.compute(groupName, (group, ignored) -> {
-                try {
-                    JsonNode groupDoc = openApiDocsSupport.fetchFreshOpenApiGroupDocument(
-                            restTemplate, openApiBasePath, group, LOGGER);
-                    if (groupDoc == null || !groupDoc.isObject())
-                        throw new IllegalStateException("OpenAPI strict group helper returned no object for: " + group);
-                    if (LOGGER.isInfoEnabled()) {
-                        long sizeKB = estimateJsonSize(groupDoc) / 1024;
-                        LOGGER.info("Documento OpenAPI exato atualizado para grupo '{}' (~{}KB)", group, sizeKB);
-                    }
-                    return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
-                } catch (Exception e) {
-                    LOGGER.error("Falha ao atualizar documento OpenAPI estrito para grupo '{}': {}", group, e.getMessage());
-                    throw new IllegalStateException("Failed to refresh the exact OpenAPI document for group: " + group, e);
+            JsonNode groupDoc;
+            try {
+                OpenApiInternalRestTemplate.Deadline deadline = compositionDeadline.get();
+                Supplier<JsonNode> fetch = () -> openApiDocsSupport.fetchFreshOpenApiGroupDocument(
+                        restTemplate, openApiBasePath, groupName, LOGGER);
+                groupDoc = (deadline != null
+                        && restTemplate instanceof OpenApiInternalRestTemplate internal
+                        && internal.hasOwnedRequestFactory()
+                        && !internal.hasActiveDeadline())
+                        ? internal.withDeadline(deadline, fetch)
+                        : fetch.get();
+                if (groupDoc == null || !groupDoc.isObject()) {
+                    throw new IllegalStateException("OpenAPI strict group helper returned no object for: " + groupName);
                 }
-            }).document();
+            } catch (Exception e) {
+                LOGGER.error("Falha ao atualizar documento OpenAPI estrito para grupo '{}': {}", groupName, e.getMessage());
+                throw new IllegalStateException("Failed to refresh the exact OpenAPI document for group: " + groupName, e);
+            }
+            if (LOGGER.isInfoEnabled()) {
+                long sizeKB = estimateJsonSize(groupDoc) / 1024;
+                LOGGER.info("Documento OpenAPI exato atualizado para grupo '{}' (~{}KB)", groupName, sizeKB);
+            }
+            CachedDocument stored = new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
+            documentCache.put(groupName, stored);
             schemaHashCache.clear();
-            return refreshed;
+            return stored.document();
         });
     }
 
@@ -529,11 +568,16 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     public String getOrComputeSchemaHash(String schemaId, Supplier<JsonNode> payloadSupplier) {
         return withCacheReadLock(() -> {
             Map<String, String> isolated = preparedSchemaHashes.get();
-            return (isolated == null ? schemaHashCache : isolated).computeIfAbsent(schemaId, key -> {
-                JsonNode payloadNode = payloadSupplier.get();
-                JsonNode canonical = schemaCanonicalizer.canonicalize(payloadNode);
-                return SchemaHashUtil.sha256Hex(canonical);
-            });
+            Map<String, String> target = isolated == null ? schemaHashCache : isolated;
+            String existing = target.get(schemaId);
+            if (existing != null) {
+                return existing;
+            }
+            JsonNode payloadNode = payloadSupplier.get();
+            JsonNode canonical = schemaCanonicalizer.canonicalize(payloadNode);
+            String computed = SchemaHashUtil.sha256Hex(canonical);
+            String raced = target.putIfAbsent(schemaId, computed);
+            return raced != null ? raced : computed;
         });
     }
 
@@ -552,6 +596,9 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             } else {
                 return withPublishedBulkOpenApiPublication((candidate, generation) -> action.get());
             }
+        }
+        if (cacheLifecycleLock.getReadHoldCount() > 0 || cacheLifecycleLock.isWriteLockedByCurrentThread()) {
+            return action.get();
         }
         cacheLifecycleLock.readLock().lock();
         try {
@@ -1234,6 +1281,170 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                 return summary;
             }
         }
+    }
+
+    private record ParallelRequestOriginSnapshot(
+            String scheme,
+            String serverName,
+            int serverPort,
+            String localAddr,
+            String localName,
+            int localPort,
+            String remoteAddr,
+            String remoteHost,
+            int remotePort,
+            String contextPath,
+            String servletPath,
+            String pathInfo,
+            String requestUri,
+            String requestUrl,
+            String queryString,
+            String method,
+            String protocol,
+            Locale locale,
+            Map<String, List<String>> headers
+    ) {
+        static ParallelRequestOriginSnapshot capture(HttpServletRequest request) {
+            if (request == null) {
+                return null;
+            }
+            Map<String, List<String>> headerSnapshot = new LinkedHashMap<>();
+            Enumeration<String> names = request.getHeaderNames();
+            if (names != null) {
+                while (names.hasMoreElements()) {
+                    String name = names.nextElement();
+                    if (name == null) {
+                        continue;
+                    }
+                    List<String> values = new ArrayList<>();
+                    Enumeration<String> rawValues = request.getHeaders(name);
+                    if (rawValues != null) {
+                        while (rawValues.hasMoreElements()) {
+                            values.add(rawValues.nextElement());
+                        }
+                    }
+                    headerSnapshot.put(name.toLowerCase(Locale.ROOT), Collections.unmodifiableList(values));
+                }
+            }
+            StringBuffer url = request.getRequestURL();
+            return new ParallelRequestOriginSnapshot(
+                    request.getScheme(),
+                    request.getServerName(),
+                    request.getServerPort(),
+                    request.getLocalAddr(),
+                    request.getLocalName(),
+                    request.getLocalPort(),
+                    request.getRemoteAddr(),
+                    request.getRemoteHost(),
+                    request.getRemotePort(),
+                    request.getContextPath() != null ? request.getContextPath() : "",
+                    request.getServletPath() != null ? request.getServletPath() : "",
+                    request.getPathInfo(),
+                    request.getRequestURI() != null ? request.getRequestURI() : "",
+                    url != null ? url.toString() : "",
+                    request.getQueryString(),
+                    request.getMethod() != null ? request.getMethod() : "GET",
+                    request.getProtocol() != null ? request.getProtocol() : "HTTP/1.1",
+                    request.getLocale() != null ? request.getLocale() : Locale.ROOT,
+                    Collections.unmodifiableMap(headerSnapshot)
+            );
+        }
+
+        HttpServletRequest newIsolatedRequest() {
+            return new IsolatedHttpServletRequest(this);
+        }
+    }
+
+    private static final class IsolatedHttpServletRequest implements HttpServletRequest {
+        private final ParallelRequestOriginSnapshot snapshot;
+        private final Map<String, Object> attributes = new HashMap<>();
+
+        private IsolatedHttpServletRequest(ParallelRequestOriginSnapshot snapshot) {
+            this.snapshot = snapshot;
+        }
+
+        @Override public String getAuthType() { return null; }
+        @Override public Cookie[] getCookies() { return new Cookie[0]; }
+        @Override public long getDateHeader(String name) { return -1L; }
+        @Override public String getHeader(String name) {
+            if (name == null) return null;
+            List<String> values = snapshot.headers().get(name.toLowerCase(Locale.ROOT));
+            return values == null || values.isEmpty() ? null : values.getFirst();
+        }
+        @Override public Enumeration<String> getHeaders(String name) {
+            if (name == null) return Collections.emptyEnumeration();
+            List<String> values = snapshot.headers().get(name.toLowerCase(Locale.ROOT));
+            return values == null ? Collections.emptyEnumeration() : Collections.enumeration(values);
+        }
+        @Override public Enumeration<String> getHeaderNames() { return Collections.enumeration(snapshot.headers().keySet()); }
+        @Override public int getIntHeader(String name) {
+            String value = getHeader(name);
+            return value == null ? -1 : Integer.parseInt(value);
+        }
+        @Override public String getMethod() { return snapshot.method(); }
+        @Override public String getPathInfo() { return snapshot.pathInfo(); }
+        @Override public String getPathTranslated() { return null; }
+        @Override public String getContextPath() { return snapshot.contextPath(); }
+        @Override public String getQueryString() { return snapshot.queryString(); }
+        @Override public String getRemoteUser() { return null; }
+        @Override public boolean isUserInRole(String role) { return false; }
+        @Override public Principal getUserPrincipal() { return null; }
+        @Override public String getRequestedSessionId() { return null; }
+        @Override public String getRequestURI() { return snapshot.requestUri(); }
+        @Override public StringBuffer getRequestURL() { return new StringBuffer(snapshot.requestUrl()); }
+        @Override public String getServletPath() { return snapshot.servletPath(); }
+        @Override public HttpSession getSession(boolean create) { return null; }
+        @Override public HttpSession getSession() { return null; }
+        @Override public String changeSessionId() { return null; }
+        @Override public boolean isRequestedSessionIdValid() { return false; }
+        @Override public boolean isRequestedSessionIdFromCookie() { return false; }
+        @Override public boolean isRequestedSessionIdFromURL() { return false; }
+        @Override public boolean authenticate(HttpServletResponse response) { return false; }
+        @Override public void login(String username, String password) { }
+        @Override public void logout() { }
+        @Override public Collection<Part> getParts() { return List.of(); }
+        @Override public Part getPart(String name) { return null; }
+        @Override public <T extends HttpUpgradeHandler> T upgrade(Class<T> handlerClass) { return null; }
+        @Override public Object getAttribute(String name) { return attributes.get(name); }
+        @Override public Enumeration<String> getAttributeNames() { return Collections.enumeration(attributes.keySet()); }
+        @Override public String getCharacterEncoding() { return StandardCharsets.UTF_8.name(); }
+        @Override public void setCharacterEncoding(String env) { }
+        @Override public int getContentLength() { return 0; }
+        @Override public long getContentLengthLong() { return 0L; }
+        @Override public String getContentType() { return null; }
+        @Override public ServletInputStream getInputStream() { throw new UnsupportedOperationException(); }
+        @Override public String getParameter(String name) { return null; }
+        @Override public Enumeration<String> getParameterNames() { return Collections.emptyEnumeration(); }
+        @Override public String[] getParameterValues(String name) { return new String[0]; }
+        @Override public Map<String, String[]> getParameterMap() { return Map.of(); }
+        @Override public String getProtocol() { return snapshot.protocol(); }
+        @Override public String getScheme() { return snapshot.scheme(); }
+        @Override public String getServerName() { return snapshot.serverName(); }
+        @Override public int getServerPort() { return snapshot.serverPort(); }
+        @Override public BufferedReader getReader() { return new BufferedReader(new StringReader("")); }
+        @Override public String getRemoteAddr() { return snapshot.remoteAddr(); }
+        @Override public String getRemoteHost() { return snapshot.remoteHost(); }
+        @Override public void setAttribute(String name, Object o) { attributes.put(name, o); }
+        @Override public void removeAttribute(String name) { attributes.remove(name); }
+        @Override public Locale getLocale() { return snapshot.locale(); }
+        @Override public Enumeration<Locale> getLocales() { return Collections.enumeration(List.of(snapshot.locale())); }
+        @Override public boolean isSecure() { return "https".equalsIgnoreCase(snapshot.scheme()); }
+        @Override public RequestDispatcher getRequestDispatcher(String path) { return null; }
+        @Override public int getRemotePort() { return snapshot.remotePort(); }
+        @Override public String getLocalName() { return snapshot.localName(); }
+        @Override public String getLocalAddr() { return snapshot.localAddr(); }
+        @Override public int getLocalPort() { return snapshot.localPort(); }
+        @Override public ServletContext getServletContext() { return null; }
+        @Override public jakarta.servlet.AsyncContext startAsync() { throw new UnsupportedOperationException(); }
+        @Override public jakarta.servlet.AsyncContext startAsync(jakarta.servlet.ServletRequest servletRequest, jakarta.servlet.ServletResponse servletResponse) { throw new UnsupportedOperationException(); }
+        @Override public boolean isAsyncStarted() { return false; }
+        @Override public boolean isAsyncSupported() { return false; }
+        @Override public jakarta.servlet.AsyncContext getAsyncContext() { return null; }
+        @Override public jakarta.servlet.DispatcherType getDispatcherType() { return jakarta.servlet.DispatcherType.REQUEST; }
+        @Override public String getRequestId() { return "parallel-openapi-snapshot"; }
+        @Override public String getProtocolRequestId() { return "parallel-openapi-snapshot"; }
+        @Override public ServletConnection getServletConnection() { return null; }
+        @Override public HttpServletMapping getHttpServletMapping() { return null; }
     }
 
     private record GroupDocumentCacheToken(

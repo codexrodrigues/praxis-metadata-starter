@@ -379,7 +379,7 @@ public class SurfaceCatalogService {
                 definition.relatedResource() != null && definition.relatedResource().present())) return consumer.apply(null);
         if (documents == null) return consumer.apply(null);
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
-                && documents.localPublishedBulkOpenApiPublicationToken() != null)
+                && documents.isGovernedBulkOpenApiLifecycleInstalled())
             throw new IllegalStateException(
                     "Discovery projection must start outside operational transactions "
                             + "(run outside @Transactional or use resolveStructuralRelatedResources() for immutable published reads)");
@@ -391,7 +391,7 @@ public class SurfaceCatalogService {
         }
         try (var owner = new Owner()) {
             RelatedProjection projection = documents.withSchemaCacheReadLock(() -> {
-                boolean published = documents.hasLocalPublishedBulkOpenApiPublication();
+                boolean published = documents.admittedPublicationRevision() != null;
                 if (published && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive())
                     throw new IllegalStateException(
                             "Discovery projection must start outside operational transactions "

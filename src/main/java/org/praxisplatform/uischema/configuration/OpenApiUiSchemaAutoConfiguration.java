@@ -163,7 +163,22 @@ public class OpenApiUiSchemaAutoConfiguration {
     @ConditionalOnMissingBean
     public RestTemplate restTemplate(
             @Value("${praxis.openapi.http.connect-timeout:1s}") String connectTimeout,
-            @Value("${praxis.openapi.http.read-timeout:10s}") String readTimeout) {
+            @Value("${praxis.openapi.http.read-timeout:10s}") String readTimeout,
+            Environment environment,
+            org.springframework.core.io.ResourceLoader resourceLoader,
+            ObjectProvider<org.springframework.boot.ssl.SslBundles> sslBundlesProvider) {
+        javax.net.ssl.SSLContext sslContext = org.praxisplatform.uischema.openapi.OpenApiLoopbackTlsSupport
+                .buildLoopbackSslContext(environment, resourceLoader, sslBundlesProvider);
+        return new org.praxisplatform.uischema.openapi.OpenApiInternalRestTemplate(
+                org.springframework.boot.convert.DurationStyle.detectAndParse(connectTimeout),
+                org.springframework.boot.convert.DurationStyle.detectAndParse(readTimeout),
+                sslContext);
+    }
+
+    /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring.
+     */
+    public RestTemplate restTemplate(String connectTimeout, String readTimeout) {
         return new org.praxisplatform.uischema.openapi.OpenApiInternalRestTemplate(
                 org.springframework.boot.convert.DurationStyle.detectAndParse(connectTimeout),
                 org.springframework.boot.convert.DurationStyle.detectAndParse(readTimeout));
@@ -534,6 +549,35 @@ public class OpenApiUiSchemaAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
+    public InProcessOptionSourceService inProcessOptionSourceService(
+            OptionSourceRegistry optionSourceRegistry,
+            OptionSourceQueryExecutor optionSourceQueryExecutor,
+            ObjectProvider<BaseResourceQueryService<?, ?, ?>> queryServices,
+            ObjectProvider<org.praxisplatform.uischema.controller.base.AbstractResourceQueryController<?, ?, ?>> controllers,
+            ObjectMapper objectMapper,
+            ObjectProvider<FilterPayloadNormalizer> payloadNormalizers,
+            @Value("${praxis.pagination.max-size:200}") int paginationMaxSize,
+            @Value("${praxis.query.by-ids.max:200}") int byIdsMax,
+            @Value("${server.servlet.context-path:}") String contextBasePath,
+            ObjectProvider<org.praxisplatform.uischema.options.service.StandaloneOptionSourceAuthorizer> standaloneAuthorizerProvider
+    ) {
+        return new InProcessOptionSourceService(
+                optionSourceRegistry,
+                optionSourceQueryExecutor,
+                queryServices,
+                controllers,
+                objectMapper,
+                payloadNormalizers,
+                paginationMaxSize,
+                byIdsMax,
+                contextBasePath,
+                standaloneAuthorizerProvider.getIfAvailable()
+        );
+    }
+
+    /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring.
+     */
     public InProcessOptionSourceService inProcessOptionSourceService(
             OptionSourceRegistry optionSourceRegistry,
             OptionSourceQueryExecutor optionSourceQueryExecutor,

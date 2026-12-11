@@ -107,6 +107,7 @@ import org.praxisplatform.uischema.util.PageableBuilder;
 import org.praxisplatform.uischema.util.SortBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.aop.framework.AopProxyUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ResolvableType;
@@ -174,6 +175,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
     private static final String SCHEMAS_PATH = "/schemas";
     private static final String SCHEMAS_FILTERED_PATH = "/schemas/filtered";
     private static final String HDR = "X-Data-Version";
+    private static final ObjectMapper FALLBACK_OBJECT_MAPPER = new ObjectMapper().findAndRegisterModules();
     private static final String MISSING_BASE_PATH = "/__unconfigured-resource__";
     private static final String GROUP_BY_STATS_REQUEST_EXAMPLE = """
             {
@@ -258,10 +260,10 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
     private String contextPath;
 
     @Value("${praxis.query.by-ids.max:200}")
-    private int byIdsMax;
+    private int byIdsMax = 200;
 
     @Value("${praxis.pagination.max-size:200}")
-    private int paginationMaxSize;
+    private int paginationMaxSize = 200;
 
     @Autowired
     private Environment environment;
@@ -1464,6 +1466,17 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         return withVersion(ResponseEntity.ok(), getService().findAllById(ids));
     }
 
+    public java.util.Optional<OptionSourceDescriptor> resolveDeclaredOptionSource(String sourceKey) {
+        if (!StringUtils.hasText(sourceKey)) {
+            return java.util.Optional.empty();
+        }
+        BaseResourceQueryService<ResponseDTO, ID, FD> service = getService();
+        if (service == null || !service.hasOptionSource(sourceKey)) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.ofNullable(service.resolveOptionSource(sourceKey));
+    }
+
     @PostMapping("/options/filter")
     @Operation(summary = "Listar opcoes filtradas")
     public ResponseEntity<Page<OptionDTO<ID>>> filterOptions(
@@ -1477,7 +1490,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
                     "Maximum page size exceeded: " + paginationMaxSize);
         }
 
-        List<String> sort = queryParams.get("sort");
+        List<String> sort = queryParams != null ? queryParams.get("sort") : null;
         Pageable pageable = buildPageable(page, size, sort, getService().getDefaultSort());
         return withVersion(ResponseEntity.ok(), getService().filterOptions(filterDTO, pageable));
     }
@@ -1513,7 +1526,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         }
 
         try {
-            List<String> sort = queryParams.get("sort");
+            List<String> sort = queryParams != null ? queryParams.get("sort") : null;
             OptionSourceDescriptor descriptor = getService().resolveOptionSource(sourceKey);
             OptionSourceFilterEnvelope<FD> envelope = parseOptionSourceFilterRequest(
                     request,
@@ -1551,7 +1564,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             List<String> includeIds,
             List<String> sort
     ) {
-        JsonNode body = request == null || request.isNull() ? objectMapper.createObjectNode() : request;
+        JsonNode body = request == null || request.isNull() ? effectiveObjectMapper().createObjectNode() : request;
         if (!body.isObject()) {
             throw new IllegalArgumentException("Option source filter request must be a JSON object.");
         }
@@ -1611,13 +1624,14 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         }
 
         Set<String> dependencyKeys = optionSourceDependencyKeys(descriptor);
-        ObjectNode resourceFilterNode = objectMapper.createObjectNode();
+        ObjectMapper mapper = effectiveObjectMapper();
+        ObjectNode resourceFilterNode = mapper.createObjectNode();
         Map<String, Object> dependencyPayload = new LinkedHashMap<>();
         filterNode.fields().forEachRemaining(entry -> {
             String field = entry.getKey();
             JsonNode value = entry.getValue();
             if (dependencyKeys.contains(field)) {
-                dependencyPayload.put(field, objectMapper.convertValue(value, Object.class));
+                dependencyPayload.put(field, mapper.convertValue(value, Object.class));
             } else {
                 resourceFilterNode.set(field, value);
             }
@@ -1625,7 +1639,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
 
         FD filter = resourceFilterNode.isEmpty()
                 ? null
-                : objectMapper.convertValue(resourceFilterNode, resolveFilterDtoClass());
+                : mapper.convertValue(resourceFilterNode, resolveFilterDtoClass());
         Object providerPayload = dependencyPayload.isEmpty()
                 ? null
                 : Collections.unmodifiableMap(new LinkedHashMap<>(dependencyPayload));
@@ -1656,7 +1670,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         if (!filtersNode.isArray()) {
             throw new IllegalArgumentException("Option source structured filters must be a JSON array.");
         }
-        return objectMapper.convertValue(filtersNode, new TypeReference<>() {});
+        return effectiveObjectMapper().convertValue(filtersNode, new TypeReference<>() {});
     }
 
     private Collection<Object> parseIncludeIds(JsonNode includeIdsNode) {
@@ -1666,7 +1680,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         if (!includeIdsNode.isArray()) {
             throw new IllegalArgumentException("Option source includeIds must be a JSON array.");
         }
-        return objectMapper.convertValue(includeIdsNode, new TypeReference<>() {});
+        return effectiveObjectMapper().convertValue(includeIdsNode, new TypeReference<>() {});
     }
 
     private Collection<Object> parseIds(JsonNode idsNode) {
@@ -1676,7 +1690,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         if (!idsNode.isArray()) {
             throw new IllegalArgumentException("Option source ids must be a JSON array.");
         }
-        return objectMapper.convertValue(idsNode, new TypeReference<>() {});
+        return effectiveObjectMapper().convertValue(idsNode, new TypeReference<>() {});
     }
 
     private String textOrNull(JsonNode node) {
@@ -1688,7 +1702,8 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
 
     @SuppressWarnings("unchecked")
     private Class<FD> resolveFilterDtoClass() {
-        Class<?> filterType = ResolvableType.forClass(getClass())
+        Class<?> targetClass = AopProxyUtils.ultimateTargetClass(this);
+        Class<?> filterType = ResolvableType.forClass(targetClass)
                 .as(AbstractResourceQueryController.class)
                 .getGeneric(2)
                 .resolve();
@@ -1699,7 +1714,8 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
     }
 
     private Class<?> resolveResponseDtoClass() {
-        Class<?> responseType = ResolvableType.forClass(getClass())
+        Class<?> targetClass = AopProxyUtils.ultimateTargetClass(this);
+        Class<?> responseType = ResolvableType.forClass(targetClass)
                 .as(AbstractResourceQueryController.class)
                 .getGeneric(0)
                 .resolve();
@@ -1709,6 +1725,10 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             );
         }
         return responseType;
+    }
+
+    private ObjectMapper effectiveObjectMapper() {
+        return objectMapper != null ? objectMapper : FALLBACK_OBJECT_MAPPER;
     }
 
     private Set<String> fieldNames(JsonNode node) {
@@ -1868,7 +1888,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             JsonNode request,
             OptionSourceDescriptor descriptor
     ) {
-        JsonNode body = request == null || request.isNull() ? objectMapper.createObjectNode() : request;
+        JsonNode body = request == null || request.isNull() ? effectiveObjectMapper().createObjectNode() : request;
         if (!body.isObject()) {
             throw new IllegalArgumentException("Option source by-ids request must be a JSON object.");
         }

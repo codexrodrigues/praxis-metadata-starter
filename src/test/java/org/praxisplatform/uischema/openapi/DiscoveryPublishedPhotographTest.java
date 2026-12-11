@@ -722,6 +722,9 @@ class DiscoveryPublishedPhotographTest {
                 @Override public boolean hasLocalPublishedBulkOpenApiPublication() {
                     return ++presenceReads > 1 && f.documents.hasLocalPublishedBulkOpenApiPublication();
                 }
+                @Override public String admittedPublicationRevision() {
+                    return f.documents.admittedPublicationRevision();
+                }
                 @Override public <T> T withSchemaCacheReadLock(java.util.function.Supplier<T> reader) {
                     return f.documents.withSchemaCacheReadLock(reader);
                 }

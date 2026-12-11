@@ -61,7 +61,7 @@ public final class ResourceOperationAvailabilityEvaluator {
             return consumer.apply(existing.operations);
         }
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
-                && documents.localPublishedBulkOpenApiPublicationToken() != null)
+                && documents.isGovernedBulkOpenApiLifecycleInstalled())
             throw new IllegalStateException(
                     "Discovery projection must start outside operational transactions "
                             + "(run outside @Transactional or use CapabilityService.structuralOperations() for immutable published reads)");
@@ -71,7 +71,7 @@ public final class ResourceOperationAvailabilityEvaluator {
         }
         try (var capture = new Capture(); var scope = ResourceStateSnapshotScope.open()) {
             var operations = documents.withSchemaCacheReadLock(() -> {
-                boolean published = documents.hasLocalPublishedBulkOpenApiPublication();
+                boolean published = documents.admittedPublicationRevision() != null;
                 if (published && org.springframework.transaction.support.TransactionSynchronizationManager
                         .isActualTransactionActive())
                     throw new IllegalStateException(

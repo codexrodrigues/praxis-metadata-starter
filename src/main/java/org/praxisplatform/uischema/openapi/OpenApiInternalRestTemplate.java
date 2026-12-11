@@ -73,7 +73,15 @@ public final class OpenApiInternalRestTemplate extends RestTemplate implements A
     private record ProducerRequest(String path, String token) {}
 
     public OpenApiInternalRestTemplate(Duration connectTimeout, Duration readTimeout) {
-        this(new DeadlineRequestFactory(connectTimeout, readTimeout));
+        this(connectTimeout, readTimeout, null);
+    }
+
+    public OpenApiInternalRestTemplate(
+            Duration connectTimeout,
+            Duration readTimeout,
+            javax.net.ssl.SSLContext sslContext
+    ) {
+        this(new DeadlineRequestFactory(connectTimeout, readTimeout, sslContext));
     }
 
     private OpenApiInternalRestTemplate(DeadlineRequestFactory factory) {
@@ -140,6 +148,10 @@ public final class OpenApiInternalRestTemplate extends RestTemplate implements A
                 && super.getClientHttpRequestInitializers().isEmpty();
     }
 
+    public boolean hasActiveDeadline() {
+        return ownedFactory.deadline.get() != null;
+    }
+
     <T> T withDeadline(Deadline deadline, Supplier<T> action) {
         if (ownedFactory.deadline.get() != null)
             throw new IllegalStateException("Nested HTTP composition budgets are not supported");
@@ -197,21 +209,34 @@ public final class OpenApiInternalRestTemplate extends RestTemplate implements A
         private static final Set<String> TRANSPORT_HEADERS = Set.of("connection", "content-length", "expect", "host", "upgrade");
         private final Duration connectTimeout;
         private final Duration responseTimeout;
+        private final javax.net.ssl.SSLContext sslContext;
         private final ThreadLocal<Deadline> deadline = new ThreadLocal<>();
         private HttpClient client;
         private boolean closed;
 
-        private DeadlineRequestFactory(Duration connectTimeout, Duration responseTimeout) {
+        private DeadlineRequestFactory(
+                Duration connectTimeout,
+                Duration responseTimeout,
+                javax.net.ssl.SSLContext sslContext
+        ) {
             positiveMillis(connectTimeout, "connectTimeout");
             positiveMillis(responseTimeout, "readTimeout");
             this.connectTimeout = connectTimeout;
             this.responseTimeout = responseTimeout;
+            this.sslContext = sslContext;
         }
 
         private synchronized HttpClient client() {
             if (closed) throw new IllegalStateException("The internal OpenAPI HTTP client is closed");
-            if (client == null) client = HttpClient.newBuilder().connectTimeout(connectTimeout)
-                    .followRedirects(HttpClient.Redirect.NEVER).build();
+            if (client == null) {
+                HttpClient.Builder builder = HttpClient.newBuilder()
+                        .connectTimeout(connectTimeout)
+                        .followRedirects(HttpClient.Redirect.NEVER);
+                if (sslContext != null) {
+                    builder.sslContext(sslContext);
+                }
+                client = builder.build();
+            }
             return client;
         }
 

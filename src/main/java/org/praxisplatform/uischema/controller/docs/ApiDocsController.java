@@ -218,7 +218,13 @@ public class ApiDocsController {
      * Limpa os caches estruturais compartilhados de documento OpenAPI e hash de schema.
      */
     public void clearDocumentCache() {
-        resolveProjectionService().clearDocumentCache();
+        if (filteredSchemaProjectionService != null) {
+            filteredSchemaProjectionService.clearDocumentCache();
+            return;
+        }
+        if (openApiDocumentService != null) {
+            openApiDocumentService.clearCaches();
+        }
     }
 
     private FilteredSchemaProjectionService resolveProjectionService() {
