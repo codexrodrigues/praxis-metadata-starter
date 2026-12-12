@@ -35,6 +35,7 @@ public final class TestUISchemaDefaults {
         @Override public boolean unique() { return false; }
         @Override public String mask() { return ""; }
         @Override public boolean sortable() { return true; }
+        @Override public String sortPath() { return ""; }
         @Override public String conditionalRequired() { return ""; }
         @Override public String viewOnlyStyle() { return ""; }
         @Override public String validationTriggers() { return ""; }

@@ -95,6 +95,18 @@
       "type": "java.lang.String",
       "description": "Explicit base URL (for example http://localhost:4003) used by server-side OpenAPI document lookups when running behind proxies/containers or during asynchronous prewarm outside a Servlet request thread.",
       "defaultValue": ""
+    },
+    {
+      "name": "praxis.query.sort.invalid-policy",
+      "type": "org.praxisplatform.uischema.service.base.CollectionInvalidSortPolicy",
+      "description": "Policy applied when a collection query requests sorting on an unsupported or explicitly non-sortable property.",
+      "defaultValue": "REJECT"
+    },
+    {
+      "name": "praxis.query.sort.max-orders",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of sort clauses accepted in a single collection query when strict sort validation is enabled.",
+      "defaultValue": 8
     }
   ],
   "hints": [
@@ -155,6 +167,19 @@
         {
           "value": "IGNORE",
           "description": "Skips startup validation for missing @ApiResource annotations."
+        }
+      ]
+    },
+    {
+      "name": "praxis.query.sort.invalid-policy",
+      "values": [
+        {
+          "value": "REJECT",
+          "description": "Rejects unsupported sort properties with HTTP 400 INVALID_SORT_FIELD (default)."
+        },
+        {
+          "value": "IGNORE",
+          "description": "Drops unsupported sort properties with a structured WARN log and falls back to defaultSort."
         }
       ]
     }

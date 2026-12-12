@@ -171,6 +171,12 @@ public @interface UISchema {
     boolean unique() default false;
     String mask() default "";
     boolean sortable() default true;
+    /**
+     * Caminho interno da entidade JPA usado exclusivamente no servidor para traduzir
+     * ordenações recebidas pelo nome público deste campo no DTO (ex.: {@code "manager.person.fullName"}).
+     * Nunca é publicado no documento OpenAPI nem em {@code x-ui}.
+     */
+    String sortPath() default "";
     String conditionalRequired() default "";
     String viewOnlyStyle() default "";
     String validationTriggers() default "";

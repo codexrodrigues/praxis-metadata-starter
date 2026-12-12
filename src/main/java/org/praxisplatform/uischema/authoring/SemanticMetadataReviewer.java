@@ -331,6 +331,14 @@ public class SemanticMetadataReviewer {
                 issues
         );
         reviewTableView(targetType, allPropertyNames, issues);
+        reviewTableOrderAndSortability(
+                targetType,
+                isFilterDto,
+                fieldsByName,
+                annotatedGetterProperties,
+                uiSchemasByProperty,
+                issues
+        );
         reviewUiFormLayout(targetType, issues);
         reviewDomainVisualizers(targetType, allPropertyNames, issues);
         var eligibility = new OptionSourceEligibility();
@@ -5156,6 +5164,233 @@ public class SemanticMetadataReviewer {
                 .replaceAll("([a-z0-9])([A-Z])", "$1 $2")
                 .replace('_', ' ')
                 .replace('-', ' ');
+    }
+
+    private void reviewTableOrderAndSortability(
+            Class<?> targetType,
+            boolean isFilterDto,
+            java.util.Map<String, Field> fieldsByName,
+            java.util.Map<String, Method> annotatedGetterProperties,
+            java.util.Map<String, UISchema> uiSchemasByProperty,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        for (var entry : uiSchemasByProperty.entrySet()) {
+            String propName = entry.getKey();
+            UISchema ui = entry.getValue();
+            if (ui == null) {
+                continue;
+            }
+            String sortPath = normalize(ui.sortPath());
+            if (!ui.sortable() && !sortPath.isBlank()) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "uischema-sortable-conflict",
+                        targetType.getName(),
+                        propName,
+                        "@UISchema declares sortable=false together with non-blank sortPath='" + sortPath
+                                + "' on " + targetType.getSimpleName() + "." + propName
+                                + "; remove sortPath or set sortable=true."
+                ));
+            }
+        }
+
+        if (isFilterDto) {
+            return;
+        }
+
+        boolean hasTableView = findTypeAnnotation(targetType, org.praxisplatform.uischema.annotation.TableView.class) != null;
+        if (!hasTableView) {
+            boolean hasPositiveVisibleOrder = false;
+            List<String> visibleUnorderedProps = new ArrayList<>();
+            for (var entry : uiSchemasByProperty.entrySet()) {
+                String propName = entry.getKey();
+                UISchema ui = entry.getValue();
+                if (ui == null || isEffectivelyHiddenInTable(targetType, propName, fieldsByName, annotatedGetterProperties, ui)) {
+                    continue;
+                }
+                if (ui.order() > 0) {
+                    hasPositiveVisibleOrder = true;
+                } else if (ui.order() == 0) {
+                    visibleUnorderedProps.add(propName);
+                }
+            }
+            if (hasPositiveVisibleOrder && !visibleUnorderedProps.isEmpty()) {
+                for (String propName : visibleUnorderedProps) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.WARNING,
+                            "uischema-mixed-explicit-and-omitted-order",
+                            targetType.getName(),
+                            propName,
+                            targetType.getSimpleName() + "." + propName
+                                    + " is visible in tables without an explicit @UISchema(order) while sibling visible columns declare order > 0; "
+                                    + "declare an explicit order or annotate the DTO with @TableView."
+                    ));
+                }
+            }
+        }
+    }
+
+    private boolean isEffectivelyHiddenInTable(
+            Class<?> targetType,
+            String propName,
+            java.util.Map<String, Field> fieldsByName,
+            java.util.Map<String, Method> annotatedGetterProperties,
+            UISchema ui
+    ) {
+        if (ui.hidden() || ui.tableHidden()
+                || ui.preset() == org.praxisplatform.uischema.extension.annotation.UISchemaPreset.ENTERPRISE_ID) {
+            return true;
+        }
+        Field field = fieldsByName.get(propName);
+        if (field != null) {
+            com.fasterxml.jackson.annotation.JsonIgnore ji =
+                    org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(
+                            field, com.fasterxml.jackson.annotation.JsonIgnore.class);
+            if (ji != null && ji.value()) {
+                return true;
+            }
+            Schema schema = findMemberAnnotation(targetType, field, Schema.class);
+            if (schema != null && schema.hidden()) {
+                return true;
+            }
+        }
+        Method getter = annotatedGetterProperties.get(propName);
+        if (getter != null) {
+            com.fasterxml.jackson.annotation.JsonIgnore ji =
+                    org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(
+                            getter, com.fasterxml.jackson.annotation.JsonIgnore.class);
+            if (ji != null && ji.value()) {
+                return true;
+            }
+            Schema schema = findGetterAnnotation(targetType, propName, Schema.class);
+            if (schema != null && schema.hidden()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Validates DTO sort declarations ({@code @UISchema(sortPath)}, computed getters, and
+     * {@code @DomainLineage(DERIVED|FORMATTED|AGGREGATED|EXTERNAL_PROJECTION)}) against the backing JPA {@code entityClass}.
+     */
+    public SemanticMetadataReviewReport reviewSortContract(Class<?> dtoClass, Class<?> entityClass) {
+        if (dtoClass == null || entityClass == null) {
+            return new SemanticMetadataReviewReport(dtoClass, List.of());
+        }
+        List<SemanticMetadataReviewIssue> issues = new ArrayList<>();
+        Set<String> visited = new java.util.LinkedHashSet<>();
+        if (dtoClass.isRecord()) {
+            for (java.lang.reflect.RecordComponent rc : dtoClass.getRecordComponents()) {
+                if (!visited.add(rc.getName())) {
+                    continue;
+                }
+                UISchema ui = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(rc, UISchema.class);
+                if (ui == null && rc.getAccessor() != null) {
+                    ui = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(rc.getAccessor(), UISchema.class);
+                }
+                DomainLineage lineage = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(rc, DomainLineage.class);
+                if (lineage == null && rc.getAccessor() != null) {
+                    lineage = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(rc.getAccessor(), DomainLineage.class);
+                }
+                validateSortDeclaration(dtoClass, entityClass, rc.getName(), ui, lineage, false, issues);
+            }
+        }
+        Class<?> current = dtoClass;
+        Set<String> backingFields = new java.util.LinkedHashSet<>();
+        for (Class<?> c = dtoClass; c != null && c != Object.class && c != Record.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (!Modifier.isStatic(f.getModifiers()) && !f.isSynthetic()) {
+                    backingFields.add(f.getName());
+                }
+            }
+        }
+        while (current != null && current != Object.class && current != Record.class) {
+            for (Field field : current.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic() || !visited.add(field.getName())) {
+                    continue;
+                }
+                UISchema ui = findMemberAnnotation(dtoClass, field, UISchema.class);
+                DomainLineage lineage = findMemberAnnotation(dtoClass, field, DomainLineage.class);
+                validateSortDeclaration(dtoClass, entityClass, field.getName(), ui, lineage, false, issues);
+            }
+            for (Method method : current.getDeclaredMethods()) {
+                if (Modifier.isStatic(method.getModifiers()) || method.isSynthetic() || method.isBridge() || method.getParameterCount() != 0) {
+                    continue;
+                }
+                String propName = extractGetterPropertyName(method);
+                if (propName == null || !visited.add(propName)) {
+                    continue;
+                }
+                UISchema ui = findGetterAnnotation(dtoClass, propName, UISchema.class);
+                DomainLineage lineage = findGetterAnnotation(dtoClass, propName, DomainLineage.class);
+                validateSortDeclaration(dtoClass, entityClass, propName, ui, lineage, !backingFields.contains(propName), issues);
+            }
+            current = current.getSuperclass();
+        }
+        return new SemanticMetadataReviewReport(dtoClass, issues);
+    }
+
+    private void validateSortDeclaration(
+            Class<?> dtoClass,
+            Class<?> entityClass,
+            String propName,
+            UISchema ui,
+            DomainLineage lineage,
+            boolean isDerivedGetterOnly,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        if (ui == null) {
+            return;
+        }
+        String sortPath = normalize(ui.sortPath());
+        if (!ui.sortable() && !sortPath.isBlank()) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uischema-sortable-conflict",
+                    dtoClass.getName(),
+                    propName,
+                    "@UISchema declares sortable=false together with non-blank sortPath='" + sortPath
+                            + "' on " + dtoClass.getSimpleName() + "." + propName + "."
+            ));
+            return;
+        }
+        if (!sortPath.isBlank()
+                && !org.praxisplatform.uischema.id.JpaCriteriaPathSupport.isSortableEntityPath(entityClass, sortPath)) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "uischema-sort-path-invalid",
+                    dtoClass.getName(),
+                    propName,
+                    "@UISchema(sortPath = \"" + sortPath + "\") on " + dtoClass.getSimpleName() + "." + propName
+                            + " does not resolve to a sortable scalar attribute on " + entityClass.getSimpleName() + "."
+            ));
+        }
+        if (ui.sortable() && sortPath.isBlank()) {
+            if (isDerivedGetterOnly) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uischema-derived-property-missing-sortable-false",
+                        dtoClass.getName(),
+                        propName,
+                        dtoClass.getSimpleName() + "." + propName
+                                + " is a computed getter without @UISchema(sortPath); declare sortable=false explicitly."
+                ));
+            } else if (lineage != null
+                    && lineage.transformation() != null
+                    && lineage.transformation() != org.praxisplatform.uischema.annotation.DomainLineageTransformation.DIRECT
+                    && lineage.transformation() != org.praxisplatform.uischema.annotation.DomainLineageTransformation.ALIAS) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uischema-derived-property-missing-sortable-false",
+                        dtoClass.getName(),
+                        propName,
+                        dtoClass.getSimpleName() + "." + propName
+                                + " declares @DomainLineage(" + lineage.transformation() + ") without @UISchema(sortPath); "
+                                + "declare sortable=false explicitly."
+                ));
+            }
+        }
     }
 
     private void reviewTableView(

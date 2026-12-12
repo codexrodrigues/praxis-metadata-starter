@@ -531,4 +531,329 @@ public final class JpaCriteriaPathSupport {
             return null;
         }
     }
+
+    /**
+     * Validates whether {@code propertyPath} resolves to a persistent, singular, scalar-comparable
+     * (or expandable composite-ID) attribute on {@code entityClass} suitable for SQL {@code ORDER BY}.
+     *
+     * <p>Rejects {@code @Transient}, collections, maps, arrays, {@code @Lob}, JSON/JSONB columns,
+     * non-scalar entity association leaves ({@code @ManyToOne}/{@code @OneToOne}), and non-composite
+     * {@code @Embedded} leaves.</p>
+     */
+    public static boolean isSortableEntityPath(Class<?> entityClass, String propertyPath) {
+        return analyzeSortableEntityPath(entityClass, propertyPath).sortable();
+    }
+
+    /**
+     * Returns {@code true} when sorting by {@code propertyPath} on {@code entityClass} traverses
+     * at least one joinable singular association ({@code @ManyToOne} / {@code @OneToOne}), which
+     * must be ordered via {@code LEFT JOIN} rather than Spring Data's default {@code INNER JOIN}.
+     */
+    public static boolean requiresLeftJoinForSort(Class<?> entityClass, String propertyPath) {
+        return analyzeSortableEntityPath(entityClass, propertyPath).requiresLeftJoin();
+    }
+
+    public record SortablePathAnalysis(boolean sortable, boolean requiresLeftJoin) {
+        static final SortablePathAnalysis INVALID = new SortablePathAnalysis(false, false);
+    }
+
+    public static SortablePathAnalysis analyzeSortableEntityPath(Class<?> entityClass, String propertyPath) {
+        if (entityClass == null || propertyPath == null || propertyPath.isBlank()) {
+            return SortablePathAnalysis.INVALID;
+        }
+        String trimmed = propertyPath.trim();
+        String[] parts = trimmed.split("\\.", -1);
+        if (parts.length == 0 || parts.length > 8) {
+            return SortablePathAnalysis.INVALID;
+        }
+        CompositeIdSupport.registerEntityCompositeIdTypes(entityClass);
+        Class<?> current = entityClass;
+        boolean requiresLeftJoin = false;
+        boolean insideEmbedded = false;
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i];
+            if (part.isBlank() || current == null || current == Object.class || current.isPrimitive()) {
+                return SortablePathAnalysis.INVALID;
+            }
+            Field field = findDeclaredFieldInHierarchy(current, part);
+            java.lang.reflect.Method getter = findGetterInHierarchy(current, part, field == null);
+            if (field == null && getter == null) {
+                return SortablePathAnalysis.INVALID;
+            }
+            if (isNonPersistentOrPluralMember(field, getter)) {
+                return SortablePathAnalysis.INVALID;
+            }
+            Class<?> memberType = resolveMemberType(current, field, getter);
+            if (memberType == null || memberType == Void.TYPE || memberType == Object.class) {
+                return SortablePathAnalysis.INVALID;
+            }
+            if (field != null && field.isAnnotationPresent(EmbeddedId.class)) {
+                CompositeIdSupport.registerCompositeIdType(memberType);
+            } else if (getter != null && getter.isAnnotationPresent(EmbeddedId.class)) {
+                CompositeIdSupport.registerCompositeIdType(memberType);
+            }
+            boolean isAssociation = hasAnyAnnotation(field, getter,
+                    jakarta.persistence.ManyToOne.class, jakarta.persistence.OneToOne.class);
+            boolean isEmbedded = hasAnyAnnotation(field, getter, Embedded.class, EmbeddedId.class)
+                    || memberType.isAnnotationPresent(jakarta.persistence.Embeddable.class)
+                    || CompositeIdSupport.isCompositeIdType(memberType);
+
+            if (i < parts.length - 1) {
+                if (isAssociation) {
+                    if (insideEmbedded) {
+                        return SortablePathAnalysis.INVALID;
+                    }
+                    requiresLeftJoin = true;
+                    current = memberType;
+                    continue;
+                }
+                if (isEmbedded) {
+                    insideEmbedded = true;
+                    current = memberType;
+                    continue;
+                }
+                return SortablePathAnalysis.INVALID;
+            } else {
+                if (isJsonOrLobMember(field, getter, memberType)) {
+                    return SortablePathAnalysis.INVALID;
+                }
+                if (isAssociation) {
+                    return SortablePathAnalysis.INVALID;
+                }
+                if (CompositeIdSupport.isCompositeIdType(memberType)) {
+                    return new SortablePathAnalysis(!CompositeIdSupport.componentNames(memberType).isEmpty(), requiresLeftJoin);
+                }
+                if (isEmbedded) {
+                    return SortablePathAnalysis.INVALID;
+                }
+                if (!isComparableScalarSortType(memberType)) {
+                    return SortablePathAnalysis.INVALID;
+                }
+                return new SortablePathAnalysis(true, requiresLeftJoin);
+            }
+        }
+        return SortablePathAnalysis.INVALID;
+    }
+
+    private static Class<?> resolveMemberType(Class<?> ownerClass, Field field, java.lang.reflect.Method getter) {
+        Class<?> targetEntity = resolveAssociationTargetEntity(field, getter);
+        if (targetEntity != null) {
+            return targetEntity;
+        }
+        if (field != null) {
+            Class<?> resolved = org.springframework.core.ResolvableType.forField(field, ownerClass).resolve();
+            if (resolved != null && resolved != Object.class) {
+                return resolved;
+            }
+            return field.getType();
+        }
+        if (getter != null) {
+            Class<?> resolved = org.springframework.core.ResolvableType.forMethodReturnType(getter, ownerClass).resolve();
+            if (resolved != null && resolved != Object.class) {
+                return resolved;
+            }
+            return getter.getReturnType();
+        }
+        return null;
+    }
+
+    private static Class<?> resolveAssociationTargetEntity(Field field, java.lang.reflect.Method getter) {
+        jakarta.persistence.ManyToOne mto = field != null ? field.getAnnotation(jakarta.persistence.ManyToOne.class) : null;
+        if (mto == null && getter != null) {
+            mto = getter.getAnnotation(jakarta.persistence.ManyToOne.class);
+        }
+        if (mto != null && mto.targetEntity() != null && mto.targetEntity() != void.class) {
+            return mto.targetEntity();
+        }
+        jakarta.persistence.OneToOne oto = field != null ? field.getAnnotation(jakarta.persistence.OneToOne.class) : null;
+        if (oto == null && getter != null) {
+            oto = getter.getAnnotation(jakarta.persistence.OneToOne.class);
+        }
+        if (oto != null && oto.targetEntity() != null && oto.targetEntity() != void.class) {
+            return oto.targetEntity();
+        }
+        return null;
+    }
+
+    private static java.lang.reflect.Method findGetterInHierarchy(Class<?> type, String propertyName, boolean allowPropertyAccessFallback) {
+        if (type == null || propertyName == null || propertyName.isBlank()) {
+            return null;
+        }
+        String capitalized = Character.toUpperCase(propertyName.charAt(0)) + propertyName.substring(1);
+        List<String> candidates = List.of("get" + capitalized, "is" + capitalized);
+        boolean propertyAccess = allowPropertyAccessFallback && hasPropertyAccessMode(type);
+        Class<?> current = type;
+        while (current != null && current != Object.class) {
+            for (String candidate : candidates) {
+                try {
+                    java.lang.reflect.Method method = current.getDeclaredMethod(candidate);
+                    if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                            && java.lang.reflect.Modifier.isPublic(method.getModifiers())
+                            && !method.isSynthetic()
+                            && !method.isBridge()
+                            && method.getParameterCount() == 0
+                            && (propertyAccess
+                                    || method.isAnnotationPresent(jakarta.persistence.Column.class)
+                                    || method.isAnnotationPresent(jakarta.persistence.Id.class)
+                                    || method.isAnnotationPresent(EmbeddedId.class)
+                                    || method.isAnnotationPresent(Embedded.class)
+                                    || method.isAnnotationPresent(jakarta.persistence.ManyToOne.class)
+                                    || method.isAnnotationPresent(jakarta.persistence.OneToOne.class)
+                                    || method.isAnnotationPresent(jakarta.persistence.Transient.class)
+                                    || hasAnnotationBySimpleName(method, "Formula"))) {
+                        return method;
+                    }
+                } catch (NoSuchMethodException ignored) {
+                    // continue
+                }
+            }
+            current = current.getSuperclass();
+        }
+        return null;
+    }
+
+    private static boolean hasPropertyAccessMode(Class<?> type) {
+        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
+            jakarta.persistence.Access access = current.getAnnotation(jakarta.persistence.Access.class);
+            if (access != null) {
+                return access.value() == jakarta.persistence.AccessType.PROPERTY;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isNonPersistentOrPluralMember(Field field, java.lang.reflect.Method getter) {
+        if (field != null && java.lang.reflect.Modifier.isTransient(field.getModifiers())) {
+            return true;
+        }
+        if (hasAnyAnnotation(field, getter,
+                jakarta.persistence.Transient.class,
+                jakarta.persistence.OneToMany.class,
+                jakarta.persistence.ManyToMany.class,
+                jakarta.persistence.ElementCollection.class)) {
+            return true;
+        }
+        Class<?> type = field != null ? field.getType() : (getter != null ? getter.getReturnType() : null);
+        return type == null
+                || type.isArray()
+                || Collection.class.isAssignableFrom(type)
+                || java.util.Map.class.isAssignableFrom(type);
+    }
+
+    private static boolean isJsonOrLobMember(Field field, java.lang.reflect.Method getter, Class<?> memberType) {
+        if (hasAnyAnnotation(field, getter, jakarta.persistence.Lob.class)) {
+            return true;
+        }
+        String typeName = memberType.getName();
+        if (typeName.endsWith(".JsonNode")
+                || typeName.equals("java.sql.Blob")
+                || typeName.equals("java.sql.Clob")
+                || typeName.equals("java.sql.NClob")) {
+            return true;
+        }
+        return isJsonJdbcTypeAnnotated(field) || isJsonJdbcTypeAnnotated(getter);
+    }
+
+    private static boolean isJsonJdbcTypeAnnotated(java.lang.reflect.AnnotatedElement element) {
+        if (element == null) {
+            return false;
+        }
+        jakarta.persistence.Column col = element.getAnnotation(jakarta.persistence.Column.class);
+        if (col != null && col.columnDefinition() != null && !col.columnDefinition().isBlank()) {
+            String def = col.columnDefinition().toLowerCase(java.util.Locale.ROOT);
+            if (def.contains("json")
+                    || def.contains("xml")
+                    || def.contains("bytea")
+                    || def.contains("geometry")
+                    || def.contains("geography")
+                    || def.contains("vector")
+                    || def.contains("[]")) {
+                return true;
+            }
+        }
+        for (java.lang.annotation.Annotation annotation : element.getAnnotations()) {
+            String simpleName = annotation.annotationType().getSimpleName();
+            if ("JdbcTypeCode".equals(simpleName)) {
+                try {
+                    Object value = annotation.annotationType().getMethod("value").invoke(annotation);
+                    if (value instanceof Integer code
+                            && (code == 3001
+                                    || code == 3002
+                                    || code == 2004
+                                    || code == 2005
+                                    || code == 2009
+                                    || code == 2011
+                                    || code == -3
+                                    || code == -4
+                                    || code == 3200
+                                    || code == 3250
+                                    || code == 10000)) {
+                        return true;
+                    }
+                } catch (ReflectiveOperationException ignored) {
+                    // ignore
+                }
+            } else if ("Type".equals(simpleName)) {
+                try {
+                    Object value = annotation.annotationType().getMethod("value").invoke(annotation);
+                    if (value instanceof Class<?> typeClass
+                            && typeClass.getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("json")) {
+                        return true;
+                    }
+                } catch (ReflectiveOperationException ignored) {
+                    // ignore
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isComparableScalarSortType(Class<?> type) {
+        if (type.isPrimitive()) {
+            return type != Void.TYPE;
+        }
+        if (type.isEnum()) {
+            return true;
+        }
+        if (Number.class.isAssignableFrom(type)
+                || CharSequence.class.isAssignableFrom(type)
+                || Boolean.class == type
+                || Character.class == type
+                || java.util.UUID.class == type
+                || java.time.temporal.Temporal.class.isAssignableFrom(type)
+                || java.util.Date.class.isAssignableFrom(type)
+                || java.util.Calendar.class.isAssignableFrom(type)) {
+            return true;
+        }
+        return Comparable.class.isAssignableFrom(type)
+                && !type.isAnnotationPresent(jakarta.persistence.Entity.class)
+                && !type.isAnnotationPresent(jakarta.persistence.Embeddable.class);
+    }
+
+    @SafeVarargs
+    private static boolean hasAnyAnnotation(
+            Field field,
+            java.lang.reflect.Method getter,
+            Class<? extends java.lang.annotation.Annotation>... annotationTypes
+    ) {
+        for (Class<? extends java.lang.annotation.Annotation> annotationType : annotationTypes) {
+            if ((field != null && field.isAnnotationPresent(annotationType))
+                    || (getter != null && getter.isAnnotationPresent(annotationType))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasAnnotationBySimpleName(java.lang.reflect.AnnotatedElement element, String simpleName) {
+        if (element == null) {
+            return false;
+        }
+        for (java.lang.annotation.Annotation annotation : element.getAnnotations()) {
+            if (simpleName.equals(annotation.annotationType().getSimpleName())) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

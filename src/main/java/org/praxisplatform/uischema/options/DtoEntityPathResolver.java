@@ -198,11 +198,10 @@ public final class DtoEntityPathResolver {
         String normalizedDtoPath = dtoMatch.normalizedPath();
 
         String effectiveIdentityKeyField = normalize(identityKeyField);
+        ResourceIdentity identity = findResourceIdentity(dtoClass);
+        String dtoIdentityKeyField = identity != null ? normalize(identity.keyField()) : null;
         if (effectiveIdentityKeyField == null) {
-            ResourceIdentity identity = findResourceIdentity(dtoClass);
-            if (identity != null) {
-                effectiveIdentityKeyField = normalize(identity.keyField());
-            }
+            effectiveIdentityKeyField = dtoIdentityKeyField;
         }
         String normalizedEntityKey = normalize(entityKey);
 
@@ -210,7 +209,12 @@ public final class DtoEntityPathResolver {
         ResourceReference ref = dtoMatch.findAnnotation(ResourceReference.class);
         String refValueField = ref != null ? normalize(ref.valueField()) : null;
         String refResourceKey = ref != null ? normalize(ref.resourceKey()) : null;
-        boolean selfKeyRef = refValueField == null || refValueField.equals(effectiveIdentityKeyField);
+        boolean selfKeyRef = refValueField == null
+                || refValueField.equals(effectiveIdentityKeyField)
+                || (dtoIdentityKeyField != null && refValueField.equals(dtoIdentityKeyField))
+                || ("id".equals(refValueField)
+                        && normalizedEntityKey != null
+                        && normalizedEntityKey.equals(refResourceKey));
 
         if (lineage != null) {
             DomainLineageTransformation transformation = lineage.transformation() == null

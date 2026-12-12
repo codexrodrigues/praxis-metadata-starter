@@ -60,6 +60,7 @@ class FilterableBetweenListDetectionTest {
             @Override public boolean unique() { return false; }
             @Override public String mask() { return ""; }
             @Override public boolean sortable() { return true; }
+            @Override public String sortPath() { return ""; }
             @Override public String conditionalRequired() { return ""; }
             @Override public String viewOnlyStyle() { return ""; }
             @Override public String validationTriggers() { return ""; }
@@ -641,6 +642,7 @@ class FilterableBetweenListDetectionTest {
             @Override public boolean unique() { return base.unique(); }
             @Override public String mask() { return base.mask(); }
             @Override public boolean sortable() { return base.sortable(); }
+            @Override public String sortPath() { return base.sortPath(); }
             @Override public String conditionalRequired() { return base.conditionalRequired(); }
             @Override public String viewOnlyStyle() { return base.viewOnlyStyle(); }
             @Override public String validationTriggers() { return base.validationTriggers(); }

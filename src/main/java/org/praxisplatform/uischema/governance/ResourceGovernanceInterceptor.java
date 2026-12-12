@@ -32,6 +32,17 @@ import java.util.function.Supplier;
 public interface ResourceGovernanceInterceptor {
 
     /**
+     * Valida propriedades de ordenacao solicitadas antes da resolucao no registro de sort e da execucao SQL.
+     * Deve lancar excecao de seguranca ({@code 403 Forbidden}) quando a politica proibir {@code SORT}
+     * sobre um atributo sensivel, preservando precedencia de autorizacao sobre {@code 400 INVALID_SORT_FIELD}.
+     */
+    default void verifySortProperties(
+            BaseResourceQueryService<?, ?, ?> service,
+            Collection<String> sortProperties
+    ) {
+    }
+
+    /**
      * Refina ou restringe o escopo de filtros SQL aplicado antes de consultas, options, stats e exportacao.
      */
     default <E> ResourceFilterAccessScope<E> customizeFilterAccessScope(

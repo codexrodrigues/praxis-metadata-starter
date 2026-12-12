@@ -218,6 +218,9 @@ public class ApiDocsController {
     private org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher;
 
     @Autowired(required = false)
+    private org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher;
+
+    @Autowired(required = false)
     private org.praxisplatform.uischema.customfields.ResourceTenantContextResolver resourceTenantContextResolver;
 
     @Autowired(required = false)
@@ -733,6 +736,21 @@ public class ApiDocsController {
         String dateRangeShortcutFingerprint = dateRangeShortcutSchemaEnricher == null ? ""
                 : dateRangeShortcutSchemaEnricher.enrich(schemaMap, customFieldResourceKey, tenant, locale, schemaType);
         propagateArrayEnumOptionsRecursive(schemaMap, allSchemas);
+        boolean isResourceItemOrCollectionResponse = "response".equalsIgnoreCase(schemaType)
+                && canonicalPath != null
+                && !canonicalPath.endsWith("/schemas")
+                && !canonicalPath.endsWith("/actions")
+                && !canonicalPath.endsWith("/surfaces")
+                && !canonicalPath.endsWith("/capabilities")
+                && !canonicalPath.contains("/options/")
+                && !canonicalPath.contains("/option-sources/")
+                && !canonicalPath.contains("/stats/")
+                && (isCollectionGetResponse
+                        || isCollectionFilterResponse
+                        || "get".equalsIgnoreCase(normalizedOperation));
+        if (resourceSortabilitySchemaEnricher != null && isResourceItemOrCollectionResponse) {
+            resourceSortabilitySchemaEnricher.enrich(schemaMap, effectiveSchemaBasePath, schemaType);
+        }
         String authorizationFingerprint = "";
         if (filteredSchemaAuthorizationEnricher != null) {
             String rawAuthzFp = filteredSchemaAuthorizationEnricher.enrich(
