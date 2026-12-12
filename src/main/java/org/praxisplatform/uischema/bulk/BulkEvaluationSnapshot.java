@@ -18,21 +18,31 @@ public final class BulkEvaluationSnapshot {
     private final List<BulkTargetEvidence<?>> targets;
     private final String fingerprint;
     private final BulkEvaluationGovernance governance;
+    private final Map<String, Object> guardAttributes;
     private final int formatVersion;
 
     public BulkEvaluationSnapshot(BulkStoredProposal proposal, Instant evaluatedAt,
             List<? extends BulkTargetEvidence<?>> targets, BulkEvaluationGovernance governance) {
-        this(proposal, evaluatedAt, targets, governance, 2);
+        this(proposal, evaluatedAt, targets, governance, Map.of(), 2);
+    }
+
+    public BulkEvaluationSnapshot(BulkStoredProposal proposal, Instant evaluatedAt,
+            List<? extends BulkTargetEvidence<?>> targets, BulkEvaluationGovernance governance,
+            Map<String, Object> guardAttributes) {
+        this(proposal, evaluatedAt, targets, governance, guardAttributes, 2);
     }
 
     private BulkEvaluationSnapshot(BulkStoredProposal proposal, Instant evaluatedAt,
-            List<? extends BulkTargetEvidence<?>> targets, BulkEvaluationGovernance governance, int formatVersion) {
+            List<? extends BulkTargetEvidence<?>> targets, BulkEvaluationGovernance governance,
+            Map<String, Object> guardAttributes, int formatVersion) {
         this.proposal = Objects.requireNonNull(proposal, "proposal");
         this.evaluatedAt = Objects.requireNonNull(evaluatedAt, "evaluatedAt").truncatedTo(ChronoUnit.MICROS);
         if (this.evaluatedAt.isBefore(proposal.createdAt()) || !this.evaluatedAt.isBefore(proposal.expiresAt()))
             throw new IllegalArgumentException("Evaluation instant outside proposal validity");
         this.governance = Objects.requireNonNull(governance, "governance");
         if (formatVersion != 1 && formatVersion != 2) throw invalid();
+        this.guardAttributes = BulkGuardContext.sanitizeProposalGuardAttributes(guardAttributes);
+        if (formatVersion == 1 && !this.guardAttributes.isEmpty()) throw invalid();
         this.formatVersion = formatVersion;
         for (var policy : governance.policies()) {
             if (policy.observedAt().isBefore(proposal.createdAt()) || policy.observedAt().isAfter(this.evaluatedAt))
@@ -75,7 +85,7 @@ public final class BulkEvaluationSnapshot {
     }
     static BulkEvaluationSnapshot legacy(BulkStoredProposal proposal, Instant evaluatedAt,
             List<? extends BulkTargetEvidence<?>> targets, BulkEvaluationGovernance governance) {
-        return new BulkEvaluationSnapshot(proposal, evaluatedAt, targets, governance, 1);
+        return new BulkEvaluationSnapshot(proposal, evaluatedAt, targets, governance, Map.of(), 1);
     }
     boolean hasTypedEligibility() { return formatVersion == 2; }
     public BulkStoredProposal proposal() { return proposal; }
@@ -83,6 +93,7 @@ public final class BulkEvaluationSnapshot {
     public List<BulkTargetEvidence<?>> targets() { return targets; }
     public String fingerprint() { return fingerprint; }
     public BulkEvaluationGovernance governance() { return governance; }
+    public Map<String, Object> guardAttributes() { return guardAttributes; }
 
     /**
      * Compares freshly captured evidence in the exact current server context. True means only
@@ -105,6 +116,7 @@ public final class BulkEvaluationSnapshot {
     private JsonNode comparisonDocument() {
         var value = (com.fasterxml.jackson.databind.node.ObjectNode) storageDocument();
         value.remove("evaluatedAt");
+        value.remove("guardAttributes");
         value.set("governance", governance.document(false));
         return value;
     }
@@ -117,6 +129,9 @@ public final class BulkEvaluationSnapshot {
         root.put("evaluatedAt", evaluatedAt.toString());
         if (formatVersion == 2) root.put("formatVersion", 2);
         root.set("governance", governance.document(true));
+        if (!guardAttributes.isEmpty()) {
+            root.set("guardAttributes", BulkEvaluationStorageCodec.guardAttributesDocument(guardAttributes));
+        }
         var values = root.putArray("targets");
         for (var target : targets) {
             var value = values.addObject(); value.set("id", wire(target.target().id()));

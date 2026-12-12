@@ -163,6 +163,7 @@ public final class JdbcBulkProposalStore {
                 } catch (RuntimeException error) {
                     diagnostic.record(error);
                     failure = error;
+                    if (error instanceof BulkAuthorizationDeniedException denied && capturingSelection) throw denied;
                     if (error instanceof BulkProposalStorageException storage
                             && (storage.reason() != BulkProposalStorageException.Reason.INVALID_SELECTION
                                 || capturingSelection)) throw storage;
@@ -176,6 +177,7 @@ public final class JdbcBulkProposalStore {
                 }
             });
         } catch (DataAccessException error) { throw safe(error); }
+        catch (BulkAuthorizationDeniedException denied) { throw denied; }
         catch (BulkProposalStorageException safe) { throw safe; }
         catch (RuntimeException unsafe) { throw unavailable(); }
         } catch (RuntimeException | Error original) {
@@ -342,7 +344,9 @@ public final class JdbcBulkProposalStore {
                 statement.execute();
             } catch (SQLException | RuntimeException | Error restore) {
                 if (primary == null) throw restore;
-                if (primary != restore && !(primary instanceof BulkProposalStorageException))
+                if (primary != restore
+                        && !(primary instanceof BulkProposalStorageException)
+                        && !(primary instanceof BulkAuthorizationDeniedException))
                     primary.addSuppressed(restore);
             }
         }

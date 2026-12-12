@@ -2,7 +2,7 @@ package org.praxisplatform.uischema.bulk;
 
 /**
  * Server-side authorization SPI for governed two-phase bulk operations ({@code proposal admission},
- * {@code cohort selection}, and {@code confirmation}).
+ * {@code cohort selection}, {@code confirmation}, and {@code item execution}).
  *
  * <p>By default, {@link #NOOP} allows operations when no external authorization provider is active.
  * Whenever one or more {@code BulkAuthorizationGuard} beans are registered, the bulk runtime
@@ -41,6 +41,14 @@ public interface BulkAuthorizationGuard {
      * target records.
      */
     default BulkGuardDecision authorizeConfirmation(BulkGuardContext context) {
+        return BulkGuardDecision.allowed();
+    }
+
+    /**
+     * Authorizes execution of a single admitted target immediately before persisting its mutation
+     * during confirmation.
+     */
+    default BulkGuardDecision authorizeItemExecution(BulkGuardContext context, Object targetIdentity) {
         return BulkGuardDecision.allowed();
     }
 }

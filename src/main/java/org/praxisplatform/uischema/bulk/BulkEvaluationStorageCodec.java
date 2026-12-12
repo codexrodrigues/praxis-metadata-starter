@@ -2,13 +2,18 @@ package org.praxisplatform.uischema.bulk;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.praxisplatform.uischema.command.ResourceCommandErrorCategory;
 import org.praxisplatform.uischema.command.ResourceCommandMessage;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /** Uses the bounded exact-number encoding shared with protected input storage. */
 final class BulkEvaluationStorageCodec {
@@ -45,12 +50,100 @@ final class BulkEvaluationStorageCodec {
             case BLOCKED -> BulkTargetEligibility.blocked(messages);
         };
     }
+    static ObjectNode guardAttributesDocument(Map<String, Object> attributes) {
+        var object = JsonNodeFactory.instance.objectNode();
+        for (Map.Entry<String, Object> entry : attributes.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            if (value instanceof String text) {
+                object.put(key, text);
+            } else if (value instanceof Boolean bool) {
+                object.put(key, bool);
+            } else if (value instanceof Integer integer) {
+                object.put(key, integer);
+            } else if (value instanceof Long longValue) {
+                object.put(key, longValue);
+            } else if (value instanceof BigInteger bigInt) {
+                object.put(key, bigInt);
+            } else if (value instanceof BigDecimal decimal) {
+                object.put(key, decimal);
+            } else {
+                throw invalid();
+            }
+        }
+        return object;
+    }
+
+    private static Map<String, Object> guardAttributes(JsonNode node) {
+        if (node == null || !node.isObject() || node.isEmpty() || node.size() > BulkGuardContext.MAX_GUARD_ATTRIBUTES) {
+            throw invalid();
+        }
+        Map<String, Object> decoded = new TreeMap<>();
+        var fields = node.fields();
+        while (fields.hasNext()) {
+            var entry = fields.next();
+            String key = entry.getKey();
+            if (!BulkGuardContext.isAllowedGuardAttributeKey(key) || !key.equals(key.trim())) {
+                throw invalid();
+            }
+            JsonNode value = entry.getValue();
+            Object scalar = decodeGuardAttributeValue(value);
+            if (decoded.put(key, scalar) != null) {
+                throw invalid();
+            }
+        }
+        return Collections.unmodifiableMap(decoded);
+    }
+
+    private static Object decodeGuardAttributeValue(JsonNode value) {
+        if (value == null || value.isNull() || value.isContainerNode()) {
+            throw invalid();
+        }
+        if (value.isTextual()) {
+            String text = value.textValue();
+            if (!BulkGuardContext.isAllowedGuardAttributeString(text)) {
+                throw invalid();
+            }
+            return text;
+        }
+        if (value.isBoolean()) {
+            return value.booleanValue();
+        }
+        if (value.isIntegralNumber()) {
+            BulkJsonValues.validate(value);
+            BigInteger bigInt = value.bigIntegerValue();
+            if (bigInt.bitLength() < 32) {
+                return bigInt.intValueExact();
+            }
+            if (bigInt.bitLength() < 64) {
+                return bigInt.longValueExact();
+            }
+            return bigInt;
+        }
+        if (value.isFloatingPointNumber()) {
+            BulkJsonValues.validate(value);
+            return value.decimalValue();
+        }
+        throw invalid();
+    }
+
     static BulkEvaluationSnapshot decode(BulkStoredProposal proposal, byte[] payload, String fingerprint) {
         try {
             JsonNode root = BulkSnapshotStorageCodec.readDocument(payload);
             boolean typed = root.has("formatVersion");
-            exact(root, typed ? Set.of("formatVersion", "proposalId", "inputFingerprint", "createdAt", "expiresAt", "evaluatedAt", "targets", "governance")
-                    : Set.of("proposalId", "inputFingerprint", "createdAt", "expiresAt", "evaluatedAt", "targets", "governance"));
+            boolean hasGuardAttributes = typed && root.has("guardAttributes");
+            Set<String> expectedRootFields;
+            if (!typed) {
+                expectedRootFields = Set.of("proposalId", "inputFingerprint", "createdAt", "expiresAt",
+                        "evaluatedAt", "targets", "governance");
+            } else if (hasGuardAttributes) {
+                expectedRootFields = Set.of("formatVersion", "proposalId", "inputFingerprint", "createdAt",
+                        "expiresAt", "evaluatedAt", "targets", "governance", "guardAttributes");
+            } else {
+                expectedRootFields = Set.of("formatVersion", "proposalId", "inputFingerprint", "createdAt",
+                        "expiresAt", "evaluatedAt", "targets", "governance");
+            }
+            exact(root, expectedRootFields);
             if (typed && (!root.get("formatVersion").canConvertToInt() || root.get("formatVersion").intValue() != 2)) throw invalid();
             if (!text(root,"proposalId").equals(proposal.id().toString())
                     || !text(root,"inputFingerprint").equals(proposal.snapshot().fingerprint())
@@ -82,8 +175,14 @@ final class BulkEvaluationStorageCodec {
             }
             var binding = new BulkEvaluationGovernance(text(governance,"evaluatorRevision"),
                     text(governance,"authorizationFingerprint"), observations);
-            var restored = typed ? new BulkEvaluationSnapshot(proposal, Instant.parse(text(root,"evaluatedAt")), targets, binding)
-                    : BulkEvaluationSnapshot.legacy(proposal, Instant.parse(text(root,"evaluatedAt")), targets, binding);
+            Map<String, Object> decodedGuardAttributes = hasGuardAttributes
+                    ? guardAttributes(root.get("guardAttributes"))
+                    : Map.of();
+            var restored = typed
+                    ? new BulkEvaluationSnapshot(proposal, Instant.parse(text(root,"evaluatedAt")),
+                            targets, binding, decodedGuardAttributes)
+                    : BulkEvaluationSnapshot.legacy(proposal, Instant.parse(text(root,"evaluatedAt")),
+                            targets, binding);
             if (!restored.fingerprint().equals(fingerprint)) throw invalid();
             return restored;
         } catch (RuntimeException error) { throw invalid(); }
