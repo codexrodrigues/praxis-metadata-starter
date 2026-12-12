@@ -206,6 +206,11 @@
     "unique": { "type": "boolean" },
     "mask": { "type": "string" },
     "sortable": { "type": "boolean" },
+    "sortField": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional public sort field alias used by table consumers when sorting by this column."
+    },
     "filterable": { "type": "boolean" },
 
     "hidden": { "type": "boolean" },
@@ -681,6 +686,13 @@
             },
             "fallbackText": { "type": "string", "minLength": 1 },
             "fallbackTextExpr": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                { "type": "object" }
+              ]
+            },
+            "emptyText": { "type": "string", "minLength": 1 },
+            "emptyTextExpr": {
               "oneOf": [
                 { "type": "string", "minLength": 1 },
                 { "type": "object" }
