@@ -1,5 +1,6 @@
 package org.praxisplatform.uischema.governance;
 
+import org.praxisplatform.intelligence.contracts.spi.ResourceIntelligenceExecutor;
 import org.praxisplatform.uischema.dto.OptionDTO;
 import org.praxisplatform.uischema.exporting.CollectionExportField;
 import org.praxisplatform.uischema.exporting.CollectionExportRequest;
@@ -206,6 +207,19 @@ public interface ResourceGovernanceInterceptor {
     default StatsQueryExecutor wrapStatsQueryExecutor(
             BaseResourceQueryService<?, ?, ?> service,
             StatsQueryExecutor executor
+    ) {
+        return executor;
+    }
+
+    /**
+     * Decora ou envolve o {@link ResourceIntelligenceExecutor} utilizado para executar os eixos
+     * de Intelligence Stats ({@code inferenceStats}, {@code anomalyScanStats},
+     * {@code stochasticSimulationStats} e {@code counterfactualStats}, incluindo submissao de jobs)
+     * vinculados a este servico.
+     */
+    default ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+            BaseResourceQueryService<?, ?, ?> service,
+            ResourceIntelligenceExecutor executor
     ) {
         return executor;
     }

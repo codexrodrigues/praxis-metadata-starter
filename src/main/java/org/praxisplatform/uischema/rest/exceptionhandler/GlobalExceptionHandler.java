@@ -294,6 +294,13 @@ public class GlobalExceptionHandler {
                 request, "BULK_DISCOVERY_UNAVAILABLE");
     }
 
+    /** Server-side bulk authorization guard refusal (403 denied / 503 unavailable, fail-closed). */
+    @ExceptionHandler(org.praxisplatform.uischema.bulk.BulkAuthorizationDeniedException.class)
+    public ResponseEntity<RestApiResponse<Object>> handleBulkAuthorizationDenied(
+            org.praxisplatform.uischema.bulk.BulkAuthorizationDeniedException ex, WebRequest request) {
+        return buildStatusResponse(ex.httpStatus(), ex.getMessage(), request, ex.reasonCode());
+    }
+
     /** Fallback envelope translation when analytical runtime exceptions escape without starter advice. */
     @ExceptionHandler(IntelligenceExecutionException.class)
     public ResponseEntity<RestApiResponse<Object>> handleIntelligenceExecution(

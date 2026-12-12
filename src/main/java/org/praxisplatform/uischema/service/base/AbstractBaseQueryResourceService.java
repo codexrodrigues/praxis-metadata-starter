@@ -1805,6 +1805,119 @@ public abstract class AbstractBaseQueryResourceService<
         return current;
     }
 
+    protected final ResourceIntelligenceExecutor resolveEffectiveResourceIntelligenceExecutor() {
+        return applyResourceIntelligenceExecutorInterceptors(resolveResourceIntelligenceExecutor());
+    }
+
+    private ResourceIntelligenceExecutor applyResourceIntelligenceExecutorInterceptors(
+            @Nullable ResourceIntelligenceExecutor executor
+    ) {
+        if (executor == null) {
+            return null;
+        }
+        ResourceIntelligenceExecutor current = executor;
+        for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
+            ResourceIntelligenceExecutor wrapped = interceptor.wrapResourceIntelligenceExecutor(this, current);
+            if (wrapped != null) {
+                current = wrapped;
+            }
+        }
+        return current;
+    }
+
+    private ResourceIntelligenceExecutor adaptStochasticOrchestrator(
+            StochasticSimulationOrchestrator orchestrator,
+            @Nullable AnchorScenarioRevalidator revalidator,
+            StochasticRevalidationPolicy policy
+    ) {
+        return new ResourceIntelligenceExecutor() {
+            @Override
+            public InferenceResponse executeInference(
+                    String resourceKey,
+                    InferenceRequest request,
+                    TabularFrameSource frameSource
+            ) {
+                throw new UnsupportedOperationException("Inference is not supported by stochastic orchestrator adapter");
+            }
+
+            @Override
+            public AnomalyScanResponse executeAnomalyScan(
+                    String resourceKey,
+                    AnomalyScanRequest request,
+                    TabularFrameSource frameSource
+            ) {
+                throw new UnsupportedOperationException("Anomaly scan is not supported by stochastic orchestrator adapter");
+            }
+
+            @Override
+            public StochasticSimulationResponse executeStochasticSimulation(
+                    String resourceKey,
+                    StochasticSimulationRequest request
+            ) {
+                return orchestrator.executeStochasticSimulation(resourceKey, request, revalidator, policy);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitStochasticSimulationJob(
+                    String resourceKey,
+                    StochasticSimulationRequest request
+            ) {
+                return orchestrator.submitStochasticSimulationJob(resourceKey, request, revalidator, policy);
+            }
+
+            @Override
+            public Optional<IntelligenceJobReceipt> getJob(String jobId) {
+                return Optional.empty();
+            }
+        };
+    }
+
+    private ResourceIntelligenceExecutor adaptCounterfactualOrchestrator(
+            CounterfactualSearchOrchestrator orchestrator,
+            @Nullable CounterfactualRuleValidator validator
+    ) {
+        return new ResourceIntelligenceExecutor() {
+            @Override
+            public InferenceResponse executeInference(
+                    String resourceKey,
+                    InferenceRequest request,
+                    TabularFrameSource frameSource
+            ) {
+                throw new UnsupportedOperationException("Inference is not supported by counterfactual orchestrator adapter");
+            }
+
+            @Override
+            public AnomalyScanResponse executeAnomalyScan(
+                    String resourceKey,
+                    AnomalyScanRequest request,
+                    TabularFrameSource frameSource
+            ) {
+                throw new UnsupportedOperationException("Anomaly scan is not supported by counterfactual orchestrator adapter");
+            }
+
+            @Override
+            public CounterfactualResponse executeCounterfactualSearch(
+                    String resourceKey,
+                    CounterfactualRequest request
+            ) {
+                return orchestrator.executeCounterfactualSearch(resourceKey, request, validator);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitCounterfactualJob(
+                    String resourceKey,
+                    CounterfactualRequest request
+            ) {
+                return orchestrator.submitCounterfactualJob(resourceKey, request, validator);
+            }
+
+            @Override
+            public Optional<IntelligenceJobReceipt> getJob(String jobId) {
+                return Optional.empty();
+            }
+        };
+    }
+
     private Sort safeDefaultSort() {
         Sort defaultSort = getDefaultSort();
         return defaultSort != null ? defaultSort : Sort.unsorted();
@@ -2254,7 +2367,7 @@ public abstract class AbstractBaseQueryResourceService<
                 effectiveRegistry,
                 properties.defaultMinBucketCount()
         );
-        ResourceIntelligenceExecutor executor = resolveResourceIntelligenceExecutor();
+        ResourceIntelligenceExecutor executor = resolveEffectiveResourceIntelligenceExecutor();
         if (executor == null) {
             throw new IntelligenceExecutionException(
                     IntelligenceErrorCode.INTELLIGENCE_ENGINE_UNAVAILABLE,
@@ -2294,7 +2407,7 @@ public abstract class AbstractBaseQueryResourceService<
                 effectiveRegistry,
                 properties.defaultMinBucketCount()
         );
-        ResourceIntelligenceExecutor executor = resolveResourceIntelligenceExecutor();
+        ResourceIntelligenceExecutor executor = resolveEffectiveResourceIntelligenceExecutor();
         if (executor == null) {
             throw new IntelligenceExecutionException(
                     IntelligenceErrorCode.INTELLIGENCE_ENGINE_UNAVAILABLE,
@@ -2413,11 +2526,12 @@ public abstract class AbstractBaseQueryResourceService<
         );
         StochasticSimulationOrchestrator orchestrator = resolveStochasticSimulationOrchestrator();
         if (orchestrator != null) {
-            StochasticSimulationResponse response = orchestrator.executeStochasticSimulation(
+            ResourceIntelligenceExecutor governedOrchestrator = applyResourceIntelligenceExecutorInterceptors(
+                    adaptStochasticOrchestrator(orchestrator, revalidator, policy)
+            );
+            StochasticSimulationResponse response = governedOrchestrator.executeStochasticSimulation(
                     resourceKey,
-                    contractRequest,
-                    revalidator,
-                    policy
+                    contractRequest
             );
             if (response == null) {
                 throw new IntelligenceExecutionException(
@@ -2443,7 +2557,7 @@ public abstract class AbstractBaseQueryResourceService<
             }
             return response;
         }
-        ResourceIntelligenceExecutor executor = resolveResourceIntelligenceExecutor();
+        ResourceIntelligenceExecutor executor = resolveEffectiveResourceIntelligenceExecutor();
         if (executor == null) {
             throw new IntelligenceExecutionException(
                     IntelligenceErrorCode.INTELLIGENCE_ENGINE_UNAVAILABLE,
@@ -2502,14 +2616,17 @@ public abstract class AbstractBaseQueryResourceService<
         );
         StochasticSimulationOrchestrator orchestrator = resolveStochasticSimulationOrchestrator();
         if (orchestrator != null) {
-            return orchestrator.submitStochasticSimulationJob(resourceKey, contractRequest, revalidator, policy);
+            ResourceIntelligenceExecutor governedOrchestrator = applyResourceIntelligenceExecutorInterceptors(
+                    adaptStochasticOrchestrator(orchestrator, revalidator, policy)
+            );
+            return governedOrchestrator.submitStochasticSimulationJob(resourceKey, contractRequest);
         }
         if (revalidator != null) {
             throw new UnsupportedOperationException(
                     "Governed async two-layer stochastic simulation requires a StochasticSimulationOrchestrator bean"
             );
         }
-        ResourceIntelligenceExecutor executor = resolveResourceIntelligenceExecutor();
+        ResourceIntelligenceExecutor executor = resolveEffectiveResourceIntelligenceExecutor();
         if (executor == null) {
             throw new IntelligenceExecutionException(
                     IntelligenceErrorCode.INTELLIGENCE_ENGINE_UNAVAILABLE,
@@ -2543,10 +2660,12 @@ public abstract class AbstractBaseQueryResourceService<
         CounterfactualRuleValidator validator = resolveCounterfactualRuleValidator();
         CounterfactualSearchOrchestrator orchestrator = resolveCounterfactualSearchOrchestrator();
         if (orchestrator != null) {
-            CounterfactualResponse response = orchestrator.executeCounterfactualSearch(
+            ResourceIntelligenceExecutor governedOrchestrator = applyResourceIntelligenceExecutorInterceptors(
+                    adaptCounterfactualOrchestrator(orchestrator, validator)
+            );
+            CounterfactualResponse response = governedOrchestrator.executeCounterfactualSearch(
                     resourceKey,
-                    contractRequest,
-                    validator
+                    contractRequest
             );
             if (response == null) {
                 throw new IntelligenceExecutionException(
@@ -2606,7 +2725,7 @@ public abstract class AbstractBaseQueryResourceService<
                     callerCorrelationId
             );
         }
-        ResourceIntelligenceExecutor executor = resolveResourceIntelligenceExecutor();
+        ResourceIntelligenceExecutor executor = resolveEffectiveResourceIntelligenceExecutor();
         if (executor == null) {
             throw new IntelligenceExecutionException(
                     IntelligenceErrorCode.INTELLIGENCE_ENGINE_UNAVAILABLE,
@@ -2646,7 +2765,10 @@ public abstract class AbstractBaseQueryResourceService<
                     callerCorrelationId
             );
         }
-        return orchestrator.submitCounterfactualJob(resourceKey, contractRequest, resolveCounterfactualRuleValidator());
+        ResourceIntelligenceExecutor governedOrchestrator = applyResourceIntelligenceExecutorInterceptors(
+                adaptCounterfactualOrchestrator(orchestrator, resolveCounterfactualRuleValidator())
+        );
+        return governedOrchestrator.submitCounterfactualJob(resourceKey, contractRequest);
     }
 
     private StochasticSimulationResponse revalidateAnchorsInline(

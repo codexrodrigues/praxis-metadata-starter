@@ -1,6 +1,46 @@
 package org.praxisplatform.uischema.governance;
 
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.intelligence.contracts.IntelligenceContractVersion;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyMethod;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanRequest;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanResponse;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanSummary;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualCandidate;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualDirection;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualFeasibilityStatus;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualLeverDelta;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualLeverSpec;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualLeverType;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualRequest;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualResponse;
+import org.praxisplatform.intelligence.contracts.epistemic.EpistemicKind;
+import org.praxisplatform.intelligence.contracts.error.IntelligenceErrorCode;
+import org.praxisplatform.intelligence.contracts.error.IntelligenceExecutionException;
+import org.praxisplatform.intelligence.contracts.inference.InferenceRequest;
+import org.praxisplatform.intelligence.contracts.inference.InferenceResponse;
+import org.praxisplatform.intelligence.contracts.inference.InferenceTestKind;
+import org.praxisplatform.intelligence.contracts.jobs.IntelligenceJobReceipt;
+import org.praxisplatform.intelligence.contracts.jobs.IntelligenceJobStatus;
+import org.praxisplatform.intelligence.contracts.modelcard.ModelCardDescriptor;
+import org.praxisplatform.intelligence.contracts.provenance.AnalyticalProvenance;
+import org.praxisplatform.intelligence.contracts.provenance.SuppressionStatus;
+import org.praxisplatform.intelligence.contracts.simulation.DependenceMethod;
+import org.praxisplatform.intelligence.contracts.simulation.FactorDistributionKind;
+import org.praxisplatform.intelligence.contracts.simulation.FanChartPoint;
+import org.praxisplatform.intelligence.contracts.simulation.SamplingStrategy;
+import org.praxisplatform.intelligence.contracts.simulation.SimulationModelPoint;
+import org.praxisplatform.intelligence.contracts.simulation.StochasticFactorSpec;
+import org.praxisplatform.intelligence.contracts.simulation.StochasticSimulationRequest;
+import org.praxisplatform.intelligence.contracts.simulation.StochasticSimulationResponse;
+import org.praxisplatform.intelligence.contracts.spi.AnchorScenarioRevalidator;
+import org.praxisplatform.intelligence.contracts.spi.CounterfactualRuleValidator;
+import org.praxisplatform.intelligence.contracts.spi.CounterfactualRuleVerdict;
+import org.praxisplatform.intelligence.contracts.spi.CounterfactualSearchOrchestrator;
+import org.praxisplatform.intelligence.contracts.spi.ResourceIntelligenceExecutor;
+import org.praxisplatform.intelligence.contracts.spi.StochasticRevalidationPolicy;
+import org.praxisplatform.intelligence.contracts.spi.StochasticSimulationOrchestrator;
+import org.praxisplatform.intelligence.contracts.spi.TabularFrameSource;
 import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.annotation.ResourceIdentity;
 import org.praxisplatform.uischema.capability.AvailabilityDecision;
@@ -45,16 +85,20 @@ import org.praxisplatform.uischema.stats.StatsMetric;
 import org.praxisplatform.uischema.stats.StatsProperties;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.praxisplatform.uischema.stats.TimeSeriesGranularity;
+import org.praxisplatform.uischema.stats.dto.AnomalyScanStatsRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonPeriodRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonPeriodWindow;
 import org.praxisplatform.uischema.stats.dto.ComparisonStatsRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonStatsResponse;
+import org.praxisplatform.uischema.stats.dto.CounterfactualStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByBucket;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.InferenceStatsRequest;
 import org.praxisplatform.uischema.stats.dto.StatsMetricRequest;
+import org.praxisplatform.uischema.stats.dto.StochasticSimulationStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
 import org.praxisplatform.uischema.stats.service.ResolvedStatsDimension;
@@ -74,6 +118,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -81,6 +127,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -1371,6 +1419,445 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
         assertThat(observedGroupByRequests.get(2).periodField()).isEqualTo("createdAt");
         assertThat(observedGroupByRequests.get(2).hasTemporalWindow()).isFalse();
         assertThat(executeFilterCount.get()).isZero();
+    }
+
+    @Test
+    void wrapResourceIntelligenceExecutorCoversAllFourAxesSyncAndJobsInOrderAndFailsClosed() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        List<String> events = new ArrayList<>();
+        AtomicBoolean denyExecution = new AtomicBoolean(false);
+        AtomicInteger rawCalls = new AtomicInteger();
+
+        ResourceGovernanceInterceptor noOp = new ResourceGovernanceInterceptor() { };
+        ResourceIntelligenceExecutor rawExecutor = new ResourceIntelligenceExecutor() {
+            @Override
+            public InferenceResponse executeInference(String resourceKey, InferenceRequest request, TabularFrameSource frameSource) {
+                rawCalls.incrementAndGet();
+                events.add("raw-inference");
+                return new InferenceResponse(
+                        IntelligenceContractVersion.V1,
+                        sampleProvenance(EpistemicKind.CALIBRATED_PROBABILITY, "inf-v1", request.requestId()),
+                        sampleModelCard("inf-v1", EpistemicKind.CALIBRATED_PROBABILITY),
+                        List.of()
+                );
+            }
+
+            @Override
+            public AnomalyScanResponse executeAnomalyScan(String resourceKey, AnomalyScanRequest request, TabularFrameSource frameSource) {
+                rawCalls.incrementAndGet();
+                events.add("raw-anomaly");
+                return new AnomalyScanResponse(
+                        IntelligenceContractVersion.V1,
+                        sampleProvenance(EpistemicKind.CALIBRATED_PROBABILITY, "anom-v1", request.requestId()),
+                        sampleModelCard("anom-v1", EpistemicKind.CALIBRATED_PROBABILITY),
+                        List.of(),
+                        new AnomalyScanSummary(0, 0, 0, 0, 0, 0, BigDecimal.ZERO, false)
+                );
+            }
+
+            @Override
+            public StochasticSimulationResponse executeStochasticSimulation(String resourceKey, StochasticSimulationRequest request) {
+                rawCalls.incrementAndGet();
+                events.add("raw-sim");
+                return sampleSimulationResponse(request);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitStochasticSimulationJob(String resourceKey, StochasticSimulationRequest request) {
+                rawCalls.incrementAndGet();
+                events.add("raw-simJob");
+                return sampleJobReceipt("sim-job-raw", "STOCHASTIC_SIMULATION", request.requestId());
+            }
+
+            @Override
+            public CounterfactualResponse executeCounterfactualSearch(String resourceKey, CounterfactualRequest request) {
+                rawCalls.incrementAndGet();
+                events.add("raw-cf");
+                return sampleCounterfactualResponse(request);
+            }
+
+            @Override
+            public Optional<IntelligenceJobReceipt> getJob(String jobId) {
+                return Optional.empty();
+            }
+        };
+
+        assertThat(noOp.wrapResourceIntelligenceExecutor(null, rawExecutor)).isSameAs(rawExecutor);
+        assertThat(noOp.wrapResourceIntelligenceExecutor(null, null)).isNull();
+
+        class FirstIntelligenceInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 10;
+            }
+
+            @Override
+            public ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceIntelligenceExecutor executor
+            ) {
+                events.add("wrap-1");
+                return new DelegatingResourceIntelligenceExecutor(executor, "w1", events, denyExecution);
+            }
+        }
+
+        class NullIntelligenceInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 15;
+            }
+
+            @Override
+            public ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceIntelligenceExecutor executor
+            ) {
+                events.add("wrap-null");
+                return null;
+            }
+        }
+
+        class SecondIntelligenceInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 20;
+            }
+
+            @Override
+            public ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceIntelligenceExecutor executor
+            ) {
+                events.add("wrap-2");
+                return new DelegatingResourceIntelligenceExecutor(executor, "w2", events, new AtomicBoolean(false));
+            }
+        }
+
+        class IntelligenceService extends SampleService {
+            IntelligenceService(BaseCrudRepository<SampleEntity, Long> repo) {
+                super(repo);
+            }
+
+            @Override
+            public StatsFieldRegistry getStatsFieldRegistry() {
+                return StatsFieldRegistry.builder()
+                        .categoricalGroupByBucket("cohortKey", "classification")
+                        .categoricalGroupByBucket("groupKey", "classification")
+                        .categoricalGroupByBucket("unitKey", "classification")
+                        .categoricalGroupByBucket("variableOrRetroactive", "classification")
+                        .numericHistogramMeasureField("expectedValue", "expectedAmount")
+                        .numericHistogramMeasureField("observedValue", "observedAmount")
+                        .numericHistogramMeasureField("residualValue", "residualAmount")
+                        .build();
+            }
+
+            @Override
+            public StatsSupportMode getInferenceStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+
+            @Override
+            public StatsSupportMode getAnomalyStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+
+            @Override
+            public StatsSupportMode getSimulationStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+
+            @Override
+            public StatsSupportMode getCounterfactualStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+        }
+
+        IntelligenceService service = new IntelligenceService(repository);
+        ReflectionTestUtils.setField(service, "statsEligibility", new StatsEligibility());
+        ReflectionTestUtils.setField(service, "statsProperties", new StatsProperties(
+                true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 1, 1000
+        ));
+        service.setResourceGovernanceInterceptors(List.of(
+                new SecondIntelligenceInterceptor(),
+                new NullIntelligenceInterceptor(),
+                new FirstIntelligenceInterceptor()
+        ));
+
+        // 1. Null raw executor preserves null (does not alter CapabilityService structural capabilities)
+        assertThat(service.getStructuralCapabilities().stats().inference()).isFalse();
+        assertThat(service.getStructuralCapabilities().stats().simulation()).isFalse();
+        assertThat(events).isEmpty();
+
+        service.setResourceIntelligenceExecutor(rawExecutor);
+        service.setCounterfactualRuleValidator((req, candidate) -> CounterfactualRuleVerdict.allow("ok"));
+
+        // 2. Structural capabilities probe raw executor availability without invoking interceptors
+        assertThat(service.getStructuralCapabilities().stats().inference()).isTrue();
+        assertThat(service.getStructuralCapabilities().stats().anomalies()).isTrue();
+        assertThat(service.getStructuralCapabilities().stats().simulation()).isTrue();
+        assertThat(service.getStructuralCapabilities().stats().counterfactual()).isTrue();
+        assertThat(events).isEmpty();
+
+        InferenceStatsRequest<SampleFilter> infReq = new InferenceStatsRequest<>(
+                new SampleFilter(), "req-inf", null,
+                List.of(InferenceTestKind.WILCOXON_SIGNED_RANK),
+                "cohortKey", "expectedValue", "observedValue",
+                null, null, 0.05d, null, 1, 42L, null
+        );
+        AnomalyScanStatsRequest<SampleFilter> anomReq = new AnomalyScanStatsRequest<>(
+                new SampleFilter(), "req-anom", null,
+                Set.of(AnomalyMethod.ROBUST_MAD_ZSCORE),
+                null, 0.05d, null, 3.5d, 15, 20, false, 500, null, 1, 1L, null
+        );
+        StochasticSimulationStatsRequest<SampleFilter> simReq = new StochasticSimulationStatsRequest<>(
+                new SampleFilter(), "req-sim", null, 100, 6, 42L, null,
+                SamplingStrategy.QUASI_MONTE_CARLO_SOBOL, DependenceMethod.IMAN_CONOVER,
+                List.of(new SimulationModelPoint("pt-1", "pt-1", "src", 5, new BigDecimal("100.00"), List.of(), Map.of(), BigDecimal.ZERO)),
+                List.of(new StochasticFactorSpec("wage_index", FactorDistributionKind.NORMAL, Map.of("mean", 0.04d, "stdDev", 0.01d), null, null, false)),
+                List.of(), List.of(), null, null, 1
+        );
+        CounterfactualStatsRequest<SampleFilter> cfReq = new CounterfactualStatsRequest<>(
+                new SampleFilter(), "req-cf", null, "ratio",
+                CounterfactualDirection.DECREASE_TO_TARGET, new BigDecimal("0.60"), new BigDecimal("0.50"),
+                null,
+                List.of(new CounterfactualLeverSpec("headcount", CounterfactualLeverType.DISCRETE_INT, 10, 0.0d, 20.0d, 1.0d, List.of(), 1.0d, -0.01d, Map.of(), -1)),
+                5, 2, 42L, null
+        );
+
+        // 3. Direct executor path covers all 4 axes + simulation job
+        service.inferenceStats(infReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-inference", "w1-inference", "raw-inference");
+
+        events.clear();
+        service.anomalyScanStats(anomReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-anomaly", "w1-anomaly", "raw-anomaly");
+
+        events.clear();
+        service.stochasticSimulationStats(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-sim", "w1-sim", "raw-sim");
+
+        events.clear();
+        service.submitStochasticSimulationJob(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-simJob", "w1-simJob", "raw-simJob");
+
+        events.clear();
+        service.counterfactualStats(cfReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-cf", "w1-cf", "raw-cf");
+
+        // 4. Orchestrator path covers simulation + counterfactual sync and /jobs
+        service.setStochasticSimulationOrchestrator(new StochasticSimulationOrchestrator() {
+            @Override
+            public StochasticSimulationResponse executeStochasticSimulation(
+                    String rk, StochasticSimulationRequest req, AnchorScenarioRevalidator revalidator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-sim");
+                return sampleSimulationResponse(req);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitStochasticSimulationJob(
+                    String rk, StochasticSimulationRequest req, AnchorScenarioRevalidator revalidator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-simJob");
+                return sampleJobReceipt("sim-job-orch", "STOCHASTIC_SIMULATION", req.requestId());
+            }
+        });
+        service.setCounterfactualSearchOrchestrator(new CounterfactualSearchOrchestrator() {
+            @Override
+            public CounterfactualResponse executeCounterfactualSearch(
+                    String rk, CounterfactualRequest req, CounterfactualRuleValidator validator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-cf");
+                return sampleCounterfactualResponse(req);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitCounterfactualJob(
+                    String rk, CounterfactualRequest req, CounterfactualRuleValidator validator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-cfJob");
+                return sampleJobReceipt("cf-job-orch", "COUNTERFACTUAL", req.requestId());
+            }
+        });
+
+        events.clear();
+        service.stochasticSimulationStats(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-sim", "w1-sim", "orch-sim");
+
+        events.clear();
+        service.submitStochasticSimulationJob(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-simJob", "w1-simJob", "orch-simJob");
+
+        events.clear();
+        service.counterfactualStats(cfReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-cf", "w1-cf", "orch-cf");
+
+        events.clear();
+        service.submitCounterfactualJob(cfReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-cfJob", "w1-cfJob", "orch-cfJob");
+
+        // 5. Fail-closed refusal in wrapper aborts before raw executor / orchestrator runs
+        denyExecution.set(true);
+        int callsBeforeDeny = rawCalls.get();
+
+        assertThatThrownBy(() -> service.inferenceStats(infReq))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("intelligence denied");
+        assertThatThrownBy(() -> service.anomalyScanStats(anomReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.stochasticSimulationStats(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.submitStochasticSimulationJob(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.counterfactualStats(cfReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.submitCounterfactualJob(cfReq))
+                .isInstanceOf(ResponseStatusException.class);
+
+        service.setStochasticSimulationOrchestrator(null);
+        assertThatThrownBy(() -> service.stochasticSimulationStats(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.submitStochasticSimulationJob(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+
+        assertThat(rawCalls.get()).isEqualTo(callsBeforeDeny);
+    }
+
+    private static AnalyticalProvenance sampleProvenance(EpistemicKind kind, String modelCardId, String reqId) {
+        return new AnalyticalProvenance(
+                IntelligenceContractVersion.V1, "stub", "1.0.0", "java-21", null,
+                modelCardId, "1.0.0", 42L, null, null, null, kind, 1L, 0, reqId, null, Instant.now()
+        );
+    }
+
+    private static ModelCardDescriptor sampleModelCard(String id, EpistemicKind kind) {
+        return new ModelCardDescriptor(
+                id, "1.0.0", "Stub", "workforce", "stub",
+                kind, "Unit test", List.of(), 1, List.of("Test"), "Review"
+        );
+    }
+
+    private static StochasticSimulationResponse sampleSimulationResponse(StochasticSimulationRequest req) {
+        List<FanChartPoint> fan = new ArrayList<>(req.horizonPeriods());
+        for (int p = 1; p <= req.horizonPeriods(); p++) {
+            fan.add(new FanChartPoint(
+                    p,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    Map.of("p50", BigDecimal.ZERO),
+                    Map.of()
+            ));
+        }
+        return new StochasticSimulationResponse(
+                IntelligenceContractVersion.V1,
+                sampleProvenance(EpistemicKind.STOCHASTIC_SIMULATION, "sim-v1", req.requestId()),
+                sampleModelCard("sim-v1", EpistemicKind.STOCHASTIC_SIMULATION),
+                req.scenarioCount(),
+                req.horizonPeriods(),
+                fan,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                Map.of("p50", BigDecimal.ZERO),
+                List.of(),
+                List.of(),
+                List.of(),
+                0,
+                SuppressionStatus.EXACT_RELEASE
+        );
+    }
+
+    private static CounterfactualResponse sampleCounterfactualResponse(CounterfactualRequest req) {
+        return new CounterfactualResponse(
+                IntelligenceContractVersion.V1,
+                sampleProvenance(EpistemicKind.OPTIMIZATION_RESULT, "cf-v1", req.requestId()),
+                sampleModelCard("cf-v1", EpistemicKind.OPTIMIZATION_RESULT),
+                req.baselineValue(),
+                req.targetValue(),
+                true,
+                List.of(new CounterfactualCandidate(
+                        "cand-1",
+                        1,
+                        List.of(new CounterfactualLeverDelta("headcount", 10.0d, 8.0d, -0.2d, new BigDecimal("-0.10"))),
+                        req.targetValue(),
+                        new BigDecimal("-0.10"),
+                        0.2d,
+                        CounterfactualFeasibilityStatus.VALIDATED_BY_RULES_ENGINE,
+                        List.of()
+                )),
+                0
+        );
+    }
+
+    private static IntelligenceJobReceipt sampleJobReceipt(String jobId, String axis, String reqId) {
+        Instant now = Instant.now();
+        return new IntelligenceJobReceipt(
+                jobId, axis, IntelligenceJobStatus.QUEUED, 0, reqId, now, now, null, null, null
+        );
+    }
+
+    private record DelegatingResourceIntelligenceExecutor(
+            ResourceIntelligenceExecutor delegate,
+            String tag,
+            List<String> events,
+            AtomicBoolean deny
+    ) implements ResourceIntelligenceExecutor {
+        private void checkAllowed() {
+            if (deny.get()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "intelligence denied");
+            }
+        }
+
+        @Override
+        public InferenceResponse executeInference(String resourceKey, InferenceRequest request, TabularFrameSource frameSource) {
+            events.add(tag + "-inference");
+            checkAllowed();
+            return delegate.executeInference(resourceKey, request, frameSource);
+        }
+
+        @Override
+        public AnomalyScanResponse executeAnomalyScan(String resourceKey, AnomalyScanRequest request, TabularFrameSource frameSource) {
+            events.add(tag + "-anomaly");
+            checkAllowed();
+            return delegate.executeAnomalyScan(resourceKey, request, frameSource);
+        }
+
+        @Override
+        public StochasticSimulationResponse executeStochasticSimulation(String resourceKey, StochasticSimulationRequest request) {
+            events.add(tag + "-sim");
+            checkAllowed();
+            return delegate.executeStochasticSimulation(resourceKey, request);
+        }
+
+        @Override
+        public IntelligenceJobReceipt submitStochasticSimulationJob(String resourceKey, StochasticSimulationRequest request) {
+            events.add(tag + "-simJob");
+            checkAllowed();
+            return delegate.submitStochasticSimulationJob(resourceKey, request);
+        }
+
+        @Override
+        public CounterfactualResponse executeCounterfactualSearch(String resourceKey, CounterfactualRequest request) {
+            events.add(tag + "-cf");
+            checkAllowed();
+            return delegate.executeCounterfactualSearch(resourceKey, request);
+        }
+
+        @Override
+        public IntelligenceJobReceipt submitCounterfactualJob(String resourceKey, CounterfactualRequest request) {
+            events.add(tag + "-cfJob");
+            checkAllowed();
+            return delegate.submitCounterfactualJob(resourceKey, request);
+        }
+
+        @Override
+        public Optional<IntelligenceJobReceipt> getJob(String jobId) {
+            return delegate.getJob(jobId);
+        }
     }
 
     private record DelegatingStatsQueryExecutor(
