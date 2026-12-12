@@ -3296,6 +3296,14 @@ public class CustomOpenApiResolver extends ModelResolver {
         if (fallbackTextExpr != null) {
             visualization.put("fallbackTextExpr", fallbackTextExpr);
         }
+        String emptyText = asTrimmedString(microViz.emptyText());
+        if (emptyText != null) {
+            visualization.put("emptyText", emptyText);
+        }
+        String emptyTextExpr = asTrimmedString(microViz.emptyTextExpr());
+        if (emptyTextExpr != null) {
+            visualization.put("emptyTextExpr", emptyTextExpr);
+        }
         if (microViz.compactValue()) {
             visualization.put("compactValue", true);
         }

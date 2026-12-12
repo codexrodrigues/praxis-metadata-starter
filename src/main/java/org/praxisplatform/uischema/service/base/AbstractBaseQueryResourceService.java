@@ -29,6 +29,7 @@ import org.praxisplatform.uischema.options.UnknownOptionSourceException;
 import org.praxisplatform.uischema.options.service.OptionSourceOperation;
 import org.praxisplatform.uischema.options.service.OptionSourceQueryExecutor;
 import org.praxisplatform.uischema.repository.base.BaseCrudRepository;
+import org.praxisplatform.uischema.rest.exceptionhandler.exception.InvalidSortParameterException;
 import org.praxisplatform.uischema.service.base.annotation.DefaultSortColumn;
 import org.praxisplatform.uischema.stats.StatsEligibility;
 import org.praxisplatform.uischema.stats.StatsDimensionExtraction;
@@ -713,6 +714,25 @@ public abstract class AbstractBaseQueryResourceService<
             new org.praxisplatform.uischema.customfields.NoOpCustomFieldDefinitionProvider();
     private org.praxisplatform.uischema.customfields.ResourceTenantContextResolver customFieldTenant = java.util.Optional::empty;
 
+    private static final org.slf4j.Logger SORT_LOGGER =
+            org.slf4j.LoggerFactory.getLogger(AbstractBaseQueryResourceService.class);
+
+    @org.springframework.beans.factory.annotation.Value("${praxis.query.sort.invalid-policy:REJECT}")
+    private CollectionInvalidSortPolicy collectionInvalidSortPolicy = CollectionInvalidSortPolicy.REJECT;
+
+    @org.springframework.beans.factory.annotation.Value("${praxis.query.sort.max-orders:8}")
+    private int maxSortOrders = 8;
+
+    private volatile ResourceSortRegistry cachedSortRegistry;
+
+    public void setCollectionInvalidSortPolicy(CollectionInvalidSortPolicy policy) {
+        this.collectionInvalidSortPolicy = policy != null ? policy : CollectionInvalidSortPolicy.REJECT;
+    }
+
+    public void setMaxSortOrders(int maxSortOrders) {
+        this.maxSortOrders = maxSortOrders;
+    }
+
     @Autowired(required = false)
     public void configureCustomFieldFiltering(
             org.praxisplatform.uischema.customfields.CustomFieldDefinitionProvider definitions,
@@ -723,7 +743,8 @@ public abstract class AbstractBaseQueryResourceService<
 
     /** Stable semantic key; override when the service is not itself annotated. */
     protected String resolveResourceKey() {
-        return org.praxisplatform.uischema.customfields.CustomFieldSupport.resourceKey(getClass(),
+        return org.praxisplatform.uischema.customfields.CustomFieldSupport.resourceKey(
+                org.springframework.util.ClassUtils.getUserClass(this),
                 org.praxisplatform.uischema.customfields.CustomFieldSupport.resourceKey(entityClass, entityClass.getSimpleName()));
     }
 
@@ -1419,7 +1440,67 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     protected Class<?> getResponseType() {
-        return ResolvableType.forClass(getClass()).as(AbstractBaseQueryResourceService.class).getGeneric(1).resolve();
+        return ResolvableType.forClass(org.springframework.util.ClassUtils.getUserClass(this))
+                .as(AbstractBaseQueryResourceService.class).getGeneric(1).resolve();
+    }
+
+    protected Class<?> getFilterType() {
+        return ResolvableType.forClass(org.springframework.util.ClassUtils.getUserClass(this))
+                .as(AbstractBaseQueryResourceService.class).getGeneric(3).resolve();
+    }
+
+    /**
+     * Policy applied when a collection query requests sorting on an unsupported or explicitly
+     * non-sortable property. Defaults to {@link CollectionInvalidSortPolicy#REJECT} (HTTP 400
+     * {@code INVALID_SORT_FIELD}), configurable via {@code praxis.query.sort.invalid-policy}.
+     */
+    protected CollectionInvalidSortPolicy getInvalidSortPolicy() {
+        return collectionInvalidSortPolicy != null ? collectionInvalidSortPolicy : CollectionInvalidSortPolicy.REJECT;
+    }
+
+    /**
+     * Allows specialized services with custom query delegation to opt out of strict
+     * {@link ResourceSortRegistry} validation when needed. Defaults to {@code true}.
+     */
+    protected boolean isStrictSortValidationEnabled() {
+        return true;
+    }
+
+    protected final ResourceSortRegistry resolveSortRegistry() {
+        ResourceSortRegistry current = cachedSortRegistry;
+        if (current != null) {
+            return current;
+        }
+        Sort defaultSort = getDefaultSort();
+        List<String> defaultSortPaths = defaultSort != null && defaultSort.isSorted()
+                ? defaultSort.stream().map(Sort.Order::getProperty).toList()
+                : List.of();
+        ResourceSortRegistry built = ResourceSortRegistry.build(
+                entityClass,
+                getResponseType(),
+                getFilterType(),
+                resolveResourceKey(),
+                getIdFieldName(),
+                getIdentityPaths(),
+                getSortPropertyAliases(),
+                defaultSortPaths
+        );
+        cachedSortRegistry = built;
+        return built;
+    }
+
+    @Override
+    public Optional<Boolean> isPropertySortable(String propertyName) {
+        if (!isStrictSortValidationEnabled() || propertyName == null || propertyName.isBlank()) {
+            return Optional.empty();
+        }
+        ResourceSortRegistry registry = resolveSortRegistry();
+        if (registry.responseDtoClass() != null
+                && !registry.isKnownDtoProperty(propertyName)
+                && !registry.isSortable(propertyName)) {
+            return Optional.empty();
+        }
+        return Optional.of(registry.isSortable(propertyName));
     }
 
     protected List<CollectionExportField> defaultExportFields() { return ResourceExportSupport.defaults(getResponseType()); }
@@ -1582,8 +1663,10 @@ public abstract class AbstractBaseQueryResourceService<
         boolean selected = selection != null && (!selection.selectedKeys().isEmpty() || Boolean.TRUE.equals(selection.allMatchingSelected()));
         CollectionExportScope scope = request.scope() == CollectionExportScope.AUTO
                 ? selected ? CollectionExportScope.SELECTED : CollectionExportScope.FILTERED : request.scope();
-        Sort requestedSort = ensureDeterministicIdTieBreaker(resolveExportSort(request.sort()));
-        ResourceFilterQuery<E> filterQuery = resolveResourceFilterQuery(request.filters(), PageRequest.of(0, 1, requestedSort));
+        boolean hasExplicitExportSort = request.sort() != null;
+        Sort requestedSort = resolveExportSort(request.sort());
+        ResourceFilterQuery<E> filterQuery = resolveResourceFilterQuery(
+                request.filters(), PageRequest.of(0, 1, requestedSort), hasExplicitExportSort);
         final Sort sort = ensureDeterministicIdTieBreaker(filterQuery.pageable().getSort());
         Specification<E> spec = scope == CollectionExportScope.ALL ? filterQuery.accessSpecification() : filterQuery.effectiveSpecification();
         if (scope == CollectionExportScope.SELECTED) {
@@ -1640,8 +1723,12 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     protected Sort resolveExportSort(Object requested) {
+        return parseExportSort(requested);
+    }
+
+    private Sort parseExportSort(Object requested) {
         if (requested == null) return getDefaultSort();
-        if (requested instanceof Sort sort) return expandResourceSort(sort);
+        if (requested instanceof Sort sort) return sort.isSorted() ? sort : getDefaultSort();
         List<?> entries = requested instanceof Collection<?> list ? new ArrayList<>(list) : List.of(requested);
         List<Sort.Order> orders = new ArrayList<>();
         for (Object entry : entries) {
@@ -1654,7 +1741,7 @@ public abstract class AbstractBaseQueryResourceService<
                         : Sort.Direction.fromString(map.get("direction").toString()), property));
             } else throw new IllegalArgumentException("Unsupported export sort");
         }
-        return expandResourceSort(Sort.by(orders));
+        return orders.isEmpty() ? getDefaultSort() : Sort.by(orders);
     }
 
     @SuppressWarnings("unchecked")
@@ -3395,7 +3482,7 @@ public abstract class AbstractBaseQueryResourceService<
         var cb = getEntityManager().getCriteriaBuilder();
         var cq = cb.createTupleQuery();
         var root = cq.from(entityClass);
-        var predicate = spec.toPredicate(root, cq, cb);
+        var predicate = spec != null ? spec.toPredicate(root, cq, cb) : null;
         if (predicate != null) cq.where(predicate);
         var orders = ResourceKeysetSupport.orders(cb, root, sort);
         List<jakarta.persistence.criteria.Selection<?>> selections = new ArrayList<>();
@@ -3453,6 +3540,254 @@ public abstract class AbstractBaseQueryResourceService<
         return JpaCriteriaPathSupport.expandCompositeSort(entityClass, Sort.by(orders));
     }
 
+    private record ResolvedResourceSort(
+            Sort jpaSort,
+            Sort logicalSort,
+            boolean requiresLeftJoin
+    ) {
+        static final ResolvedResourceSort UNSORTED = new ResolvedResourceSort(Sort.unsorted(), Sort.unsorted(), false);
+    }
+
+    private ResolvedResourceSort resolveAndValidateSort(Sort requestedSort, boolean explicitClientSort) {
+        if (requestedSort == null || !requestedSort.isSorted()) {
+            return ResolvedResourceSort.UNSORTED;
+        }
+        List<String> requestedProperties = requestedSort.stream()
+                .map(Sort.Order::getProperty)
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(prop -> !prop.isEmpty())
+                .toList();
+        boolean strictSort = isStrictSortValidationEnabled();
+        ResourceSortRegistry registry = strictSort ? resolveSortRegistry() : null;
+        if (!requestedProperties.isEmpty()) {
+            Set<String> sortPropertiesToVerify = new LinkedHashSet<>(requestedProperties);
+            if (registry != null) {
+                for (String prop : requestedProperties) {
+                    registry.resolve(prop).ifPresent(target -> sortPropertiesToVerify.addAll(target.jpaPaths()));
+                }
+            }
+            List<String> verificationList = List.copyOf(sortPropertiesToVerify);
+            for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
+                interceptor.verifySortProperties(this, verificationList);
+            }
+        }
+        if (!strictSort) {
+            Sort expanded = expandResourceSort(requestedSort);
+            boolean leftJoin = expanded.stream()
+                    .anyMatch(o -> JpaCriteriaPathSupport.requiresLeftJoinForSort(entityClass, o.getProperty()));
+            return new ResolvedResourceSort(expanded, requestedSort, leftJoin);
+        }
+
+        if (explicitClientSort && maxSortOrders > 0 && requestedProperties.size() > maxSortOrders) {
+            throw new InvalidSortParameterException(
+                    requestedProperties.getFirst(),
+                    resolveResourceKey(),
+                    "Sort exceeds maximum allowed clauses (" + maxSortOrders + ") for this resource."
+            );
+        }
+
+        List<Sort.Order> jpaOrders = new ArrayList<>();
+        List<Sort.Order> logicalOrders = new ArrayList<>();
+        Set<String> seenJpaPaths = new LinkedHashSet<>();
+        boolean requiresLeftJoin = false;
+        CollectionInvalidSortPolicy policy = getInvalidSortPolicy();
+
+        for (Sort.Order order : requestedSort) {
+            String property = order.getProperty();
+            Optional<ResourceSortRegistry.SortTarget> targetOpt = registry.resolve(property);
+            if (targetOpt.isEmpty()) {
+                if (!explicitClientSort) {
+                    Sort expandedDefault = expandResourceSort(Sort.by(order));
+                    boolean addedFallback = false;
+                    for (Sort.Order fallbackOrder : expandedDefault) {
+                        if (!seenJpaPaths.add(fallbackOrder.getProperty())) {
+                            continue;
+                        }
+                        jpaOrders.add(fallbackOrder);
+                        if (JpaCriteriaPathSupport.requiresLeftJoinForSort(entityClass, fallbackOrder.getProperty())) {
+                            requiresLeftJoin = true;
+                        }
+                        addedFallback = true;
+                    }
+                    if (addedFallback) {
+                        logicalOrders.add(order);
+                    }
+                    continue;
+                }
+                if (policy == CollectionInvalidSortPolicy.IGNORE) {
+                    SORT_LOGGER.warn("Ignoring unsupported sort property '{}' on resource '{}'",
+                            InvalidSortParameterException.sanitizePropertyName(property), resolveResourceKey());
+                    continue;
+                }
+                throw new InvalidSortParameterException(property, resolveResourceKey());
+            }
+            ResourceSortRegistry.SortTarget target = targetOpt.get();
+            boolean addedAnyPath = false;
+            for (String jpaPath : target.jpaPaths()) {
+                if (!seenJpaPaths.add(jpaPath)) {
+                    continue;
+                }
+                Sort.Order translated = new Sort.Order(order.getDirection(), jpaPath, order.getNullHandling());
+                if (order.isIgnoreCase()) {
+                    translated = translated.ignoreCase();
+                }
+                jpaOrders.add(translated);
+                addedAnyPath = true;
+            }
+            if (addedAnyPath) {
+                logicalOrders.add(order);
+                if (target.requiresLeftJoin()) {
+                    requiresLeftJoin = true;
+                }
+            }
+        }
+
+        if (jpaOrders.isEmpty()) {
+            Sort defaultLogical = safeDefaultSort();
+            if (!defaultLogical.isSorted()) {
+                return ResolvedResourceSort.UNSORTED;
+            }
+            List<Sort.Order> fallbackJpa = new ArrayList<>();
+            boolean fallbackLeftJoin = false;
+            for (Sort.Order order : defaultLogical) {
+                Optional<ResourceSortRegistry.SortTarget> defaultTarget = registry.resolve(order.getProperty());
+                if (defaultTarget.isPresent()) {
+                    ResourceSortRegistry.SortTarget t = defaultTarget.get();
+                    if (t.requiresLeftJoin()) {
+                        fallbackLeftJoin = true;
+                    }
+                    for (String p : t.jpaPaths()) {
+                        Sort.Order translatedFallback = new Sort.Order(order.getDirection(), p, order.getNullHandling());
+                        if (order.isIgnoreCase()) {
+                            translatedFallback = translatedFallback.ignoreCase();
+                        }
+                        fallbackJpa.add(translatedFallback);
+                    }
+                } else {
+                    expandResourceSort(Sort.by(order)).forEach(fallbackJpa::add);
+                }
+            }
+            Sort expandedFallback = JpaCriteriaPathSupport.expandCompositeSort(entityClass, Sort.by(fallbackJpa));
+            if (!fallbackLeftJoin) {
+                fallbackLeftJoin = expandedFallback.stream()
+                        .anyMatch(o -> JpaCriteriaPathSupport.requiresLeftJoinForSort(entityClass, o.getProperty()));
+            }
+            return new ResolvedResourceSort(expandedFallback, defaultLogical, fallbackLeftJoin);
+        }
+
+        Sort expandedJpa = JpaCriteriaPathSupport.expandCompositeSort(entityClass, Sort.by(jpaOrders));
+        return new ResolvedResourceSort(expandedJpa, Sort.by(logicalOrders), requiresLeftJoin);
+    }
+
+    private Page<E> executeFilterPage(ResourceFilterQuery<E> query) {
+        Pageable effectivePageable = query.pageable();
+        if (query.requiresLeftJoin() && getEntityManager() != null && effectivePageable != null && effectivePageable.getSort().isSorted()) {
+            return executeOrderedPage(query.effectiveSpecification(), effectivePageable, query.logicalPageable());
+        }
+        Page<E> page = repository.findAll(query.effectiveSpecification(), effectivePageable);
+        if (query.logicalPageable() != null && !Objects.equals(query.logicalPageable(), page.getPageable())) {
+            return new PageImpl<>(page.getContent(), query.logicalPageable(), page.getTotalElements());
+        }
+        return page;
+    }
+
+    private Page<E> executeOrderedPage(Specification<E> spec, Pageable jpaPageable, Pageable logicalPageable) {
+        Sort deterministicSort = ensureDeterministicIdTieBreaker(jpaPageable.getSort());
+        Pageable pageMeta = logicalPageable != null ? logicalPageable : jpaPageable;
+        if (jpaPageable.isUnpaged()) {
+            List<E> content = executeOffsetEntityWindow(spec, deterministicSort, 0, Integer.MAX_VALUE);
+            return new PageImpl<>(content, pageMeta, content.size());
+        }
+        long rawOffset = jpaPageable.getOffset();
+        if (rawOffset > Integer.MAX_VALUE) {
+            return new PageImpl<>(List.of(), pageMeta, countForSpec(spec));
+        }
+        int offset = (int) rawOffset;
+        int pageSize = jpaPageable.getPageSize();
+        List<E> content = executeOffsetEntityWindow(spec, deterministicSort, offset, pageSize);
+        return org.springframework.data.support.PageableExecutionUtils.getPage(
+                content,
+                pageMeta,
+                () -> countForSpec(spec)
+        );
+    }
+
+    private List<E> executeOffsetEntityWindow(Specification<E> spec, Sort sort, int offset, int size) {
+        var cb = getEntityManager().getCriteriaBuilder();
+        var cq = cb.createTupleQuery();
+        var root = cq.from(entityClass);
+        var predicate = spec != null ? spec.toPredicate(root, cq, cb) : null;
+        if (predicate != null) cq.where(predicate);
+        List<jakarta.persistence.criteria.Order> orders = buildOffsetOrders(cb, root, sort);
+        List<jakarta.persistence.criteria.Selection<?>> selections = new ArrayList<>();
+        selections.add(root);
+        if (cq.isDistinct()) orders.forEach(order -> selections.add(order.getExpression()));
+        cq.multiselect(selections).orderBy(orders);
+        var query = getEntityManager().createQuery(cq);
+        if (size < Integer.MAX_VALUE) {
+            query.setMaxResults(size);
+        }
+        if (offset > 0) query.setFirstResult(offset);
+        return query.getResultList().stream().map(tuple -> unproxyEntity(tuple.get(0, entityClass))).toList();
+    }
+
+    private List<jakarta.persistence.criteria.Order> buildOffsetOrders(
+            jakarta.persistence.criteria.CriteriaBuilder cb,
+            jakarta.persistence.criteria.Root<E> root,
+            Sort sort
+    ) {
+        List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
+        if (sort == null || !sort.isSorted()) {
+            return orders;
+        }
+        for (Sort.Order order : sort) {
+            jakarta.persistence.criteria.Path<?> path = JpaCriteriaPathSupport.resolvePath(root, order.getProperty(), true);
+            if (order.getNullHandling() == Sort.NullHandling.NULLS_FIRST) {
+                orders.add(cb.asc(cb.selectCase().when(cb.isNull(path), 0).otherwise(1)));
+            } else if (order.getNullHandling() == Sort.NullHandling.NULLS_LAST) {
+                orders.add(cb.asc(cb.selectCase().when(cb.isNull(path), 1).otherwise(0)));
+            }
+            jakarta.persistence.criteria.Expression<?> expr =
+                    (order.isIgnoreCase() && path.getJavaType() == String.class)
+                            ? cb.lower(path.as(String.class))
+                            : path;
+            orders.add(order.isAscending() ? cb.asc(expr) : cb.desc(expr));
+        }
+        return orders;
+    }
+
+    private long countForSpec(Specification<E> spec) {
+        if (getEntityManager() == null) {
+            return repository.count(spec);
+        }
+        var cb = getEntityManager().getCriteriaBuilder();
+        var cq = cb.createQuery(Long.class);
+        var root = cq.from(entityClass);
+        var predicate = spec != null ? spec.toPredicate(root, cq, cb) : null;
+        if (predicate != null) {
+            cq.where(predicate);
+        }
+        if (cq.isDistinct() && getIdentityPaths().size() > 1) {
+            var tupleQuery = cb.createTupleQuery();
+            var tupleRoot = tupleQuery.from(entityClass);
+            var tuplePred = spec != null ? spec.toPredicate(tupleRoot, tupleQuery, cb) : null;
+            if (tuplePred != null) {
+                tupleQuery.where(tuplePred);
+            }
+            List<jakarta.persistence.criteria.Selection<?>> idSelections = new ArrayList<>();
+            for (String idPath : getIdentityPaths()) {
+                idSelections.add(JpaCriteriaPathSupport.resolvePath(tupleRoot, idPath, false));
+            }
+            tupleQuery.multiselect(idSelections).distinct(true);
+            return getEntityManager().createQuery(tupleQuery).getResultList().size();
+        }
+        cq.select(cq.isDistinct() ? cb.countDistinct(root) : cb.count(root));
+        cq.distinct(false);
+        Long total = getEntityManager().createQuery(cq).getSingleResult();
+        return total != null ? total : 0L;
+    }
+
     private Specification<E> identitySpecification(ID id) {
         if (getIdentityPaths().size() == 1) {
             String path = getIdentityPaths().getFirst();
@@ -3471,8 +3806,9 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     private ResolvedCursorQuery<E> resolveCursorQuery(FilterDTO filter, Sort sort) {
-        Sort effectiveSort = (sort != null && sort.isSorted()) ? sort : getDefaultSort();
-        ResourceFilterQuery<E> query = resolveResourceFilterQuery(filter, PageRequest.of(0, 1, effectiveSort));
+        boolean hadExplicitSort = sort != null && sort.isSorted();
+        Sort effectiveSort = hadExplicitSort ? sort : getDefaultSort();
+        ResourceFilterQuery<E> query = resolveResourceFilterQuery(filter, PageRequest.of(0, 1, effectiveSort), hadExplicitSort);
         Sort resolvedSort = query.pageable() != null && query.pageable().getSort() != null
                 ? query.pageable().getSort()
                 : effectiveSort;
@@ -3572,7 +3908,15 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     protected List<E> findAllEntities() {
-        return repository.findAll(resolveEffectiveFilterAccessScope().specification(), expandResourceSort(getDefaultSort()));
+        Sort defaultSort = safeDefaultSort();
+        ResolvedResourceSort resolvedSort = defaultSort.isSorted()
+                ? resolveAndValidateSort(defaultSort, false)
+                : ResolvedResourceSort.UNSORTED;
+        Specification<E> accessSpec = resolveEffectiveFilterAccessScope().specification();
+        if (resolvedSort.requiresLeftJoin() && getEntityManager() != null && resolvedSort.jpaSort().isSorted()) {
+            return executeOffsetEntityWindow(accessSpec, ensureDeterministicIdTieBreaker(resolvedSort.jpaSort()), 0, Integer.MAX_VALUE);
+        }
+        return repository.findAll(accessSpec, resolvedSort.jpaSort());
     }
 
     protected List<E> findEntitiesById(Collection<ID> ids) {
@@ -3646,12 +3990,12 @@ public abstract class AbstractBaseQueryResourceService<
 
     protected Page<E> filterEntities(FilterDTO filterDTO, Pageable pageable) {
         ResourceFilterQuery<E> query = resolveResourceFilterQuery(filterDTO, pageable);
-        return repository.findAll(query.effectiveSpecification(), query.pageable());
+        return executeFilterPage(query);
     }
 
     protected Page<E> filterEntitiesWithIncludeIds(FilterDTO filter, Pageable pageable, Collection<ID> includeIds) {
         ResourceFilterQuery<E> query = resolveResourceFilterQuery(filter, pageable);
-        Page<E> page = repository.findAll(query.effectiveSpecification(), query.pageable());
+        Page<E> page = executeFilterPage(query);
         enforceEntitiesAccessAllowed(page.getContent(), AccessMode.READ);
         if (includeIds == null || includeIds.isEmpty()) {
             return page;
@@ -3700,24 +4044,59 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     protected final ResourceFilterQuery<E> resolveResourceFilterQuery(FilterDTO filter, Pageable pageable) {
-        Pageable sortedPageable = pageable;
-        if (pageable.isPaged() && !pageable.getSort().isSorted()) {
-            sortedPageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), getDefaultSort());
+        boolean hadExplicitSort = pageable != null && pageable.getSort().isSorted();
+        return resolveResourceFilterQuery(filter, pageable, hadExplicitSort);
+    }
+
+    private ResourceFilterQuery<E> resolveResourceFilterQuery(FilterDTO filter, Pageable pageable, boolean explicitClientSort) {
+        Pageable basePageable = pageable != null ? pageable : Pageable.unpaged();
+        boolean hadExplicitSort = basePageable.getSort().isSorted();
+        Sort requestedSort = hadExplicitSort
+                ? basePageable.getSort()
+                : (basePageable.isPaged() ? getDefaultSort() : Sort.unsorted());
+
+        ResolvedResourceSort resolvedSort = requestedSort != null && requestedSort.isSorted()
+                ? resolveAndValidateSort(requestedSort, explicitClientSort && hadExplicitSort)
+                : ResolvedResourceSort.UNSORTED;
+
+        Pageable specPageable;
+        if (isStrictSortValidationEnabled()) {
+            specPageable = basePageable.isPaged()
+                    ? PageRequest.of(basePageable.getPageNumber(), basePageable.getPageSize(), Sort.unsorted())
+                    : Pageable.unpaged();
+        } else {
+            specPageable = basePageable.isPaged()
+                    ? PageRequest.of(basePageable.getPageNumber(), basePageable.getPageSize(), requestedSort)
+                    : Pageable.unpaged(requestedSort);
+        }
+        GenericSpecification<E> functional = buildResourceSpecification(filter, specPageable);
+
+        Sort finalJpaSort = resolvedSort.jpaSort();
+        boolean finalRequiresLeftJoin = resolvedSort.requiresLeftJoin();
+        if (!isStrictSortValidationEnabled()
+                && functional.pageable() != null
+                && functional.pageable().getSort().isSorted()) {
+            finalJpaSort = expandResourceSort(functional.pageable().getSort());
+            finalRequiresLeftJoin = finalJpaSort.stream()
+                    .anyMatch(o -> JpaCriteriaPathSupport.requiresLeftJoinForSort(entityClass, o.getProperty()));
         }
 
-        GenericSpecification<E> functional = buildResourceSpecification(filter, sortedPageable);
-        Pageable effectivePageable = functional.pageable();
-        if (effectivePageable != null && effectivePageable.getSort().isSorted()) {
-            Sort expandedSort = expandResourceSort(effectivePageable.getSort());
-            if (expandedSort != effectivePageable.getSort()) {
-                effectivePageable = effectivePageable.isPaged()
-                        ? PageRequest.of(effectivePageable.getPageNumber(), effectivePageable.getPageSize(), expandedSort)
-                        : Pageable.unpaged(expandedSort);
-            }
-        }
+        Pageable effectivePageable = basePageable.isPaged()
+                ? PageRequest.of(basePageable.getPageNumber(), basePageable.getPageSize(), finalJpaSort)
+                : Pageable.unpaged(finalJpaSort);
+        Pageable logicalPageable = basePageable.isPaged()
+                ? PageRequest.of(basePageable.getPageNumber(), basePageable.getPageSize(), resolvedSort.logicalSort())
+                : Pageable.unpaged(resolvedSort.logicalSort());
+
         ResourceFilterAccessScope<E> accessScope = resolveEffectiveFilterAccessScope();
         Specification<E> access = accessScope.specification();
-        return new ResourceFilterQuery<>(access, access.and(functional.spec()), effectivePageable);
+        return new ResourceFilterQuery<>(
+                access,
+                access.and(functional.spec()),
+                effectivePageable,
+                logicalPageable,
+                finalRequiresLeftJoin
+        );
     }
 
     private List<E> findEntitiesByIdWithinAccessScope(Collection<ID> ids, Specification<E> accessSpecification) {
@@ -3764,8 +4143,17 @@ public abstract class AbstractBaseQueryResourceService<
     protected record ResourceFilterQuery<E>(
             Specification<E> accessSpecification,
             Specification<E> effectiveSpecification,
-            Pageable pageable
+            Pageable pageable,
+            Pageable logicalPageable,
+            boolean requiresLeftJoin
     ) {
+        public ResourceFilterQuery(
+                Specification<E> accessSpecification,
+                Specification<E> effectiveSpecification,
+                Pageable pageable
+        ) {
+            this(accessSpecification, effectiveSpecification, pageable, pageable, false);
+        }
     }
 
     protected FilterDTO sanitizeFilter(FilterDTO filter, OptionSourceDescriptor descriptor) {

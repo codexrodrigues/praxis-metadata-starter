@@ -8,6 +8,7 @@ import org.praxisplatform.uischema.bulk.BulkProtocolPayloadException;
 import org.praxisplatform.uischema.openapi.GovernedOpenApiPublicationUnavailableException;
 import org.praxisplatform.uischema.rest.exceptionhandler.exception.BusinessException;
 import org.praxisplatform.uischema.rest.exceptionhandler.exception.InvalidFilterPayloadException;
+import org.praxisplatform.uischema.rest.exceptionhandler.exception.InvalidSortParameterException;
 import org.praxisplatform.uischema.rest.failure.ResourceOperationFailure;
 import org.praxisplatform.uischema.rest.failure.ResourceOperationFailureException;
 import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException;
@@ -72,6 +73,7 @@ public class GlobalExceptionHandler {
     private static final String RESPONSE_STATUS_UNAVAILABLE_TYPE = "https://example.com/probs/service-unavailable";
     private static final String RESPONSE_STATUS_INTERNAL_TYPE = "https://example.com/probs/internal-server-error";
     private static final String ERROR_CODE_FILTER_PAYLOAD_INVALID = "FILTER_PAYLOAD_INVALID";
+    private static final String ERROR_CODE_INVALID_SORT_FIELD = "INVALID_SORT_FIELD";
     private static final String ERROR_CODE_BULK_PROTOCOL_PAYLOAD_INVALID = "BULK_PROTOCOL_PAYLOAD_INVALID";
     private static final String ERROR_CODE_REQUEST_PAYLOAD_INVALID = "REQUEST_PAYLOAD_INVALID";
     private static final String ERROR_CODE_INVALID_PARAMETER = "INVALID_PARAMETER";
@@ -352,6 +354,15 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<RestApiResponse<Object>> handleIllegalArgumentException(IllegalArgumentException ex, WebRequest request) {
+        InvalidSortParameterException sortException = findCause(ex, InvalidSortParameterException.class);
+        if (sortException != null) {
+            return handleInvalidSortParameterException(sortException, request);
+        }
+        org.springframework.data.mapping.PropertyReferenceException propertyReferenceException =
+                findCause(ex, org.springframework.data.mapping.PropertyReferenceException.class);
+        if (propertyReferenceException != null) {
+            return handlePropertyReferenceException(propertyReferenceException, request);
+        }
         // MantÃ©m 400 para invalidaÃ§Ãµes explÃ­citas em endpoints de schema.
         // ValidaÃ§Ã£o de payload de filtro deve usar InvalidFilterPayloadException.
         if (isSchemaRequest(request)) {
@@ -374,6 +385,51 @@ public class GlobalExceptionHandler {
         return buildValidationErrorResponse(detailMessage, "Invalid parameter", request, ERROR_CODE_FILTER_PAYLOAD_INVALID);
     }
 
+    @ExceptionHandler(InvalidSortParameterException.class)
+    public ResponseEntity<RestApiResponse<Object>> handleInvalidSortParameterException(
+            InvalidSortParameterException ex,
+            WebRequest request
+    ) {
+        String safeTarget = InvalidSortParameterException.sanitizePropertyName(ex.getPropertyName());
+        String reason = normalize(ex.getMessage());
+        String detailMessage = reason != null ? reason : "Sort property is not supported for this resource.";
+        log.warn("[GlobalExceptionHandler] Rejected unsupported sort property '{}' at {}",
+                safeTarget != null ? safeTarget : "<sanitized>", request != null ? request.getDescription(false) : "");
+        return buildInvalidSortFieldResponse(detailMessage, safeTarget, request);
+    }
+
+    @ExceptionHandler(org.springframework.data.mapping.PropertyReferenceException.class)
+    public ResponseEntity<RestApiResponse<Object>> handlePropertyReferenceException(
+            org.springframework.data.mapping.PropertyReferenceException ex,
+            WebRequest request
+    ) {
+        String safeProp = InvalidSortParameterException.sanitizePropertyName(ex.getPropertyName());
+        String detailMessage = safeProp != null
+                ? "Sort property '" + safeProp + "' is not supported for this resource."
+                : "Sort property is not supported for this resource.";
+        log.warn("[GlobalExceptionHandler] Rejected unresolved property reference '{}' at {}",
+                safeProp != null ? safeProp : "<sanitized>", request != null ? request.getDescription(false) : "");
+        return buildInvalidSortFieldResponse(detailMessage, safeProp, request);
+    }
+
+    private ResponseEntity<RestApiResponse<Object>> buildInvalidSortFieldResponse(
+            String detailMessage,
+            String safeTarget,
+            WebRequest request
+    ) {
+        ResponseEntity<RestApiResponse<Object>> response = buildValidationErrorResponse(
+                detailMessage,
+                "Invalid sort parameter",
+                request,
+                ERROR_CODE_INVALID_SORT_FIELD
+        );
+        RestApiResponse<Object> body = response.getBody();
+        if (body != null && body.getErrors() != null && !body.getErrors().isEmpty() && safeTarget != null) {
+            body.getErrors().get(0).setTarget(safeTarget);
+        }
+        return response;
+    }
+
     @ExceptionHandler(InvalidDataAccessApiUsageException.class)
     public ResponseEntity<RestApiResponse<Object>> handleInvalidDataAccessApiUsageException(
             InvalidDataAccessApiUsageException ex,
@@ -384,6 +440,15 @@ public class GlobalExceptionHandler {
             String reason = normalize(invalidFilterPayloadException.getMessage());
             String detailMessage = reason != null ? reason : "Invalid filter payload.";
             return buildValidationErrorResponse(detailMessage, "Invalid payload", request, ERROR_CODE_FILTER_PAYLOAD_INVALID);
+        }
+        InvalidSortParameterException sortException = findCause(ex, InvalidSortParameterException.class);
+        if (sortException != null) {
+            return handleInvalidSortParameterException(sortException, request);
+        }
+        org.springframework.data.mapping.PropertyReferenceException propertyReferenceException =
+                findCause(ex, org.springframework.data.mapping.PropertyReferenceException.class);
+        if (propertyReferenceException != null) {
+            return handlePropertyReferenceException(propertyReferenceException, request);
         }
 
         log.error("[GlobalExceptionHandler] InvalidDataAccessApiUsageException", ex);

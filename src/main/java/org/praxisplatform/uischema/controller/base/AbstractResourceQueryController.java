@@ -345,6 +345,12 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         return capabilities == null ? ResourceStructuralCapabilities.unsupported() : capabilities;
     }
 
+    /** Ponte Java usada pelo enriquecedor estrutural de sortabilidade em {@code /schemas/filtered}. */
+    public java.util.Optional<Boolean> resolvePropertySortability(String propertyName) {
+        BaseResourceQueryService<ResponseDTO, ID, FD> service = getService();
+        return service == null ? java.util.Optional.empty() : service.isPropertySortable(propertyName);
+    }
+
     protected abstract ID getResponseId(ResponseDTO dto);
 
     @SuppressWarnings("unchecked")

@@ -1073,6 +1073,16 @@ public class OpenApiUiSchemaAutoConfiguration {
 
     @Bean
     @ConditionalOnBean(name = "requestMappingHandlerMapping")
+    @ConditionalOnMissingBean(org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher.class)
+    public org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher(
+            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
+            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping,
+            ApplicationContext applicationContext) {
+        return new org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher(handlerMapping, applicationContext);
+    }
+
+    @Bean
+    @ConditionalOnBean(name = "requestMappingHandlerMapping")
     @ConditionalOnMissingBean(org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver.class)
     public org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver verifiedAnalyticalRecipeResolver(
             @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")

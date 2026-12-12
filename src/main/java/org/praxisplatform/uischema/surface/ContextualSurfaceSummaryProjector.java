@@ -475,6 +475,7 @@ public final class ContextualSurfaceSummaryProjector {
         collectIdentifiers(mv.thresholdsExpr(), tokens);
         collectIdentifiers(mv.ariaLabelExpr(), tokens);
         collectIdentifiers(mv.fallbackTextExpr(), tokens);
+        collectIdentifiers(mv.emptyTextExpr(), tokens);
         collectIdentifiers(mv.titleExpr(), tokens);
         collectIdentifiers(mv.targetLabelExpr(), tokens);
         return tokens;
