@@ -1724,6 +1724,10 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
         assertThatThrownBy(() -> service.submitStochasticSimulationJob(simReq))
                 .isInstanceOf(ResponseStatusException.class);
 
+        service.setCounterfactualSearchOrchestrator(null);
+        assertThatThrownBy(() -> service.counterfactualStats(cfReq))
+                .isInstanceOf(ResponseStatusException.class);
+
         assertThat(rawCalls.get()).isEqualTo(callsBeforeDeny);
     }
 

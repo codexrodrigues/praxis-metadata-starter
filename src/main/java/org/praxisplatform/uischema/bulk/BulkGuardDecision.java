@@ -41,6 +41,9 @@ public record BulkGuardDecision(
     }
 
     public static BulkGuardDecision allowed(Map<String, Object> metadata) {
+        if (metadata == null || metadata.isEmpty()) {
+            return ALLOWED;
+        }
         return new BulkGuardDecision(State.ALLOWED, null, metadata);
     }
 

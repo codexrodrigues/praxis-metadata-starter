@@ -7,13 +7,17 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.praxisplatform.uischema.action.ActionCollectionAtomicity;
+import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.configuration.PraxisBulkWebAutoConfiguration;
+import org.praxisplatform.uischema.controller.base.AbstractBulkGovernedResourceController;
 import org.praxisplatform.uischema.extension.CustomOpenApiResolver;
+import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
 import org.praxisplatform.uischema.openapi.CanonicalOperationRef;
 import org.praxisplatform.uischema.openapi.CanonicalOperationResolver;
 import org.praxisplatform.uischema.rest.exceptionhandler.ErrorCategory;
 import org.praxisplatform.uischema.rest.exceptionhandler.GlobalExceptionHandler;
 import org.praxisplatform.uischema.rest.response.RestApiResponse;
+import org.praxisplatform.uischema.service.base.BaseResourceService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -61,7 +65,7 @@ class BulkAuthorizationGuardTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     @Test
-    void contextAndDecisionRecordsAreImmutableNonLeakingAndJsonIgnored() {
+    void contextAndDecisionRecordsAreImmutableNonLeakingAndJsonIgnored() throws Exception {
         assertThat(BulkGuardContext.class.isAnnotationPresent(JsonIgnoreType.class)).isTrue();
         assertThat(BulkGuardDecision.class.isAnnotationPresent(JsonIgnoreType.class)).isTrue();
 
@@ -112,6 +116,27 @@ class BulkAuthorizationGuardTest {
         assertThat(BulkAuthorizationGuard.NOOP.authorizeProposalAdmission(ctx)).isEqualTo(BulkGuardDecision.allowed());
         assertThat(BulkAuthorizationGuard.NOOP.authorizeCohortSelection(ctx)).isEqualTo(BulkGuardDecision.allowed());
         assertThat(BulkAuthorizationGuard.NOOP.authorizeConfirmation(ctx)).isEqualTo(BulkGuardDecision.allowed());
+        assertThat(BulkGuardDecision.allowed(null)).isSameAs(BulkGuardDecision.allowed());
+        assertThat(BulkGuardDecision.allowed(Map.of())).isSameAs(BulkGuardDecision.allowed());
+
+        // Jackson @JsonIgnoreType runtime proof: neither BulkGuardContext nor BulkGuardDecision serializes into JSON
+        record Wrapper(String label, BulkGuardContext context, BulkGuardDecision decision) { }
+        String json = MAPPER.writeValueAsString(new Wrapper("ok", ctx, denied));
+        assertThat(json)
+                .isEqualTo("{\"label\":\"ok\"}")
+                .doesNotContain("proposal-secret-123")
+                .doesNotContain("AUTHZ_BULK_DENIED")
+                .doesNotContain("secretPolicy");
+
+        // BulkAuthorizationDeniedException invariants & fallback defaults
+        assertThatThrownBy(() -> BulkAuthorizationDeniedException.fromDecision(BulkGuardDecision.allowed(), "PROPOSAL_ADMISSION"))
+                .isInstanceOf(IllegalArgumentException.class);
+        BulkAuthorizationDeniedException fallbackDenied = new BulkAuthorizationDeniedException(
+                BulkGuardDecision.State.DENIED, "  ", "  "
+        );
+        assertThat(fallbackDenied.reasonCode()).isEqualTo(BulkAuthorizationDeniedException.DEFAULT_DENIED_REASON_CODE);
+        assertThat(fallbackDenied.phase()).isEqualTo("UNKNOWN");
+        assertThat(fallbackDenied.httpStatus()).isEqualTo(HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -308,6 +333,28 @@ class BulkAuthorizationGuardTest {
             assertThat(cohortHarness.persistedProposals).isEmpty();
         }
 
+        // 2b. Denied at COHORT_SELECTION in QUERY mode: domain.currentVersion and domain.evaluate are never called
+        try (Harness queryCohortHarness = createHarness(null, false)) {
+            queryCohortHarness.engine.setAuthorizationGuard(new BulkAuthorizationGuard() {
+                @Override
+                public BulkGuardDecision authorizeCohortSelection(BulkGuardContext context) {
+                    return BulkGuardDecision.denied("AUTHZ_QUERY_COHORT_DENIED");
+                }
+            });
+            BulkUniformEvaluationRequest<String, Object> queryRequest = new BulkUniformEvaluationRequest<>(
+                    BulkExecutionMode.SYNC,
+                    new BulkSelection<>(BulkSelectionMode.QUERY, null, Map.of("status", "ACTIVE"), List.of()),
+                    List.of(new BulkFieldChange("departmentId", BulkChangeOperator.SET, JsonNodeFactory.instance.textNode("D2")))
+            );
+            assertThatThrownBy(() -> queryCohortHarness.engine.evaluateUniform(OP_UNIFORM, queryRequest))
+                    .isInstanceOf(BulkAuthorizationDeniedException.class)
+                    .satisfies(ex -> assertThat(((BulkAuthorizationDeniedException) ex).reasonCode())
+                            .isEqualTo("AUTHZ_QUERY_COHORT_DENIED"));
+            verify(queryCohortHarness.domain, never()).currentVersion(any());
+            verify(queryCohortHarness.domain, never()).evaluate(any(), any(), anyList(), any(), any());
+            assertThat(queryCohortHarness.persistedProposals).isEmpty();
+        }
+
         // 3. Denied at CONFIRMATION: reserve and domain.update are never executed
         try (Harness confirmHarness = createHarness(null, false)) {
             AtomicInteger confirmAttempts = new AtomicInteger();
@@ -500,6 +547,94 @@ class BulkAuthorizationGuardTest {
                 .withBean(CustomOpenApiResolver.class, () -> mock(CustomOpenApiResolver.class,
                         withSettings().mockMaker(org.mockito.MockMakers.INLINE)))
                 .run(context -> assertThat(context).doesNotHaveBean(BulkAuthorizationGuard.class));
+    }
+
+    @Test
+    void tenArgConstructorProviderTakesPrecedenceAndControllerAttachesGuardsToManualEngine() {
+        // 1. Explicit 10-arg constructor provider cannot be overwritten by bindAuthorizationGuards / attachDefaultAuthorizationGuards
+        try (AnnotationConfigApplicationContext explicitCtx = new AnnotationConfigApplicationContext();
+             AnnotationConfigApplicationContext fallbackCtx = new AnnotationConfigApplicationContext()) {
+            explicitCtx.registerBean("explicitGuard", BulkAuthorizationGuard.class, () -> new BulkAuthorizationGuard() {
+                @Override
+                public BulkGuardDecision authorizeProposalAdmission(BulkGuardContext context) {
+                    return BulkGuardDecision.denied("EXPLICIT_CTOR_GUARD");
+                }
+            });
+            explicitCtx.refresh();
+
+            fallbackCtx.registerBean("fallbackGuard", BulkAuthorizationGuard.class, () -> new BulkAuthorizationGuard() {
+                @Override
+                public BulkGuardDecision authorizeProposalAdmission(BulkGuardContext context) {
+                    return BulkGuardDecision.denied("FALLBACK_GUARD");
+                }
+            });
+            fallbackCtx.refresh();
+
+            try (Harness explicitHarness = createHarness(explicitCtx.getBeanProvider(BulkAuthorizationGuard.class), true)) {
+                ObjectProvider<BulkAuthorizationGuard> fallbackProvider = fallbackCtx.getBeanProvider(BulkAuthorizationGuard.class);
+                explicitHarness.engine.bindAuthorizationGuards(fallbackProvider);
+                explicitHarness.engine.attachDefaultAuthorizationGuards(fallbackProvider);
+
+                assertThatThrownBy(() -> explicitHarness.engine.evaluateUniform(OP_UNIFORM, uniformExplicitRequest("101")))
+                        .isInstanceOf(BulkAuthorizationDeniedException.class)
+                        .satisfies(ex -> assertThat(((BulkAuthorizationDeniedException) ex).reasonCode())
+                                .isEqualTo("EXPLICIT_CTOR_GUARD"));
+            }
+        }
+
+        // 2. AbstractBulkGovernedResourceController attaches bulkAuthorizationGuards to a manually created 9-arg engine
+        try (AnnotationConfigApplicationContext guardCtx = new AnnotationConfigApplicationContext();
+             Harness controllerHarness = createHarness(null, false)) {
+            guardCtx.registerBean("controllerGuard", BulkAuthorizationGuard.class, () -> new BulkAuthorizationGuard() {
+                @Override
+                public BulkGuardDecision authorizeProposalAdmission(BulkGuardContext context) {
+                    return BulkGuardDecision.denied("CONTROLLER_GUARD_DENIED");
+                }
+            });
+            guardCtx.refresh();
+
+            @SuppressWarnings("unchecked")
+            JpaResourceBulkEngine<String, GenericFilterDTO> typedEngine =
+                    (JpaResourceBulkEngine<String, GenericFilterDTO>) (JpaResourceBulkEngine<?, ?>) controllerHarness.engine;
+            TestBulkController controller = new TestBulkController(typedEngine);
+            ReflectionTestUtils.setField(controller, "bulkAuthorizationGuards",
+                    guardCtx.getBeanProvider(BulkAuthorizationGuard.class));
+
+            @SuppressWarnings("unchecked")
+            BulkUniformEvaluationRequest<?, GenericFilterDTO> request =
+                    (BulkUniformEvaluationRequest<?, GenericFilterDTO>) (BulkUniformEvaluationRequest<?, ?>) uniformExplicitRequest("101");
+
+            assertThatThrownBy(() -> controller.evaluateBulkUpdate(request))
+                    .isInstanceOf(BulkAuthorizationDeniedException.class)
+                    .satisfies(ex -> assertThat(((BulkAuthorizationDeniedException) ex).reasonCode())
+                            .isEqualTo("CONTROLLER_GUARD_DENIED"));
+            verifyNoInteractions(controllerHarness.domain);
+        }
+    }
+
+    @ApiResource(value = "/api/workforce/employees", resourceKey = "employees")
+    private static final class TestBulkController
+            extends AbstractBulkGovernedResourceController<Object, String, GenericFilterDTO, Object, Object> {
+        private final JpaResourceBulkEngine<String, GenericFilterDTO> engine;
+
+        private TestBulkController(JpaResourceBulkEngine<String, GenericFilterDTO> engine) {
+            this.engine = engine;
+        }
+
+        @Override
+        protected BaseResourceService<Object, String, GenericFilterDTO, Object, Object> getService() {
+            return null;
+        }
+
+        @Override
+        protected String getResponseId(Object dto) {
+            return null;
+        }
+
+        @Override
+        protected JpaResourceBulkEngine<String, GenericFilterDTO> getBulkEngine() {
+            return engine;
+        }
     }
 
     private static BulkUniformEvaluationRequest<String, Object> uniformExplicitRequest(String... ids) {

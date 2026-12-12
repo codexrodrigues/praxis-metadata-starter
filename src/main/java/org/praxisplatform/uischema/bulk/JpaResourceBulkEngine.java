@@ -174,10 +174,11 @@ public final class JpaResourceBulkEngine<ID, F> {
             F filter = readFilter(intent.at("/selection/filter"));
             List<ID> excluded = new ArrayList<>();
             intent.at("/selection/excludedIds").forEach(id -> excluded.add(codec.decode(codec.readWire(id))));
-            for (ID id : domain.selectBulkIdentities(filter, null, excluded, maxTargets))
-                targets.add(new BulkTarget<>(codec.encode(id), domain.currentVersion(id)));
-            enforceAuthorizationGuard("COHORT_SELECTION", buildCohortGuardContext(proposal, targets.size()),
+            List<ID> selectedIds = domain.selectBulkIdentities(filter, null, excluded, maxTargets);
+            enforceAuthorizationGuard("COHORT_SELECTION", buildCohortGuardContext(proposal, selectedIds.size()),
                     BulkAuthorizationGuard::authorizeCohortSelection);
+            for (ID id : selectedIds)
+                targets.add(new BulkTarget<>(codec.encode(id), domain.currentVersion(id)));
         } else {
             JsonNode values = snapshot.mode() == BulkMode.PER_ITEM_UPDATE ? intent.path("items") : intent.at("/selection/targets");
             values.forEach(target -> targets.add(new BulkTarget<>(codec.readWire(target.path("id")), target.path("expectedVersion").asText())));
