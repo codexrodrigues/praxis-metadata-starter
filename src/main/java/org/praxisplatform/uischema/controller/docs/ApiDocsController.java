@@ -11,9 +11,12 @@ import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.schema.ApiResourceIdentityResolver;
 import org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver;
+import org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher;
+import org.praxisplatform.uischema.schema.FilteredSchemaAuthorizationEnricher;
 import org.praxisplatform.uischema.schema.FilteredSchemaProjectionRequest;
 import org.praxisplatform.uischema.schema.FilteredSchemaProjectionResult;
 import org.praxisplatform.uischema.schema.FilteredSchemaProjectionService;
+import org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher;
 import org.praxisplatform.uischema.schema.SchemaReferenceResolver;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +62,12 @@ public class ApiDocsController {
     private CustomFieldSchemaEnricher customFieldSchemaEnricher;
 
     @Autowired(required = false)
+    private DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher;
+
+    @Autowired(required = false)
+    private ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher;
+
+    @Autowired(required = false)
     private ResourceTenantContextResolver resourceTenantContextResolver;
 
     @Autowired(required = false)
@@ -90,6 +99,9 @@ public class ApiDocsController {
 
     @Autowired(required = false)
     private ReactiveDeterminationMetadataCompiler reactiveDeterminationMetadataCompiler;
+
+    @Autowired(required = false)
+    private FilteredSchemaAuthorizationEnricher filteredSchemaAuthorizationEnricher;
 
     /**
      * Resolve e devolve o fragmento estrutural de schema para uma operacao OpenAPI concreta.
@@ -142,6 +154,7 @@ public class ApiDocsController {
 
         CacheControl responseCache = CacheControl.maxAge(0, TimeUnit.SECONDS).mustRevalidate();
         responseCache = result.privateCache() ? responseCache.cachePrivate() : responseCache.cachePublic();
+        String[] varyHeaders = result.varyHeaders().toArray(String[]::new);
 
         if (result.notModified()) {
             return ResponseEntity
@@ -151,7 +164,7 @@ public class ApiDocsController {
                     .header("X-Praxis-Schema-Publication", result.publicationRevision())
                     .header("Access-Control-Expose-Headers", "ETag,X-Schema-Hash,X-Praxis-Schema-Publication")
                     .cacheControl(responseCache)
-                    .varyBy("Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID")
+                    .varyBy(varyHeaders)
                     .build();
         }
 
@@ -162,7 +175,7 @@ public class ApiDocsController {
                 .header("X-Praxis-Schema-Publication", result.publicationRevision())
                 .header("Access-Control-Expose-Headers", "ETag,X-Schema-Hash,X-Praxis-Schema-Publication")
                 .cacheControl(responseCache)
-                .varyBy("Accept-Encoding", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID")
+                .varyBy(varyHeaders)
                 .body(result.schema());
     }
 
@@ -243,7 +256,10 @@ public class ApiDocsController {
                 customFieldSchemaEnricher,
                 resourceTenantContextResolver,
                 apiResourceIdentityResolver,
-                apiResourceQuickFilterResolver
+                apiResourceQuickFilterResolver,
+                dateRangeShortcutSchemaEnricher,
+                resourceSortabilitySchemaEnricher,
+                filteredSchemaAuthorizationEnricher
         );
     }
 }

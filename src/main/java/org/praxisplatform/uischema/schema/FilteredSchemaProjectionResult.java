@@ -3,6 +3,7 @@ package org.praxisplatform.uischema.schema;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,8 +30,58 @@ public record FilteredSchemaProjectionResult(
         String normalizedOperation,
         String normalizedSchemaType,
         String resolvedIdField,
-        boolean readOnly
+        boolean readOnly,
+        List<String> varyHeaders
 ) {
+
+    public static final List<String> DEFAULT_VARY_HEADERS = List.of(
+            "Accept-Encoding",
+            "X-Tenant",
+            "X-Tenant-ID",
+            "X-Tenant-Realm",
+            "X-Organization-ID"
+    );
+
+    public FilteredSchemaProjectionResult {
+        varyHeaders = (varyHeaders == null || varyHeaders.isEmpty())
+                ? DEFAULT_VARY_HEADERS
+                : List.copyOf(varyHeaders);
+    }
+
+    public FilteredSchemaProjectionResult(
+            Map<String, Object> schema,
+            String schemaId,
+            String schemaUrl,
+            String schemaHash,
+            String eTag,
+            String publicationRevision,
+            boolean notModified,
+            boolean privateCache,
+            String resolvedTenant,
+            String canonicalPath,
+            String normalizedOperation,
+            String normalizedSchemaType,
+            String resolvedIdField,
+            boolean readOnly
+    ) {
+        this(
+                schema,
+                schemaId,
+                schemaUrl,
+                schemaHash,
+                eTag,
+                publicationRevision,
+                notModified,
+                privateCache,
+                resolvedTenant,
+                canonicalPath,
+                normalizedOperation,
+                normalizedSchemaType,
+                resolvedIdField,
+                readOnly,
+                DEFAULT_VARY_HEADERS
+        );
+    }
 
     /** Converts {@link #schema()} to a Jackson {@link JsonNode}, returning {@code null} when not modified. */
     public JsonNode toJsonNode(ObjectMapper objectMapper) {

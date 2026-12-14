@@ -37,6 +37,8 @@ import org.praxisplatform.uischema.determination.ReactiveDeterminationProvenance
 import org.praxisplatform.uischema.determination.ReactiveDeterminationProvenanceKind;
 import org.praxisplatform.uischema.determination.ReactiveDeterminationScope;
 import org.praxisplatform.uischema.determination.ReactiveDeterminationTriggerMode;
+import org.praxisplatform.uischema.openapi.CanonicalOperationRef;
+import org.praxisplatform.uischema.openapi.CanonicalOperationResolver;
 import org.praxisplatform.uischema.openapi.OpenApiCanonicalOperationResolver;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.schema.ApiResourceIdentityResolver;
@@ -574,6 +576,51 @@ class ReactiveDeterminationCatalogSourceScopeTest {
         assertThat(compiled.getFirst().fields()).containsKey("/customFields/badgeCode");
         assertThat(compiled.getFirst().fields().get("/customFields/badgeCode").path("type").asText())
                 .isEqualTo("string");
+    }
+
+    @Test
+    void prefersPerResourceGroupOverAggregateGroupForNonStrictResourceLookup() throws Exception {
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> mappings = new LinkedHashMap<>();
+        mappings.put(
+                RequestMappingInfo.paths("/api/orders").methods(RequestMethod.POST).build(),
+                new HandlerMethod(new OrdersController(), OrdersController.class.getMethod("createOrder")));
+        mappings.put(
+                RequestMappingInfo.paths("/api/orders/determine").methods(RequestMethod.POST).build(),
+                new HandlerMethod(new OrdersController(), OrdersController.class.getMethod("determineOrder")));
+        when(handlerMapping.getHandlerMethods()).thenReturn(mappings);
+
+        OpenApiDocumentService documents = mock(OpenApiDocumentService.class, CALLS_REAL_METHODS);
+        ObjectNode perResourceDoc = openapiDoc("api-orders", Map.of(
+                "/api/orders", new String[] {"post", "createOrder"},
+                "/api/orders/determine", new String[] {"post", "determineOrder"}));
+        when(documents.resolveGroupFromPath(anyString())).thenReturn("api-orders");
+        doReturn(perResourceDoc).when(documents).getDocumentForGroup("api-orders");
+        doReturn(perResourceDoc).when(documents).getDocumentForGroupStrict("api-orders");
+        when(documents.groupDocumentCacheToken("api-orders")).thenReturn("tok-api-orders");
+
+        CanonicalOperationResolver aggregateGroupResolver = mock(CanonicalOperationResolver.class);
+        when(aggregateGroupResolver.resolveByOperationId("createOrder")).thenReturn(
+                Optional.of(new CanonicalOperationRef("aggregate-domain", "createOrder", "/api/orders", "POST")));
+        when(aggregateGroupResolver.resolveByOperationId("determineOrder")).thenReturn(
+                Optional.of(new CanonicalOperationRef("aggregate-domain", "determineOrder", "/api/orders/determine", "POST")));
+
+        var registry = new DefaultReactiveDeterminationDefinitionRegistry(List.of(() -> List.of(
+                determination("orderDet", "determineOrder", List.of(
+                        new ReactiveDeterminationScope("createOrder", ReactiveDeterminationFormMode.CREATE))))));
+        FilteredSchemaReferenceResolver schemas = new FilteredSchemaReferenceResolver();
+        ReactiveDeterminationMetadataCompiler compiler =
+                new ReactiveDeterminationMetadataCompiler(registry, aggregateGroupResolver, schemas, documents);
+        ReactiveDeterminationCatalogSource source = new ReactiveDeterminationCatalogSource(
+                registry, compiler, aggregateGroupResolver, documents,
+                new ApiResourceIdentityResolver(handlerMapping), schemas,
+                new OpenApiCanonicalCapabilityResolver(documents), MAPPER);
+
+        List<ReactiveDeterminationCatalogSource.CompiledForm> forms = source.find("crm.orders", null, false);
+        assertThat(forms).hasSize(1);
+        verify(documents, times(0)).getDocumentForGroup("aggregate-domain");
+        verify(documents, times(0)).getDocumentForGroupStrict("aggregate-domain");
+        verify(documents, times(1)).getDocumentForGroup("api-orders");
     }
 
     @ApiResource(value = "/api/incomplete", resourceKey = "crm.incomplete")

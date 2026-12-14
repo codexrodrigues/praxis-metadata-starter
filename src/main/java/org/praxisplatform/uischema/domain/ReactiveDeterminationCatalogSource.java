@@ -120,8 +120,8 @@ public final class ReactiveDeterminationCatalogSource {
                 String id = entry.getKey();
                 CanonicalOperationRef operation = entry.getValue();
                 String owner = ownersByOpId.get(id);
-                DocumentSnapshot documentSnapshot = readDocumentAndHash(
-                        operation.group(), id, strict, snapshotsByGroup);
+                DocumentSnapshot documentSnapshot = resolveDocumentSnapshot(
+                        operation, id, resourceKey, group, strict, snapshotsByGroup);
                 JsonNode document = documentSnapshot.document();
                 String documentHash = documentSnapshot.documentHash();
                 String path = documents.resolveDocumentPath(document.path("paths"), operation.path(), operation.method());
@@ -210,6 +210,72 @@ public final class ReactiveDeterminationCatalogSource {
     }
 
     private record DocumentSnapshot(JsonNode document, String documentHash) { }
+
+    private DocumentSnapshot resolveDocumentSnapshot(
+            CanonicalOperationRef operation,
+            String operationId,
+            String requestedResourceKey,
+            String requestedGroup,
+            boolean strict,
+            Map<String, DocumentSnapshot> snapshotsByGroup
+    ) {
+        if (!strict && requestedResourceKey != null && requestedGroup == null && operation.path() != null) {
+            String preferredGroup = documents.resolveGroupFromPath(operation.path());
+            if (preferredGroup != null && !preferredGroup.isBlank()) {
+                String trimmedPreferred = preferredGroup.trim();
+                if (!"application".equals(trimmedPreferred)
+                        && !trimmedPreferred.equals(operation.group())) {
+                    try {
+                        DocumentSnapshot preferredSnapshot = readDocumentAndHashOptional(
+                                trimmedPreferred, snapshotsByGroup);
+                        if (preferredSnapshot != null
+                                && containsPublishedOperation(preferredSnapshot.document(), operation, operationId)) {
+                            return preferredSnapshot;
+                        }
+                    } catch (RuntimeException ignored) {
+                        // Fall back to the canonical operation group when the per-resource group is unavailable.
+                    }
+                }
+            }
+        }
+        return readDocumentAndHash(operation.group(), operationId, strict, snapshotsByGroup);
+    }
+
+    private boolean containsPublishedOperation(
+            JsonNode document,
+            CanonicalOperationRef operation,
+            String operationId
+    ) {
+        if (document == null || document.isMissingNode()) {
+            return false;
+        }
+        String path = documents.resolveDocumentPath(document.path("paths"), operation.path(), operation.method());
+        if (path == null || path.isBlank()) {
+            return false;
+        }
+        JsonNode published = document.path("paths")
+                .path(path)
+                .path(operation.method().toLowerCase(java.util.Locale.ROOT));
+        return operationId.equals(published.path("operationId").asText());
+    }
+
+    private DocumentSnapshot readDocumentAndHashOptional(
+            String group,
+            Map<String, DocumentSnapshot> snapshotsByGroup
+    ) {
+        DocumentSnapshot existing = snapshotsByGroup.get(group);
+        if (existing != null) {
+            return existing;
+        }
+        JsonNode document = OpenApiDocumentReaders.readOnlyGroupDocument(documents, group, false);
+        if (document == null || document.isMissingNode()) {
+            return null;
+        }
+        String hash = resolveDocumentHash(group, document);
+        DocumentSnapshot snapshot = new DocumentSnapshot(document, hash);
+        snapshotsByGroup.put(group, snapshot);
+        return snapshot;
+    }
 
     private DocumentSnapshot readDocumentAndHash(
             String group,

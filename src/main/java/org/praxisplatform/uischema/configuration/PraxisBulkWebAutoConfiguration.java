@@ -53,4 +53,20 @@ public class PraxisBulkWebAutoConfiguration {
             CustomOpenApiResolver resolver) {
         return document -> resolver.synthesizeBulkEvaluationSchemas(document, bindings);
     }
+
+    @Bean
+    @ConditionalOnMissingBean(name = "praxisBulkAuthorizationGuardBinder")
+    public static org.springframework.beans.factory.config.BeanPostProcessor praxisBulkAuthorizationGuardBinder(
+            ObjectProvider<BulkAuthorizationGuard> authorizationGuards
+    ) {
+        return new org.springframework.beans.factory.config.BeanPostProcessor() {
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String beanName) {
+                if (bean instanceof JpaResourceBulkEngine<?, ?> engine) {
+                    engine.attachDefaultAuthorizationGuards(authorizationGuards);
+                }
+                return bean;
+            }
+        };
+    }
 }

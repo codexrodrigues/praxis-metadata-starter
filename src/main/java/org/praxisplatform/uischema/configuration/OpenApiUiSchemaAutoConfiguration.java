@@ -1137,6 +1137,16 @@ public class OpenApiUiSchemaAutoConfiguration {
 
     @Bean
     @ConditionalOnBean(name = "requestMappingHandlerMapping")
+    @ConditionalOnMissingBean(org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher.class)
+    public org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher(
+            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
+            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping,
+            ApplicationContext applicationContext) {
+        return new org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher(handlerMapping, applicationContext);
+    }
+
+    @Bean
+    @ConditionalOnBean(name = "requestMappingHandlerMapping")
     @ConditionalOnMissingBean(org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver.class)
     public org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver verifiedAnalyticalRecipeResolver(
             @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
@@ -1189,6 +1199,20 @@ public class OpenApiUiSchemaAutoConfiguration {
     @ConditionalOnMissingBean
     public CustomFieldSchemaEnricher customFieldSchemaEnricher(CustomFieldDefinitionProvider definitions, ObjectMapper mapper) {
         return new CustomFieldSchemaEnricher(definitions, mapper);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher(
+            ObjectProvider<org.praxisplatform.uischema.schema.DateRangeShortcutProvider> providers,
+            ObjectProvider<Clock> clockProvider,
+            ObjectMapper mapper
+    ) {
+        return new org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher(
+                providers.orderedStream().toList(),
+                clockProvider.getIfUnique(Clock::systemUTC),
+                mapper
+        );
     }
 
     @Bean
@@ -1332,7 +1356,10 @@ public class OpenApiUiSchemaAutoConfiguration {
             ObjectProvider<CustomFieldSchemaEnricher> customFieldSchemaEnricherProvider,
             ObjectProvider<ResourceTenantContextResolver> resourceTenantContextResolverProvider,
             ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceIdentityResolver> apiResourceIdentityResolverProvider,
-            ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver> apiResourceQuickFilterResolverProvider
+            ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver> apiResourceQuickFilterResolverProvider,
+            ObjectProvider<org.praxisplatform.uischema.schema.DateRangeShortcutSchemaEnricher> dateRangeShortcutSchemaEnricherProvider,
+            ObjectProvider<org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher> resourceSortabilitySchemaEnricherProvider,
+            ObjectProvider<org.praxisplatform.uischema.schema.FilteredSchemaAuthorizationEnricher> filteredSchemaAuthorizationEnricherProvider
     ) {
         return new FilteredSchemaProjectionService(
                 objectMapper,
@@ -1346,7 +1373,10 @@ public class OpenApiUiSchemaAutoConfiguration {
                 customFieldSchemaEnricherProvider.getIfAvailable(),
                 resourceTenantContextResolverProvider.getIfAvailable(),
                 apiResourceIdentityResolverProvider.getIfAvailable(),
-                apiResourceQuickFilterResolverProvider.getIfAvailable()
+                apiResourceQuickFilterResolverProvider.getIfAvailable(),
+                dateRangeShortcutSchemaEnricherProvider.getIfAvailable(),
+                resourceSortabilitySchemaEnricherProvider.getIfAvailable(),
+                filteredSchemaAuthorizationEnricherProvider.getIfAvailable()
         );
     }
 

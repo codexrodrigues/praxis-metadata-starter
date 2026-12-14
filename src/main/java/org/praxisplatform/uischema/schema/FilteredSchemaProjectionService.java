@@ -313,6 +313,9 @@ public class FilteredSchemaProjectionService {
     private final ResourceTenantContextResolver resourceTenantContextResolver;
     private final ApiResourceIdentityResolver apiResourceIdentityResolver;
     private final ApiResourceQuickFilterResolver apiResourceQuickFilterResolver;
+    private final DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher;
+    private final ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher;
+    private final FilteredSchemaAuthorizationEnricher filteredSchemaAuthorizationEnricher;
 
     public FilteredSchemaProjectionService(
             ObjectMapper objectMapper,
@@ -340,7 +343,46 @@ public class FilteredSchemaProjectionService {
                 customFieldSchemaEnricher,
                 resourceTenantContextResolver,
                 apiResourceIdentityResolver,
-                apiResourceQuickFilterResolver
+                apiResourceQuickFilterResolver,
+                null,
+                null,
+                null
+        );
+    }
+
+    public FilteredSchemaProjectionService(
+            ObjectMapper objectMapper,
+            OpenApiDocsSupport openApiDocsSupport,
+            OpenApiDocumentService openApiDocumentService,
+            CanonicalOperationResolver canonicalOperationResolver,
+            SchemaReferenceResolver schemaReferenceResolver,
+            CanonicalCapabilityResolver canonicalCapabilityResolver,
+            ObjectProvider<OptionSourceRegistry> optionSourceRegistryProvider,
+            ReactiveDeterminationMetadataCompiler reactiveDeterminationMetadataCompiler,
+            CustomFieldSchemaEnricher customFieldSchemaEnricher,
+            ResourceTenantContextResolver resourceTenantContextResolver,
+            ApiResourceIdentityResolver apiResourceIdentityResolver,
+            ApiResourceQuickFilterResolver apiResourceQuickFilterResolver,
+            DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher,
+            ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher,
+            FilteredSchemaAuthorizationEnricher filteredSchemaAuthorizationEnricher
+    ) {
+        this(
+                objectMapper,
+                openApiDocsSupport,
+                openApiDocumentService,
+                canonicalOperationResolver,
+                schemaReferenceResolver,
+                canonicalCapabilityResolver,
+                optionSourceRegistryProvider != null ? optionSourceRegistryProvider::getIfAvailable : () -> null,
+                reactiveDeterminationMetadataCompiler,
+                customFieldSchemaEnricher,
+                resourceTenantContextResolver,
+                apiResourceIdentityResolver,
+                apiResourceQuickFilterResolver,
+                dateRangeShortcutSchemaEnricher,
+                resourceSortabilitySchemaEnricher,
+                filteredSchemaAuthorizationEnricher
         );
     }
 
@@ -358,6 +400,42 @@ public class FilteredSchemaProjectionService {
             ApiResourceIdentityResolver apiResourceIdentityResolver,
             ApiResourceQuickFilterResolver apiResourceQuickFilterResolver
     ) {
+        this(
+                objectMapper,
+                openApiDocsSupport,
+                openApiDocumentService,
+                canonicalOperationResolver,
+                schemaReferenceResolver,
+                canonicalCapabilityResolver,
+                optionSourceRegistrySupplier,
+                reactiveDeterminationMetadataCompiler,
+                customFieldSchemaEnricher,
+                resourceTenantContextResolver,
+                apiResourceIdentityResolver,
+                apiResourceQuickFilterResolver,
+                null,
+                null,
+                null
+        );
+    }
+
+    public FilteredSchemaProjectionService(
+            ObjectMapper objectMapper,
+            OpenApiDocsSupport openApiDocsSupport,
+            OpenApiDocumentService openApiDocumentService,
+            CanonicalOperationResolver canonicalOperationResolver,
+            SchemaReferenceResolver schemaReferenceResolver,
+            CanonicalCapabilityResolver canonicalCapabilityResolver,
+            Supplier<OptionSourceRegistry> optionSourceRegistrySupplier,
+            ReactiveDeterminationMetadataCompiler reactiveDeterminationMetadataCompiler,
+            CustomFieldSchemaEnricher customFieldSchemaEnricher,
+            ResourceTenantContextResolver resourceTenantContextResolver,
+            ApiResourceIdentityResolver apiResourceIdentityResolver,
+            ApiResourceQuickFilterResolver apiResourceQuickFilterResolver,
+            DateRangeShortcutSchemaEnricher dateRangeShortcutSchemaEnricher,
+            ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher,
+            FilteredSchemaAuthorizationEnricher filteredSchemaAuthorizationEnricher
+    ) {
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper");
         this.openApiDocsSupport = openApiDocsSupport;
         this.openApiDocumentService = Objects.requireNonNull(openApiDocumentService, "openApiDocumentService");
@@ -370,6 +448,9 @@ public class FilteredSchemaProjectionService {
         this.resourceTenantContextResolver = resourceTenantContextResolver;
         this.apiResourceIdentityResolver = apiResourceIdentityResolver;
         this.apiResourceQuickFilterResolver = apiResourceQuickFilterResolver;
+        this.dateRangeShortcutSchemaEnricher = dateRangeShortcutSchemaEnricher;
+        this.resourceSortabilitySchemaEnricher = resourceSortabilitySchemaEnricher;
+        this.filteredSchemaAuthorizationEnricher = filteredSchemaAuthorizationEnricher;
     }
 
     /**
@@ -820,7 +901,37 @@ public class FilteredSchemaProjectionService {
         }
         enrichArrayItemSchemasInline(schemaMap, allSchemas);
         enrichReferencedComponentSchemas(schemaMap, allSchemas);
+        String dateRangeShortcutFingerprint = dateRangeShortcutSchemaEnricher == null ? ""
+                : dateRangeShortcutSchemaEnricher.enrich(schemaMap, customFieldResourceKey, tenant, locale, schemaType);
         propagateArrayEnumOptionsRecursive(schemaMap, allSchemas);
+        boolean isResourceItemOrCollectionResponse = "response".equalsIgnoreCase(schemaType)
+                && canonicalPath != null
+                && !canonicalPath.endsWith("/schemas")
+                && !canonicalPath.endsWith("/actions")
+                && !canonicalPath.endsWith("/surfaces")
+                && !canonicalPath.endsWith("/capabilities")
+                && !canonicalPath.contains("/options/")
+                && !canonicalPath.contains("/option-sources/")
+                && !canonicalPath.contains("/stats/")
+                && (isCollectionGetResponse
+                        || isCollectionFilterResponse
+                        || "get".equalsIgnoreCase(normalizedOperation));
+        if (resourceSortabilitySchemaEnricher != null && isResourceItemOrCollectionResponse) {
+            resourceSortabilitySchemaEnricher.enrich(schemaMap, effectiveSchemaBasePath, schemaType);
+        }
+        String authorizationFingerprint = "";
+        if (filteredSchemaAuthorizationEnricher != null) {
+            String rawAuthzFp = filteredSchemaAuthorizationEnricher.enrich(
+                    schemaMap,
+                    customFieldResourceKey,
+                    canonicalPath,
+                    normalizedOperation,
+                    schemaType
+            );
+            if (StringUtils.hasText(rawAuthzFp)) {
+                authorizationFingerprint = rawAuthzFp.trim();
+            }
+        }
         if (reactiveDeterminationMetadataCompiler != null && "request".equalsIgnoreCase(schemaType)) {
             String schemaOperationId = pathsNode.path("operationId").asText(null);
             CanonicalOperationRef exactSchemaOperation = new CanonicalOperationRef(
@@ -853,37 +964,56 @@ public class FilteredSchemaProjectionService {
                 computedReadOnly
         );
 
+        final String finalAuthzFingerprint = authorizationFingerprint;
         boolean hasAdditionalContext = env != null
                 || StringUtils.hasText(principalName)
                 || (authorities != null && !authorities.isEmpty());
         boolean hasContextualIsolation = tenant != null
                 || !customFieldFingerprint.isEmpty()
+                || !dateRangeShortcutFingerprint.isEmpty()
+                || !finalAuthzFingerprint.isEmpty()
                 || hasAdditionalContext;
-        String schemaHashKey;
-        if (!hasContextualIsolation) {
-            schemaHashKey = schemaRef.schemaId();
-        } else if (!hasAdditionalContext) {
-            schemaHashKey = schemaRef.schemaId() + "|custom-context:" + SchemaHashUtil.sha256Hex(
-                    objectMapper.valueToTree(Arrays.asList(tenant, customFieldFingerprint)));
-        } else {
+        List<Object> cacheContextItems = new ArrayList<>();
+        cacheContextItems.add(tenant);
+        cacheContextItems.add(customFieldFingerprint);
+        if (!dateRangeShortcutFingerprint.isEmpty()) {
+            cacheContextItems.add(dateRangeShortcutFingerprint);
+        }
+        if (!finalAuthzFingerprint.isEmpty()) {
+            cacheContextItems.add(finalAuthzFingerprint);
+        }
+        if (hasAdditionalContext) {
             List<String> sortedAuthorities = authorities == null || authorities.isEmpty()
                     ? List.of()
                     : authorities.stream().sorted().toList();
-            schemaHashKey = schemaRef.schemaId() + "|custom-context:" + SchemaHashUtil.sha256Hex(
-                    objectMapper.valueToTree(Arrays.asList(
-                            tenant,
-                            customFieldFingerprint,
-                            env,
-                            StringUtils.hasText(principalName) ? principalName.trim() : null,
-                            sortedAuthorities
-                    )));
+            cacheContextItems.add(env);
+            cacheContextItems.add(StringUtils.hasText(principalName) ? principalName.trim() : null);
+            cacheContextItems.add(sortedAuthorities);
         }
+        String schemaHashKey = !hasContextualIsolation
+                ? schemaRef.schemaId()
+                : schemaRef.schemaId() + "|custom-context:" + SchemaHashUtil.sha256Hex(
+                        objectMapper.valueToTree(cacheContextItems));
         String schemaHash = openApiDocumentService.getOrComputeSchemaHash(
                 schemaHashKey,
-                () -> objectMapper.valueToTree(buildStructuralSchemaPayload(schemaMap))
+                () -> {
+                    Map<String, Object> structural = buildStructuralSchemaPayload(schemaMap);
+                    if (finalAuthzFingerprint.isEmpty()) {
+                        return objectMapper.valueToTree(structural);
+                    }
+                    ObjectNode envelope = objectMapper.createObjectNode();
+                    envelope.set("schema", objectMapper.valueToTree(structural));
+                    envelope.put("authorizationFingerprint", finalAuthzFingerprint);
+                    return envelope;
+                }
         );
         String eTag = "\"" + schemaHash + "\"";
         boolean privateCache = hasContextualIsolation;
+        List<String> varyHeaders = (filteredSchemaAuthorizationEnricher != null || !finalAuthzFingerprint.isEmpty())
+                ? List.of("Accept-Encoding", "Accept-Language", "Authorization", "Cookie", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID")
+                : dateRangeShortcutFingerprint.isEmpty()
+                        ? FilteredSchemaProjectionResult.DEFAULT_VARY_HEADERS
+                        : List.of("Accept-Encoding", "Accept-Language", "X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID");
         String publicationRevision = Objects.toString(openApiDocumentService.admittedPublicationRevision(), "");
 
         if (IfNoneMatchUtils.matches(ifNoneMatch, eTag)) {
@@ -901,7 +1031,8 @@ public class FilteredSchemaProjectionService {
                     normalizedOperation,
                     schemaType,
                     resolvedIdField,
-                    computedReadOnly
+                    computedReadOnly,
+                    varyHeaders
             );
         }
 
@@ -925,7 +1056,8 @@ public class FilteredSchemaProjectionService {
                 normalizedOperation,
                 schemaType,
                 resolvedIdField,
-                computedReadOnly
+                computedReadOnly,
+                varyHeaders
         );
     }
 

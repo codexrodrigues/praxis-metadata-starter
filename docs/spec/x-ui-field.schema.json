@@ -133,14 +133,67 @@
         "email-contact",
         "phone-contact",
         "integer-counter",
-        "percentage-rate"
+        "percentage-rate",
+        "local-date",
+        "local-date-time",
+        "entity-lookup"
       ]
     },
     "group": { "type": "string" },
-    "order": { "type": "integer" },
+    "order": {
+      "oneOf": [
+        { "type": "integer" },
+        { "type": "string", "pattern": "^-?[0-9]+$" }
+      ]
+    },
     "width": { "oneOf": [ { "type": "number" }, { "type": "string" } ] },
     "isFlex": { "type": "boolean" },
     "displayOrientation": { "type": "string" },
+    "viewOnlyStyle": {
+      "type": "string",
+      "description": "Visual presentation style applied when rendering the field in read-only/view mode."
+    },
+    "tone": {
+      "type": "string",
+      "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+      "description": "Semantic tone emitted at x-ui root from @UISchema(tone)."
+    },
+    "iconTrue": {
+      "type": "string",
+      "description": "Material Icons ligature emitted at x-ui root for boolean true values."
+    },
+    "iconFalse": {
+      "type": "string",
+      "description": "Material Icons ligature emitted at x-ui root for boolean false values."
+    },
+    "labelTrue": {
+      "type": "string",
+      "description": "Display label emitted at x-ui root for boolean true values."
+    },
+    "labelFalse": {
+      "type": "string",
+      "description": "Display label emitted at x-ui root for boolean false values."
+    },
+    "toneTrue": {
+      "type": "string",
+      "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+      "description": "Semantic tone emitted at x-ui root for boolean true values."
+    },
+    "toneFalse": {
+      "type": "string",
+      "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+      "description": "Semantic tone emitted at x-ui root for boolean false values."
+    },
+    "textAreaMode": {
+      "type": "string",
+      "enum": ["plain", "code", "json", "xml", "sql", "log", "markdown"],
+      "description": "Editing and presentation mode for textarea controls."
+    },
+    "contentFormat": {
+      "type": "string",
+      "enum": ["plain", "markdown"],
+      "description": "Declared text content format for presentation rendering."
+    },
 
     "placeholder": { "type": "string" },
     "defaultValue": {},
@@ -153,6 +206,11 @@
     "unique": { "type": "boolean" },
     "mask": { "type": "string" },
     "sortable": { "type": "boolean" },
+    "sortField": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional public sort field alias used by table consumers when sorting by this column."
+    },
     "filterable": { "type": "boolean" },
 
     "hidden": { "type": "boolean" },
@@ -211,12 +269,21 @@
       "$ref": "#/definitions/jsonLogicExpression",
       "description": "Canonical Json Logic condition making the field read-only when evaluated truthy, validated against the Praxis runtime operator matrix."
     },
+    "hiddenCondition": {
+      "type": "string",
+      "description": "Legacy/declarative visibility condition expression emitted from @UISchema(hiddenCondition)."
+    },
     "dependentField": { "type": "string" },
     "resetOnDependentChange": { "type": "boolean" },
 
     "inlineEditing": { "type": "boolean" },
     "transformValueFunction": { "type": "string" },
-    "debounceTime": { "type": "number", "minimum": 0 },
+    "debounceTime": {
+      "oneOf": [
+        { "type": "number", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
+      ]
+    },
     "helpText": { "type": "string" },
     "hint": { "type": "string" },
     "tooltipOnHover": { "type": ["string", "boolean"] },
@@ -280,6 +347,17 @@
       ]
     },
     "discrete": { "type": "boolean" },
+    "valueLabelDisplay": {
+      "type": "string",
+      "enum": ["off", "auto", "on"],
+      "description": "Controls when slider or range slider value labels are displayed."
+    },
+    "valueLabelFormat": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Declarative value label format for sliders and range sliders (standard presets: number, percent, currency, compact, storage, or custom format token).",
+      "examples": ["number", "percent", "currency", "compact", "storage"]
+    },
     "step": { "oneOf": [ { "type": "number" }, { "type": "string" } ] },
     "minYear": { "oneOf": [ { "type": "integer" }, { "type": "string" } ] },
     "maxYear": { "oneOf": [ { "type": "integer" }, { "type": "string" } ] },
@@ -291,7 +369,17 @@
     },
     "quickPresets": {
       "oneOf": [
-        { "type": "array", "items": { "type": ["string", "object"] } },
+        { "type": "boolean" },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/definitions/rangeQuickPreset" },
+              { "type": "number" },
+              { "type": "string" }
+            ]
+          }
+        },
         { "type": "string" }
       ]
     },
@@ -418,6 +506,20 @@
       "type": "array",
       "items": { "$ref": "#/definitions/optionItem" }
     },
+    "relativePeriodOptions": {
+      "type": "array",
+      "description": "Legacy relative-period options payload kept strictly for backward-compatible validation. Canonical hosts should declare static options via x-ui.options or rely on component defaults.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "label"],
+        "properties": {
+          "value": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "icon": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "shortcuts": {
       "type": "array",
       "items": { "$ref": "#/definitions/dateRangeShortcut" },
@@ -433,6 +535,13 @@
     "inlineOverlay": {
       "$ref": "#/definitions/inlineOverlay",
       "description": "Inline overlay commit/action metadata. It controls UI materialization only; submitted filters still use their canonical value shape."
+    },
+    "displayFormat": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "additionalProperties": true }
+      ],
+      "description": "Display format pattern or preset for temporal/range controls (e.g., 'dd/MM/yyyy', 'dd/MM/yyyy HH:mm', 'month-short-range') or structured object config for year inputs."
     },
     "defaultGranularity": {
       "type": "string",
@@ -461,7 +570,7 @@
     "numericFormat": {
       "type": "string",
       "enum": [
-        "integer", "decimal", "currency", "scientific", "time", "date", "date-time", "duration", "number", "fraction", "percent"
+        "integer", "year", "decimal", "currency", "scientific", "time", "date", "date-time", "duration", "number", "fraction", "percent"
       ]
     },
     "valuePresentation": {
@@ -577,6 +686,13 @@
             },
             "fallbackText": { "type": "string", "minLength": 1 },
             "fallbackTextExpr": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                { "type": "object" }
+              ]
+            },
+            "emptyText": { "type": "string", "minLength": 1 },
+            "emptyTextExpr": {
               "oneOf": [
                 { "type": "string", "minLength": 1 },
                 { "type": "object" }
@@ -774,13 +890,28 @@
     "numericStep": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
     "numericMin": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
     "numericMax": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
-    "numericMaxLength": { "type": "integer", "minimum": 0 },
+    "numericMaxLength": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
 
     "required": { "type": "boolean" },
     "requiredMessage": { "type": "string" },
-    "minLength": { "type": "integer", "minimum": 0 },
+    "minLength": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
     "minLengthMessage": { "type": "string" },
-    "maxLength": { "type": "integer", "minimum": 0 },
+    "maxLength": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
     "maxLengthMessage": { "type": "string" },
     "min": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
     "max": { "oneOf": [ {"type": "number"}, {"type": "string"} ] },
@@ -820,7 +951,12 @@
     "maxFileSize": { "type": "number", "minimum": 0 },
     "customValidator": { "type": "string" },
     "asyncValidator": { "type": "string" },
-    "minWords": { "type": "integer", "minimum": 0 },
+    "minWords": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^[0-9]+$" }
+      ]
+    },
     "validationTrigger": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
     "validationTriggers": { "type": "array", "items": { "type": "string" } },
     "validationDebounce": { "type": "number", "minimum": 0 },
@@ -851,6 +987,22 @@
         "rangeMessage": { "type": "string" },
         "conditionalRequired": { "$ref": "#/definitions/jsonLogicExpression" }
       }
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["single", "range"],
+      "description": "Slider or range control mode emitted automatically (e.g., 'range' for dual-thumb numeric BETWEEN filters)."
+    },
+    "compositeIdComponents": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1,
+      "description": "Ordered component property names of a composite identifier field emitted from CompositeIdSupport."
+    },
+    "compositeIdSeparator": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Wire separator token used to encode and decode composite identifier components."
     }
   },
   "definitions": {
@@ -902,11 +1054,15 @@
         "description": { "type": "string", "minLength": 1 },
         "tone": {
           "type": "string",
-          "enum": ["neutral", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
+          "enum": ["neutral", "muted", "primary", "secondary", "info", "success", "warning", "danger", "critical", "positive", "negative"],
           "description": "Semantic tone resolved by Praxis/host tokens, never an arbitrary color."
         },
         "effectiveFrom": { "$ref": "#/definitions/isoDateOnly" },
-        "effectiveTo": { "$ref": "#/definitions/isoDateOnly" }
+        "effectiveTo": { "$ref": "#/definitions/isoDateOnly" },
+        "order": {
+          "type": "integer",
+          "description": "Optional display priority for backend-resolved shortcuts (lower values appear first)."
+        }
       },
       "required": ["id", "label", "startDate", "endDate"]
     },
@@ -963,6 +1119,25 @@
     "inlineCurrencyRangeOperatorMode": {
       "type": "string",
       "enum": ["between", "gte", "lte", "eq"]
+    },
+    "rangeQuickPreset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "icon": { "type": "string", "minLength": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "start": { "type": ["number", "string"] },
+        "end": { "type": ["number", "string"] },
+        "minPrice": { "type": "number" },
+        "maxPrice": { "type": "number" },
+        "value": { "type": "number" },
+        "mode": { "$ref": "#/definitions/inlineCurrencyRangeOperatorMode" },
+        "clear": { "type": "boolean" }
+      }
     },
     "rangeSliderMark": {
       "type": "object",

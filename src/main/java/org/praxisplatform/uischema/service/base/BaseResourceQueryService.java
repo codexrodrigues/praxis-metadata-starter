@@ -90,6 +90,26 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
 
     Sort getDefaultSort();
 
+    /**
+     * Optional server-side mapping from public DTO property names to persistent JPA entity paths
+     * (e.g. {@code "managerName" -> "manager.person.name"}) used when sorting collections.
+     * Internal JPA paths declared here are resolved server-side and never published in OpenAPI.
+     */
+    default java.util.Map<String, String> getSortPropertyAliases() {
+        return java.util.Map.of();
+    }
+
+    /**
+     * Reports whether a public response property is structurally sortable on this resource.
+     *
+     * <p>Returns {@link Optional#empty()} when the service does not publish an authoritative
+     * structural sort contract (for example custom non-JPA query implementations), preserving
+     * existing OpenAPI {@code x-ui.sortable} metadata untouched.</p>
+     */
+    default Optional<Boolean> isPropertySortable(String propertyName) {
+        return Optional.empty();
+    }
+
     Optional<String> getDatasetVersion();
 
     default Optional<String> getOptionSourceDatasetVersion(String sourceKey) {

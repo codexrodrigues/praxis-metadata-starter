@@ -33,14 +33,24 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     private org.praxisplatform.uischema.openapi.OpenApiDocumentService bulkOpenApiDocuments;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private BulkOperationStatusLookup bulkStatusLookup;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<BulkAuthorizationGuard> bulkAuthorizationGuards;
     protected abstract JpaResourceBulkEngine<ID, F> getBulkEngine();
+
+    private JpaResourceBulkEngine<ID, F> bulkEngine() {
+        JpaResourceBulkEngine<ID, F> engine = getBulkEngine();
+        if (engine != null && bulkAuthorizationGuards != null) {
+            engine.attachDefaultAuthorizationGuards(bulkAuthorizationGuards);
+        }
+        return engine;
+    }
 
     /** Trusted resource-specific routing of retained proposals/executions to their confirmation operation. */
     protected String bulkProposalOperationId(UUID proposalId) {
-        return getBulkEngine().resolveProposalOperationId(requireBulkStatusLookup(), bulkResourceKey(), proposalId);
+        return bulkEngine().resolveProposalOperationId(requireBulkStatusLookup(), bulkResourceKey(), proposalId);
     }
     protected String bulkExecutionOperationId(UUID executionId) {
-        return getBulkEngine().resolveExecutionOperationId(requireBulkStatusLookup(), bulkResourceKey(), executionId);
+        return bulkEngine().resolveExecutionOperationId(requireBulkStatusLookup(), bulkResourceKey(), executionId);
     }
 
     private BulkOperationStatusLookup requireBulkStatusLookup() {
@@ -63,7 +73,7 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @BulkResourceOperation(BulkResourceOperation.Role.UNIFORM_EVALUATION)
     @Operation(summary = "Evaluate uniform bulk changes without updating resources")
     public ResponseEntity<RestApiResponse<BulkProposal>> evaluateBulkUpdate(@RequestBody BulkUniformEvaluationRequest<?, F> request) {
-        return proposalResponse(getBulkEngine().evaluateUniform(updateOperation(false), request));
+        return proposalResponse(bulkEngine().evaluateUniform(updateOperation(false), request));
     }
 
     @PostMapping("/bulk/update")
@@ -72,14 +82,14 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @Operation(summary = "Confirm a retained uniform bulk proposal")
     public ResponseEntity<RestApiResponse<BulkExecution>> confirmBulkUpdate(@RequestBody BulkConfirmationRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey) {
-        return executionResponse(getBulkEngine().confirm(updateOperation(false), request, idempotencyKey));
+        return executionResponse(bulkEngine().confirm(updateOperation(false), request, idempotencyKey));
     }
 
     @PostMapping("/bulk/update-items/evaluation")
     @BulkResourceOperation(BulkResourceOperation.Role.ITEM_EVALUATION)
     @Operation(summary = "Evaluate distinct changes for each selected resource")
     public ResponseEntity<RestApiResponse<BulkProposal>> evaluateBulkUpdateItems(@RequestBody BulkItemEvaluationRequest<?> request) {
-        return proposalResponse(getBulkEngine().evaluateItems(updateOperation(true), request));
+        return proposalResponse(bulkEngine().evaluateItems(updateOperation(true), request));
     }
 
     @PostMapping("/bulk/update-items")
@@ -88,14 +98,14 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @Operation(summary = "Confirm a retained per-item bulk proposal")
     public ResponseEntity<RestApiResponse<BulkExecution>> confirmBulkUpdateItems(@RequestBody BulkConfirmationRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey) {
-        return executionResponse(getBulkEngine().confirm(updateOperation(true), request, idempotencyKey));
+        return executionResponse(bulkEngine().confirm(updateOperation(true), request, idempotencyKey));
     }
 
     @GetMapping("/bulk/proposals/{proposalId}")
     @BulkResourceOperation(BulkResourceOperation.Role.PROPOSAL)
     @Operation(summary = "Read an authorized public bulk proposal")
     public ResponseEntity<RestApiResponse<BulkProposal>> bulkProposal(@PathVariable UUID proposalId) {
-        return proposalResponse(getBulkEngine().proposal(bulkProposalOperationId(proposalId), proposalId));
+        return proposalResponse(bulkEngine().proposal(bulkProposalOperationId(proposalId), proposalId));
     }
 
     @GetMapping("/bulk/proposals/{proposalId}/results")
@@ -103,7 +113,7 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @Operation(summary = "Read authorized bulk evaluation results")
     public ResponseEntity<RestApiResponse<CursorPage<BulkProposalItemResult<Object>>>> bulkProposalResults(@PathVariable UUID proposalId,
             @RequestParam(defaultValue = "50") int size, @RequestParam(required = false) String after) {
-        return resultsResponse(getBulkEngine().proposalResults(bulkProposalOperationId(proposalId), proposalId, size, after),
+        return resultsResponse(bulkEngine().proposalResults(bulkProposalOperationId(proposalId), proposalId, size, after),
                 lifecycleOperationId(BulkResourceOperation.Role.PROPOSAL_RESULTS), Map.of("proposalId", proposalId), after);
     }
 
@@ -111,7 +121,7 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @BulkResourceOperation(BulkResourceOperation.Role.EXECUTION)
     @Operation(summary = "Read an authorized bulk execution")
     public ResponseEntity<RestApiResponse<BulkExecution>> bulkExecution(@PathVariable UUID executionId) {
-        return executionResponse(getBulkEngine().execution(bulkExecutionOperationId(executionId), executionId));
+        return executionResponse(bulkEngine().execution(bulkExecutionOperationId(executionId), executionId));
     }
 
     @GetMapping("/bulk/executions/{executionId}/results")
@@ -119,7 +129,7 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @Operation(summary = "Read authorized durable item receipts")
     public ResponseEntity<RestApiResponse<CursorPage<BulkItemResult<Object>>>> bulkExecutionResults(@PathVariable UUID executionId,
             @RequestParam(defaultValue = "50") int size, @RequestParam(required = false) String after) {
-        return resultsResponse(getBulkEngine().executionResults(bulkExecutionOperationId(executionId), executionId, size, after),
+        return resultsResponse(bulkEngine().executionResults(bulkExecutionOperationId(executionId), executionId, size, after),
                 lifecycleOperationId(BulkResourceOperation.Role.EXECUTION_RESULTS), Map.of("executionId", executionId), after);
     }
 
@@ -127,14 +137,14 @@ public abstract class AbstractBulkGovernedResourceController<R, ID, F extends Ge
     @BulkResourceOperation(BulkResourceOperation.Role.CANCEL)
     @Operation(summary = "Request cancellation after current target authorization")
     public ResponseEntity<RestApiResponse<BulkExecution>> cancelBulkExecution(@PathVariable UUID executionId) {
-        return executionResponse(getBulkEngine().cancel(bulkExecutionOperationId(executionId), executionId));
+        return executionResponse(bulkEngine().cancel(bulkExecutionOperationId(executionId), executionId));
     }
 
     protected final <P> ResponseEntity<RestApiResponse<BulkProposal>> evaluateBulkDomainCommand(String actionId, BulkCommandEvaluationRequest<P, ?, F> request) {
-        return proposalResponse(getBulkEngine().evaluateDomainCommand(commandOperation(actionId), request));
+        return proposalResponse(bulkEngine().evaluateDomainCommand(commandOperation(actionId), request));
     }
     protected final ResponseEntity<RestApiResponse<BulkExecution>> confirmBulkDomainCommand(String actionId, BulkConfirmationRequest request, String idempotencyKey) {
-        return executionResponse(getBulkEngine().confirm(commandOperation(actionId), request, idempotencyKey));
+        return executionResponse(bulkEngine().confirm(commandOperation(actionId), request, idempotencyKey));
     }
 
     private ResponseEntity<RestApiResponse<BulkProposal>> proposalResponse(BulkProposal proposal) {

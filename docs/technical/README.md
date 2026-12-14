@@ -27,6 +27,7 @@ Para onboarding e narrativa pública atual, use primeiro:
 - [RFC (`PLAT-EVO-D`) - Declarative `k-anonymity` in `AbstractReadOnlyResourceService`](READ-ONLY-K-ANONYMITY-RFC.md)
 - [RFC (`PLAT-EVO-E`) - `VersionedAsyncCommandOrchestrator`](VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.md)
 - [RFC (`PLAT-EVO-F`) - Cross-OS Private File Custody (`PrivateFileCustody`)](PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.md)
+- [RFC (`PLAT-EVO-G`) - Typed Field-Level `x-ui` Annotations (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`)](TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md)
 
 ### Registros técnicos de rollout e piloto
 

@@ -172,7 +172,8 @@ public class ReactiveDeterminationMetadataCompiler {
             }
         }
 
-        ResolvedOperation determinationOperation = resolveDeterminationOperation(id, definition.operationId(), context);
+        ResolvedOperation determinationOperation = resolveDeterminationOperation(
+                id, definition.operationId(), schemaDocument, context);
         JsonNode requestSchema = requestSchema(determinationOperation.operationNode(), determinationOperation.document());
         JsonNode responseSchema = responseSchema(determinationOperation.operationNode(), determinationOperation.document());
         if (requestSchema == null) {
@@ -265,6 +266,7 @@ public class ReactiveDeterminationMetadataCompiler {
     private ResolvedOperation resolveDeterminationOperation(
             String id,
             String operationId,
+            JsonNode schemaDocument,
             CompileResolutionContext context
     ) {
         Optional<CanonicalOperationRef> resolved = context.resolveOperation(operationId);
@@ -277,6 +279,58 @@ public class ReactiveDeterminationMetadataCompiler {
         }
         if (!isSafeResolvedPath(operation.path())) {
             fail(id, "resolved operation path is not a safe same-origin relative path");
+        }
+        if (!context.strict() && schemaDocument != null && !schemaDocument.isMissingNode()) {
+            String sameDocPath = openApiDocumentService.resolveDocumentPath(
+                    schemaDocument.path("paths"),
+                    operation.path(),
+                    operation.method()
+            );
+            JsonNode sameDocOpNode = schemaDocument.path("paths")
+                    .path(sameDocPath)
+                    .path(operation.method().toLowerCase(Locale.ROOT));
+            if (!sameDocOpNode.isMissingNode()
+                    && operationId.equals(sameDocOpNode.path("operationId").asText())) {
+                return new ResolvedOperation(operation, schemaDocument, sameDocOpNode);
+            }
+        }
+        if (!context.strict()) {
+            String preferredGroup = openApiDocumentService.resolveGroupFromPath(operation.path());
+            if (preferredGroup != null && !preferredGroup.isBlank()) {
+                String trimmedPreferred = preferredGroup.trim();
+                if (!"application".equals(trimmedPreferred)
+                        && !trimmedPreferred.equals(operation.group())) {
+                    JsonNode preferredDoc = context.documentsByGroup().get(trimmedPreferred);
+                    if (preferredDoc == null) {
+                        try {
+                            preferredDoc = OpenApiDocumentReaders.readOnlyGroupDocument(
+                                    openApiDocumentService,
+                                    trimmedPreferred,
+                                    false
+                            );
+                        } catch (RuntimeException ignored) {
+                            preferredDoc = null;
+                        }
+                        if (preferredDoc != null && !preferredDoc.isMissingNode()) {
+                            context.documentsByGroup().put(trimmedPreferred, preferredDoc);
+                        }
+                    }
+                    if (preferredDoc != null && !preferredDoc.isMissingNode()) {
+                        String preferredPath = openApiDocumentService.resolveDocumentPath(
+                                preferredDoc.path("paths"),
+                                operation.path(),
+                                operation.method()
+                        );
+                        JsonNode preferredOpNode = preferredDoc.path("paths")
+                                .path(preferredPath)
+                                .path(operation.method().toLowerCase(Locale.ROOT));
+                        if (!preferredOpNode.isMissingNode()
+                                && operationId.equals(preferredOpNode.path("operationId").asText())) {
+                            return new ResolvedOperation(operation, preferredDoc, preferredOpNode);
+                        }
+                    }
+                }
+            }
         }
         JsonNode document = context.documentsByGroup().get(operation.group());
         if (document == null) {

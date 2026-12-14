@@ -126,6 +126,7 @@ public class PraxisExpressionStaticValidator {
             "titleExpr",
             "ariaLabelExpr",
             "fallbackTextExpr",
+            "emptyTextExpr",
             "valueSuffixExpr"
     );
 

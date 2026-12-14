@@ -206,6 +206,8 @@ public enum FieldConfigProperties {
     EMPTY_OPTION_TEXT("emptyOptionText"),
     /** Lista de opções disponíveis para o campo, usado em campos de listas como combobox */
     OPTIONS("options"),
+    /** Opções legadas para periodo relativo; prefira {@code options} tipado ou defaults localizados do componente */
+    RELATIVE_PERIOD_OPTIONS("relativePeriodOptions"),
     /** Catalogo ordenado de atalhos de periodo para controles dateRange e inlineDateRange */
     SHORTCUTS("shortcuts"),
     /** Granularidade inicial de selecao temporal ({@link DateGranularity}) para controles date/dateRange/inlineDate/inlineDateRange */
@@ -275,6 +277,10 @@ public enum FieldConfigProperties {
     // ----------------------------------------------------------
     // 13. Faixas Monetárias e Sliders Inline (range / currency / time / distance / rating / score)
     // ----------------------------------------------------------
+    /** Controla a guia de passos/ticks na trilha do slider ({@code x-ui.showTicks}) */
+    SHOW_TICKS("showTicks"),
+    /** Exibe indicador discreto do valor durante manipulação do slider ({@code x-ui.discrete}) */
+    DISCRETE("discrete"),
     /** Controla a exibição das âncoras clicáveis click-to-snap abaixo do slider inline ({@code x-ui.showAnchors}) */
     SHOW_ANCHORS("showAnchors"),
     /** Histograma/distribuição exibido sobre a trilha do slider inline ({@code x-ui.inlineDistribution}) */
@@ -310,7 +316,57 @@ public enum FieldConfigProperties {
     /** Rótulo exibido no campo numérico de limite máximo do popover inline ({@code x-ui.inputMaxLabel}) */
     INPUT_MAX_LABEL("inputMaxLabel"),
     /** Rótulo exibido no campo numérico quando o operador ativo é valor exato ({@code x-ui.inputExactLabel}) */
-    INPUT_EXACT_LABEL("inputExactLabel");
+    INPUT_EXACT_LABEL("inputExactLabel"),
+    /** Rótulo exibido no sub-input inicial de faixa ({@code x-ui.startLabel}) */
+    START_LABEL("startLabel"),
+    /** Rótulo exibido no sub-input final de faixa ({@code x-ui.endLabel}) */
+    END_LABEL("endLabel"),
+    /** Atalhos rápidos de faixa numérica/monetária ({@code x-ui.quickPresets}) */
+    QUICK_PRESETS("quickPresets"),
+    /** Habilita geração automática de atalhos rápidos de faixa ({@code x-ui.quickPresetsAuto}) */
+    QUICK_PRESETS_AUTO("quickPresetsAuto"),
+    /** Controla a exibição do rótulo de valor no thumb do slider ({@code x-ui.valueLabelDisplay}) */
+    VALUE_LABEL_DISPLAY("valueLabelDisplay"),
+    /** Formato declarativo do rótulo de valor no slider ({@code x-ui.valueLabelFormat}) */
+    VALUE_LABEL_FORMAT("valueLabelFormat"),
+    /** Rótulos customizados para atalhos rápidos automáticos ({@code x-ui.quickPresetsLabels}) */
+    QUICK_PRESETS_LABELS("quickPresetsLabels"),
+
+    // ----------------------------------------------------------
+    // 14. Formatação Escalar, Moeda e Localidade
+    // ----------------------------------------------------------
+    /** Código ISO-4217 da moeda ({@code x-ui.currency}) */
+    CURRENCY("currency"),
+    /** Tag BCP-47 de localidade usada na formatação/parsing ({@code x-ui.locale}) */
+    LOCALE("locale"),
+    /** Posição do símbolo monetário ({@code x-ui.currencyPosition}) */
+    CURRENCY_POSITION("currencyPosition"),
+    /** Controla a exibição do símbolo monetário ({@code x-ui.showCurrencySymbol}) */
+    SHOW_CURRENCY_SYMBOL("showCurrencySymbol"),
+    /** Quantidade explícita de casas decimais ({@code x-ui.decimalPlaces}) */
+    DECIMAL_PLACES("decimalPlaces"),
+    /** Permite valores negativos em campos monetários/numéricos ({@code x-ui.allowNegative}) */
+    ALLOW_NEGATIVE("allowNegative"),
+    /** Padrão ou preset de exibição para campos temporais e faixas ({@code x-ui.displayFormat}) */
+    DISPLAY_FORMAT("displayFormat"),
+
+    // ----------------------------------------------------------
+    // 15. Área de Texto e Conteúdo Editorial
+    // ----------------------------------------------------------
+    /** Modo de edição e renderização para controles {@code textarea} ({@code x-ui.textAreaMode}) */
+    TEXT_AREA_MODE("textAreaMode"),
+    /** Formato do conteúdo textual em apresentação declarativa ({@code x-ui.contentFormat}) */
+    CONTENT_FORMAT("contentFormat"),
+
+    // ----------------------------------------------------------
+    // 16. Controles de Faixa e Identificadores Compostos Emitidos
+    // ----------------------------------------------------------
+    /** Modo operacional de controles de faixa/slider emitido automaticamente ({@code x-ui.mode}) */
+    MODE("mode"),
+    /** Lista ordenada dos nomes dos componentes de um identificador composto ({@code x-ui.compositeIdComponents}) */
+    COMPOSITE_ID_COMPONENTS("compositeIdComponents"),
+    /** Separador de fio adotado para compor e decompor identificadores compostos ({@code x-ui.compositeIdSeparator}) */
+    COMPOSITE_ID_SEPARATOR("compositeIdSeparator");
 
     // --- Store the string value ---
     private final String value;

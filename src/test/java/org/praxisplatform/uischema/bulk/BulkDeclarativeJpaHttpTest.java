@@ -77,6 +77,7 @@ class BulkDeclarativeJpaHttpTest {
         store.sql.update("insert into bulk_p3_item(id,revision,tenant,name,note) values (1,0,1,'First','old'),(2,0,1,'Second','old'),(3,0,2,'Other','private')");
         store.afterUpdates = 0; store.isolations.clear(); store.deny = false; store.failAfterUpdate = false;
         store.conflictId = null; store.technicalId = null; store.readDenied = false;
+        store.guard = BulkAuthorizationGuard.NOOP;
     }
 
     @Test void fullUniformFlowPreservesDetachedEvaluationAndCommitsExactlyOneDurableReceipt() {
@@ -250,6 +251,127 @@ class BulkDeclarativeJpaHttpTest {
         assertEquals("First", name(1));
     }
 
+    @Test void bulkAuthorizationGuardTwoPhaseAttributesCohortDenialAndItemExecutionFailClosed() {
+        // 1. Cohort denial inside capture transaction propagates HTTP 403 with reasonCode (never 503) and leaves proposal table empty
+        Integer proposalsBefore = store.sql.queryForObject(
+                "select count(*) from praxis_bulk.praxis_bulk_proposal", Integer.class);
+        store.guard = new BulkAuthorizationGuard() {
+            @Override
+            public BulkGuardDecision authorizeCohortSelection(BulkGuardContext context) {
+                return BulkGuardDecision.denied("P3_COHORT_DENIED");
+            }
+        };
+        ResponseEntity<JsonNode> cohortDenied = post("/bulk/update/evaluation", twoTargets("Blocked"), null);
+        assertEquals(403, cohortDenied.getStatusCode().value(), String.valueOf(cohortDenied.getBody()));
+        assertTrue(cohortDenied.getBody().toString().contains("P3_COHORT_DENIED"), cohortDenied.getBody().toString());
+        assertEquals(proposalsBefore, store.sql.queryForObject(
+                "select count(*) from praxis_bulk.praxis_bulk_proposal", Integer.class));
+
+        // 2. Two-phase guard attributes persist in EmbeddedPostgres without leaking to HTTP responses,
+        //    arrive intact with targetIdentities at confirmation/item execution, and authorizeItemExecution fails closed on item 2.
+        List<BulkGuardContext> observedConfirmation = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<Object> observedItemIds = new java.util.concurrent.CopyOnWriteArrayList<>();
+        store.guard = new BulkAuthorizationGuard() {
+            @Override
+            public BulkGuardDecision authorizeProposalAdmission(BulkGuardContext context) {
+                assertEquals(List.of(1L, 2L), context.targetIdentities());
+                return BulkGuardDecision.allowed(Map.of(
+                        "pinnedPolicySetDigest", "sha256:p3-policy-v1",
+                        "proposalPrincipalId", "p3-operator",
+                        "proposalTenantId", "p3-tenant-1",
+                        "api-key", "must-not-persist"
+                ));
+            }
+
+            @Override
+            public BulkGuardDecision authorizeCohortSelection(BulkGuardContext context) {
+                assertEquals(List.of(1L, 2L), context.targetIdentities());
+                assertEquals("sha256:p3-policy-v1", context.proposalGuardAttributes().get("pinnedPolicySetDigest"));
+                assertFalse(context.proposalGuardAttributes().containsKey("api-key"));
+                return BulkGuardDecision.allowed(Map.of("cohortTag", "p3-cohort-v2"));
+            }
+
+            @Override
+            public BulkGuardDecision authorizeConfirmation(BulkGuardContext context) {
+                observedConfirmation.add(context);
+                return BulkGuardDecision.allowed();
+            }
+
+            @Override
+            public BulkGuardDecision authorizeItemExecution(BulkGuardContext context, Object targetIdentity) {
+                observedConfirmation.add(context);
+                observedItemIds.add(targetIdentity);
+                if (Long.valueOf(2L).equals(targetIdentity)) {
+                    return BulkGuardDecision.denied("P3_ITEM_2_DENIED");
+                }
+                return BulkGuardDecision.allowed();
+            }
+        };
+
+        ResponseEntity<JsonNode> evalResponse = post("/bulk/update/evaluation", twoTargets("GuardRenamed"), null);
+        assertEquals(200, evalResponse.getStatusCode().value(), String.valueOf(evalResponse.getBody()));
+        String proposalId = evalResponse.getBody().path("data").path("proposalId").asText();
+        assertNoGuardLeak(evalResponse.getBody());
+
+        ResponseEntity<JsonNode> proposalRead = rest.getForEntity(url("/bulk/proposals/" + proposalId), JsonNode.class);
+        assertEquals(200, proposalRead.getStatusCode().value());
+        assertNoGuardLeak(proposalRead.getBody());
+
+        ResponseEntity<JsonNode> proposalResultsRead = rest.getForEntity(
+                url("/bulk/proposals/" + proposalId + "/results"), JsonNode.class);
+        assertEquals(200, proposalResultsRead.getStatusCode().value());
+        assertNoGuardLeak(proposalResultsRead.getBody());
+
+        ResponseEntity<JsonNode> confirmResponse = post(
+                "/bulk/update", mapper.createObjectNode().put("proposalId", proposalId), "p3-guard-item-fail");
+        assertEquals(200, confirmResponse.getStatusCode().value(), String.valueOf(confirmResponse.getBody()));
+        JsonNode execution = confirmResponse.getBody().path("data");
+        assertEquals("STOPPED", execution.path("status").asText(), execution.toString());
+        assertEquals(1, execution.path("totals").path("confirmed").asInt());
+        assertEquals(1, execution.path("totals").path("notProcessed").asInt());
+        assertNoGuardLeak(confirmResponse.getBody());
+
+        // Item 1 was committed before item 2 was denied fail-closed; item 2 remains untouched.
+        assertEquals("GuardRenamed", name(1));
+        assertEquals("Second", name(2));
+        assertEquals(List.of(1L, 2L), observedItemIds);
+        assertEquals(3, observedConfirmation.size());
+        for (BulkGuardContext ctx : observedConfirmation) {
+            assertEquals(proposalId, ctx.proposalId());
+            assertEquals(List.of(1L, 2L), ctx.targetIdentities());
+            assertEquals("sha256:p3-policy-v1", ctx.proposalGuardAttributes().get("pinnedPolicySetDigest"));
+            assertEquals("p3-operator", ctx.proposalGuardAttributes().get("proposalPrincipalId"));
+            assertEquals("p3-tenant-1", ctx.proposalGuardAttributes().get("proposalTenantId"));
+            assertEquals("p3-cohort-v2", ctx.proposalGuardAttributes().get("cohortTag"));
+            assertFalse(ctx.proposalGuardAttributes().containsKey("api-key"));
+        }
+
+        // Verify execution row recorded item 1 as CONFIRMED and item 2 as NOT_PROCESSED without leaks
+        UUID execId = UUID.fromString(execution.path("executionId").asText());
+        ResponseEntity<JsonNode> execRead = rest.getForEntity(url("/bulk/executions/" + execId), JsonNode.class);
+        assertEquals(200, execRead.getStatusCode().value());
+        assertNoGuardLeak(execRead.getBody());
+        ResponseEntity<JsonNode> execResultsRead = rest.getForEntity(
+                url("/bulk/executions/" + execId + "/results"), JsonNode.class);
+        assertEquals(200, execResultsRead.getStatusCode().value());
+        assertNoGuardLeak(execResultsRead.getBody());
+        JsonNode itemResults = execResultsRead.getBody().path("data").path("content");
+        assertEquals(2, itemResults.size());
+        assertEquals("CONFIRMED", itemResults.get(0).path("status").asText());
+        assertEquals("NOT_PROCESSED", itemResults.get(1).path("status").asText());
+    }
+
+    private static void assertNoGuardLeak(JsonNode body) {
+        String text = String.valueOf(body);
+        for (String forbidden : List.of(
+                "proposalGuardAttributes", "guardAttributes", "pinnedPolicySetDigest",
+                "proposalPrincipalId", "proposalTenantId", "cohortTag",
+                "sha256:p3-policy-v1", "p3-operator", "p3-tenant-1", "p3-cohort-v2",
+                "must-not-persist", "targetIdentities", "BulkGuardContext")) {
+            assertFalse(text.contains(forbidden), "Unexpected guard metadata leak '" + forbidden + "' in: " + text);
+        }
+    }
+
     private com.fasterxml.jackson.databind.node.ObjectNode selection(String id) {
         var body = mapper.createObjectNode().put("executionMode", "SYNC");
         body.putObject("selection").put("mode", "EXPLICIT").putArray("targets").addObject().put("id", id).put("expectedVersion", etag(Long.parseLong(id), 0));
@@ -357,6 +479,29 @@ class BulkDeclarativeJpaHttpTest {
         @Bean(destroyMethod = "close") Store p3Store() throws Exception { return new Store(); }
         @Bean BulkExecutionInfrastructure p3Runtime(Store store) { return store.runtime; }
         @Bean BulkControlPlaneInfrastructure p3Control(Store store) { return store.control; }
+        @Bean BulkAuthorizationGuard p3Guard(Store store) {
+            return new BulkAuthorizationGuard() {
+                @Override
+                public BulkGuardDecision authorizeProposalAdmission(BulkGuardContext context) {
+                    return store.guard.authorizeProposalAdmission(context);
+                }
+
+                @Override
+                public BulkGuardDecision authorizeCohortSelection(BulkGuardContext context) {
+                    return store.guard.authorizeCohortSelection(context);
+                }
+
+                @Override
+                public BulkGuardDecision authorizeConfirmation(BulkGuardContext context) {
+                    return store.guard.authorizeConfirmation(context);
+                }
+
+                @Override
+                public BulkGuardDecision authorizeItemExecution(BulkGuardContext context, Object targetIdentity) {
+                    return store.guard.authorizeItemExecution(context, targetIdentity);
+                }
+            };
+        }
         @Bean BulkOperationDescriptorProvider p3Uniform(Store store) { return provider(store, UNIFORM, BulkMode.UNIFORM_UPDATE); }
         @Bean BulkOperationDescriptorProvider p3Items(Store store) { return provider(store, ITEMS, BulkMode.PER_ITEM_UPDATE); }
         @Bean BulkOperationDescriptorProvider p3Command(Store store) { return provider(store, COMMAND, BulkMode.DOMAIN_COMMAND); }
@@ -415,6 +560,7 @@ class BulkDeclarativeJpaHttpTest {
         boolean installed, deny, failAfterUpdate; int afterUpdates;
         volatile boolean readDenied;
         volatile Long conflictId, technicalId;
+        volatile BulkAuthorizationGuard guard = BulkAuthorizationGuard.NOOP;
         final List<Integer> isolations = new java.util.concurrent.CopyOnWriteArrayList<>();
         Store() throws Exception {
             pg = EmbeddedPostgres.builder().setRegisterShutdownHook(false).start(); admin = pg.getPostgresDatabase();

@@ -192,6 +192,18 @@ public @interface MicroVisualization {
     String fallbackTextExpr() default "";
 
     /**
+     * Texto semantico explicito exibido na celula quando o valor do campo for legitimamente
+     * {@code null} no dominio (ex.: {@code "Sem prazo"} em vigencia aberta).
+     * Nunca e exibido para celulas mascaradas/nulificadas por autorizacao.
+     */
+    String emptyText() default "";
+
+    /**
+     * Expressao dinamica para obter o texto semantico de vazio ({@link #emptyText()}) por linha.
+     */
+    String emptyTextExpr() default "";
+
+    /**
      * Titulo contextual exibido pela micro-visualizacao (ex.: progress, bullet ou comparison).
      */
     String title() default "";

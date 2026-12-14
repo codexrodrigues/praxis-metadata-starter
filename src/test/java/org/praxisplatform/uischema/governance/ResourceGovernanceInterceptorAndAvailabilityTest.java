@@ -1,6 +1,46 @@
 package org.praxisplatform.uischema.governance;
 
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.intelligence.contracts.IntelligenceContractVersion;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyMethod;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanRequest;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanResponse;
+import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanSummary;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualCandidate;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualDirection;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualFeasibilityStatus;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualLeverDelta;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualLeverSpec;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualLeverType;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualRequest;
+import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualResponse;
+import org.praxisplatform.intelligence.contracts.epistemic.EpistemicKind;
+import org.praxisplatform.intelligence.contracts.error.IntelligenceErrorCode;
+import org.praxisplatform.intelligence.contracts.error.IntelligenceExecutionException;
+import org.praxisplatform.intelligence.contracts.inference.InferenceRequest;
+import org.praxisplatform.intelligence.contracts.inference.InferenceResponse;
+import org.praxisplatform.intelligence.contracts.inference.InferenceTestKind;
+import org.praxisplatform.intelligence.contracts.jobs.IntelligenceJobReceipt;
+import org.praxisplatform.intelligence.contracts.jobs.IntelligenceJobStatus;
+import org.praxisplatform.intelligence.contracts.modelcard.ModelCardDescriptor;
+import org.praxisplatform.intelligence.contracts.provenance.AnalyticalProvenance;
+import org.praxisplatform.intelligence.contracts.provenance.SuppressionStatus;
+import org.praxisplatform.intelligence.contracts.simulation.DependenceMethod;
+import org.praxisplatform.intelligence.contracts.simulation.FactorDistributionKind;
+import org.praxisplatform.intelligence.contracts.simulation.FanChartPoint;
+import org.praxisplatform.intelligence.contracts.simulation.SamplingStrategy;
+import org.praxisplatform.intelligence.contracts.simulation.SimulationModelPoint;
+import org.praxisplatform.intelligence.contracts.simulation.StochasticFactorSpec;
+import org.praxisplatform.intelligence.contracts.simulation.StochasticSimulationRequest;
+import org.praxisplatform.intelligence.contracts.simulation.StochasticSimulationResponse;
+import org.praxisplatform.intelligence.contracts.spi.AnchorScenarioRevalidator;
+import org.praxisplatform.intelligence.contracts.spi.CounterfactualRuleValidator;
+import org.praxisplatform.intelligence.contracts.spi.CounterfactualRuleVerdict;
+import org.praxisplatform.intelligence.contracts.spi.CounterfactualSearchOrchestrator;
+import org.praxisplatform.intelligence.contracts.spi.ResourceIntelligenceExecutor;
+import org.praxisplatform.intelligence.contracts.spi.StochasticRevalidationPolicy;
+import org.praxisplatform.intelligence.contracts.spi.StochasticSimulationOrchestrator;
+import org.praxisplatform.intelligence.contracts.spi.TabularFrameSource;
 import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.annotation.ResourceIdentity;
 import org.praxisplatform.uischema.capability.AvailabilityDecision;
@@ -34,8 +74,36 @@ import org.praxisplatform.uischema.repository.base.BaseCrudRepository;
 import org.praxisplatform.uischema.service.base.AbstractBaseResourceService;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 import org.praxisplatform.uischema.service.base.ResourceFilterAccessScope;
+import org.praxisplatform.uischema.stats.ComparisonPeriodMode;
+import org.praxisplatform.uischema.stats.ComparisonPeriodPreset;
+import org.praxisplatform.uischema.stats.DistributionMode;
+import org.praxisplatform.uischema.stats.StatsBucketOrder;
+import org.praxisplatform.uischema.stats.StatsEligibility;
+import org.praxisplatform.uischema.stats.StatsFieldDescriptor;
 import org.praxisplatform.uischema.stats.StatsFieldRegistry;
+import org.praxisplatform.uischema.stats.StatsMetric;
+import org.praxisplatform.uischema.stats.StatsProperties;
 import org.praxisplatform.uischema.stats.StatsSupportMode;
+import org.praxisplatform.uischema.stats.TimeSeriesGranularity;
+import org.praxisplatform.uischema.stats.dto.AnomalyScanStatsRequest;
+import org.praxisplatform.uischema.stats.dto.ComparisonPeriodRequest;
+import org.praxisplatform.uischema.stats.dto.ComparisonPeriodWindow;
+import org.praxisplatform.uischema.stats.dto.ComparisonStatsRequest;
+import org.praxisplatform.uischema.stats.dto.ComparisonStatsResponse;
+import org.praxisplatform.uischema.stats.dto.CounterfactualStatsRequest;
+import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
+import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.GroupByBucket;
+import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
+import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.InferenceStatsRequest;
+import org.praxisplatform.uischema.stats.dto.StatsMetricRequest;
+import org.praxisplatform.uischema.stats.dto.StochasticSimulationStatsRequest;
+import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
+import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
+import org.praxisplatform.uischema.stats.service.ResolvedStatsDimension;
+import org.praxisplatform.uischema.stats.service.ResolvedStatsMetric;
+import org.praxisplatform.uischema.stats.service.StatsQueryExecutor;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.Ordered;
@@ -46,14 +114,22 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -61,6 +137,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ResourceGovernanceInterceptorAndAvailabilityTest {
@@ -751,6 +828,1121 @@ class ResourceGovernanceInterceptorAndAvailabilityTest {
                             "workforce.employees", "/api/workforce/employees", "delete", "10"
                     )).allowed()).isFalse();
                 });
+    }
+
+    @Test
+    void defaultHooksOnResourceGovernanceInterceptorAreBackwardsCompatibleNoOps() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        SampleService service = new SampleService(repository);
+        ResourceGovernanceInterceptor noOp = new ResourceGovernanceInterceptor() {};
+        StatsQueryExecutor rawExecutor = mock(StatsQueryExecutor.class);
+
+        String result = noOp.executeFilter(
+                service,
+                "filter",
+                new SampleFilter(),
+                PageRequest.of(0, 10),
+                Sort.by("name"),
+                () -> "delegated"
+        );
+        assertThat(result).isEqualTo("delegated");
+        assertThat(noOp.wrapStatsQueryExecutor(service, rawExecutor)).isSameAs(rawExecutor);
+    }
+
+    @Test
+    void executeFilterCoversFilterCursorAndLocateInOrderWithoutDoubleInterception() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        SampleEntity entityOne = new SampleEntity(1L, "Alice", "PUBLIC");
+
+        when(repository.findById(1L)).thenReturn(Optional.of(entityOne));
+        when(repository.findAllById(any())).thenReturn(List.of(entityOne));
+        when(repository.findOne(any(Specification.class))).thenReturn(Optional.of(entityOne));
+        when(repository.count(any(Specification.class))).thenReturn(0L);
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(entityOne), PageRequest.of(0, 10), 1));
+
+        List<String> events = new ArrayList<>();
+        AtomicInteger executeFilterCount = new AtomicInteger();
+        AtomicInteger executeOptionsCount = new AtomicInteger();
+        AtomicInteger executeOptionSourceCount = new AtomicInteger();
+        AtomicInteger authorizeExportCount = new AtomicInteger();
+        AtomicInteger wrapStatsCount = new AtomicInteger();
+
+        class FirstFilterInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 10;
+            }
+
+            @Override
+            public <T> T executeFilter(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    String operation,
+                    Object filterPayload,
+                    Pageable pageable,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                executeFilterCount.incrementAndGet();
+                String sortProp = sort != null && sort.isSorted() ? sort.iterator().next().getProperty() : "unsorted";
+                events.add("executeFilter-enter-1-" + operation + "-" + (pageable != null) + "-" + sortProp);
+                try {
+                    return invocation.get();
+                } finally {
+                    events.add("executeFilter-exit-1-" + operation);
+                }
+            }
+
+            @Override
+            public <T> T executeOptions(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    String operation,
+                    Object filterPayload,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                executeOptionsCount.incrementAndGet();
+                return invocation.get();
+            }
+
+            @Override
+            public <T> T executeOptionSource(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    OptionSourceDescriptor descriptor,
+                    OptionSourceOperation operation,
+                    Object filterPayload,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                executeOptionSourceCount.incrementAndGet();
+                return invocation.get();
+            }
+
+            @Override
+            public void authorizeExport(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    CollectionExportRequest<?> request
+            ) {
+                authorizeExportCount.incrementAndGet();
+            }
+
+            @Override
+            public StatsQueryExecutor wrapStatsQueryExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    StatsQueryExecutor executor
+            ) {
+                wrapStatsCount.incrementAndGet();
+                return executor;
+            }
+        }
+
+        class SecondFilterInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 20;
+            }
+
+            @Override
+            public <T> T executeFilter(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    String operation,
+                    Object filterPayload,
+                    Pageable pageable,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                executeFilterCount.incrementAndGet();
+                String sortProp = sort != null && sort.isSorted() ? sort.iterator().next().getProperty() : "unsorted";
+                events.add("executeFilter-enter-2-" + operation + "-" + (pageable != null) + "-" + sortProp);
+                try {
+                    return invocation.get();
+                } finally {
+                    events.add("executeFilter-exit-2-" + operation);
+                }
+            }
+        }
+
+        OptionSourceDescriptor descriptor = new OptionSourceDescriptor(
+                "sampleLookup",
+                OptionSourceType.LIGHT_LOOKUP,
+                "/api/workforce/sample",
+                "sampleId",
+                "name",
+                "name",
+                "id",
+                List.of(),
+                OptionSourcePolicy.defaults()
+        );
+
+        SampleService service = new SampleService(repository) {
+            @Override
+            public Sort getDefaultSort() {
+                return Sort.by("name");
+            }
+
+            @Override
+            public OptionSourceRegistry getDeclaredOptionSourceRegistry() {
+                return OptionSourceRegistry.builder().add(SampleEntity.class, descriptor).build();
+            }
+        };
+        service.setResourceGovernanceInterceptors(List.of(new SecondFilterInterceptor(), new FirstFilterInterceptor()));
+
+        DefaultCollectionExportExecutor exportExecutor = new DefaultCollectionExportExecutor(
+                List.of(new CsvCollectionExportEngine()));
+        ReflectionTestUtils.setField(service, "collectionExportExecutor", exportExecutor);
+
+        OptionSourceQueryExecutor optionExecutor = new OptionSourceQueryExecutor() {
+            @Override
+            public <E> Page<OptionDTO<Object>> filterOptions(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    Object filterPayload, OptionSourceDescriptor d, String search,
+                    List<LookupFilterRequest> filters, String sortKey, Pageable pageable, Collection<Object> includeIds
+            ) {
+                return new PageImpl<>(List.of(), pageable, 0);
+            }
+
+            @Override
+            public <E> Page<OptionDTO<Object>> filterOptions(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    Object filterPayload, OptionSourceDescriptor d, String search, String searchStrategy,
+                    List<LookupFilterRequest> filters, String sortKey, Pageable pageable, Collection<Object> includeIds
+            ) {
+                return new PageImpl<>(List.of(), pageable, 0);
+            }
+
+            @Override
+            public <E> List<OptionDTO<Object>> byIdsOptions(
+                    EntityManager entityManager, Class<E> entityClass, OptionSourceDescriptor d, Collection<Object> ids
+            ) {
+                return List.of();
+            }
+
+            @Override
+            public <E> List<OptionDTO<Object>> byIdsOptions(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    Object filterPayload, OptionSourceDescriptor d, List<LookupFilterRequest> filters, Collection<Object> ids
+            ) {
+                return List.of();
+            }
+        };
+        ReflectionTestUtils.setField(service, "optionSourceQueryExecutor", optionExecutor);
+
+        // 1. filter() invokes executeFilter once per interceptor using default sort fallback
+        Page<SampleDto> filtered = service.filter(new SampleFilter(), PageRequest.of(0, 10), List.of());
+        assertThat(filtered.getContent()).hasSize(1);
+        assertThat(events).containsExactly(
+                "executeFilter-enter-1-filter-true-name",
+                "executeFilter-enter-2-filter-true-name",
+                "executeFilter-exit-2-filter",
+                "executeFilter-exit-1-filter"
+        );
+        assertThat(executeOptionsCount.get()).isZero();
+        assertThat(executeOptionSourceCount.get()).isZero();
+        assertThat(authorizeExportCount.get()).isZero();
+        assertThat(wrapStatsCount.get()).isZero();
+
+        // 2. filterByCursor() invokes executeFilter once per interceptor with explicit sort
+        events.clear();
+        CursorPage<SampleDto> cursorPage = service.filterByCursor(new SampleFilter(), Sort.by("id"), null, null, 10);
+        assertThat(cursorPage.content()).hasSize(1);
+        assertThat(events).containsExactly(
+                "executeFilter-enter-1-filterByCursor-false-id",
+                "executeFilter-enter-2-filterByCursor-false-id",
+                "executeFilter-exit-2-filterByCursor",
+                "executeFilter-exit-1-filterByCursor"
+        );
+        assertThat(executeOptionsCount.get()).isZero();
+        assertThat(authorizeExportCount.get()).isZero();
+
+        // 3. locate() invokes executeFilter once per interceptor
+        events.clear();
+        OptionalLong located = service.locate(new SampleFilter(), Sort.by("name"), 1L);
+        assertThat(located).hasValue(0L);
+        assertThat(events).containsExactly(
+                "executeFilter-enter-1-locate-false-name",
+                "executeFilter-enter-2-locate-false-name",
+                "executeFilter-exit-2-locate",
+                "executeFilter-exit-1-locate"
+        );
+
+        // 4. Options, OptionSource and Export MUST NOT invoke executeFilter (no double interception)
+        executeFilterCount.set(0);
+        service.filterOptions(new SampleFilter(), PageRequest.of(0, 10));
+        service.byIdsOptions(List.of(1L));
+        service.filterOptionSourceOptions(
+                "sampleLookup",
+                new OptionSourceFilterRequest<>(new SampleFilter(), List.of(), null, null, null),
+                PageRequest.of(0, 10)
+        );
+        service.byIdsOptionSourceOptions("sampleLookup", List.of(1L));
+        service.exportCollection(new CollectionExportRequest<>(
+                "table", "sample", "/api/workforce/sample",
+                CollectionExportFormat.CSV, CollectionExportScope.ALL, null,
+                List.of(), new SampleFilter(), null, null, Map.of(),
+                true, true, 10, null, null, null, Map.of()
+        ));
+
+        assertThat(executeFilterCount.get()).isZero();
+        assertThat(executeOptionsCount.get()).isEqualTo(2);
+        assertThat(executeOptionSourceCount.get()).isEqualTo(2);
+        assertThat(authorizeExportCount.get()).isEqualTo(1);
+
+        // 5. Edge-case sort fallbacks (unpaged, unpaged+sorted, explicit sort, null sort on cursor/locate, null getSort() custom Pageable)
+        events.clear();
+        service.filter(new SampleFilter(), Pageable.unpaged(), List.of());
+        service.filter(new SampleFilter(), Pageable.unpaged(Sort.by("id")), List.of());
+        service.filter(new SampleFilter(), PageRequest.of(0, 10, Sort.by("id")), List.of());
+        service.filterByCursor(new SampleFilter(), null, null, null, 10);
+        service.locate(new SampleFilter(), null, 1L);
+        assertThat(events).containsExactly(
+                "executeFilter-enter-1-filter-true-unsorted",
+                "executeFilter-enter-2-filter-true-unsorted",
+                "executeFilter-exit-2-filter",
+                "executeFilter-exit-1-filter",
+                "executeFilter-enter-1-filter-true-id",
+                "executeFilter-enter-2-filter-true-id",
+                "executeFilter-exit-2-filter",
+                "executeFilter-exit-1-filter",
+                "executeFilter-enter-1-filter-true-id",
+                "executeFilter-enter-2-filter-true-id",
+                "executeFilter-exit-2-filter",
+                "executeFilter-exit-1-filter",
+                "executeFilter-enter-1-filterByCursor-false-name",
+                "executeFilter-enter-2-filterByCursor-false-name",
+                "executeFilter-exit-2-filterByCursor",
+                "executeFilter-exit-1-filterByCursor",
+                "executeFilter-enter-1-locate-false-name",
+                "executeFilter-enter-2-locate-false-name",
+                "executeFilter-exit-2-locate",
+                "executeFilter-exit-1-locate"
+        );
+
+        // Custom Pageable returning null from getSort() must not NPE inside resolveEffectiveFilterSort
+        Pageable nullSortPageable = new Pageable() {
+            @Override public int getPageNumber() { return 0; }
+            @Override public int getPageSize() { return 10; }
+            @Override public long getOffset() { return 0; }
+            @Override public Sort getSort() { return null; }
+            @Override public Pageable next() { return this; }
+            @Override public Pageable previousOrFirst() { return this; }
+            @Override public Pageable first() { return this; }
+            @Override public Pageable withPage(int pageNumber) { return this; }
+            @Override public boolean hasPrevious() { return false; }
+        };
+        AtomicReference<Sort> capturedNullSortFallback = new AtomicReference<>();
+        SampleService guardedService = new SampleService(repository) {
+            @Override
+            public Sort getDefaultSort() {
+                return Sort.by("name");
+            }
+        };
+        guardedService.setResourceGovernanceInterceptors(List.of(new ResourceGovernanceInterceptor() {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T executeFilter(
+                    BaseResourceQueryService<?, ?, ?> s,
+                    String operation,
+                    Object filterPayload,
+                    Pageable pageable,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                capturedNullSortFallback.set(sort);
+                return (T) Page.empty();
+            }
+        }));
+        assertThat(guardedService.filter(new SampleFilter(), nullSortPageable, List.of())).isEmpty();
+        assertThat(capturedNullSortFallback.get()).isEqualTo(Sort.by("name"));
+    }
+
+    @Test
+    void executeFilterFailsClosedBeforeAnyRepositoryQueryAcrossFilterCursorAndLocate() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        SampleService service = new SampleService(repository);
+        service.setResourceGovernanceInterceptors(List.of(new ResourceGovernanceInterceptor() {
+            @Override
+            public <T> T executeFilter(
+                    BaseResourceQueryService<?, ?, ?> s,
+                    String operation,
+                    Object filterPayload,
+                    Pageable pageable,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "field-use-denied:" + operation);
+            }
+        }));
+
+        assertThatThrownBy(() -> service.filter(new SampleFilter(), PageRequest.of(0, 10), List.of()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("field-use-denied:filter");
+        assertThatThrownBy(() -> service.filterByCursor(new SampleFilter(), Sort.by("id"), null, null, 10))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("field-use-denied:filterByCursor");
+        assertThatThrownBy(() -> service.locate(new SampleFilter(), Sort.by("id"), 1L))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("field-use-denied:locate");
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void wrapStatsQueryExecutorCoversAllDescriptiveStatsInOrderWithoutDoubleInterception() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        List<String> events = new ArrayList<>();
+        AtomicInteger executeFilterCount = new AtomicInteger();
+        AtomicInteger wrap1Calls = new AtomicInteger();
+        AtomicInteger wrap2Calls = new AtomicInteger();
+        List<GroupByStatsRequest<?>> observedGroupByRequests = new ArrayList<>();
+
+        StatsQueryExecutor rawExecutor = new StatsQueryExecutor() {
+            @Override
+            public <E> GroupByStatsResponse executeGroupBy(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    StatsFieldDescriptor groupDescriptor, List<ResolvedStatsMetric> resolvedMetrics,
+                    GroupByStatsRequest<?> request, int maxBuckets
+            ) {
+                throw new AssertionError("Legacy 7-arg overload should not be called");
+            }
+
+            @Override
+            public <E> GroupByStatsResponse executeGroupBy(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    List<ResolvedStatsDimension> dimensions, List<ResolvedStatsMetric> resolvedMetrics,
+                    GroupByStatsRequest<?> request, ComparisonPeriodWindow window, int maxBuckets,
+                    int maxCells, int defaultMinBucketCount, int maxInMemorySampleRows
+            ) {
+                events.add("raw-groupBy");
+                observedGroupByRequests.add(request);
+                return new GroupByStatsResponse(
+                        request.field(),
+                        request.primaryMetric(),
+                        List.of(new GroupByBucket("PUBLIC", "PUBLIC", 10L, 10L, Map.of("count", 10L)))
+                );
+            }
+
+            @Override
+            public <E> TimeSeriesStatsResponse executeTimeSeries(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    StatsFieldDescriptor timeDescriptor, List<ResolvedStatsMetric> resolvedMetrics,
+                    TimeSeriesStatsRequest<?> request, int maxPoints
+            ) {
+                throw new AssertionError("Legacy 7-arg overload should not be called");
+            }
+
+            @Override
+            public <E> TimeSeriesStatsResponse executeTimeSeries(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    StatsFieldDescriptor timeDescriptor, List<ResolvedStatsMetric> resolvedMetrics,
+                    TimeSeriesStatsRequest<?> request, int maxPoints, int maxTimeSeriesWindowDays,
+                    int defaultMinBucketCount, int maxInMemorySampleRows
+            ) {
+                events.add("raw-timeSeries");
+                return new TimeSeriesStatsResponse(
+                        request.field(),
+                        request.granularity(),
+                        request.effectiveMetrics().getFirst(),
+                        List.of()
+                );
+            }
+
+            @Override
+            public <E> DistributionStatsResponse executeDistribution(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    StatsFieldDescriptor distributionDescriptor, StatsFieldDescriptor metricDescriptor,
+                    DistributionStatsRequest<?> request, int maxBuckets
+            ) {
+                throw new AssertionError("Legacy 7-arg overload should not be called");
+            }
+
+            @Override
+            public <E> DistributionStatsResponse executeDistribution(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    StatsFieldDescriptor distributionDescriptor, StatsFieldDescriptor metricDescriptor,
+                    DistributionStatsRequest<?> request, int maxBuckets, int defaultMinBucketCount,
+                    int maxInMemorySampleRows
+            ) {
+                events.add("raw-distribution");
+                return new DistributionStatsResponse(
+                        request.field(),
+                        request.mode(),
+                        request.metric(),
+                        List.of()
+                );
+            }
+
+            @Override
+            public <E> Map<Object, Long> resolveComparisonPositiveNumericCounts(
+                    EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                    StatsFieldDescriptor groupDescriptor, List<ResolvedStatsMetric> resolvedMetrics
+            ) {
+                events.add("raw-comparisonCounts");
+                return Map.of("PUBLIC", 10L);
+            }
+        };
+
+        class FirstStatsInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 10;
+            }
+
+            @Override
+            public <T> T executeFilter(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    String operation,
+                    Object filterPayload,
+                    Pageable pageable,
+                    Sort sort,
+                    Supplier<T> invocation
+            ) {
+                executeFilterCount.incrementAndGet();
+                return invocation.get();
+            }
+
+            @Override
+            public StatsQueryExecutor wrapStatsQueryExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    StatsQueryExecutor executor
+            ) {
+                wrap1Calls.incrementAndGet();
+                return new DelegatingStatsQueryExecutor(executor, "w1", events);
+            }
+        }
+
+        class NullReturningInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 15;
+            }
+
+            @Override
+            public StatsQueryExecutor wrapStatsQueryExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    StatsQueryExecutor executor
+            ) {
+                return null;
+            }
+        }
+
+        class SecondStatsInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 20;
+            }
+
+            @Override
+            public StatsQueryExecutor wrapStatsQueryExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    StatsQueryExecutor executor
+            ) {
+                wrap2Calls.incrementAndGet();
+                return new DelegatingStatsQueryExecutor(executor, "w2", events);
+            }
+        }
+
+        SampleService service = new SampleService(repository) {
+            @Override
+            public StatsFieldRegistry getStatsFieldRegistry() {
+                return StatsFieldRegistry.builder()
+                        .categoricalGroupByBucket("classification", "classification")
+                        .temporalTimeSeriesField("createdAt", "createdAt")
+                        .categoricalTermsBucket("classificationTerms", "classification")
+                        .build();
+            }
+        };
+        service.setResourceGovernanceInterceptors(List.of(
+                new SecondStatsInterceptor(),
+                new NullReturningInterceptor(),
+                new FirstStatsInterceptor()
+        ));
+        ReflectionTestUtils.setField(service, "statsQueryExecutor", rawExecutor);
+        ReflectionTestUtils.setField(service, "statsEligibility", new StatsEligibility());
+        ReflectionTestUtils.setField(service, "statsProperties", new StatsProperties(
+                true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 3, 10000
+        ));
+
+        StatsMetricRequest countMetric = new StatsMetricRequest(StatsMetric.COUNT, null, "count");
+
+        service.groupByStats(new GroupByStatsRequest<>(
+                new SampleFilter(), "classification", countMetric, 10, StatsBucketOrder.VALUE_DESC
+        ));
+        assertThat(events).containsExactly("w2-groupBy", "w1-groupBy", "raw-groupBy");
+
+        events.clear();
+        service.timeSeriesStats(new TimeSeriesStatsRequest<>(
+                new SampleFilter(), "createdAt", TimeSeriesGranularity.DAY, countMetric,
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 10), false
+        ));
+        assertThat(events).containsExactly("w2-timeSeries", "w1-timeSeries", "raw-timeSeries");
+
+        events.clear();
+        service.distributionStats(new DistributionStatsRequest<>(
+                new SampleFilter(), "classificationTerms", DistributionMode.TERMS, countMetric,
+                null, null, 10, StatsBucketOrder.VALUE_DESC
+        ));
+        assertThat(events).containsExactly("w2-distribution", "w1-distribution", "raw-distribution");
+
+        events.clear();
+        int beforeComparisonWraps = wrap1Calls.get();
+        ComparisonStatsResponse comparison = service.comparisonStats(new ComparisonStatsRequest<>(
+                new SampleFilter(),
+                "classification",
+                "createdAt",
+                List.of(countMetric),
+                new ComparisonPeriodRequest(
+                        ComparisonPeriodPreset.LAST_7_DAYS,
+                        null,
+                        null,
+                        "UTC",
+                        ComparisonPeriodMode.PREVIOUS_ALIGNED
+                ),
+                10,
+                StatsBucketOrder.KEY_ASC
+        ));
+        assertThat(comparison.buckets()).hasSize(1);
+        assertThat(wrap1Calls.get() - beforeComparisonWraps).isEqualTo(1);
+        assertThat(wrap2Calls.get()).isEqualTo(4);
+        assertThat(events).containsExactly(
+                "w2-groupBy", "w1-groupBy", "raw-groupBy",
+                "w2-groupBy", "w1-groupBy", "raw-groupBy",
+                "w2-comparisonCounts", "w1-comparisonCounts", "raw-comparisonCounts",
+                "w2-comparisonCounts", "w1-comparisonCounts", "raw-comparisonCounts"
+        );
+        assertThat(observedGroupByRequests).hasSize(3);
+        assertThat(observedGroupByRequests.get(1).periodField()).isEqualTo("createdAt");
+        assertThat(observedGroupByRequests.get(1).hasTemporalWindow()).isFalse();
+        assertThat(observedGroupByRequests.get(2).periodField()).isEqualTo("createdAt");
+        assertThat(observedGroupByRequests.get(2).hasTemporalWindow()).isFalse();
+        assertThat(executeFilterCount.get()).isZero();
+    }
+
+    @Test
+    void wrapResourceIntelligenceExecutorCoversAllFourAxesSyncAndJobsInOrderAndFailsClosed() {
+        @SuppressWarnings("unchecked")
+        BaseCrudRepository<SampleEntity, Long> repository = mock(BaseCrudRepository.class);
+        when(repository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        List<String> events = new ArrayList<>();
+        AtomicBoolean denyExecution = new AtomicBoolean(false);
+        AtomicInteger rawCalls = new AtomicInteger();
+
+        ResourceGovernanceInterceptor noOp = new ResourceGovernanceInterceptor() { };
+        ResourceIntelligenceExecutor rawExecutor = new ResourceIntelligenceExecutor() {
+            @Override
+            public InferenceResponse executeInference(String resourceKey, InferenceRequest request, TabularFrameSource frameSource) {
+                rawCalls.incrementAndGet();
+                events.add("raw-inference");
+                return new InferenceResponse(
+                        IntelligenceContractVersion.V1,
+                        sampleProvenance(EpistemicKind.CALIBRATED_PROBABILITY, "inf-v1", request.requestId()),
+                        sampleModelCard("inf-v1", EpistemicKind.CALIBRATED_PROBABILITY),
+                        List.of()
+                );
+            }
+
+            @Override
+            public AnomalyScanResponse executeAnomalyScan(String resourceKey, AnomalyScanRequest request, TabularFrameSource frameSource) {
+                rawCalls.incrementAndGet();
+                events.add("raw-anomaly");
+                return new AnomalyScanResponse(
+                        IntelligenceContractVersion.V1,
+                        sampleProvenance(EpistemicKind.CALIBRATED_PROBABILITY, "anom-v1", request.requestId()),
+                        sampleModelCard("anom-v1", EpistemicKind.CALIBRATED_PROBABILITY),
+                        List.of(),
+                        new AnomalyScanSummary(0, 0, 0, 0, 0, 0, BigDecimal.ZERO, false)
+                );
+            }
+
+            @Override
+            public StochasticSimulationResponse executeStochasticSimulation(String resourceKey, StochasticSimulationRequest request) {
+                rawCalls.incrementAndGet();
+                events.add("raw-sim");
+                return sampleSimulationResponse(request);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitStochasticSimulationJob(String resourceKey, StochasticSimulationRequest request) {
+                rawCalls.incrementAndGet();
+                events.add("raw-simJob");
+                return sampleJobReceipt("sim-job-raw", "STOCHASTIC_SIMULATION", request.requestId());
+            }
+
+            @Override
+            public CounterfactualResponse executeCounterfactualSearch(String resourceKey, CounterfactualRequest request) {
+                rawCalls.incrementAndGet();
+                events.add("raw-cf");
+                return sampleCounterfactualResponse(request);
+            }
+
+            @Override
+            public Optional<IntelligenceJobReceipt> getJob(String jobId) {
+                return Optional.empty();
+            }
+        };
+
+        assertThat(noOp.wrapResourceIntelligenceExecutor(null, rawExecutor)).isSameAs(rawExecutor);
+        assertThat(noOp.wrapResourceIntelligenceExecutor(null, null)).isNull();
+
+        class FirstIntelligenceInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 10;
+            }
+
+            @Override
+            public ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceIntelligenceExecutor executor
+            ) {
+                events.add("wrap-1");
+                return new DelegatingResourceIntelligenceExecutor(executor, "w1", events, denyExecution);
+            }
+        }
+
+        class NullIntelligenceInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 15;
+            }
+
+            @Override
+            public ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceIntelligenceExecutor executor
+            ) {
+                events.add("wrap-null");
+                return null;
+            }
+        }
+
+        class SecondIntelligenceInterceptor implements ResourceGovernanceInterceptor, Ordered {
+            @Override
+            public int getOrder() {
+                return 20;
+            }
+
+            @Override
+            public ResourceIntelligenceExecutor wrapResourceIntelligenceExecutor(
+                    BaseResourceQueryService<?, ?, ?> service,
+                    ResourceIntelligenceExecutor executor
+            ) {
+                events.add("wrap-2");
+                return new DelegatingResourceIntelligenceExecutor(executor, "w2", events, new AtomicBoolean(false));
+            }
+        }
+
+        class IntelligenceService extends SampleService {
+            IntelligenceService(BaseCrudRepository<SampleEntity, Long> repo) {
+                super(repo);
+            }
+
+            @Override
+            public StatsFieldRegistry getStatsFieldRegistry() {
+                return StatsFieldRegistry.builder()
+                        .categoricalGroupByBucket("cohortKey", "classification")
+                        .categoricalGroupByBucket("groupKey", "classification")
+                        .categoricalGroupByBucket("unitKey", "classification")
+                        .categoricalGroupByBucket("variableOrRetroactive", "classification")
+                        .numericHistogramMeasureField("expectedValue", "expectedAmount")
+                        .numericHistogramMeasureField("observedValue", "observedAmount")
+                        .numericHistogramMeasureField("residualValue", "residualAmount")
+                        .build();
+            }
+
+            @Override
+            public StatsSupportMode getInferenceStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+
+            @Override
+            public StatsSupportMode getAnomalyStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+
+            @Override
+            public StatsSupportMode getSimulationStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+
+            @Override
+            public StatsSupportMode getCounterfactualStatsSupportMode() {
+                return StatsSupportMode.AUTO;
+            }
+        }
+
+        IntelligenceService service = new IntelligenceService(repository);
+        ReflectionTestUtils.setField(service, "statsEligibility", new StatsEligibility());
+        ReflectionTestUtils.setField(service, "statsProperties", new StatsProperties(
+                true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 1, 1000
+        ));
+        service.setResourceGovernanceInterceptors(List.of(
+                new SecondIntelligenceInterceptor(),
+                new NullIntelligenceInterceptor(),
+                new FirstIntelligenceInterceptor()
+        ));
+
+        // 1. Null raw executor preserves null (does not alter CapabilityService structural capabilities)
+        assertThat(service.getStructuralCapabilities().stats().inference()).isFalse();
+        assertThat(service.getStructuralCapabilities().stats().simulation()).isFalse();
+        assertThat(events).isEmpty();
+
+        service.setResourceIntelligenceExecutor(rawExecutor);
+        service.setCounterfactualRuleValidator((req, candidate) -> CounterfactualRuleVerdict.allow("ok"));
+
+        // 2. Structural capabilities probe raw executor availability without invoking interceptors
+        assertThat(service.getStructuralCapabilities().stats().inference()).isTrue();
+        assertThat(service.getStructuralCapabilities().stats().anomalies()).isTrue();
+        assertThat(service.getStructuralCapabilities().stats().simulation()).isTrue();
+        assertThat(service.getStructuralCapabilities().stats().counterfactual()).isTrue();
+        assertThat(events).isEmpty();
+
+        InferenceStatsRequest<SampleFilter> infReq = new InferenceStatsRequest<>(
+                new SampleFilter(), "req-inf", null,
+                List.of(InferenceTestKind.WILCOXON_SIGNED_RANK),
+                "cohortKey", "expectedValue", "observedValue",
+                null, null, 0.05d, null, 1, 42L, null
+        );
+        AnomalyScanStatsRequest<SampleFilter> anomReq = new AnomalyScanStatsRequest<>(
+                new SampleFilter(), "req-anom", null,
+                Set.of(AnomalyMethod.ROBUST_MAD_ZSCORE),
+                null, 0.05d, null, 3.5d, 15, 20, false, 500, null, 1, 1L, null
+        );
+        StochasticSimulationStatsRequest<SampleFilter> simReq = new StochasticSimulationStatsRequest<>(
+                new SampleFilter(), "req-sim", null, 100, 6, 42L, null,
+                SamplingStrategy.QUASI_MONTE_CARLO_SOBOL, DependenceMethod.IMAN_CONOVER,
+                List.of(new SimulationModelPoint("pt-1", "pt-1", "src", 5, new BigDecimal("100.00"), List.of(), Map.of(), BigDecimal.ZERO)),
+                List.of(new StochasticFactorSpec("wage_index", FactorDistributionKind.NORMAL, Map.of("mean", 0.04d, "stdDev", 0.01d), null, null, false)),
+                List.of(), List.of(), null, null, 1
+        );
+        CounterfactualStatsRequest<SampleFilter> cfReq = new CounterfactualStatsRequest<>(
+                new SampleFilter(), "req-cf", null, "ratio",
+                CounterfactualDirection.DECREASE_TO_TARGET, new BigDecimal("0.60"), new BigDecimal("0.50"),
+                null,
+                List.of(new CounterfactualLeverSpec("headcount", CounterfactualLeverType.DISCRETE_INT, 10, 0.0d, 20.0d, 1.0d, List.of(), 1.0d, -0.01d, Map.of(), -1)),
+                5, 2, 42L, null
+        );
+
+        // 3. Direct executor path covers all 4 axes + simulation job
+        service.inferenceStats(infReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-inference", "w1-inference", "raw-inference");
+
+        events.clear();
+        service.anomalyScanStats(anomReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-anomaly", "w1-anomaly", "raw-anomaly");
+
+        events.clear();
+        service.stochasticSimulationStats(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-sim", "w1-sim", "raw-sim");
+
+        events.clear();
+        service.submitStochasticSimulationJob(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-simJob", "w1-simJob", "raw-simJob");
+
+        events.clear();
+        service.counterfactualStats(cfReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-cf", "w1-cf", "raw-cf");
+
+        // 4. Orchestrator path covers simulation + counterfactual sync and /jobs
+        service.setStochasticSimulationOrchestrator(new StochasticSimulationOrchestrator() {
+            @Override
+            public StochasticSimulationResponse executeStochasticSimulation(
+                    String rk, StochasticSimulationRequest req, AnchorScenarioRevalidator revalidator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-sim");
+                return sampleSimulationResponse(req);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitStochasticSimulationJob(
+                    String rk, StochasticSimulationRequest req, AnchorScenarioRevalidator revalidator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-simJob");
+                return sampleJobReceipt("sim-job-orch", "STOCHASTIC_SIMULATION", req.requestId());
+            }
+        });
+        service.setCounterfactualSearchOrchestrator(new CounterfactualSearchOrchestrator() {
+            @Override
+            public CounterfactualResponse executeCounterfactualSearch(
+                    String rk, CounterfactualRequest req, CounterfactualRuleValidator validator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-cf");
+                return sampleCounterfactualResponse(req);
+            }
+
+            @Override
+            public IntelligenceJobReceipt submitCounterfactualJob(
+                    String rk, CounterfactualRequest req, CounterfactualRuleValidator validator) {
+                rawCalls.incrementAndGet();
+                events.add("orch-cfJob");
+                return sampleJobReceipt("cf-job-orch", "COUNTERFACTUAL", req.requestId());
+            }
+        });
+
+        events.clear();
+        service.stochasticSimulationStats(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-sim", "w1-sim", "orch-sim");
+
+        events.clear();
+        service.submitStochasticSimulationJob(simReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-simJob", "w1-simJob", "orch-simJob");
+
+        events.clear();
+        service.counterfactualStats(cfReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-cf", "w1-cf", "orch-cf");
+
+        events.clear();
+        service.submitCounterfactualJob(cfReq);
+        assertThat(events).containsExactly("wrap-1", "wrap-null", "wrap-2", "w2-cfJob", "w1-cfJob", "orch-cfJob");
+
+        // 5. Fail-closed refusal in wrapper aborts before raw executor / orchestrator runs
+        denyExecution.set(true);
+        int callsBeforeDeny = rawCalls.get();
+
+        assertThatThrownBy(() -> service.inferenceStats(infReq))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("intelligence denied");
+        assertThatThrownBy(() -> service.anomalyScanStats(anomReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.stochasticSimulationStats(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.submitStochasticSimulationJob(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.counterfactualStats(cfReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.submitCounterfactualJob(cfReq))
+                .isInstanceOf(ResponseStatusException.class);
+
+        service.setStochasticSimulationOrchestrator(null);
+        assertThatThrownBy(() -> service.stochasticSimulationStats(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.submitStochasticSimulationJob(simReq))
+                .isInstanceOf(ResponseStatusException.class);
+
+        service.setCounterfactualSearchOrchestrator(null);
+        assertThatThrownBy(() -> service.counterfactualStats(cfReq))
+                .isInstanceOf(ResponseStatusException.class);
+
+        assertThat(rawCalls.get()).isEqualTo(callsBeforeDeny);
+    }
+
+    private static AnalyticalProvenance sampleProvenance(EpistemicKind kind, String modelCardId, String reqId) {
+        return new AnalyticalProvenance(
+                IntelligenceContractVersion.V1, "stub", "1.0.0", "java-21", null,
+                modelCardId, "1.0.0", 42L, null, null, null, kind, 1L, 0, reqId, null, Instant.now()
+        );
+    }
+
+    private static ModelCardDescriptor sampleModelCard(String id, EpistemicKind kind) {
+        return new ModelCardDescriptor(
+                id, "1.0.0", "Stub", "workforce", "stub",
+                kind, "Unit test", List.of(), 1, List.of("Test"), "Review"
+        );
+    }
+
+    private static StochasticSimulationResponse sampleSimulationResponse(StochasticSimulationRequest req) {
+        List<FanChartPoint> fan = new ArrayList<>(req.horizonPeriods());
+        for (int p = 1; p <= req.horizonPeriods(); p++) {
+            fan.add(new FanChartPoint(
+                    p,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    Map.of("p50", BigDecimal.ZERO),
+                    Map.of()
+            ));
+        }
+        return new StochasticSimulationResponse(
+                IntelligenceContractVersion.V1,
+                sampleProvenance(EpistemicKind.STOCHASTIC_SIMULATION, "sim-v1", req.requestId()),
+                sampleModelCard("sim-v1", EpistemicKind.STOCHASTIC_SIMULATION),
+                req.scenarioCount(),
+                req.horizonPeriods(),
+                fan,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                Map.of("p50", BigDecimal.ZERO),
+                List.of(),
+                List.of(),
+                List.of(),
+                0,
+                SuppressionStatus.EXACT_RELEASE
+        );
+    }
+
+    private static CounterfactualResponse sampleCounterfactualResponse(CounterfactualRequest req) {
+        return new CounterfactualResponse(
+                IntelligenceContractVersion.V1,
+                sampleProvenance(EpistemicKind.OPTIMIZATION_RESULT, "cf-v1", req.requestId()),
+                sampleModelCard("cf-v1", EpistemicKind.OPTIMIZATION_RESULT),
+                req.baselineValue(),
+                req.targetValue(),
+                true,
+                List.of(new CounterfactualCandidate(
+                        "cand-1",
+                        1,
+                        List.of(new CounterfactualLeverDelta("headcount", 10.0d, 8.0d, -0.2d, new BigDecimal("-0.10"))),
+                        req.targetValue(),
+                        new BigDecimal("-0.10"),
+                        0.2d,
+                        CounterfactualFeasibilityStatus.VALIDATED_BY_RULES_ENGINE,
+                        List.of()
+                )),
+                0
+        );
+    }
+
+    private static IntelligenceJobReceipt sampleJobReceipt(String jobId, String axis, String reqId) {
+        Instant now = Instant.now();
+        return new IntelligenceJobReceipt(
+                jobId, axis, IntelligenceJobStatus.QUEUED, 0, reqId, now, now, null, null, null
+        );
+    }
+
+    private record DelegatingResourceIntelligenceExecutor(
+            ResourceIntelligenceExecutor delegate,
+            String tag,
+            List<String> events,
+            AtomicBoolean deny
+    ) implements ResourceIntelligenceExecutor {
+        private void checkAllowed() {
+            if (deny.get()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "intelligence denied");
+            }
+        }
+
+        @Override
+        public InferenceResponse executeInference(String resourceKey, InferenceRequest request, TabularFrameSource frameSource) {
+            events.add(tag + "-inference");
+            checkAllowed();
+            return delegate.executeInference(resourceKey, request, frameSource);
+        }
+
+        @Override
+        public AnomalyScanResponse executeAnomalyScan(String resourceKey, AnomalyScanRequest request, TabularFrameSource frameSource) {
+            events.add(tag + "-anomaly");
+            checkAllowed();
+            return delegate.executeAnomalyScan(resourceKey, request, frameSource);
+        }
+
+        @Override
+        public StochasticSimulationResponse executeStochasticSimulation(String resourceKey, StochasticSimulationRequest request) {
+            events.add(tag + "-sim");
+            checkAllowed();
+            return delegate.executeStochasticSimulation(resourceKey, request);
+        }
+
+        @Override
+        public IntelligenceJobReceipt submitStochasticSimulationJob(String resourceKey, StochasticSimulationRequest request) {
+            events.add(tag + "-simJob");
+            checkAllowed();
+            return delegate.submitStochasticSimulationJob(resourceKey, request);
+        }
+
+        @Override
+        public CounterfactualResponse executeCounterfactualSearch(String resourceKey, CounterfactualRequest request) {
+            events.add(tag + "-cf");
+            checkAllowed();
+            return delegate.executeCounterfactualSearch(resourceKey, request);
+        }
+
+        @Override
+        public IntelligenceJobReceipt submitCounterfactualJob(String resourceKey, CounterfactualRequest request) {
+            events.add(tag + "-cfJob");
+            checkAllowed();
+            return delegate.submitCounterfactualJob(resourceKey, request);
+        }
+
+        @Override
+        public Optional<IntelligenceJobReceipt> getJob(String jobId) {
+            return delegate.getJob(jobId);
+        }
+    }
+
+    private record DelegatingStatsQueryExecutor(
+            StatsQueryExecutor delegate,
+            String tag,
+            List<String> events
+    ) implements StatsQueryExecutor {
+        @Override
+        public <E> GroupByStatsResponse executeGroupBy(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                StatsFieldDescriptor groupDescriptor, List<ResolvedStatsMetric> resolvedMetrics,
+                GroupByStatsRequest<?> request, int maxBuckets
+        ) {
+            events.add(tag + "-groupBy-legacy");
+            return delegate.executeGroupBy(entityManager, entityClass, specification, groupDescriptor, resolvedMetrics, request, maxBuckets);
+        }
+
+        @Override
+        public <E> GroupByStatsResponse executeGroupBy(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                List<ResolvedStatsDimension> dimensions, List<ResolvedStatsMetric> resolvedMetrics,
+                GroupByStatsRequest<?> request, ComparisonPeriodWindow window, int maxBuckets,
+                int maxCells, int defaultMinBucketCount, int maxInMemorySampleRows
+        ) {
+            events.add(tag + "-groupBy");
+            return delegate.executeGroupBy(entityManager, entityClass, specification, dimensions, resolvedMetrics,
+                    request, window, maxBuckets, maxCells, defaultMinBucketCount, maxInMemorySampleRows);
+        }
+
+        @Override
+        public <E> TimeSeriesStatsResponse executeTimeSeries(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                StatsFieldDescriptor timeDescriptor, List<ResolvedStatsMetric> resolvedMetrics,
+                TimeSeriesStatsRequest<?> request, int maxPoints
+        ) {
+            events.add(tag + "-timeSeries-legacy");
+            return delegate.executeTimeSeries(entityManager, entityClass, specification, timeDescriptor, resolvedMetrics, request, maxPoints);
+        }
+
+        @Override
+        public <E> TimeSeriesStatsResponse executeTimeSeries(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                StatsFieldDescriptor timeDescriptor, List<ResolvedStatsMetric> resolvedMetrics,
+                TimeSeriesStatsRequest<?> request, int maxPoints, int maxTimeSeriesWindowDays,
+                int defaultMinBucketCount, int maxInMemorySampleRows
+        ) {
+            events.add(tag + "-timeSeries");
+            return delegate.executeTimeSeries(entityManager, entityClass, specification, timeDescriptor, resolvedMetrics,
+                    request, maxPoints, maxTimeSeriesWindowDays, defaultMinBucketCount, maxInMemorySampleRows);
+        }
+
+        @Override
+        public <E> DistributionStatsResponse executeDistribution(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                StatsFieldDescriptor distributionDescriptor, StatsFieldDescriptor metricDescriptor,
+                DistributionStatsRequest<?> request, int maxBuckets
+        ) {
+            events.add(tag + "-distribution-legacy");
+            return delegate.executeDistribution(entityManager, entityClass, specification, distributionDescriptor, metricDescriptor, request, maxBuckets);
+        }
+
+        @Override
+        public <E> DistributionStatsResponse executeDistribution(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                StatsFieldDescriptor distributionDescriptor, StatsFieldDescriptor metricDescriptor,
+                DistributionStatsRequest<?> request, int maxBuckets, int defaultMinBucketCount,
+                int maxInMemorySampleRows
+        ) {
+            events.add(tag + "-distribution");
+            return delegate.executeDistribution(entityManager, entityClass, specification, distributionDescriptor, metricDescriptor,
+                    request, maxBuckets, defaultMinBucketCount, maxInMemorySampleRows);
+        }
+
+        @Override
+        public <E> Map<Object, Long> resolveComparisonPositiveNumericCounts(
+                EntityManager entityManager, Class<E> entityClass, Specification<E> specification,
+                StatsFieldDescriptor groupDescriptor, List<ResolvedStatsMetric> resolvedMetrics
+        ) {
+            events.add(tag + "-comparisonCounts");
+            return delegate.resolveComparisonPositiveNumericCounts(entityManager, entityClass, specification, groupDescriptor, resolvedMetrics);
+        }
     }
 
     public static class SampleEntity {

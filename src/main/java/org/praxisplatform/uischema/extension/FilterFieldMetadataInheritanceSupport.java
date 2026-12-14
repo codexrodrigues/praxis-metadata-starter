@@ -292,6 +292,7 @@ public final class FilterFieldMetadataInheritanceSupport {
             if (!hasValue(targetXUi.get(iconKey)) && hasValue(sourceXUi.get(iconKey))) {
                 targetXUi.put(iconKey, copyValue(sourceXUi.get(iconKey)));
             }
+            copyOmittedFormatMetadata(target, sourceXUi, targetXUi);
             return;
         }
         for (String key : INHERITABLE_KEYS) {
@@ -300,6 +301,157 @@ public final class FilterFieldMetadataInheritanceSupport {
             }
         }
         reconcileInheritedControlType(target, sourceXUi, targetXUi);
+        copyOmittedFormatMetadata(target, sourceXUi, targetXUi);
+    }
+
+    private static final List<String> INHERITABLE_NUMERIC_FORMAT_KEYS = List.of(
+            FieldConfigProperties.CURRENCY.getValue(),
+            FieldConfigProperties.LOCALE.getValue(),
+            FieldConfigProperties.DECIMAL_PLACES.getValue(),
+            FieldConfigProperties.CURRENCY_POSITION.getValue(),
+            FieldConfigProperties.SHOW_CURRENCY_SYMBOL.getValue(),
+            FieldConfigProperties.ALLOW_NEGATIVE.getValue()
+    );
+
+    private static final List<String> INHERITABLE_TEMPORAL_FORMAT_KEYS = List.of(
+            FieldConfigProperties.LOCALE.getValue(),
+            FieldConfigProperties.DISPLAY_FORMAT.getValue()
+    );
+
+    private static final Set<Filterable.FilterOperation> NON_FORMAT_OPERATIONS = Set.of(
+            Filterable.FilterOperation.SIZE_EQ,
+            Filterable.FilterOperation.SIZE_GT,
+            Filterable.FilterOperation.SIZE_LT,
+            Filterable.FilterOperation.IS_NULL,
+            Filterable.FilterOperation.IS_NOT_NULL,
+            Filterable.FilterOperation.IS_TRUE,
+            Filterable.FilterOperation.IS_FALSE,
+            Filterable.FilterOperation.IN_LAST_DAYS,
+            Filterable.FilterOperation.IN_NEXT_DAYS,
+            Filterable.FilterOperation.LIKE,
+            Filterable.FilterOperation.NOT_LIKE,
+            Filterable.FilterOperation.STARTS_WITH,
+            Filterable.FilterOperation.ENDS_WITH
+    );
+
+    private static final Set<Filterable.FilterOperation> RANGE_FORMAT_OPERATIONS = Set.of(
+            Filterable.FilterOperation.BETWEEN,
+            Filterable.FilterOperation.BETWEEN_EXCLUSIVE,
+            Filterable.FilterOperation.NOT_BETWEEN,
+            Filterable.FilterOperation.OUTSIDE_RANGE
+    );
+
+    private static final Set<String> NUMERIC_FORMAT_CONTROL_TYPES = Set.of(
+            FieldControlType.CURRENCY_INPUT.getValue(),
+            FieldControlType.NUMERIC_TEXT_BOX.getValue(),
+            FieldControlType.PRICE_RANGE.getValue(),
+            FieldControlType.INLINE_CURRENCY.getValue(),
+            FieldControlType.INLINE_CURRENCY_RANGE.getValue(),
+            FieldControlType.INLINE_NUMBER.getValue(),
+            FieldControlType.SLIDER.getValue(),
+            FieldControlType.RANGE_SLIDER.getValue(),
+            FieldControlType.INLINE_RANGE.getValue(),
+            FieldControlType.INLINE_RATING.getValue(),
+            FieldControlType.INLINE_DISTANCE_RADIUS.getValue(),
+            FieldControlType.INLINE_SCORE_PRIORITY.getValue()
+    );
+
+    private static final Set<String> TEMPORAL_FORMAT_CONTROL_TYPES = Set.of(
+            FieldControlType.DATE_PICKER.getValue(),
+            FieldControlType.DATE_INPUT.getValue(),
+            FieldControlType.DATE_TIME_PICKER.getValue(),
+            FieldControlType.DATETIME_LOCAL_INPUT.getValue(),
+            FieldControlType.DATE_RANGE.getValue(),
+            FieldControlType.DATE_TIME_RANGE.getValue(),
+            FieldControlType.INLINE_DATE.getValue(),
+            FieldControlType.INLINE_DATE_RANGE.getValue(),
+            FieldControlType.INLINE_PERIOD_RANGE.getValue(),
+            FieldControlType.INLINE_YEAR_RANGE.getValue(),
+            FieldControlType.INLINE_MONTH_RANGE.getValue(),
+            FieldControlType.INLINE_TIME.getValue(),
+            FieldControlType.INLINE_TIME_RANGE.getValue(),
+            FieldControlType.MONTH_INPUT.getValue(),
+            FieldControlType.YEAR_INPUT.getValue(),
+            FieldControlType.WEEK_INPUT.getValue(),
+            FieldControlType.TIME_INPUT.getValue(),
+            FieldControlType.TIME_PICKER.getValue(),
+            FieldControlType.TIME_RANGE.getValue()
+    );
+
+    private static void copyOmittedFormatMetadata(
+            FilterTarget target,
+            Map<String, Object> sourceXUi,
+            Map<String, Object> targetXUi
+    ) {
+        if (target != null && (target.booleanTarget() || target.explicitFreeTextControlType())) {
+            return;
+        }
+        Filterable.FilterOperation operation = target != null ? target.operation() : null;
+        if (operation != null && NON_FORMAT_OPERATIONS.contains(operation)) {
+            return;
+        }
+        if (isNumericFormatCompatibleTarget(operation, sourceXUi, targetXUi)) {
+            for (String key : INHERITABLE_NUMERIC_FORMAT_KEYS) {
+                if (!hasValue(targetXUi.get(key)) && hasValue(sourceXUi.get(key))) {
+                    targetXUi.put(key, copyValue(sourceXUi.get(key)));
+                }
+            }
+        }
+        if (isTemporalFormatCompatibleTarget(operation, sourceXUi, targetXUi)) {
+            for (String key : INHERITABLE_TEMPORAL_FORMAT_KEYS) {
+                if (!hasValue(targetXUi.get(key)) && hasValue(sourceXUi.get(key))) {
+                    targetXUi.put(key, copyValue(sourceXUi.get(key)));
+                }
+            }
+        }
+    }
+
+    private static boolean isNumericFormatCompatibleTarget(
+            Filterable.FilterOperation operation,
+            Map<String, Object> sourceXUi,
+            Map<String, Object> targetXUi
+    ) {
+        String targetType = targetXUi.get(FieldConfigProperties.TYPE.getValue()) instanceof String s ? s : "";
+        String targetControl = targetXUi.get(FieldConfigProperties.CONTROL_TYPE.getValue()) instanceof String s ? s : "";
+        if ("number".equalsIgnoreCase(targetType)
+                || "integer".equalsIgnoreCase(targetType)
+                || NUMERIC_FORMAT_CONTROL_TYPES.contains(targetControl)
+                || hasValue(targetXUi.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()))) {
+            return true;
+        }
+        if ("array".equalsIgnoreCase(targetType) && operation != null && RANGE_FORMAT_OPERATIONS.contains(operation)) {
+            String sourceType = sourceXUi.get(FieldConfigProperties.TYPE.getValue()) instanceof String s ? s : "";
+            return "number".equalsIgnoreCase(sourceType)
+                    || "integer".equalsIgnoreCase(sourceType)
+                    || hasValue(sourceXUi.get(FieldConfigProperties.CURRENCY.getValue()))
+                    || hasValue(sourceXUi.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()));
+        }
+        return false;
+    }
+
+    private static boolean isTemporalFormatCompatibleTarget(
+            Filterable.FilterOperation operation,
+            Map<String, Object> sourceXUi,
+            Map<String, Object> targetXUi
+    ) {
+        String targetType = targetXUi.get(FieldConfigProperties.TYPE.getValue()) instanceof String s ? s : "";
+        String targetControl = targetXUi.get(FieldConfigProperties.CONTROL_TYPE.getValue()) instanceof String s ? s : "";
+        if ("date".equalsIgnoreCase(targetType)
+                || "dateTime".equalsIgnoreCase(targetType)
+                || "time".equalsIgnoreCase(targetType)
+                || TEMPORAL_FORMAT_CONTROL_TYPES.contains(targetControl)
+                || hasValue(targetXUi.get(FieldConfigProperties.DEFAULT_GRANULARITY.getValue()))) {
+            return true;
+        }
+        if ("array".equalsIgnoreCase(targetType) && operation != null && RANGE_FORMAT_OPERATIONS.contains(operation)) {
+            String sourceType = sourceXUi.get(FieldConfigProperties.TYPE.getValue()) instanceof String s ? s : "";
+            return "date".equalsIgnoreCase(sourceType)
+                    || "dateTime".equalsIgnoreCase(sourceType)
+                    || "time".equalsIgnoreCase(sourceType)
+                    || hasValue(sourceXUi.get(FieldConfigProperties.DISPLAY_FORMAT.getValue()))
+                    || hasValue(sourceXUi.get(FieldConfigProperties.DEFAULT_GRANULARITY.getValue()));
+        }
+        return false;
     }
 
     private static boolean isOptionCompatibleOperation(Filterable.FilterOperation operation) {

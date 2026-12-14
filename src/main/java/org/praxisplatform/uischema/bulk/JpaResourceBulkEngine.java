@@ -6,6 +6,8 @@ import org.praxisplatform.rules.violation.PraxisRuleViolationException;
 import org.praxisplatform.uischema.command.*;
 import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException;
 import org.praxisplatform.uischema.dto.CursorPage;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.*;
@@ -13,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.*;
 import java.util.*;
+import java.util.function.BiFunction;
 
 /**
  * Declarative resource adapter over the existing protected proposal and durable execution kernel.
@@ -30,12 +33,35 @@ public final class JpaResourceBulkEngine<ID, F> {
     private final Map<String, BulkDomainCommandAdapter<ID>> commands;
     private final JdbcBulkProposalStore proposals;
     private final JdbcBulkDurableExecution executions;
+    private final BiFunction<BulkFingerprintContext, UUID, BulkProposal> proposalReadBack;
+    private final BiFunction<BulkFingerprintContext, UUID, BulkExecution> executionReadBack;
+    private final boolean explicitAuthorizationGuards;
+    private volatile ObjectProvider<BulkAuthorizationGuard> authorizationGuards;
+    private volatile BulkAuthorizationGuard manualAuthorizationGuard;
 
-    @SuppressWarnings("unchecked")
     public JpaResourceBulkEngine(BulkExecutionInfrastructure infrastructure, BulkOperationLifecycle lifecycle,
             BulkDomainResourceAdapter<ID, F> domain, BulkIdentityCodec<?, ID> codec, BulkEditableFields fields,
             ObjectMapper mapper, BulkResourcePolicy policy, BulkReadCursorConfiguration cursors,
             Map<String, BulkDomainCommandAdapter<ID>> commands) {
+        this(infrastructure, lifecycle, domain, codec, fields, mapper, policy, cursors, commands, null, false);
+    }
+
+    public JpaResourceBulkEngine(BulkExecutionInfrastructure infrastructure, BulkOperationLifecycle lifecycle,
+            BulkDomainResourceAdapter<ID, F> domain, BulkIdentityCodec<?, ID> codec, BulkEditableFields fields,
+            ObjectMapper mapper, BulkResourcePolicy policy, BulkReadCursorConfiguration cursors,
+            Map<String, BulkDomainCommandAdapter<ID>> commands,
+            ObjectProvider<BulkAuthorizationGuard> authorizationGuards) {
+        this(infrastructure, lifecycle, domain, codec, fields, mapper, policy, cursors, commands,
+                authorizationGuards, authorizationGuards != null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private JpaResourceBulkEngine(BulkExecutionInfrastructure infrastructure, BulkOperationLifecycle lifecycle,
+            BulkDomainResourceAdapter<ID, F> domain, BulkIdentityCodec<?, ID> codec, BulkEditableFields fields,
+            ObjectMapper mapper, BulkResourcePolicy policy, BulkReadCursorConfiguration cursors,
+            Map<String, BulkDomainCommandAdapter<ID>> commands,
+            ObjectProvider<BulkAuthorizationGuard> authorizationGuards,
+            boolean explicitAuthorizationGuards) {
         this.infrastructure = Objects.requireNonNull(infrastructure);
         this.lifecycle = Objects.requireNonNull(lifecycle);
         this.domain = Objects.requireNonNull(domain);
@@ -47,6 +73,49 @@ public final class JpaResourceBulkEngine<ID, F> {
         this.commands = Map.copyOf(commands);
         proposals = new JdbcBulkProposalStore(infrastructure);
         executions = new JdbcBulkDurableExecution(infrastructure, lifecycle);
+        this.proposalReadBack = (context, id) -> {
+            String operationId = context.operationRef().operationId();
+            var observed = new BulkAuthorizedProposalReader(infrastructure, context.resourceKey(),
+                    policy.readAuthorization(operationId), policy.proposalProjection(operationId))
+                    .readProposal(context.subjectId(), id);
+            requireComplete(observed.state().name());
+            return observed.proposal();
+        };
+        this.executionReadBack = (context, id) -> {
+            String operationId = context.operationRef().operationId();
+            var observed = new BulkAuthorizedExecutionReader(infrastructure, context.resourceKey(),
+                    policy.readAuthorization(operationId))
+                    .readExecution(context.subjectId(), id);
+            requireComplete(observed.state().name());
+            return observed.execution();
+        };
+        this.authorizationGuards = authorizationGuards;
+        this.explicitAuthorizationGuards = explicitAuthorizationGuards;
+    }
+
+    @Autowired(required = false)
+    void bindAuthorizationGuards(ObjectProvider<BulkAuthorizationGuard> authorizationGuards) {
+        if (!explicitAuthorizationGuards && this.authorizationGuards == null && authorizationGuards != null) {
+            this.authorizationGuards = authorizationGuards;
+        }
+    }
+
+    /** Configures an explicit programmatic {@link BulkAuthorizationGuard} override (mainly for tests). */
+    public void setAuthorizationGuard(BulkAuthorizationGuard authorizationGuard) {
+        this.manualAuthorizationGuard = authorizationGuard;
+    }
+
+    /**
+     * Attaches the Spring-managed {@link BulkAuthorizationGuard} provider when the engine was
+     * created outside constructor injection without an explicit provider.
+     */
+    public void attachDefaultAuthorizationGuards(ObjectProvider<BulkAuthorizationGuard> authorizationGuards) {
+        if (!explicitAuthorizationGuards
+                && this.authorizationGuards == null
+                && this.manualAuthorizationGuard == null
+                && authorizationGuards != null) {
+            this.authorizationGuards = authorizationGuards;
+        }
     }
 
     public BulkProposal evaluateUniform(String operationId, BulkUniformEvaluationRequest<?, F> request) {
@@ -72,6 +141,8 @@ public final class JpaResourceBulkEngine<ID, F> {
         requireNoTransaction();
         if (executionMode != BulkExecutionMode.SYNC) throw new IllegalArgumentException("Resource engine requires SYNC execution");
         policy.authorize(intent.context());
+        Map<String, Object> admissionAttributes = enforceAuthorizationGuard("PROPOSAL_ADMISSION",
+                buildAdmissionGuardContext(intent), BulkAuthorizationGuard::authorizeProposalAdmission);
         var admission = lifecycle.requireReady(identity(intent.context()), executionMode, selectionMode);
         if (admission.mode() != intent.mode() || !admission.matchesScope(intent.context()) || !admission.matchesCodec(intent))
             throw new IllegalStateException("Resource bulk engine differs from its published operation");
@@ -90,12 +161,13 @@ public final class JpaResourceBulkEngine<ID, F> {
         tx.setTimeout(Math.toIntExact(JdbcBulkProposalStore.CAPTURE_BUDGET_CEILING.toSeconds()));
         long deadline = System.nanoTime() + JdbcBulkProposalStore.CAPTURE_BUDGET_CEILING.toNanos();
         tx.execute(status -> proposals.captureAndInsertEvaluated(selectionMode == BulkSelectionMode.QUERY ? admission : null,
-                proposal, (connection, budget) -> capture(proposal, admission.maxTargets()),
+                proposal, (connection, budget) -> capture(proposal, admission.maxTargets(), admissionAttributes),
                 evaluation -> preview(evaluation), () -> Duration.ofNanos(Math.max(0, deadline - System.nanoTime()))));
         return proposal(intent.context(), proposal.id());
     }
 
-    private BulkEvaluationSnapshot capture(BulkStoredProposal proposal, int maxTargets) {
+    private BulkEvaluationSnapshot capture(BulkStoredProposal proposal, int maxTargets,
+            Map<String, Object> admissionAttributes) {
         var snapshot = proposal.snapshot();
         JsonNode intent = snapshot.intent();
         List<BulkTarget<Object>> targets = new ArrayList<>();
@@ -103,8 +175,14 @@ public final class JpaResourceBulkEngine<ID, F> {
             F filter = readFilter(intent.at("/selection/filter"));
             List<ID> excluded = new ArrayList<>();
             intent.at("/selection/excludedIds").forEach(id -> excluded.add(codec.decode(codec.readWire(id))));
-            for (ID id : domain.selectBulkIdentities(filter, null, excluded, maxTargets))
+            List<ID> selectedIds = domain.selectBulkIdentities(filter, null, excluded, maxTargets);
+            Map<String, Object> cohortAttributes = enforceAuthorizationGuard("COHORT_SELECTION",
+                    buildCohortGuardContext(proposal, selectedIds, admissionAttributes),
+                    BulkAuthorizationGuard::authorizeCohortSelection);
+            Map<String, Object> proposalGuardAttributes = mergeGuardAttributes(admissionAttributes, cohortAttributes);
+            for (ID id : selectedIds)
                 targets.add(new BulkTarget<>(codec.encode(id), domain.currentVersion(id)));
+            return captured(proposal, targets, null, proposalGuardAttributes);
         } else {
             JsonNode values = snapshot.mode() == BulkMode.PER_ITEM_UPDATE ? intent.path("items") : intent.at("/selection/targets");
             values.forEach(target -> targets.add(new BulkTarget<>(codec.readWire(target.path("id")), target.path("expectedVersion").asText())));
@@ -112,13 +190,18 @@ public final class JpaResourceBulkEngine<ID, F> {
             // Scope selection is checked before reading any candidate, including explicit selections.
             var requested = targets.stream().map(target -> codec.decode(target.id())).toList();
             Set<ID> allowed = new HashSet<>(domain.selectBulkIdentities(null, requested, List.of(), maxTargets));
+            List<ID> resolvedAllowed = requested.stream().filter(allowed::contains).distinct().toList();
+            Map<String, Object> cohortAttributes = enforceAuthorizationGuard("COHORT_SELECTION",
+                    buildCohortGuardContext(proposal, resolvedAllowed, admissionAttributes),
+                    BulkAuthorizationGuard::authorizeCohortSelection);
+            Map<String, Object> proposalGuardAttributes = mergeGuardAttributes(admissionAttributes, cohortAttributes);
             // Missing/denied items remain in the proposal with a non-enumerating blocked diagnostic.
-            return captured(proposal, targets, allowed);
+            return captured(proposal, targets, allowed, proposalGuardAttributes);
         }
-        return captured(proposal, targets, null);
     }
 
-    private BulkEvaluationSnapshot captured(BulkStoredProposal proposal, List<BulkTarget<Object>> targets, Set<ID> allowed) {
+    private BulkEvaluationSnapshot captured(BulkStoredProposal proposal, List<BulkTarget<Object>> targets,
+            Set<ID> allowed, Map<String, Object> proposalGuardAttributes) {
         List<BulkTargetEvidence<?>> evidence = new ArrayList<>();
         var governance = Objects.requireNonNull(policy.evaluateGovernance(proposal.snapshot().context()));
         for (var target : targets) {
@@ -128,7 +211,7 @@ public final class JpaResourceBulkEngine<ID, F> {
             }
             evidence.add(evaluateTarget(proposal.snapshot(), target, ResourceMutationContext.Stage.EVALUATION, proposal.createdAt()));
         }
-        return new BulkEvaluationSnapshot(proposal, Instant.now(), evidence, governance);
+        return new BulkEvaluationSnapshot(proposal, Instant.now(), evidence, governance, proposalGuardAttributes);
     }
 
     /** Typed filter binding comes from the resource adapter's service type. */
@@ -195,6 +278,8 @@ public final class JpaResourceBulkEngine<ID, F> {
         var retained = new TransactionTemplate(infrastructure.transactionManager()).execute(status ->
                 proposals.findEvaluation(context, UUID.fromString(request.proposalId())).orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Bulk proposal is unavailable")));
+        BulkGuardContext confirmationContext = buildConfirmationGuardContext(retained);
+        enforceAuthorizationGuard("CONFIRMATION", confirmationContext, BulkAuthorizationGuard::authorizeConfirmation);
         var reservation = executions.reserve(context, UUID.fromString(request.proposalId()), idempotencyKey,
                 infrastructure.deploymentId(), retained.proposal().controlExpectation().structuralRevision(),
                 () -> Instant.now().plusSeconds(Math.min(120L, Math.max(30L, 15L * retained.targets().size()))));
@@ -229,6 +314,8 @@ public final class JpaResourceBulkEngine<ID, F> {
         }, unit -> {
             var target = unit.targetEvidence();
             @SuppressWarnings("unchecked") ID id = codec.decode(target.target().id());
+            enforceAuthorizationGuard("ITEM_EXECUTION", confirmationContext,
+                    (guard, ctx) -> guard.authorizeItemExecution(ctx, id));
             try {
                 if (unit.originalIntent().mode() == BulkMode.DOMAIN_COMMAND)
                     requireCommand(operationId).execute(id, target.observedVersion(), target.plan());
@@ -300,10 +387,7 @@ public final class JpaResourceBulkEngine<ID, F> {
         return proposal(context(operationId), id);
     }
     private BulkProposal proposal(BulkFingerprintContext context, UUID id) {
-        String operationId = context.operationRef().operationId();
-        var observed = new BulkAuthorizedProposalReader(infrastructure, context.resourceKey(),
-                policy.readAuthorization(operationId), policy.proposalProjection(operationId)).readProposal(context.subjectId(), id);
-        requireComplete(observed.state().name()); return observed.proposal();
+        return proposalReadBack.apply(context, id);
     }
     public CursorPage<BulkProposalItemResult<Object>> proposalResults(String operationId, UUID id, int size, String after) {
         var context = context(operationId);
@@ -315,10 +399,7 @@ public final class JpaResourceBulkEngine<ID, F> {
         return execution(context(operationId), id);
     }
     private BulkExecution execution(BulkFingerprintContext context, UUID id) {
-        String operationId = context.operationRef().operationId();
-        var observed = new BulkAuthorizedExecutionReader(infrastructure, context.resourceKey(),
-                policy.readAuthorization(operationId)).readExecution(context.subjectId(), id);
-        requireComplete(observed.state().name()); return observed.execution();
+        return executionReadBack.apply(context, id);
     }
     public CursorPage<BulkItemResult<Object>> executionResults(String operationId, UUID id, int size, String after) {
         var context = context(operationId);
@@ -351,6 +432,176 @@ public final class JpaResourceBulkEngine<ID, F> {
         try { return new BulkPreviewProjection(evaluation, evaluation.governance().evaluatorRevision(), diagnostics); }
         catch (IllegalArgumentException unlisted) { return BulkPreviewProjection.unavailable(evaluation); }
     }
+    private Map<String, Object> enforceAuthorizationGuard(
+            String phase,
+            BulkGuardContext guardContext,
+            BiFunction<BulkAuthorizationGuard, BulkGuardContext, BulkGuardDecision> invocation
+    ) {
+        List<BulkAuthorizationGuard> guards = activeAuthorizationGuards();
+        if (guards.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Object> collected = new TreeMap<>();
+        for (BulkAuthorizationGuard guard : guards) {
+            BulkGuardDecision decision;
+            try {
+                decision = invocation.apply(guard, guardContext);
+            } catch (BulkAuthorizationDeniedException denied) {
+                throw denied;
+            } catch (RuntimeException ex) {
+                throw BulkAuthorizationDeniedException.unavailable(phase, ex);
+            }
+            if (decision == null || !decision.isAllowed()) {
+                throw BulkAuthorizationDeniedException.fromDecision(decision, phase);
+            }
+            Map<String, Object> sanitized = BulkGuardContext.sanitizeProposalGuardAttributes(decision.metadata());
+            if (!sanitized.isEmpty()) {
+                for (Map.Entry<String, Object> entry : sanitized.entrySet()) {
+                    if (!collected.containsKey(entry.getKey())
+                            && collected.size() >= BulkGuardContext.MAX_GUARD_ATTRIBUTES) {
+                        continue;
+                    }
+                    collected.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        return collected.isEmpty() ? Map.of() : Collections.unmodifiableMap(collected);
+    }
+
+    private static Map<String, Object> mergeGuardAttributes(
+            Map<String, Object> admissionAttributes,
+            Map<String, Object> cohortAttributes
+    ) {
+        if ((admissionAttributes == null || admissionAttributes.isEmpty())
+                && (cohortAttributes == null || cohortAttributes.isEmpty())) {
+            return Map.of();
+        }
+        Map<String, Object> merged = new TreeMap<>();
+        if (admissionAttributes != null) {
+            merged.putAll(admissionAttributes);
+        }
+        if (cohortAttributes != null) {
+            merged.putAll(cohortAttributes);
+        }
+        return BulkGuardContext.sanitizeProposalGuardAttributes(merged);
+    }
+
+    private List<BulkAuthorizationGuard> activeAuthorizationGuards() {
+        BulkAuthorizationGuard manual = this.manualAuthorizationGuard;
+        if (manual != null) {
+            return List.of(manual);
+        }
+        ObjectProvider<BulkAuthorizationGuard> provider = this.authorizationGuards;
+        return provider != null ? provider.orderedStream().toList() : List.of();
+    }
+
+    private BulkGuardContext buildAdmissionGuardContext(BulkIntentSnapshot snapshot) {
+        var ctx = snapshot.context();
+        List<Object> targetIdentities = extractAdmissionTargetIdentities(snapshot);
+        return new BulkGuardContext(
+                ctx.resourceKey(),
+                ctx.operationRef().operationId(),
+                snapshot.mode(),
+                null,
+                extractTargetFields(snapshot),
+                targetIdentities.size(),
+                targetIdentities,
+                Map.of()
+        );
+    }
+
+    private BulkGuardContext buildCohortGuardContext(
+            BulkStoredProposal proposal,
+            List<ID> resolvedIdentities,
+            Map<String, Object> admissionAttributes
+    ) {
+        var snapshot = proposal.snapshot();
+        var ctx = snapshot.context();
+        List<Object> identities = resolvedIdentities == null || resolvedIdentities.isEmpty()
+                ? List.of()
+                : resolvedIdentities.stream().filter(Objects::nonNull).map(id -> (Object) id).toList();
+        return new BulkGuardContext(
+                ctx.resourceKey(),
+                ctx.operationRef().operationId(),
+                snapshot.mode(),
+                proposal.id().toString(),
+                extractTargetFields(snapshot),
+                identities.size(),
+                identities,
+                admissionAttributes
+        );
+    }
+
+    private BulkGuardContext buildConfirmationGuardContext(BulkEvaluationSnapshot retained) {
+        var proposal = retained.proposal();
+        var snapshot = proposal.snapshot();
+        var ctx = snapshot.context();
+        List<Object> identities = new ArrayList<>(retained.targets().size());
+        for (BulkTargetEvidence<?> target : retained.targets()) {
+            Object wireId = target.target().id();
+            @SuppressWarnings("unchecked")
+            ID decoded = codec.decode(wireId);
+            if (decoded != null) {
+                identities.add(decoded);
+            }
+        }
+        return new BulkGuardContext(
+                ctx.resourceKey(),
+                ctx.operationRef().operationId(),
+                snapshot.mode(),
+                proposal.id().toString(),
+                extractTargetFields(snapshot),
+                retained.targets().size(),
+                identities,
+                retained.guardAttributes()
+        );
+    }
+
+    private List<Object> extractAdmissionTargetIdentities(BulkIntentSnapshot snapshot) {
+        JsonNode intent = snapshot.intent();
+        if (snapshot.mode() != BulkMode.PER_ITEM_UPDATE
+                && "QUERY".equals(intent.at("/selection/mode").asText())) {
+            return List.of();
+        }
+        JsonNode values = snapshot.mode() == BulkMode.PER_ITEM_UPDATE
+                ? intent.path("items")
+                : intent.at("/selection/targets");
+        if (!values.isArray() || values.isEmpty()) {
+            return List.of();
+        }
+        List<Object> identities = new ArrayList<>(values.size());
+        values.forEach(target -> {
+            ID decoded = codec.decode(codec.readWire(target.path("id")));
+            if (decoded != null) {
+                identities.add(decoded);
+            }
+        });
+        return identities.isEmpty() ? List.of() : Collections.unmodifiableList(identities);
+    }
+
+    private static Set<String> extractTargetFields(BulkIntentSnapshot snapshot) {
+        JsonNode intent = snapshot.intent();
+        if (snapshot.mode() == BulkMode.DOMAIN_COMMAND) {
+            return Set.of();
+        }
+        Set<String> targetFields = new LinkedHashSet<>();
+        if (snapshot.mode() == BulkMode.UNIFORM_UPDATE) {
+            collectChangeFields(intent.path("changes"), targetFields);
+        } else if (snapshot.mode() == BulkMode.PER_ITEM_UPDATE) {
+            intent.path("items").forEach(item -> collectChangeFields(item.path("changes"), targetFields));
+        }
+        return targetFields.isEmpty() ? Set.of() : Collections.unmodifiableSet(targetFields);
+    }
+
+    private static void collectChangeFields(JsonNode changes, Set<String> targetFields) {
+        changes.forEach(change -> {
+            String field = change.path("field").asText("");
+            if (!field.isBlank()) {
+                targetFields.add(field);
+            }
+        });
+    }
+
     private BulkFingerprintContext context(String operationId) {
         var context = Objects.requireNonNull(policy.context(operationId));
         if (!infrastructure.namespace().equals(context.namespaceId()) || !operationId.equals(context.operationRef().operationId()))
