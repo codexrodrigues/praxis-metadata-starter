@@ -71,6 +71,12 @@ public class SemanticMetadataReviewer {
             "remuneracao", "subsidio", "provento", "pensao", "consignado"
     );
 
+    private static final Set<String> NARRATIVE_SEARCH_TOKENS = Set.of(
+            "observacao", "observacoes", "motivo", "justificativa", "descricaolonga",
+            "comentario", "comentarios", "note", "notes", "observation", "observations",
+            "justification", "reason", "comment", "comments", "remark", "remarks"
+    );
+
     private static final Set<String> BASELINE_READ_AUTHORITIES = Set.of(
             "READ",
             "ROLE_READ",
@@ -413,14 +419,19 @@ public class SemanticMetadataReviewer {
 
         if (statsFields != null && !statsFields.isEmpty()) {
             for (org.praxisplatform.uischema.stats.StatsFieldDescriptor descriptor : statsFields.descriptors()) {
-                if (descriptor == null || (!descriptor.groupByEligible() && !descriptor.distributionTermsEligible())) {
+                if (descriptor == null || (!descriptor.groupByEligible()
+                        && !descriptor.distributionTermsEligible()
+                        && !descriptor.distributionHistogramEligible()
+                        && !descriptor.metricFieldEligible()
+                        && !descriptor.timeSeriesEligible())) {
                     continue;
                 }
                 String matchedProp = matchRestrictedProperty(
                         aliasToRestrictedProperty,
                         descriptor.field(),
                         descriptor.keyPropertyPath(),
-                        descriptor.labelPropertyPath()
+                        descriptor.labelPropertyPath(),
+                        descriptor.endPropertyPath()
                 );
                 if (matchedProp != null) {
                     com.fasterxml.jackson.databind.node.ObjectNode gov = restrictedProperties.get(matchedProp);
@@ -432,7 +443,7 @@ public class SemanticMetadataReviewer {
                             "Property '" + matchedProp + "' is governed as restricted/sensitive (classification="
                                     + gov.path("classification").asText()
                                     + ", dataCategory=" + gov.path("dataCategory").asText()
-                                    + ") and cannot be exposed as a categorical group-by or terms-distribution bucket in StatsFieldRegistry ('"
+                                    + ") and cannot be exposed as an analytics/stats field in StatsFieldRegistry ('"
                                     + descriptor.field() + "')."
                     ));
                 }
@@ -708,7 +719,8 @@ public class SemanticMetadataReviewer {
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiPresentation.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiDateRange.class, annotations) != null
-                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiInlineOverlay.class, annotations) != null;
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiInlineOverlay.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.filter.annotation.Filterable.class, annotations) != null;
     }
 
     private void reviewQuickViewAndResourceIdentity(
@@ -1621,8 +1633,406 @@ public class SemanticMetadataReviewer {
                 effectiveUpdateDto,
                 issues
         );
+        Class<?> resolvedFilterDto = filterDtoClass != null
+                ? filterDtoClass
+                : resolveControllerFilterDtoType(controllerClass);
+        if (effectiveResponseDto != null && resolvedFilterDto != null) {
+            reviewFilterableOmniboxRestrictedRelations(effectiveResponseDto, resolvedFilterDto, issues);
+        }
 
         return new SemanticMetadataReviewReport(controllerClass, issues);
+    }
+
+    /**
+     * Reviews collection export allowlists ({@code exportFields()} / {@code defaultExportFields()})
+     * against the declared properties and {@link DomainGovernance#exportable()} policy of
+     * {@code responseDtoClass}.
+     */
+    public SemanticMetadataReviewReport reviewExportContract(
+            Class<?> responseDtoClass,
+            Collection<String> exportFields
+    ) {
+        return reviewExportContract(responseDtoClass, exportFields, List.of());
+    }
+
+    /**
+     * Reviews collection export allowlists ({@code exportFields()} and {@code defaultExportFields()})
+     * against the declared properties and {@link DomainGovernance#exportable()} policy of
+     * {@code responseDtoClass}.
+     */
+    public SemanticMetadataReviewReport reviewExportContract(
+            Class<?> responseDtoClass,
+            Collection<String> exportFields,
+            Collection<String> defaultExportFields
+    ) {
+        if (responseDtoClass == null) {
+            return new SemanticMetadataReviewReport(null, List.of());
+        }
+        List<SemanticMetadataReviewIssue> issues = new ArrayList<>();
+        Set<String> validProperties = collectDtoPropertyNames(responseDtoClass);
+        Set<String> nonExportable = collectNonExportableProperties(responseDtoClass);
+        Set<String> allowlist = new java.util.LinkedHashSet<>();
+
+        if (exportFields != null) {
+            for (String rawKey : exportFields) {
+                String key = normalize(rawKey);
+                if (key.isBlank() || !validProperties.contains(key)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "export-field-unknown",
+                            responseDtoClass.getName(),
+                            key.isBlank() ? "exportFields" : key,
+                            "Export field '" + key + "' does not exist on " + responseDtoClass.getSimpleName() + "."
+                    ));
+                    continue;
+                }
+                allowlist.add(key);
+                if (nonExportable.contains(key)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "export-field-not-exportable",
+                            responseDtoClass.getName(),
+                            key,
+                            "Property '" + key + "' on " + responseDtoClass.getSimpleName()
+                                    + " is governed with exportable=false and cannot be included in exportFields."
+                    ));
+                }
+            }
+        }
+
+        if (defaultExportFields != null) {
+            for (String rawKey : defaultExportFields) {
+                String key = normalize(rawKey);
+                if (key.isBlank() || !validProperties.contains(key)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "export-field-unknown",
+                            responseDtoClass.getName(),
+                            key.isBlank() ? "defaultExportFields" : key,
+                            "Default export field '" + key + "' does not exist on " + responseDtoClass.getSimpleName() + "."
+                    ));
+                    continue;
+                }
+                if (nonExportable.contains(key)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "export-field-not-exportable",
+                            responseDtoClass.getName(),
+                            key,
+                            "Property '" + key + "' on " + responseDtoClass.getSimpleName()
+                                    + " is governed with exportable=false and cannot be included in defaultExportFields."
+                    ));
+                } else if (!allowlist.isEmpty() && !allowlist.contains(key)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "export-default-field-not-in-allowlist",
+                            responseDtoClass.getName(),
+                            key,
+                            "Default export field '" + key + "' on " + responseDtoClass.getSimpleName()
+                                    + " must be included in exportFields()."
+                    ));
+                }
+            }
+        }
+
+        return new SemanticMetadataReviewReport(responseDtoClass, issues);
+    }
+
+    /**
+     * Reviews a {@link StatsFieldRegistry} for duplicate bucket/metric keys, entity property path
+     * resolution against {@code entityClass}, and restricted-field analytics exposure against
+     * {@code responseDtoClass}.
+     */
+    public SemanticMetadataReviewReport reviewStatsFieldRegistry(
+            Class<?> entityClass,
+            Class<?> responseDtoClass,
+            StatsFieldRegistry statsFields
+    ) {
+        if (statsFields == null || statsFields.isEmpty()) {
+            return new SemanticMetadataReviewReport(
+                    responseDtoClass != null ? responseDtoClass : (entityClass != null ? entityClass : StatsFieldRegistry.class),
+                    List.of()
+            );
+        }
+        List<SemanticMetadataReviewIssue> issues = new ArrayList<>();
+        Class<?> reportTarget = responseDtoClass != null ? responseDtoClass : (entityClass != null ? entityClass : StatsFieldRegistry.class);
+        Set<String> seenKeys = new java.util.LinkedHashSet<>();
+
+        for (org.praxisplatform.uischema.stats.StatsFieldDescriptor descriptor : statsFields.descriptors()) {
+            if (descriptor == null) {
+                continue;
+            }
+            String fieldKey = normalize(descriptor.field());
+            if (fieldKey.isBlank()) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "stats-field-key-blank",
+                        reportTarget.getName(),
+                        "",
+                        "StatsFieldRegistry entry defines a blank field key."
+                ));
+            } else if (!seenKeys.add(fieldKey.toLowerCase(Locale.ROOT))) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "stats-field-duplicate-key",
+                        reportTarget.getName(),
+                        fieldKey,
+                        "Duplicate StatsFieldRegistry key '" + fieldKey + "'."
+                ));
+            }
+            if (entityClass != null) {
+                validateStatsEntityPath(entityClass, fieldKey, "keyPropertyPath", descriptor.keyPropertyPath(), true, issues);
+                String labelPath = normalize(descriptor.labelPropertyPath());
+                if (!labelPath.isBlank() && !labelPath.equals(normalize(descriptor.keyPropertyPath()))) {
+                    validateStatsEntityPath(entityClass, fieldKey, "labelPropertyPath", labelPath, false, issues);
+                }
+                String endPath = normalize(descriptor.endPropertyPath());
+                if (!endPath.isBlank()) {
+                    validateStatsEntityPath(entityClass, fieldKey, "endPropertyPath", endPath, false, issues);
+                }
+            }
+        }
+
+        if (responseDtoClass != null) {
+            java.util.Map<String, Field> fieldsByName = new java.util.LinkedHashMap<>();
+            java.util.Map<String, Method> annotatedGetterProperties = new java.util.LinkedHashMap<>();
+            Class<?> curr = responseDtoClass;
+            while (curr != null && curr != Object.class && curr != Record.class) {
+                for (Field field : curr.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers()) && !field.isSynthetic()) {
+                        fieldsByName.putIfAbsent(field.getName(), field);
+                    }
+                }
+                for (Method method : curr.getDeclaredMethods()) {
+                    if (Modifier.isStatic(method.getModifiers()) || method.isSynthetic()
+                            || method.isBridge() || method.getParameterCount() != 0) {
+                        continue;
+                    }
+                    String propName = extractGetterPropertyName(method);
+                    if (propName != null && hasSemanticAnnotation(method)) {
+                        annotatedGetterProperties.putIfAbsent(propName, method);
+                    }
+                }
+                curr = curr.getSuperclass();
+            }
+            reviewRestrictedFieldsInAnalyticsAndOptionSources(
+                    responseDtoClass,
+                    fieldsByName,
+                    annotatedGetterProperties,
+                    List.of(),
+                    statsFields,
+                    issues
+            );
+        }
+
+        return new SemanticMetadataReviewReport(reportTarget, issues);
+    }
+
+    private void validateStatsEntityPath(
+            Class<?> entityClass,
+            String fieldKey,
+            String attrName,
+            String rawPath,
+            boolean required,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String path = normalize(rawPath);
+        if (path.isBlank()) {
+            if (required) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "stats-field-property-path-unresolved",
+                        entityClass.getName(),
+                        fieldKey.isBlank() ? attrName : fieldKey,
+                        "StatsFieldRegistry entry '" + fieldKey + "' defines a blank " + attrName + "."
+                ));
+            }
+            return;
+        }
+        if (!org.praxisplatform.uischema.id.JpaCriteriaPathSupport.isSortableEntityPath(entityClass, path)) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "stats-field-property-path-unresolved",
+                    entityClass.getName(),
+                    fieldKey.isBlank() ? attrName : fieldKey,
+                    "StatsFieldRegistry entry '" + fieldKey + "' references " + attrName + "='" + path
+                            + "' which does not resolve to a persistent scalar/joinable attribute on "
+                            + entityClass.getSimpleName() + "."
+            ));
+        }
+    }
+
+    private Set<String> collectNonExportableProperties(Class<?> responseDtoClass) {
+        Set<String> nonExportable = new java.util.LinkedHashSet<>();
+        com.fasterxml.jackson.databind.node.ObjectNode typeGov = DomainLineageResolver.resolveTypeGovernance(responseDtoClass);
+        boolean typeNonExportable = typeGov != null && !typeGov.path("exportable").asBoolean(true);
+        Set<String> inspectedProperties = new java.util.LinkedHashSet<>();
+
+        Class<?> curr = responseDtoClass;
+        while (curr != null && curr != Object.class && curr != Record.class) {
+            if (curr.isRecord() && curr.getRecordComponents() != null) {
+                for (RecordComponent rc : curr.getRecordComponents()) {
+                    String propName = rc.getName();
+                    inspectedProperties.add(propName);
+                    Method accessor = rc.getAccessor();
+                    DomainGovernance memberGov = org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(
+                            DomainGovernance.class, rc.getAnnotations());
+                    if (memberGov == null && accessor != null) {
+                        memberGov = org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(
+                                DomainGovernance.class, accessor.getAnnotations());
+                    }
+                    DomainLineage lineage = org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(
+                            DomainLineage.class, rc.getAnnotations());
+                    if (lineage == null && accessor != null) {
+                        lineage = org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(
+                                DomainLineage.class, accessor.getAnnotations());
+                    }
+                    com.fasterxml.jackson.databind.node.ObjectNode effective =
+                            resolveEffectiveGovernanceQuietly(lineage, memberGov, typeGov);
+                    if (effective != null && !effective.path("exportable").asBoolean(true)) {
+                        nonExportable.add(propName);
+                        var jsonProp = rc.getDeclaredAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
+                        if (jsonProp != null && !normalize(jsonProp.value()).isBlank()) {
+                            nonExportable.add(normalize(jsonProp.value()));
+                        }
+                    }
+                }
+            }
+            if (!curr.isRecord()) {
+                for (Field field : curr.getDeclaredFields()) {
+                    if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+                        continue;
+                    }
+                    String propName = field.getName();
+                    inspectedProperties.add(propName);
+                    DomainGovernance memberGov = findMemberAnnotation(responseDtoClass, field, DomainGovernance.class);
+                    DomainLineage lineage = findMemberAnnotation(responseDtoClass, field, DomainLineage.class);
+                    com.fasterxml.jackson.databind.node.ObjectNode effective =
+                            resolveEffectiveGovernanceQuietly(lineage, memberGov, typeGov);
+                    if (effective != null && !effective.path("exportable").asBoolean(true)) {
+                        nonExportable.add(propName);
+                        var jsonProp = findMemberAnnotation(responseDtoClass, field, com.fasterxml.jackson.annotation.JsonProperty.class);
+                        if (jsonProp != null && !normalize(jsonProp.value()).isBlank()) {
+                            nonExportable.add(normalize(jsonProp.value()));
+                        }
+                    }
+                }
+            }
+            for (Method method : curr.getDeclaredMethods()) {
+                if (Modifier.isStatic(method.getModifiers()) || method.isSynthetic()
+                        || method.isBridge() || method.getParameterCount() != 0) {
+                    continue;
+                }
+                String propName = extractGetterPropertyName(method);
+                if (propName == null) {
+                    continue;
+                }
+                boolean alreadyInspected = inspectedProperties.contains(propName);
+                DomainGovernance memberGov = findGetterAnnotation(responseDtoClass, propName, DomainGovernance.class);
+                DomainLineage lineage = findGetterAnnotation(responseDtoClass, propName, DomainLineage.class);
+                if (alreadyInspected && memberGov == null && lineage == null) {
+                    continue;
+                }
+                com.fasterxml.jackson.databind.node.ObjectNode effective =
+                        resolveEffectiveGovernanceQuietly(lineage, memberGov, typeGov);
+                boolean isNonExportable = effective != null
+                        ? !effective.path("exportable").asBoolean(true)
+                        : typeNonExportable;
+                if (isNonExportable) {
+                    nonExportable.add(propName);
+                    var jsonProp = method.getDeclaredAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
+                    if (jsonProp != null && !normalize(jsonProp.value()).isBlank()) {
+                        nonExportable.add(normalize(jsonProp.value()));
+                    }
+                }
+            }
+            curr = curr.getSuperclass();
+        }
+        return nonExportable;
+    }
+
+    private void reviewFilterableOmniboxRestrictedRelations(
+            Class<?> responseDtoClass,
+            Class<?> filterDtoClass,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        java.util.Map<String, com.fasterxml.jackson.databind.node.ObjectNode> restrictedProperties =
+                new java.util.LinkedHashMap<>();
+        java.util.Map<String, String> aliasToRestrictedProperty = new java.util.LinkedHashMap<>();
+        com.fasterxml.jackson.databind.node.ObjectNode typeGov =
+                DomainLineageResolver.resolveTypeGovernance(responseDtoClass);
+
+        Class<?> curr = responseDtoClass;
+        while (curr != null && curr != Object.class && curr != Record.class) {
+            for (Field field : curr.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || field.isSynthetic()) {
+                    continue;
+                }
+                String propName = field.getName();
+                if (restrictedProperties.containsKey(propName)) {
+                    continue;
+                }
+                DomainGovernance memberGov = findMemberAnnotation(responseDtoClass, field, DomainGovernance.class);
+                DomainLineage lineage = findMemberAnnotation(responseDtoClass, field, DomainLineage.class);
+                com.fasterxml.jackson.databind.node.ObjectNode effective =
+                        resolveEffectiveGovernanceQuietly(lineage, memberGov, typeGov);
+                if (isRestrictedForAggregation(effective)) {
+                    restrictedProperties.put(propName, effective);
+                    registerRestrictedAliases(aliasToRestrictedProperty, propName, lineage, null);
+                }
+            }
+            for (Method method : curr.getDeclaredMethods()) {
+                if (Modifier.isStatic(method.getModifiers()) || method.isSynthetic()
+                        || method.isBridge() || method.getParameterCount() != 0) {
+                    continue;
+                }
+                String propName = extractGetterPropertyName(method);
+                if (propName == null || restrictedProperties.containsKey(propName) || !hasSemanticAnnotation(method)) {
+                    continue;
+                }
+                DomainGovernance memberGov = findGetterAnnotation(responseDtoClass, propName, DomainGovernance.class);
+                DomainLineage lineage = findGetterAnnotation(responseDtoClass, propName, DomainLineage.class);
+                com.fasterxml.jackson.databind.node.ObjectNode effective =
+                        resolveEffectiveGovernanceQuietly(lineage, memberGov, typeGov);
+                if (isRestrictedForAggregation(effective)) {
+                    restrictedProperties.put(propName, effective);
+                    registerRestrictedAliases(aliasToRestrictedProperty, propName, lineage, null);
+                }
+            }
+            curr = curr.getSuperclass();
+        }
+        if (restrictedProperties.isEmpty()) {
+            return;
+        }
+
+        for (var entry : collectFilterableAnnotations(filterDtoClass).entrySet()) {
+            String filterField = entry.getKey();
+            org.praxisplatform.uischema.filter.annotation.Filterable filterable = entry.getValue();
+            if (filterable == null
+                    || filterable.operation() != org.praxisplatform.uischema.filter.annotation.Filterable.FilterOperation.LIKE
+                    || filterable.relations() == null
+                    || filterable.relations().length == 0) {
+                continue;
+            }
+            for (String relation : filterable.relations()) {
+                String matchedProp = matchRestrictedProperty(aliasToRestrictedProperty, relation);
+                if (matchedProp != null) {
+                    com.fasterxml.jackson.databind.node.ObjectNode gov = restrictedProperties.get(matchedProp);
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.ERROR,
+                            "filterable-omnibox-restricted-relation",
+                            filterDtoClass.getName(),
+                            filterField,
+                            "Filter field '" + filterDtoClass.getSimpleName() + "." + filterField
+                                    + "' exposes restricted/sensitive property '" + matchedProp
+                                    + "' (relation='" + relation + "', classification="
+                                    + gov.path("classification").asText()
+                                    + ", dataCategory=" + gov.path("dataCategory").asText()
+                                    + ") inside broad LIKE relations."
+                    ));
+                }
+            }
+        }
     }
 
     /**
@@ -1941,6 +2351,20 @@ public class SemanticMetadataReviewer {
                     "RESOURCE_ENTITY option source '" + memberName
                             + "' must declare non-empty searchPropertyPaths on EntityLookupDescriptor."
             ));
+        } else {
+            for (String searchPath : lookup.searchPropertyPaths()) {
+                if (isNarrativeSearchLeaf(searchPath)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.WARNING,
+                            "option-source-narrative-search-path",
+                            typeName,
+                            memberName + ".searchPropertyPaths",
+                            "RESOURCE_ENTITY option source '" + memberName
+                                    + "' includes free-text narrative path '" + searchPath
+                                    + "' in searchPropertyPaths; prefer concise identifying or indexed columns."
+                    ));
+                }
+            }
         }
 
         if (lookup.selectionPolicy() == null || lookup.selectionPolicy().isEmpty()) {
@@ -7616,6 +8040,39 @@ public class SemanticMetadataReviewer {
                     "@Filterable(operation = EFFECTIVE_ON_DATE) requires explicit non-blank relation and endRelation."
             ));
         }
+        if (filterable.operation() == org.praxisplatform.uischema.filter.annotation.Filterable.FilterOperation.LIKE
+                && filterable.relations() != null) {
+            for (String relation : filterable.relations()) {
+                if (isNarrativeSearchLeaf(relation)) {
+                    issues.add(new SemanticMetadataReviewIssue(
+                            SemanticMetadataIssueSeverity.WARNING,
+                            "filterable-omnibox-narrative-relation",
+                            targetType.getName(),
+                            propertyName,
+                            "@Filterable broad LIKE relations on '" + targetType.getSimpleName() + "." + propertyName
+                                    + "' includes free-text narrative path '" + relation
+                                    + "'; keep broad omnibox search focused on indexed identifiers and names."
+                    ));
+                }
+            }
+        }
+    }
+
+    private boolean isNarrativeSearchLeaf(String rawPath) {
+        String normalized = normalize(rawPath);
+        if (normalized.isBlank()) {
+            return false;
+        }
+        int lastDot = normalized.lastIndexOf('.');
+        String leaf = lastDot >= 0 && lastDot + 1 < normalized.length()
+                ? normalized.substring(lastDot + 1)
+                : normalized;
+        String decomposed = java.text.Normalizer.normalize(leaf, java.text.Normalizer.Form.NFD);
+        String token = decomposed
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]", "");
+        return NARRATIVE_SEARCH_TOKENS.contains(token);
     }
 
     private String resolveControllerDefaultOperationId(Class<?> controllerClass, boolean create) {
