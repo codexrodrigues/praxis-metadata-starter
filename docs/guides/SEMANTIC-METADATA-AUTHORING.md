@@ -43,7 +43,7 @@ Presets canonicos disponiveis:
 ### Anotações Estruturais Zero-Duplicação (`Table`, `Form`, `State`, `Workflow`, `Calculo`, `Contexto`)
 
 - **Projeção Tabular (`@TableView`):** declara `columns`, `pinnedStart` e `pinnedEnd` no `ResponseDTO`, ocultando automaticamente (`tableHidden = true`) todas as demais propriedades e atribuindo `tableOrder`/`pinned`.
-- **Layout & Visibilidade de Formulário (`@UiFormLayout`, `@UiSection`, `@UISchema`):** organiza seções/grupos (`FLAT`, `ACCORDION`, `TABS`, `STEPPER`) em `x-ui.formLayout` e permite `colSpan` (`1..12`) e `conditionalReadOnly` (JSON Logic validado estaticamente) diretamente em `@UISchema`.
+- **Layout & Visibilidade de Formulário (`@FormLayout`, `@FormLayoutSection`, `@FormLayoutStep`, `@UISchema`):** `@FormLayout` (`@since 8.0.0`, superando o subconjunto legado `@UiFormLayout`/`@UiSection`) organiza seções e etapas (`FLAT`, `ACCORDION`, `TABS`, `STEPPER`, `AUTO`) em `x-ui.formLayout` e permite `colSpan` (`1..12`, mantendo linhas que somem `12` por `group` — `uischema-group-colspan-partial-row`), `order` consistente entre irmãos (`uischema-mixed-explicit-and-omitted-order`) e `conditionalReadOnly` (JSON Logic validado estaticamente) diretamente em `@UISchema`.
 - **Ciclo de Vida, Draft, Contexto e Visões Temporais:** `@ResourceState` identifica o campo de estado e `initialStates`/`putMutableStates`; `@DraftCleared` zera campos protegidos/únicos automaticamente em `duplicate-draft` (`x-ui.draftCleared = true`); `@ContextScopeBinding` vincula campo ou recurso a `ScopeDimension` (`x-ui.contextBinding`); `@ResourceProgression`, `@ResourceTimeline` e `@ResourceSchedule` publicam `x-ui.progression`, `x-ui.timeline` e `x-ui.schedule` apenas em `schemaType=response`.
 - **Ergonomia de Ações, Analytics, Ordenação, Bulking & Cálculo:** `@UiAnalytics` aceita nível de classe (`ElementType.TYPE`, anexando a `/stats/group-by` ou `/filter`); `@BulkEditable` e `@DefaultSortColumn` aceitam getters e componentes de `record`; `@WorkflowAction` suporta `icon`, `tone`, `modifiedFields` e `disallowedStateReason`; e `@CalculationTrail#steps` aceita etapas arbitrárias `@CalculationStep` validadas por `PraxisExpressionStaticValidator`.
 
@@ -80,11 +80,12 @@ Use `SemanticMetadataReviewer` para produzir relatorios de autoria e auditoria d
 ```java
 SemanticMetadataReviewer reviewer = new SemanticMetadataReviewer();
 
-// Revisao padrao do DTO
-SemanticMetadataReviewReport report = reviewer.review(MeuDTO.class);
-
-// Revisao com gate P50 (cruzando campos RESTRICTED/SENSITIVE_PERSONAL/CREDENTIAL contra OptionSources e StatsFieldRegistry)
+// Revisao recomendada para recursos com Service (passando fontes de opcoes e StatsFieldRegistry reais;
+// evitar reviewer.review(MeuDTO.class) com statsFields = null, que oculta o gate de campos RESTRICTED):
 SemanticMetadataReviewReport fullReport = reviewer.review(MeuDTO.class, optionSourceDescriptors, statsFieldRegistry);
+
+// Revisao isolada sem cruzamento de OptionSources/StatsFieldRegistry (apenas utilitarios estaticos ou testes unitarios sem Service):
+SemanticMetadataReviewReport report = reviewer.review(MeuDTO.class);
 
 // Revisao estrita (exige @DomainGovernance explicito em 100% dos campos expostos)
 SemanticMetadataReviewReport strictReport = reviewer.reviewStrictGovernance(MeuDTO.class);
