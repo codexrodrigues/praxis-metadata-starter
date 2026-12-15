@@ -84,6 +84,63 @@ class ResourceMutationBulkContextTest {
             assertNotEquals(first.facts(),second.facts()); assertEquals(0,service.effects);
         }
     }
+
+    @Test void plainServiceMasksCandidateFactsViaGovernanceInterceptorAndVerifiesWriteHook() throws Exception {
+        List<String> verifyCalls = new ArrayList<>();
+        org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor interceptor =
+                new org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor() {
+                    @Override
+                    public <E, R> R decorateResponse(
+                            org.praxisplatform.uischema.service.base.BaseResourceQueryService<?, ?, ?> svc,
+                            E entity, R dto, String surfaceOrOperation) {
+                        if (dto instanceof CoreResourceEvolutionIntegrationTest.Response r) {
+                            var masked = new CoreResourceEvolutionIntegrationTest.Response();
+                            masked.id = r.id;
+                            masked.name = "***MASKED***";
+                            @SuppressWarnings("unchecked")
+                            R typed = (R) masked;
+                            return typed;
+                        }
+                        return dto;
+                    }
+
+                    @Override
+                    public <E> void verifyBulkCandidateMutation(
+                            org.praxisplatform.uischema.service.base.BaseResourceQueryService<?, ?, ?> svc,
+                            org.praxisplatform.uischema.governance.MutationContext mutationContext,
+                            E candidate, E previous) {
+                        verifyCalls.add(mutationContext.kind().name());
+                        if (candidate instanceof CoreResourceEvolutionIntegrationTest.Item item
+                                && "forbidden".equals(item.name)) {
+                            throw new SecurityException("FIELD_WRITE_DENIED");
+                        }
+                    }
+                };
+        org.springframework.beans.factory.ObjectProvider<org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor> provider =
+                new org.springframework.beans.factory.ObjectProvider<>() {
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getObject(Object... args) { return interceptor; }
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getIfAvailable() { return interceptor; }
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getIfUnique() { return interceptor; }
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getObject() { return interceptor; }
+                    @Override public java.util.stream.Stream<org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor> orderedStream() {
+                        return java.util.stream.Stream.of(interceptor);
+                    }
+                };
+        ReflectionTestUtils.setField(service, "resourceGovernanceInterceptorProvider", provider);
+
+        try (var validator = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var adapter = service.bulkDomainAdapter(json, validator.getValidator(), etags, () -> scope);
+            var context = ResourceMutationContext.bulkEvaluation(BulkMode.UNIFORM_UPDATE, Instant.EPOCH);
+            var candidate = adapter.evaluate(
+                    1L, version(), List.of(BulkFieldChange.set("name", json.valueToTree("new"))), context, fields());
+            assertEquals("***MASKED***", candidate.facts().path("resource").path("name").asText());
+            assertEquals("new", candidate.plan().path("name").asText());
+            assertEquals(List.of("BULK_UPDATE"), verifyCalls);
+
+            assertThrows(SecurityException.class, () -> adapter.evaluate(
+                    1L, version(), List.of(BulkFieldChange.set("name", json.valueToTree("forbidden"))), context, fields()));
+        }
+    }
     record Write(@BulkEditable(modes={BulkMode.UNIFORM_UPDATE,BulkMode.PER_ITEM_UPDATE}) String name){}
     static class Probe extends AbstractBaseResourceService<CoreResourceEvolutionIntegrationTest.Item,CoreResourceEvolutionIntegrationTest.Response,Long,CoreResourceEvolutionIntegrationTest.Filter,Write,Write>
         implements VersionedCreateUpdateResourceService<CoreResourceEvolutionIntegrationTest.Response,Long,CoreResourceEvolutionIntegrationTest.Filter,Write,Write>{

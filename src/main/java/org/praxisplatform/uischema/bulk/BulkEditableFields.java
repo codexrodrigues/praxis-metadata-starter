@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.praxisplatform.uischema.annotation.BulkEditable;
+import org.praxisplatform.uischema.annotation.DomainLineage;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
 
 import java.lang.reflect.Field;
@@ -49,10 +50,22 @@ public final class BulkEditableFields {
 
     private final Map<BulkMode, Set<String>> writable;
     private final Map<BulkMode, Set<String>> clearable;
+    private final Map<String, String> canonicalAttributeIdsByWire;
 
     private BulkEditableFields(Map<BulkMode, Set<String>> writable, Map<BulkMode, Set<String>> clearable) {
+        this(writable, clearable, Map.of());
+    }
+
+    private BulkEditableFields(
+            Map<BulkMode, Set<String>> writable,
+            Map<BulkMode, Set<String>> clearable,
+            Map<String, String> canonicalAttributeIdsByWire
+    ) {
         this.writable = freeze(writable);
         this.clearable = freeze(clearable);
+        this.canonicalAttributeIdsByWire = canonicalAttributeIdsByWire == null || canonicalAttributeIdsByWire.isEmpty()
+                ? Map.of()
+                : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(canonicalAttributeIdsByWire));
     }
 
     /**
@@ -163,6 +176,7 @@ public final class BulkEditableFields {
         }
         Map<BulkMode, Set<String>> writable = emptyAllowlists();
         Map<BulkMode, Set<String>> clearable = emptyAllowlists();
+        Map<String, String> canonicalAttributeIdsByWire = new LinkedHashMap<>();
         Set<String> names = new HashSet<>();
         for (Map.Entry<BeanPropertyDefinition, BulkEditable> entry : propertyDeclarations.entrySet()) {
             BeanPropertyDefinition property = entry.getKey();
@@ -225,8 +239,43 @@ public final class BulkEditableFields {
                     clearable.get(mode).add(name);
                 }
             }
+            String canonicalAttrId = resolveCanonicalAttributeId(backingField, members);
+            if (canonicalAttrId != null) {
+                canonicalAttributeIdsByWire.put(name, canonicalAttrId);
+            }
         }
-        return new BulkEditableFields(writable, clearable);
+        return new BulkEditableFields(writable, clearable, canonicalAttributeIdsByWire);
+    }
+
+    private static String resolveCanonicalAttributeId(Field backingField, List<AnnotatedMember> members) {
+        if (backingField != null) {
+            DomainLineage lineage = backingField.getAnnotation(DomainLineage.class);
+            if (lineage != null && lineage.attributeId() != null && !lineage.attributeId().isBlank()) {
+                return lineage.attributeId().trim();
+            }
+        }
+        if (members != null) {
+            for (AnnotatedMember member : members) {
+                DomainLineage lineage = member.getAnnotation(DomainLineage.class);
+                if (lineage != null && lineage.attributeId() != null && !lineage.attributeId().isBlank()) {
+                    return lineage.attributeId().trim();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Optional canonical {@code @DomainLineage.attributeId} values indexed by DTO JSON wire field name. */
+    public Map<String, String> canonicalAttributeIdsByWireField() {
+        return canonicalAttributeIdsByWire;
+    }
+
+    /** Returns the canonical {@code @DomainLineage.attributeId} for {@code wireField}, or {@code null} when undeclared. */
+    public String canonicalAttributeId(String wireField) {
+        if (wireField == null || wireField.isBlank()) {
+            return null;
+        }
+        return canonicalAttributeIdsByWire.get(wireField.trim());
     }
 
     /** Exact JSON property names, for use with {@link BulkFieldChanges#validate}. */

@@ -571,6 +571,62 @@ class BulkAuthorizationGuardTest {
     }
 
     @Test
+    void confirmationGuardMetadataPropagatesToItemExecutionAndCanonicalLineageMapPopulates() throws Exception {
+        BulkEditableFields compiled = BulkEditableFields.compile(
+                MAPPER,
+                MAPPER.constructType(LineageBulkUpdateDto.class),
+                MAPPER.readTree("{\"type\":\"object\",\"properties\":{\"salary\":{\"type\":\"number\"}}}"),
+                io.swagger.v3.oas.models.SpecVersion.V30,
+                Set.of()
+        );
+        assertThat(compiled.canonicalAttributeId("salary")).isEqualTo("workforce.employee.salary");
+
+        try (Harness harness = createHarness(null, false)) {
+            BulkEditableFields harnessFields = (BulkEditableFields) ReflectionTestUtils.getField(harness.engine, "fields");
+            when(harnessFields.canonicalAttributeIdsByWireField())
+                    .thenReturn(Map.of("salary", "workforce.employee.salary"));
+
+            List<BulkGuardContext> observedContexts = new ArrayList<>();
+            harness.engine.setAuthorizationGuard(new BulkAuthorizationGuard() {
+                @Override
+                public BulkGuardDecision authorizeProposalAdmission(BulkGuardContext context) {
+                    observedContexts.add(context);
+                    return BulkGuardDecision.allowed();
+                }
+
+                @Override
+                public BulkGuardDecision authorizeConfirmation(BulkGuardContext context) {
+                    observedContexts.add(context);
+                    return BulkGuardDecision.allowed(Map.of("praxis.bulk.receiptVerified", true));
+                }
+
+                @Override
+                public BulkGuardDecision authorizeItemExecution(BulkGuardContext context, Object targetIdentity) {
+                    observedContexts.add(context);
+                    return BulkGuardDecision.allowed();
+                }
+            });
+
+            BulkProposal proposal = harness.engine.evaluateUniform(OP_UNIFORM, uniformExplicitRequest("101"));
+            harness.engine.confirm(OP_UNIFORM, new BulkConfirmationRequest(proposal.proposalId()), "idem-m31-prop");
+
+            assertThat(observedContexts).hasSize(3);
+            assertThat(observedContexts.get(0).proposalGuardAttributes().get("praxis.bulk.fieldMap.0"))
+                    .isEqualTo("salary=workforce.employee.salary");
+            assertThat(observedContexts.get(2).proposalGuardAttributes().get("praxis.bulk.receiptVerified"))
+                    .isEqualTo(Boolean.TRUE);
+            assertThat(observedContexts.get(2).proposalGuardAttributes().get("praxis.bulk.fieldMap.0"))
+                    .isEqualTo("salary=workforce.employee.salary");
+        }
+    }
+
+    static class LineageBulkUpdateDto {
+        @org.praxisplatform.uischema.annotation.BulkEditable(modes = {BulkMode.UNIFORM_UPDATE, BulkMode.PER_ITEM_UPDATE})
+        @org.praxisplatform.uischema.annotation.DomainLineage(attributeId = "workforce.employee.salary")
+        public java.math.BigDecimal salary;
+    }
+
+    @Test
     void tenArgConstructorProviderTakesPrecedenceAndControllerAttachesGuardsToManualEngine() {
         // 1. Explicit 10-arg constructor provider cannot be overwritten by bindAuthorizationGuards / attachDefaultAuthorizationGuards
         try (AnnotationConfigApplicationContext explicitCtx = new AnnotationConfigApplicationContext();
@@ -1141,6 +1197,7 @@ class BulkAuthorizationGuardTest {
                 withSettings().mockMaker(org.mockito.MockMakers.INLINE));
         when(fields.writableFields(any())).thenReturn(Set.of("departmentId", "salary", "title"));
         when(fields.clearableFields(any())).thenReturn(Set.of("title"));
+        when(fields.canonicalAttributeIdsByWireField()).thenReturn(Map.of());
 
         BulkOperationControlExpectation expectation = new BulkOperationControlExpectation(
                 1L, "sha256:" + "a".repeat(64), "rev-1"
