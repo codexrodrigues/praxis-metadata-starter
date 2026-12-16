@@ -7,7 +7,7 @@
 
 ## Escopo de validacao (JSON)
 
-- x-ui de campo (por propriedade OpenAPI): `x-ui-field.schema.json`
+- x-ui de campo (por propriedade OpenAPI): `x-ui-field.schema.json` (também empacotado em `META-INF/praxis/spec/x-ui-field.schema.json` e validável programaticamente via `XUiFieldSchemaRegistry.findUnknownTopLevelKeys(...)` / `allowedTopLevelKeys()`)
 - x-ui em nivel de operacao (por path+operation do OpenAPI): `x-ui-operation.schema.json`
 - determinacoes backend reativas em formularios: `reactive-determinations.md`
 - campos customizados por tenant e fatos de dominio: `custom-fields-and-resource-facts.md`
@@ -20,6 +20,7 @@
 
 ## Especificações complementares e RFCs
 
+- Conceitos fundamentais e guia de annotations tipadas: [Hub de Conceitos Fundamentais](../concepts/index.md) e [Guia Prático de Annotations Tipadas `x-ui`](../guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - Operações em lote metadata-driven: [lifecycle governado](BULK-OPERATION-LIFECYCLE.md) especifica provider, perfil efetivo, composição e publication/suspension duráveis do descriptor.
 - Capacity bulk: [ocupação e provas operacionais](BULK-CAPACITY-OCCUPANCY.md) documenta instalação, isolamento de ocupação e limites de execução.
 - Administração local de capacidade: [contrato e roteiro operacional](BULK-CAPACITY-LOCAL-ADMINISTRATION.md), com `INSPECT` e `FENCE` explícitos.
@@ -110,7 +111,7 @@
 
 - `type` (FieldDataType): `text | number | email | date | password | file | url | boolean | json`
 - `controlType` (FieldControlType): ver enum completo no JSON Schema
-- `numericFormat` (NumericFormat): `integer | decimal | currency | scientific | time | date | date-time | duration | number | fraction | percent`
+- `numericFormat` (NumericFormat): `integer | year | decimal | currency | scientific | time | date | date-time | duration | number | fraction | percent` (sentinela padrão `auto` não é emitida)
 - `x-ui.chart.kind`: `bar | combo | horizontal-bar | line | pie | donut | area | stacked-bar | stacked-area | scatter | funnel | pyramid | treemap | gauge`
 - `x-ui.chart.source.kind`: `praxis.stats | derived`
 - `x-ui.analytics.intent`: `ranking | trend | distribution | composition | comparison | correlation`
@@ -122,7 +123,7 @@
 - `x-ui.fieldAccess.*ForAuthorities`: authorities canonicas do host, alinhadas ao contexto de seguranca usado por surfaces/actions. Elas nao sao automaticamente equivalentes a `x-ui.resource.capabilities` ou ao runtime context `capabilities` sem mapeamento explicito do host
 - `x-ui.shortcuts[].tone`: `neutral | info | success | warning`
 - `x-ui.inlineQuickPresets.position`: `auto | footer | start | end`
-- `x-ui.inlineOverlay.applyMode`: `auto | explicit`
+- `x-ui.inlineOverlay.applyMode`: `auto | explicit | immediate | onDone | confirm`
 - `x-domain-governance.annotationType`: `privacy | security | compliance`
 - `x-domain-governance.classification`: `public | internal | confidential | restricted`
 - `x-domain-governance.dataCategory`: `credential | sensitive_personal | personal | financial | operational | legal`
@@ -145,11 +146,17 @@
 
 ## Precedencia (normativa)
 
+No `CustomOpenApiResolver.resolveSchemaWithPrecedence`, a precedência efetiva segue esta ordem:
+
 1. Defaults de `@UISchema` (ou equivalente no backend)
-2. Deteccao automatica (OpenAPI type/format/enum + heuristicas por nome)
+2. Deteccao automatica (OpenAPI type/format/enum + heuristicas por nome e `@Filterable` range)
+2.5. `UISchemaPreset` + `@MicroVisualization`
 3. Valores explicitos de `@UISchema`
-4. Bean Validation (ex.: NotBlank/Size/Pattern -> chaves de validacao no `x-ui`)
-5. `extraProperties`/`custom.*` (precedencia maxima)
+4. Bean Validation (ex.: `@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@Pattern`, `@Email` -> chaves de validacao no `x-ui`)
+4.2. Annotations tipadas `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange` e `@UiInlineOverlay`
+4.5. `valuePresentation` (ex.: `NumericFormat.FRACTION` -> `percentage`)
+4.6. `@ResourceReference` (binding de Quick View / superfície relacionada)
+5. `extraProperties`/`custom.*` (precedencia maxima, seguido por herança via `FilterFieldMetadataInheritanceSupport`)
 
 - Para display/read-only, `valuePresentation` define formatacao escalar; `presentation` define a semantica visual readonly/list/table-cell; `format` permanece como override explicito quando presente no consumidor.
 

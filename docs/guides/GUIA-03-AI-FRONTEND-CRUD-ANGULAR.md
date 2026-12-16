@@ -97,7 +97,7 @@ Entrada:
 
 ## Dependencias frontend minimas
 
-Para um fluxo completo de recurso na linha ativa `@praxisui/*` (`9.0.0-beta.*` / `latest` correspondente ao trem Angular do host):
+Para um fluxo completo de recurso na linha ativa `@praxisui/*` (`10.0.0-rc.*` / `latest` correspondente ao trem Angular do host):
 
 ```bash
 npm i @angular/animations @angular/cdk @angular/material
@@ -108,8 +108,9 @@ Para um app Angular novo, resolva tambem o fecho completo de peer dependencies d
 
 Referencia de linha ativa:
 
-- `praxis-metadata-starter`: linha `9.x` (`9.0.0-rc.*` ou estavel mais recente no Maven Central)
-- `@praxisui/*`: linha `9.0.0-beta.*` no npm (`dist-tag=latest`)
+- `praxis-metadata-starter`: linha `8.x` (`8.0.0-rc.225` ou estavel mais recente no Maven Central)
+- `@praxisui/*`: linha `10.0.0-rc.*` no npm (`dist-tag=latest`, 22 pacotes)
+- Conceitos fundamentais e contratos consumidos pelo runtime (incluindo `x-ui.sortable` via `ResourceSortRegistry`, `_fieldAccess` para mascaramento/read-only server-side, `emptyText` vs `fallbackText` em `@MicroVisualization` e annotations tipadas `x-ui`): consulte o [Hub de Conceitos Fundamentais](../concepts/index.md).
 
 ## Contratos canonicos de runtime
 

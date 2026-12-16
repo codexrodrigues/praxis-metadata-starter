@@ -81,8 +81,9 @@ Regra:
 
 Campos exportaveis podem declarar apresentacao serializavel por meio de
 `CollectionExportFieldPresentation`. Essa apresentacao inclui semantica como
-`currency`, `date`, `boolean`, `format`, `locale`, `currency`, labels booleanos
-e `nullDisplay`. A apresentacao enviada pelo cliente deve ser tratada como
+`currency`, `date`, `boolean`, `format`, `locale`, labels booleanos e `nullDisplay`
+(inclusive `NumericFormat.YEAR` serializado sem separador de milhar como `"0"`), alem de validar
+`sort` pelo `ResourceSortRegistry` (*fail-closed*). A apresentacao enviada pelo cliente deve ser tratada como
 intencao materializada e reconciliada contra a allowlist do recurso; ela nao
 autoriza campo nem regra de negocio por si so.
 
@@ -181,3 +182,9 @@ Antes de publicar exportacao em um recurso:
 - XLSX protege contra formula injection e so aparece em capabilities quando o recurso
   suporta exportacao Excel real.
 - teste HTTP cobre sucesso, limite/truncamento e campo rejeitado.
+
+## Referências
+
+- [Core Resource Service](CORE-RESOURCE-SERVICE.md)
+- [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
+- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md)

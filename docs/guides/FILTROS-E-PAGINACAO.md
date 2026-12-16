@@ -66,8 +66,14 @@ pelo cliente em autorização; mantenha `ResourceFilterAccessScope` no serviço.
 - **Herança de metadados em `/schemas/filtered`:** campos de um `GenericFilterDTO` associados ao
   respectivo `ResponseDTO` (via `CustomOpenApiResolver.registerFilterResponsePair` ou
   `filterSchemaInheritanceOpenApiCustomizer`) herdam automaticamente metadados omitidos — como
-  `icon`, `endpoint`, `valueField`, `displayField` e `options` — a partir da propriedade correspondente do
-  `ResponseDTO`, preservando qualquer declaração explícita no `FilterDTO`.
+  `icon`, `endpoint`, `valueField`, `displayField` e `options` — além da herança tipada via
+  `FilterFieldMetadataInheritanceSupport` para chaves de `@UiFormat` (`currency`, `locale`,
+  `decimalPlaces`, `currencyPosition`, `showCurrencySymbol`, `allowNegative`, `displayFormat`) em
+  filtros compatíveis (sem propagar moeda para `LIKE`, booleanos, `SIZE_*` ou `IN_LAST_DAYS`/`IN_NEXT_DAYS`),
+  preservando qualquer declaração explícita no `FilterDTO`.
+- **Filtros inline ricos:** use `@Filterable(inline = true)` combinado com `@UiInlineOverlay`,
+  `@UiRange` (`PRICE_RANGE`/`INLINE_CURRENCY_RANGE`) e `@UiDateRange` (`DATE_RANGE`/`INLINE_DATE_RANGE`) —
+  veja o [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md).
 - **Busca ampla primária (`@Filterable(primarySearch = true)`):** sinaliza o campo de busca textual
   unificada (`relations = {...}`) com `x-ui.primarySearch = true` para hidratação imediata da caixa
   de busca principal (*omnibox*) em `@praxisui/table`.
@@ -108,11 +114,12 @@ protected ResourceFilterAccessScope<Funcionario> resolveResourceFilterAccessScop
 
 <a id="ordenacao-com-filtros"></a>
 <details>
-<summary><strong>Ordenação com filtros</strong></summary>
+<summary><strong>Ordenação com filtros (<code>@DefaultSortColumn</code> e <code>ResourceSortRegistry</code>)</strong></summary>
 
 - Se o parâmetro `sort` não for informado, aplica-se a ordenação padrão definida pela entidade (`@DefaultSortColumn`).
-- Para ordenar explicitamente: `?sort=nome,asc&sort=departamento,desc`.
-- Direcao de sort diferente de `asc` ou `desc` e rejeitada como erro de cliente; ela nao e convertida silenciosamente para `asc`.
+- Para ordenar explicitamente, envie o nome público da propriedade do `ResponseDTO`: `?sort=nome,asc&sort=departamentoNome,desc`.
+- O **`ResourceSortRegistry`** valida e traduz ordenações em modo ***fail-closed*** (priorizando `@UISchema(sortable = false)`, identidade canônica, aliases do service, `@UISchema(sortPath = ...)`, `DtoEntityPathResolver` e `relation` do `FilterDTO`, com suporte a **`LEFT JOIN` sort** para associações opcionais).
+- Direção de sort diferente de `asc` ou `desc`, ou propriedade não registrada como ordenável, é rejeitada como erro de cliente; ela não é convertida silenciosamente para `asc`. Consulte [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md).
 
 </details>
 
@@ -144,7 +151,7 @@ protected ResourceFilterAccessScope<Funcionario> resolveResourceFilterAccessScop
 <summary><strong>Por que este filtro é diferente (zero boilerplate, pronto pra produção)</strong></summary>
 
 - Expressivo e seguro: você declara no DTO e o Starter gera a Specification JPA correta.
-- Cobertura completa (26 operações): de LIKE/IN/BETWEEN a datas relativas (últimos/próximos N dias) e tamanho de coleções.
+- Cobertura completa (27 operações): de LIKE/IN/BETWEEN a datas relativas (últimos/próximos N dias), `EFFECTIVE_ON_DATE` e tamanho de coleções.
 - Relações sem dor: use `relation="a.b.campo"` para navegar por joins de forma legível.
 - Ordem previsível: integrado à ordenação padrão e ao `PageableBuilder` para requests consistentes.
 
@@ -157,9 +164,8 @@ protected ResourceFilterAccessScope<Funcionario> resolveResourceFilterAccessScop
 - Campos `enum` não precisam de `endpoint`: as opções são derivadas diretamente do schema OpenAPI (o array `enum`).
 - Quando o campo `enum` declarar `@UISchema(optionItems = {@UiOption(...)})` ou `optionEnum = MeuEnum.class` (mutuamente exclusivos; `@UISchema(options = "...")` stringificado está `@Deprecated(since = "2.1.0")`), os valores aceitos continuam vindo do `enum`; a anotação tipada enriquece rótulos, ícones (`snake_case` minúsculo) e tons (`QuickFilterTone`) das opções correspondentes ao valor canônico.
 - Para `array` de `enum`, o schema é “array de enum” e a UI renderiza multi‑select automaticamente.
-- Use `endpoint` (`/options/filter`) apenas para catálogos dinâmicos/relacionais (`id/label`), não para `enum` estático.
-- No Angular, `endpoint` é normalizado para `resourcePath`, e `displayField`/`valueField` são normalizados para `optionLabelKey`/`optionValueKey`.
-- Para catálogos remotos enterprise, prefira publicar `endpoint=/{resource}/options/filter`, `valueField="id"` e `displayField="label"` de forma explícita.
+- Use `endpoint` (`/options/filter`) apenas para compatibilidade com catálogos dinâmicos legados (`OptionDTO`); para novos recursos corporativos, registre a fonte no `OptionSourceRegistry` (`OptionSourceDescriptor` + `EntityLookupDescriptor`) para publicar o contrato governado `x-ui.optionSource` (`/option-sources/{sourceKey}/options/filter` e `/by-ids`), nunca para `enum` estático.
+- No Angular, contratos legados com `endpoint`/`displayField`/`valueField` continuam normalizados para `resourcePath`, `optionLabelKey` e `optionValueKey`, enquanto `x-ui.optionSource` entrega o contrato completo de pesquisa, reload por IDs, diálogo e cascata.
 
 </details>
 
@@ -296,7 +302,7 @@ O motor `GenericSpecificationsBuilder` foi projetado para suportar `FilterDTO`s 
    - `resolveResourceFilterAccessScope()` injeta o predicado de isolamento organizacional (`tenantId` / `empresaId`) na raiz de todas as consultas, garantindo que índices compostos `(empresa_id, ...)` sejam sempre aproveitados.
    - Para listagens profundas ou *infinite scroll* sobre milhões de registros, utilize `POST /{resource}/filter/cursor` (*Keyset Pagination*), que navega por chave de ordenação estável sem `OFFSET` linear e sem `COUNT(*)` global.
 6. **Auditoria Estática e Derivação Automática de Índices B-Tree e PostgreSQL GIN (`FilterableIndexAdvisor`):**
-   - A classe `org.praxisplatform.uischema.filter.index.FilterableIndexAdvisor` inspeciona estaticamente a entidade JPA, o `FilterDTO` (`@Filterable`) e o `StatsFieldRegistry` (`analyze(Entity.class, FilterDTO.class, statsFieldRegistry)`), verificando se as colunas de igualdade, intervalos SARGable, chaves estrangeiras `@ManyToOne` e FKs inversas de correlação `EXISTS` (`@OneToMany` / `@OneToOne(mappedBy)`) já possuem cobertura em `@Table(indexes = ...)` (`missingRecommendations()`).
+   - A classe `org.praxisplatform.uischema.authoring.FilterableIndexAdvisor` inspeciona estaticamente a entidade JPA, o `FilterDTO` (`@Filterable`) e o `StatsFieldRegistry` (`analyze(Entity.class, FilterDTO.class, statsFieldRegistry)`), verificando se as colunas de igualdade, intervalos SARGable, chaves estrangeiras `@ManyToOne` e FKs inversas de correlação `EXISTS` (`@OneToMany` / `@OneToOne(mappedBy)`) já possuem cobertura em `@Table(indexes = ...)` (`missingRecommendations()`).
    - Além disso, `report.toPostgresDdl()` gera automaticamente o DDL idempotente para Flyway/Liquibase contendo `CREATE EXTENSION IF NOT EXISTS pg_trgm;`, índices `USING gin (LOWER(<col>) gin_trgm_ops)` para colunas textuais de `LIKE` / `ENDS_WITH` / `buscaAmpla` (`relations = {...}`), `varchar_pattern_ops` para `STARTS_WITH` e índices B-Tree para chaves e intervalos.
 
 </details>
@@ -305,7 +311,7 @@ O motor `GenericSpecificationsBuilder` foi projetado para suportar `FilterDTO`s 
 <details>
 <summary><strong>Vantagem competitiva (por números)</strong></summary>
 
-- 26 operações prontas de filtro — sem escrever Specifications na mão
+- 27 operações prontas de filtro — sem escrever Specifications na mão
 - Até 18 operações públicas por recurso — manutenção, filtros, paginação por cursor, options id/label, option-sources, stats e schemas
 - Redução de ~97% no payload da documentação por grupo OpenAPI — com cache inteligente
 

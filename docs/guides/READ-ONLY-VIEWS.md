@@ -137,7 +137,7 @@ public class VendaResumoService extends AbstractReadOnlyResourceService<
             .categoricalGroupByBucket("regional", "regional")
             .categoricalGroupByBucket("categoria", "categoria")
             .temporalTimeSeriesField("dataCompetencia", "dataCompetencia")
-            .numericDistributionField("valorTotal", "valorTotal")
+            .numericHistogramMeasureField("valorTotal", "valorTotal")
             .numericMeasureField("valorTotal", "valorTotal")
             .build();
 
@@ -147,7 +147,7 @@ public class VendaResumoService extends AbstractReadOnlyResourceService<
     }
 
     @Override
-    protected ResourceMapper<VendaResumo, VendaResumoDTO, ?, ?, Long> getMapper() {
+    protected ResourceMapper<VendaResumo, VendaResumoDTO, ?, ?, Long> getResourceMapper() {
         return mapper;
     }
 
@@ -222,8 +222,9 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
 ### 6) Filtros, ordenacao e semantica de display
 
 - Use `@Filterable` no `FilterDTO` (`LIKE`, `EQUAL`, `IN`, `BETWEEN`, `IN_LAST_DAYS`) para `GenericSpecificationsBuilder`.
-- Defina `@DefaultSortColumn` na entidade para ordenacao padrao e `@OptionLabel` para projecao automatica de `OptionDTO`.
-- O starter publica `x-ui.valuePresentation` automaticamente para `currency` (`UISchemaPreset.MONEY` / `NumericFormat.CURRENCY`), `percentage`, `date`, `datetime`, `time`, `number` e `boolean`.
+- Defina `@DefaultSortColumn` na entidade para ordenacao padrao (e configure `@UISchema(sortPath = ...)` / `sortable = false` conforme o `ResourceSortRegistry` *fail-closed*) e `@OptionLabel` para projecao automatica de `OptionDTO`.
+- O starter publica `x-ui.valuePresentation` automaticamente para `currency` (`UISchemaPreset.MONETARY_AMOUNT` / `NumericFormat.CURRENCY`), `percentage` (`NumericFormat.FRACTION`), `date`, `datetime`, `time`, `number` e `boolean`.
+- Para endpoints analíticos read-only que exigem sigilo agregacional por coorte, veja [Declarative `k-anonymity` (`READ-ONLY-K-ANONYMITY-RFC.md`)](../technical/READ-ONLY-K-ANONYMITY-RFC.md).
 
 </details>
 
@@ -245,5 +246,8 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
 - [`AbstractReadOnlyResourceService`](../apidocs/org/praxisplatform/uischema/service/base/AbstractReadOnlyResourceService.html)
 - [`@Filterable`](../apidocs/org/praxisplatform/uischema/filter/annotation/Filterable.html)
 - [Filtros e Paginacao](FILTROS-E-PAGINACAO.md)
+- [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
+- [Receitas Analíticas Verificadas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md)
+- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md)
 
 </details>

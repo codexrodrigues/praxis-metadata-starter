@@ -179,6 +179,15 @@ locks e validar o ETag antes dos efeitos de domínio. Pode reutilizar
 `executeVersionedMutation` do service. Regras, dependências e efeitos pertencem ao
 domínio; nenhum dispatcher de comandos é inferido de palavras ou caminhos.
 
+## Governança de Autorização, Multi-Réplica e Preview Mascarado
+
+Para hosts corporativos com controle de acesso granular sobre operações em lote:
+
+- **`BulkAuthorizationGuard` SPI:** beans `BulkAuthorizationGuard` registrados no contexto são anexados automaticamente pelo `AbstractBulkGovernedResourceController` via `attachDefaultAuthorizationGuards(...)` e executados em modo *fail-closed* nas etapas `authorizeProposalAdmission`, `authorizeCohortSelection`, `authorizeConfirmation` e `authorizeItemExecution` (qualquer decisão `DENIED`, `UNAVAILABLE`, `null` ou exceção aborta a fase antes de persistir propostas ou mutar entidades).
+- **Guarda de coorte `QUERY` pré-carga:** na seleção por filtro, a autorização e o escopo da coorte são aplicados antes do carregamento em lote de `currentVersion`.
+- **Integridade multi-réplica:** a confirmação em duas fases valida `proposalGuardAttributes` entre a avaliação retida e a execução confirmada, além de invocar `authorizeItemExecution` imediatamente antes de cada mutação de item.
+- **Preview não persistente mascarado (`dryRun`):** na avaliação, a árvore bruta (`rawTree`) é capturada antes do mascaramento de saída para avaliação interna sem persistência, aplicando governança e mascaramento na projeção de resposta do preview com mapeamento canônico de `attributeId`.
+
 ## Invariantes operacionais e limites
 
 Durante a avaliação, `bulkDomainAdapter.discardEvaluationState` limpa o contexto

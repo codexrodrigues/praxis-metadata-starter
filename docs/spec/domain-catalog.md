@@ -84,7 +84,7 @@ Isso explicita que `aiUsage.visibility = "deny"` ou `"mask"` governa o **valor e
 
 ### Finalidade Legal LGPD em Surfaces e Actions (`LegalTreatmentPurpose`)
 
-`@UiSurface` e `@WorkflowAction` aceitam `legalPurpose = LegalTreatmentPurpose.*` (`UNSPECIFIED`, `HUMAN_RESOURCES_ADMINISTRATION`, `PAYROLL_AND_TAX_COMPLIANCE`, `OFFICIAL_HEALTH_EXPERTISE`, `SOCIAL_SECURITY_AND_BENEFITS`, `ACTIVE_PUBLIC_TRANSPARENCY_LAI`, `EXTERNAL_AUDIT_CONTROL`, `EMPLOYEE_SELF_SERVICE`, `STATUTORY_LEGAL_OBLIGATION`) e `legalBasisRef = "..."` (ex.: `"LGPD:ART_7_III"`, `"LGPD:ART_11_II_A"`, `"Lei 8.112/1990 art. 202"`). Quando declarados, são publicados nos catálogos `/schemas/surfaces`, `/schemas/actions` e nos nós `surface` e `action` de `/schemas/domain` (validados por `SemanticMetadataReviewer` via `legal-basis-without-legal-purpose` e `legal-purpose-without-legal-basis-ref`).
+`@UiSurface` e `@WorkflowAction` aceitam `legalPurpose = LegalTreatmentPurpose.*` (`UNSPECIFIED`, `HUMAN_RESOURCES_ADMINISTRATION`, `PAYROLL_AND_TAX_COMPLIANCE`, `OFFICIAL_HEALTH_EXPERTISE`, `SOCIAL_SECURITY_AND_BENEFITS`, `ACTIVE_PUBLIC_TRANSPARENCY_LAI`, `EXTERNAL_AUDIT_CONTROL`, `EMPLOYEE_SELF_SERVICE`, `STATUTORY_LEGAL_OBLIGATION`, `CONSENT`, `CONTRACT_EXECUTION`, `LEGITIMATE_INTEREST`, `VITAL_INTEREST`, `CREDIT_PROTECTION`, `JUDICIAL_DEFENSE`, `FRAUD_PREVENTION`, `REGULATORY_COMPLIANCE`) e `legalBasisRef = "..."` (ex.: `"LGPD:ART_7_III"`, `"LGPD:ART_11_II_A"`, `"Lei 8.112/1990 art. 202"`). Quando declarados, são publicados nos catálogos `/schemas/surfaces`, `/schemas/actions` e nos nós `surface` e `action` de `/schemas/domain` (validados por `SemanticMetadataReviewer` via `legal-basis-without-legal-purpose` e `legal-purpose-without-legal-basis-ref`).
 
 ## Vocabulario Canonico
 

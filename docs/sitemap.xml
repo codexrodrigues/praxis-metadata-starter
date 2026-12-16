@@ -97,6 +97,57 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/self-describing-apis.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/semantic-resource-model.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/ui-schema-vs-data-schema.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/ui-schema.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/CONTROLTYPE-HEURISTICA.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/declarative-ui.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/schema-driven-ui.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/dynamic-component-rendering.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/headless-ui-and-design-systems.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/metadata-driven-backend-agnostic.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/configuration-driven-development.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/rules-engines-and-specifications.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/domain-governance-lineage-and-authz.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/governed-bulk-operations.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/ai-native-domain-ontology-and-grounding.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/analytics-explainability-and-epistemic-intelligence.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/concepts/semantic-contract-verification.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/examples/index.html</loc>
   </url>
   <url>

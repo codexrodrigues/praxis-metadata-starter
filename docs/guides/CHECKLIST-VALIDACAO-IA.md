@@ -38,7 +38,7 @@ metadata-driven no baseline atual ou um frontend Angular.
 
 - `FilterDTO` implementa `GenericFilterDTO` e usa `@Filterable` com matriz rica de operadores (`LIKE`, `EQUAL`, `IN`, `BETWEEN`, `IN_LAST_DAYS` quando aplicavel)
 - campos com sufixo ou relacionamento declaram `relation = "..."` explicito (ex.: `statusIn` -> `relation = "status"`, `departamentoId` -> `relation = "departamento.id"`)
-- `/filter` e `/filter/cursor` respeitam sort e limites
+- `/filter` e `/filter/cursor` respeitam `ResourceSortRegistry` (*fail-closed*, incluindo `LEFT JOIN` sort e rejeição `400 INVALID_SORT_FIELD` para propriedades não ordenáveis) e limites
 - `/locate` retorna resposta coerente
 
 ## 6. Estatisticas Analiticas (`/stats/*`)
@@ -53,9 +53,9 @@ metadata-driven no baseline atual ou um frontend Angular.
 - `ETag` e `X-Schema-Hash` estao presentes (`If-None-Match` retorna `304` quando o schema nao muda)
 - `x-ui.resource.idField` esta resolvido corretamente (`@ResourceIdentity` no Controller e `ResponseDTO`, `@QuickFilter` no Controller usando `criteria = @FilterCriterion(...)` sem `filter` raw legado)
 - em request schemas com campos relacionais `...Id`, o `idField` nao e sequestrado pelo id da relacao
-- todos os campos dos DTOs possuem a triade completa: `@Schema(description = ...)` de negocio em PT-BR, `@UISchema` (`UISchemaPreset`, `FieldControlType`, `group`, `order`, `icon` em `snake_case` minusculo, `NumericFormat`, `optionItems = {@UiOption(...)}` / `optionEnum` em opcoes fechadas) e `@DomainGovernance` (`preset = DomainGovernancePreset.*`, `exportable`, `@AiUsagePolicy`) + `@DomainLineage` (quando projetado de entidade, sem enfraquecer a governanca da origem — validado pelo gate `P50` `lineage-governance-weakened`)
+- todos os campos dos DTOs possuem a triade completa: `@Schema(description = ...)` de negocio em PT-BR, `@UISchema` (`UISchemaPreset`, `FieldControlType`, `group`, `order`, `icon` em `snake_case` minusculo, `NumericFormat`, `optionItems = {@UiOption(...)}` / `optionEnum` em opcoes fechadas), annotations tipadas `@UiFormat`/`@UiRange`/`@UiPresentation`/`@UiDateRange`/`@UiInlineOverlay` e `@DomainGovernance` (`preset = DomainGovernancePreset.*`, `exportable`, `@AiUsagePolicy`, enforcement runtime em `_fieldAccess` via `ResourceGovernanceInterceptor`) + `@DomainLineage` (quando projetado de entidade, sem enfraquecer a governanca da origem — validado pelo gate `P50` `lineage-governance-weakened`)
 - `@ResourceFact` declara contrato explicito de autoridade (`authority`, `evaluationPhase`, `missingValuePolicy`, `scope`, omitindo `resourceKey` redundante em `@ApiResource` controllers e seu `<R>` `ResponseDTO`) validado por `SemanticMetadataReviewer.reviewResourceFacts(...)`, e `@DeterminationOutput("campo")` e usado no lugar de pares redundantes `response == field`
-- `SemanticMetadataReviewer` (`review`, `reviewResourceController`, `reviewOptionSourceRegistry`, `reviewStrictGovernance`, `reviewResourceFacts`), `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics` e `FilterableIndexAdvisor` passam sem violacoes no teste JUnit do host
+- `SemanticMetadataReviewer` (`review`, `reviewResourceController`, `reviewSortContract`, `reviewOptionSourceRegistry`, `reviewStrictGovernance`, `reviewResourceFacts`), `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry` (`findUnknownTopLevelKeys`), `OptionSourcePublicationDiagnostics` e `FilterableIndexAdvisor` passam sem violacoes no teste JUnit do host
 
 ## 8. DTOs, mapeamentos e service
 
@@ -92,8 +92,9 @@ metadata-driven no baseline atual ou um frontend Angular.
 
 ## Referencias publicas
 
-- guias principais: `GUIA-01-AI-BACKEND-APLICACAO-NOVA.md`, `GUIA-02-AI-BACKEND-CRUD-METADATA.md`, `GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md`
-- views / somente leitura: `READ-ONLY-VIEWS.md`
-- exportacao de colecoes: `COLLECTION-EXPORT.md`
+- guias principais: [Guia 00 — Blueprint Completo (20 Pilares)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md), [Guia 01 — Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md), [Guia 02 — Recurso Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 03 — Frontend Angular](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
+- conceitos fundamentais: [Hub de Conceitos Fundamentais](../concepts/index.md)
+- views / somente leitura: [Recursos Somente Leitura](READ-ONLY-VIEWS.md)
+- exportacao de colecoes: [Exportação de Coleções](COLLECTION-EXPORT.md)
 - repositorio Git do runtime Angular: `https://github.com/codexrodrigues/praxis-ui-angular`
 - pacotes npm relevantes: `@praxisui/core`, `@praxisui/table`, `@praxisui/dynamic-form`, `@praxisui/crud`, `@praxisui/list`

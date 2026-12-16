@@ -1,24 +1,42 @@
-# Metadata-driven & Backend-agnostic
+# Metadata-driven & Backend-agnostic (Padrões Abertos e Zero Vendor Lock-in)
 
 ## Definição
 
-Uma arquitetura **Metadata-driven & Backend-agnostic** desacopla a implementação interna do servidor (persistência, framework web, linguagem) dos consumidores de interface e automação por meio de um contrato declarativo intermediário baseado em padrões abertos (OpenAPI + JSON Schema + extensões semânticas). Na **Praxis Platform**, isso permite que recursos, regras, ações, dados e políticas sejam descritos uma vez e operados por **interfaces tradicionais, interfaces generativas, agentes de IA e integrações**, construindo aplicações legíveis e operáveis por IA por definição.
+Uma arquitetura **Metadata-driven & Backend-agnostic** desacopla a implementação interna do servidor (banco relacional, ORM, framework web ou linguagem) de seus consumidores visuais e automatizados por meio de contratos declarativos sobre padrões abertos. Na **Praxis Platform**, recursos, regras, ações, dados e políticas são descritos uma vez e operados uniformemente por **interfaces tradicionais, interfaces generativas, agentes de IA e integrações**, sem *vendor lock-in* de frontend, de provedor de nuvem ou de modelo de IA.
 
-## Como o `praxis-metadata-starter` implementa
+---
 
-- **Contrato neutro em JSON**: toda a inteligência das anotações Java (`@ApiResource`, `@ResourceIntent`, `@UISchema`, `@Filterable`, `@UiSurface`, `@WorkflowAction`, `@DomainGovernance`) é compilada em documentos HTTP padronizados (`/v3/api-docs`, `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions` e `/{resource}/capabilities`).
-- **Independência de consumidor**:
-  - O runtime Angular oficial (`@praxisui/*`) consome esses endpoints sem acoplamento a classes Java.
-  - O **`/praxis/cockpit`** consome exatamente os mesmos endpoints usando JavaScript puro no navegador.
-  - Agentes de IA e o `praxis-config-starter` ingerem `/schemas/domain` e `/schemas/catalog` para grounding sem precisar ler o código-fonte do host.
-- **Operações padronizadas**: convenções canônicas de paginação, ordenação, `POST .../filter`, `/options/filter`, `/options/by-ids`, `/stats/*` e `/actions/{actionKey}` permitem que clientes genéricos operem qualquer recurso novo imediatamente.
+## Pilha de Padrões Abertos de Borda
 
-## Referências internas
+Todo contrato publicado na borda HTTP da plataforma apoia-se em especificações abertas e auditáveis — nunca em protocolos binários proprietários nem DSLs fechadas:
 
-- [Visão geral da arquitetura](../architecture-overview.md)
-- [Guia de AI Backend — Aplicação Nova](../guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
+| Camada | Padrão Aberto Utilizado | Como Garante Independência na Praxis |
+| --- | --- | --- |
+| **Estrutura & Contratos de UI** | **OpenAPI 3.0** + **JSON Schema Draft 2020-12** | `/schemas/filtered`, `/schemas/catalog` e os 6 schemas normativos empacotados (`x-ui-field`, `x-ui-resource`, `x-ui-operation`, `x-ui-chart`, `x-ui-analytics`, `bulk-protocol`) permitem validar e consumir contratos em qualquer linguagem. |
+| **Regras & Condicionais** | **JSON Logic** | Um único dialeto serializável em JSON é validado e executado tanto em TypeScript (`@praxisui/core`) quanto em Java 21 puro (`praxis-rules-engine`). |
+| **Transporte, Cache & Concorrência** | **HTTP RFC 9110** (`ETag`, `If-Match`, `If-None-Match`, `Idempotency-Key`, `Vary`) + **RFC 7807** (`ProblemDetail`) + **HATEOAS** (`_links`) | Clientes HTTP genéricos, gateways, `@praxisui/*` e agentes tratam concorrência otimista, revalidação e erros estruturados por padrão web. |
+| **Autorização & Políticas** | **OPA Rego v1** (`praxis-authz-opa`) | Políticas de acesso, escopo RLS e mascaramento compilam para *bundles* OPA abertos e verificáveis fora do código de negócio. |
+| **Agentes & UI Generativa** | **MCP (Model Context Protocol)** + **A2UI v1.0** (`praxis-config-starter`) | Ferramentas e superfícies generativas são expostas via protocolos abertos, compatíveis com provedores de IA intercambiáveis. |
+| **Inteligência Estatística Poliglota** | **`praxis.intelligence/v1`** (HTTP + `ndjson+gzip` + 11 JSON Schemas) | Integra o runtime JVM ao sidecar Python *stateless* (`Polars`/`NumPy`/`SciPy`/`Statsmodels`) sem dependência de Arrow, Netty ou protocolo proprietário. |
 
-## Referências públicas
+---
 
-- [OpenAPI Initiative](https://www.openapis.org/)
-- [Martin Fowler — Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)
+## Operações Canônicas Padronizadas (Independência de Consumidor e Provedor)
+
+- **Independência no consumidor:** `@praxisui/*` (Angular), o `/praxis/cockpit` (JavaScript puro), `praxis-config-starter` (agentes MCP/A2UI), ou clientes React/Vue/mobile/CLI operam qualquer recurso novo sem acoplamento a classes Java através de convenções fixas:
+  - Consulta, busca e localização: `GET /{id}`, `POST /filter`, `POST /filter/cursor`, `POST /locate`
+  - Lookups governados: `POST /option-sources/{sourceKey}/options/filter`, `GET|POST .../options/by-ids`
+  - Descoberta e capacidades: `/schemas/{filtered,catalog,domain,surfaces,actions}` e `/{resource}/capabilities`
+  - Ciclo de vida, lote e exportação: `PATCH /{id}/{intent}`, `POST /{id}/actions/{actionKey}`, `POST /{id}/duplicate-draft`, protocolo Bulk em 9 rotas e `POST /export`
+  - Analytics e inteligência: `POST /stats/{group-by,timeseries,distribution,comparison}`, `GET|POST /stats/recipes` e endpoints *opt-in* `/stats/{inference,anomalies,simulation,counterfactual}`
+- **Independência no provedor:** embora `AbstractBaseResourceService` forneça implementação pronta sobre Spring Data JPA, o contrato de `BaseResourceService`, `DuplicateDraftResourceService` e `OptionSourceProvider` permite adaptar serviços não-JPA, legados ou externos mantendo exatamente a mesma borda HTTP/OpenAPI.
+
+---
+
+## Referências Cruzadas
+
+- [Visão Geral do Ecossistema Praxis Platform](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Visão Arquitetural](../architecture-overview.md)
+- [Ontologia de Domínio e Arquitetura AI-Native](ai-native-domain-ontology-and-grounding.md)
+- [Conformidade da Especificação (`CONFORMANCE`)](../spec/CONFORMANCE.md)
+- [Referências públicas: OpenAPI Initiative](https://www.openapis.org/) · [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)

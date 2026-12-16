@@ -4,19 +4,19 @@ Esta é a trilha principal de leitura para uma pessoa ou uma LLM que queira impl
 
 ## Ordem recomendada
 
-0. [Guia 00 - Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html)
-1. [Guia 01 - Backend - Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.html)
-2. [Guia 02 - Backend - Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.html)
-3. [Guia 04 - Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html)
-4. [Guia 05 - Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html)
-5. [Guia 06 - Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html)
-6. [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.html)
-7. [Guia 03 - Frontend - Runtime Angular de Recursos Completo](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html)
-8. [Checklist de Validação](CHECKLIST-VALIDACAO-IA.html)
+0. [Guia 00 - Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
+1. [Guia 01 - Backend - Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
+2. [Guia 02 - Backend - Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
+3. [Guia 04 - Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+4. [Guia 05 - Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
+5. [Guia 06 - Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
+6. [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
+7. [Guia 03 - Frontend - Runtime Angular de Recursos Completo](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
+8. [Checklist de Validação](CHECKLIST-VALIDACAO-IA.md)
 
 ## Guias de adequação específica
 
-- [Guia 03 - Adoção do Consumidor Piloto](GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html)
+- [Guia 03 - Adoção do Consumidor Piloto](GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.md)
 
 ## Nota de leitura
 
@@ -24,29 +24,30 @@ O nome do arquivo `GUIA-02-AI-BACKEND-CRUD-METADATA` permanece estável para lin
 
 ## Apoio
 
-- [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.html)
-- [Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html)
-- [Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html)
-- [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.html)
-- [Annotations Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.html)
-- [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html)
-- [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.html)
-- [Core Resource Service](CORE-RESOURCE-SERVICE.html)
-- [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.html)
-- [Options e Option-Sources](OPTIONS-ENDPOINT.html)
-- [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.html)
-- [Exportação de Coleções](COLLECTION-EXPORT.html)
-- [Filtros e Paginação](FILTROS-E-PAGINACAO.html)
-- [Ordenação Padrão](ORDEM-PADRAO.html)
-- [Views Somente Leitura](READ-ONLY-VIEWS.html)
-- [Receitas Analíticas Verificadas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html)
-- [Erros e Respostas](ERROS-E-RESPOSTAS.html)
-- [Admissão de Mutações de Recurso](RESOURCE-MUTATION-ADMISSION.html)
-- [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.html)
-- [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.html)
-- [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](GOVERNED-RULE-BRIDGE.html)
-- [Ontologia e Catálogo Semântico de Domínio](DOMAIN-CATALOG-ONTOLOGY.html)
+- [Conceitos Fundamentais da Plataforma Praxis](../concepts/index.md)
+- [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
+- [Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
+- [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md)
+- [Annotations Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
+- [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
+- [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
+- [Core Resource Service](CORE-RESOURCE-SERVICE.md)
+- [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.md)
+- [Options e Option-Sources](OPTIONS-ENDPOINT.md)
+- [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)
+- [Exportação de Coleções](COLLECTION-EXPORT.md)
+- [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
+- [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
+- [Views Somente Leitura](READ-ONLY-VIEWS.md)
+- [Receitas Analíticas Verificadas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md)
+- [Erros e Respostas](ERROS-E-RESPOSTAS.md)
+- [Admissão de Mutações de Recurso](RESOURCE-MUTATION-ADMISSION.md)
+- [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md)
+- [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
+- [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](GOVERNED-RULE-BRIDGE.md)
+- [Ontologia e Catálogo Semântico de Domínio](DOMAIN-CATALOG-ONTOLOGY.md)
 
 ## Registros de validação
 
-- [Prova operacional dos guias](ai-proof/index.html)
+- [Prova operacional dos guias](ai-proof/index.md)

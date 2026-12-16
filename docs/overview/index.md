@@ -7,11 +7,11 @@ plataforma antes de entrar nos guias detalhados.
 
 ## Comece aqui
 
-- [Ecossistema Praxis Platform e Inteligência Estatística](PRAXIS-PLATFORM-ECOSYSTEM.html)
-- [Visão geral rápida](VISAO-GERAL.html)
-- [Home da documentação](../index.html)
-- [Hub dos guias](../guides/index.html)
-- [Conceitos](../concepts/index.html)
+- [Ecossistema Praxis Platform e Inteligência Estatística](PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Visão geral rápida](VISAO-GERAL.md)
+- [Home da documentação](../index.md)
+- [Hub dos guias](../guides/index.md)
+- [Conceitos](../concepts/index.md)
 
 ## Quando usar esta área
 

@@ -6,7 +6,7 @@ Este diretório reúne a documentação oficial do `praxis-metadata-starter` par
 
 - [`overview/`](overview/VISAO-GERAL.md) — visão geral funcional e executiva para quem está conhecendo o projeto
 - [`guides/`](guides/README.md) — trilha principal passo a passo (do primeiro serviço Spring Boot ao consumo Angular e governança para IA)
-- [`concepts/`](concepts/index.md) — conceitos fundamentais (`@UISchema`, *self-describing APIs*, *schema-driven UI*)
+- [`concepts/`](concepts/index.md) — conceitos fundamentais em 17 artigos cobrindo os 7 planos da plataforma (`@UISchema`, modelo semântico de recursos, governança/authz Zero-Blueprint, ontologia AI-native, Bulk, inteligência epistêmica)
 - [`examples/`](examples/README.md) — exemplos práticos de filtros, integração Spring Boot e estatísticas
 - [`spec/`](spec/CONFORMANCE.md) — especificações normativas, JSON Schemas de `x-ui`, campos customizados, determinações reativas e protocolo de operações em lote (Bulk)
 - [`technical/`](technical/README.md) — arquitetura interna de auto-configuração, RFCs, checklists de piloto e histórico técnico

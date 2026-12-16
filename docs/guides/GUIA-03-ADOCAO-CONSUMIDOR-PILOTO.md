@@ -22,13 +22,15 @@ Antes de tocar o consumidor:
 - guias e checklist do piloto publicados
 - se o host ficar atras de proxy/gateway, `app.openapi.internal-base-url` decidido e validado
 
-Referencias obrigatorias:
+Referências obrigatórias:
 
-- `docs/architecture-overview.md`
-- `docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md`
-- `docs/guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md`
-- `docs/technical/PILOT-READINESS-CHECKLIST.md`
-- `docs/technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.md`
+- [Visão Arquitetural](../architecture-overview.md)
+- [Hub de Conceitos Fundamentais](../concepts/index.md)
+- [Guia 00 — Blueprint Completo (20 Pilares)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
+- [Guia 01 — Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
+- [Guia 02 — Recurso Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
+- [Checklist de Prontidão do Piloto](../technical/PILOT-READINESS-CHECKLIST.md)
+- [Rollback e Observabilidade do Piloto](../technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.md)
 
 ## Como escolher o recurso piloto
 
@@ -80,14 +82,16 @@ opcoes, workflow action para comando real.
 3. Separar DTOs e criar `ResourceMapper`.
 4. Implementar service e controller na hierarquia resource-oriented.
 5. Adicionar `@ResourceIntent`, `@UiSurface` e `@WorkflowAction` so onde houver operacao real correspondente.
-6. Validar discovery:
+6. Validar discovery, governança e contrato estático:
    - `/schemas/filtered`
    - `/schemas/catalog`
+   - `/schemas/domain?strict=true` (com `@DomainGovernance` e `@DomainLineage`)
    - `/schemas/surfaces`
    - `/schemas/actions`
    - `GET /{resource}/capabilities`
    - `GET /{resource}/{id}/capabilities`
-7. Rodar a suite focal do host e o checklist de prontidao.
+   - `GET /praxis/cockpit`
+7. Rodar a suite focal do host (incluindo `ResourceSortRegistry` *fail-closed* e o gate estático JUnit com `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry` e `FilterableIndexAdvisor`) e o checklist de prontidão.
 
 ## Semantica contextual de availability
 
