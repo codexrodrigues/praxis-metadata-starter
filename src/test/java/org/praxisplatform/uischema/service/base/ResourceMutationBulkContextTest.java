@@ -141,6 +141,54 @@ class ResourceMutationBulkContextTest {
                     1L, version(), List.of(BulkFieldChange.set("name", json.valueToTree("forbidden"))), context, fields()));
         }
     }
+
+    @Test void verifyBulkCandidateMutationCarriesDryRunFlagAndDetectsInPlaceResponseMasking() throws Exception {
+        List<Boolean> dryRunCalls = new ArrayList<>();
+        org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor interceptor =
+                new org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor() {
+                    @Override
+                    public <E, R> R decorateResponse(
+                            org.praxisplatform.uischema.service.base.BaseResourceQueryService<?, ?, ?> svc,
+                            E entity, R dto, String surfaceOrOperation) {
+                        if (dto instanceof CoreResourceEvolutionIntegrationTest.Response r) {
+                            // In-place mutation must still be detected against pre-governance rawTree.
+                            r.name = "***INPLACE***";
+                        }
+                        return dto;
+                    }
+
+                    @Override
+                    public <E> void verifyBulkCandidateMutation(
+                            org.praxisplatform.uischema.service.base.BaseResourceQueryService<?, ?, ?> svc,
+                            org.praxisplatform.uischema.governance.MutationContext mutationContext,
+                            E candidate, E previous, boolean dryRun) {
+                        dryRunCalls.add(dryRun);
+                    }
+                };
+        org.springframework.beans.factory.ObjectProvider<org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor> provider =
+                new org.springframework.beans.factory.ObjectProvider<>() {
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getObject(Object... args) { return interceptor; }
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getIfAvailable() { return interceptor; }
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getIfUnique() { return interceptor; }
+                    @Override public org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor getObject() { return interceptor; }
+                    @Override public java.util.stream.Stream<org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor> orderedStream() {
+                        return java.util.stream.Stream.of(interceptor);
+                    }
+                };
+        ReflectionTestUtils.setField(service, "resourceGovernanceInterceptorProvider", provider);
+
+        try (var validator = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var adapter = service.bulkDomainAdapter(json, validator.getValidator(), etags, () -> scope);
+            var changes = List.of(BulkFieldChange.set("name", json.valueToTree("new")));
+            var evalCandidate = adapter.evaluate(
+                    1L, version(), changes, ResourceMutationContext.bulkEvaluation(BulkMode.UNIFORM_UPDATE, Instant.EPOCH), fields());
+            assertEquals("***INPLACE***", evalCandidate.facts().path("resource").path("name").asText());
+
+            adapter.evaluate(
+                    1L, version(), changes, ResourceMutationContext.bulkConfirmation(BulkMode.UNIFORM_UPDATE, Instant.EPOCH), fields());
+            assertEquals(List.of(Boolean.TRUE, Boolean.FALSE), dryRunCalls);
+        }
+    }
     record Write(@BulkEditable(modes={BulkMode.UNIFORM_UPDATE,BulkMode.PER_ITEM_UPDATE}) String name){}
     static class Probe extends AbstractBaseResourceService<CoreResourceEvolutionIntegrationTest.Item,CoreResourceEvolutionIntegrationTest.Response,Long,CoreResourceEvolutionIntegrationTest.Filter,Write,Write>
         implements VersionedCreateUpdateResourceService<CoreResourceEvolutionIntegrationTest.Response,Long,CoreResourceEvolutionIntegrationTest.Filter,Write,Write>{
