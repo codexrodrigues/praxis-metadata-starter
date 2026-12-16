@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -278,8 +279,22 @@ Metadata Starter</h1>
 <h1
 id="estudo-de-mercado-e-roadmap-competitivo-do-praxis-metadata-starter">Estudo
 de mercado e roadmap competitivo do Praxis Metadata Starter</h1>
-<p>Data: 2026-04-25</p>
+<p>Data original: 2026-04-25 | <strong>Atualizado em:</strong>
+2026-12-16 (<code>praxis-metadata-starter 8.0.0-rc.225</code> /
+<code>@praxisui/* 10.0.0-rc.*</code>)</p>
 <p>Classificacao da mudanca: <code>docs-apenas</code>.</p>
+<ul>
+<li>Visão do ecossistema (7 planos): <a
+href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis
+Platform</a></li>
+<li>Arquitetura pública: <a href="../architecture-overview.html">Visão
+Arquitetural</a></li>
+<li>Hub conceitual: <a href="../concepts/index.html">Conceitos
+Fundamentais da Plataforma Praxis</a></li>
+<li>Estudo complementar de runtime: <a
+href="ESTUDO-PRAXIS-UI-ANGULAR-METADATA-DRIVEN.html">Praxis UI Angular
+como runtime metadata-driven</a></li>
+</ul>
 <h2 id="objetivo">Objetivo</h2>
 <p>Este estudo compara os recursos atuais do
 <code>praxis-metadata-starter</code> com plataformas enterprise de
@@ -294,52 +309,108 @@ evidencias para que IA possa authorar, simular, explicar e materializar
 decisoes canonicas com menor drift entre backend, runtime, configuracao
 e documentacao.</p>
 <h2 id="leitura-executiva">Leitura executiva</h2>
-<p>O <code>praxis-metadata-starter</code> ja tem uma base competitiva
-forte:</p>
+<p>Desde a primeira versão deste estudo, a plataforma Praxis consolidou
+uma arquitetura integrada de <strong>7 planos AI-native</strong> sobre
+contratos abertos (<code>OpenAPI 3.0</code> + <code>x-ui</code> +
+<code>x-domain-governance</code> + JSON Logic + OPA/Rego +
+<code>praxis.intelligence/v1</code>). O
+<code>praxis-metadata-starter</code> (<code>8.0.0-rc.225</code>) atua
+como o publicador canônico da camada estrutural e semântica da
+aplicação:</p>
 <ul>
-<li>contrato estrutural canonico em <code>/schemas/filtered</code>;</li>
-<li>OpenAPI enriquecido com <code>x-ui</code>;</li>
-<li>catalogo documental em <code>/schemas/catalog</code>;</li>
-<li>catalogo semantico AI-operable em <code>/schemas/domain</code>;</li>
-<li>discovery de experiencias e comandos por
-<code>/schemas/surfaces</code> e <code>/schemas/actions</code>;</li>
-<li>snapshots agregados por <code>/{resource}/capabilities</code>;</li>
-<li>HATEOAS efetivo via <code>_links</code>;</li>
-<li>filtros, option sources, stats e exportacao de colecao;</li>
-<li>governanca de dominio por <code>@DomainGovernance</code> e
-<code>x-domain-governance</code>;</li>
-<li>baseline resource-oriented com <code>@ApiResource</code>, services e
-mappers canonicos.</li>
+<li><strong>Contrato estrutural vivo:</strong>
+<code>/schemas/filtered</code> com <code>ETag</code>,
+<code>X-Schema-Hash</code>, <code>schemaId</code>, 79
+<code>FieldControlType</code>s (28 <code>INLINE_*</code>), 18
+<code>UISchemaPreset</code>s, 10 <code>DomainGovernancePreset</code>s e
+annotations tipadas de campo (<code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>);</li>
+<li><strong>Layout, visualização e explicabilidade em DTOs:</strong>
+<code>@TableView</code>, <code>@FormLayout</code>,
+<code>@MicroVisualization</code> + <code>@Threshold</code>
+(<code>emptyText</code> vs <code>fallbackText</code>) e memória de
+cálculo auditável (<code>@CalculationMemory</code> +
+<code>@CalculationTrail</code>);</li>
+<li><strong>Ontologia e Knowledge Graph
+(<code>praxis.domain-catalog/v0.2</code>):</strong>
+<code>/schemas/domain</code> (com modo estrito
+<code>?strict=true</code>), <code>@DomainGovernance</code>,
+<code>@DomainLineage</code>, <code>LegalTreatmentPurpose</code> (17
+finalidades LGPD/GDPR) e síntese automática de Data Products
+analíticos;</li>
+<li><strong>Discovery, capabilities e cockpit:</strong>
+<code>/schemas/catalog</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>, <code>/{resource}/capabilities</code>,
+HATEOAS <code>_links</code>, Quick View 360°
+(<code>ContextualSurfaceSummaryProjector</code> +
+<code>@ResourceReference</code>) e <code>/praxis/cockpit</code>;</li>
+<li><strong>Queries, ordenação e bulking governados:</strong> 27
+<code>FilterOperation</code>s (busca ampla <code>Omnibox</code> em
+<code>relations</code>, subqueries <code>EXISTS</code>, temporal
+<em>SARGable</em>, <code>EFFECTIVE_ON_DATE</code>),
+<code>ResourceSortRegistry</code> (<em>fail-closed</em> +
+<code>LEFT JOIN</code> sort), operações em lote em duas fases
+(<code>AbstractBulkGovernedResourceController</code> +
+<code>BulkAuthorizationGuard</code>), determinações reativas
+(<code>@ReactiveDetermination</code>) e exportação
+<code>CSV</code>/<code>JSON</code>/<code>XLSX</code>;</li>
+<li><strong>Verificação estática nativa:</strong> 5 validadores
+embarcados no JAR para gates JUnit em hosts
+(<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
+<code>OptionSourcePublicationDiagnostics</code> e
+<code>FilterableIndexAdvisor</code>).</li>
 </ul>
-<p>Comparado ao mercado, a Praxis deve ser analisada como solucao
-integrada entre <code>praxis-metadata-starter</code> e
-<code>praxis-config-starter</code>. Muitos pontos que seriam gaps se o
-metadata starter fosse visto isoladamente ja aparecem cobertos, ou em
-rota canonica clara, pelo config starter:</p>
+<p>Comparado ao mercado, o Praxis deve ser analisado como solução
+integrada entre os seus 7 planos complementares:</p>
 <ol type="1">
-<li><strong>Governanca de decisoes semanticas</strong>: ja existe como
-direcao e superficie publica em
-<code>/api/praxis/config/domain-rules/**</code>, com intake, simulacao,
-publicacao, materializacao, diagnostics e lifecycle.</li>
-<li><strong>Modelo operacional de lifecycle</strong>: ja aparece em
-releases imutaveis de catalogo,
-<code>domain_knowledge_change_set</code>, status direcionais de regras e
-materializacoes, <code>sourceHash</code> e diagnostics de
-publicacao/materializacao.</li>
-<li><strong>Materializacao derivada</strong>: ja esta modelada por
-<code>domain_rule_definition</code> e
-<code>domain_rule_materialization</code>, separando decisao canonica de
-payloads concretos como <code>option_source</code>,
-<code>backend_validation</code> e <code>form_config</code>.</li>
-<li><strong>Authoring agentico</strong>: ja existe em
-<code>/api/praxis/config/ai/**</code>, manifests executaveis em
-<code>ai_registry</code>, stream SSE, threads/turns/actions e gates
-reais com quickstart e Angular.</li>
+<li><strong>Motor de Regras (<code>praxis-rules-engine</code>):</strong>
+executor determinístico de JSON Logic com ontologia de 5 raízes
+(<code>PraxisFactTreeBuilder</code>: <code>draft</code>,
+<code>current</code>, <code>&lt;conceito&gt;</code>,
+<code>neighborhood</code>, <code>context</code>),
+<code>DecisionSlot</code> / <code>RuleSetDefinition</code> e
+calculadores paramétricos (<code>EffectiveDatedBracketTable</code>,
+<code>ProgressiveBracketAndCapCalculator</code>,
+<code>TriStateOverrideResolver</code>).</li>
+<li><strong>Autorização Declarativa e Enforcement
+(<code>praxis-authz-*</code>):</strong> PEP de 15 etapas, compilação
+OPA/Rego v1, <code>DataScopePlan</code>, 7 estratégias de mascaramento
+LGPD, projeção <code>_fieldAccess</code> via
+<code>ResourceGovernanceInterceptor</code> e
+<code>BulkAuthorizationGuard</code>.</li>
+<li><strong>Inteligência Estatística Poliglota
+(<code>praxis-intelligence-*</code> /
+<code>praxis.intelligence/v1</code>):</strong> zero-PII por
+<code>HMAC-SHA256</code> efêmero, <em>k</em>-anonimato declarativo, 5
+classes de <code>EpistemicKind</code>,
+<code>@VerifiedAnalyticalRecipe</code>, simulação estocástica em duas
+camadas com revalidação de âncoras <code>BigDecimal</code> e busca
+contrafactual validada por regras.</li>
+<li><strong>Governança, Lifecycle e Workbench
+(<code>praxis-config-starter</code> +
+<code>Praxis Policy Studio</code>):</strong> persistência de releases
+(<code>domain_catalog_release</code>, visão
+<code>/api/praxis/config/domain-360</code>), autoria e ciclo de vida de
+regras/políticas (<code>/api/praxis/config/domain-rules/**</code>),
+materializações derivadas (<code>domain_rule_materialization</code>) e
+authoring agêntico via SSE em <code>/api/praxis/config/ai/**</code> +
+<code>ai_registry</code>.</li>
+<li><strong>Runtime Oficial (<code>praxis-ui-angular</code> —
+<code>@praxisui/* 10.0.0-rc.*</code>, 22 pacotes) e Prova Operacional
+(<code>praxis-api-quickstart</code>):</strong> materialização automática
+de tabelas, formulários, CRUDs, charts, Quick View 360°, editores
+visuais (<code>visual-builder</code>, <code>table-rule-builder</code>,
+<code>page-builder</code>) e provas HTTP/Cockpit reais.</li>
 </ol>
-<p>Portanto, os gaps restantes nao sao “criar tudo isso”. Sao:
-consolidar a narrativa de plataforma integrada, conectar melhor as
-provas comerciais, expor capability/readiness como produto e reduzir a
-distancia entre os contratos ja existentes e a comunicacao publica.</p>
+<p>Portanto, os gaps atuais já não são “construir as peças de
+plataforma” (cockpit, motor de regras, autorizador, inteligência
+epistêmica, policy studio e runtime visual já existem). O foco
+estratégico agora é <strong>empacotar a narrativa pública, certificar
+múltiplos backends/runtimes e transformar governança e diffs semânticos
+em relatórios autocontidos de produto</strong>.</p>
 <h2 id="estado-atual-do-starter">Estado atual do starter</h2>
 <h3 id="recursos-canonicos-ja-existentes">Recursos canonicos ja
 existentes</h3>
@@ -352,7 +423,7 @@ existentes</h3>
 <thead>
 <tr>
 <th>Eixo</th>
-<th>Recurso atual</th>
+<th>Recurso atual (<code>8.0.0-rc.225</code>)</th>
 <th>Valor para o mercado</th>
 </tr>
 </thead>
@@ -360,72 +431,79 @@ existentes</h3>
 <tr>
 <td>Contrato estrutural</td>
 <td><code>/schemas/filtered</code>, <code>ETag</code>,
-<code>X-Schema-Hash</code>, <code>schemaId</code></td>
-<td>Permite UI/runtime dinamico com cache, variacao por contexto e
-contrato testavel</td>
+<code>X-Schema-Hash</code>, <code>schemaId</code>,
+<code>@TableView</code>, <code>@FormLayout</code></td>
+<td>Permite UI/runtime dinâmico com cache imutável, variando por
+contexto e validado por <code>XUiFieldSchemaRegistry</code></td>
 </tr>
 <tr>
-<td>Vocabulario UI</td>
-<td><code>x-ui</code>, <code>@UISchema</code>, Bean Validation,
-validacoes, tipos e controles</td>
-<td>Reduz cola de frontend e permite formularios/tabelas
-metadata-driven</td>
+<td>Vocabulário UI tipado</td>
+<td><code>x-ui</code>, <code>@UISchema</code> (79
+<code>FieldControlType</code>s, 18 presets), <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>,
+<code>@MicroVisualization</code>, <code>@CalculationMemory</code></td>
+<td>Elimina strings ad hoc de UI e entrega apresentação, micro-gráficos
+e memória de cálculo explicável direto do contrato</td>
 </tr>
 <tr>
-<td>Recurso canonico</td>
-<td><code>@ApiResource(resourceKey)</code>, controllers/services
-resource-oriented</td>
-<td>Padroniza recursos como unidades semanticas estaveis</td>
+<td>Recurso &amp; ciclo de vida</td>
+<td><code>@ApiResource(resourceKey)</code>,
+<code>@ResourceIdentity</code>, <code>@ResourceState</code>,
+<code>@ResourceIntent</code>, <code>If-Match</code> /
+<code>Idempotency-Key</code>, <code>@ReactiveDetermination</code></td>
+<td>Padroniza recursos, intents <code>PATCH</code>, concorrência
+otimista e determinações reativas sem código espaguete</td>
 </tr>
 <tr>
-<td>Discovery documental</td>
-<td><code>/schemas/catalog</code></td>
-<td>Gera base para docs, playground, RAG e exploracao por
-ferramentas</td>
+<td>Discovery &amp; Cockpit</td>
+<td><code>/schemas/catalog</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>, <code>/{resource}/capabilities</code>,
+<code>/praxis/cockpit</code>, Quick View 360°
+(<code>@ResourceReference</code>)</td>
+<td>Separa experiência, comando, disponibilidade contextual
+(<code>ResourceStateSnapshotProvider</code>) e inspeção imediata</td>
 </tr>
 <tr>
-<td>Discovery semantico</td>
-<td><code>/schemas/surfaces</code>, <code>/schemas/actions</code></td>
-<td>Separa experiencia de UI, comando de negocio e contrato
-estrutural</td>
+<td>Ontologia &amp; Governança AI</td>
+<td><code>/schemas/domain</code> (<code>?strict=true</code>,
+<code>praxis.domain-catalog/v0.2</code>), <code>@DomainGovernance</code>
+(10 presets), <code>@DomainLineage</code>,
+<code>LegalTreatmentPurpose</code>, Data Products,
+<code>_fieldAccess</code></td>
+<td>Conecta Knowledge Graph, linhagem LGPD e enforcement em runtime à
+autoria e raciocínio por IA</td>
 </tr>
 <tr>
-<td>Capabilities</td>
-<td><code>/{resource}/capabilities</code>,
-<code>/{resource}/{id}/capabilities</code></td>
-<td>Explica o que pode ser feito agora por colecao ou item</td>
+<td>Filtros, Sort &amp; Bulking</td>
+<td>27 <code>FilterOperation</code>s (<code>Omnibox</code>,
+<code>EXISTS</code>, <code>EFFECTIVE_ON_DATE</code>),
+<code>ResourceSortRegistry</code> (<em>fail-closed</em> +
+<code>LEFT JOIN</code>),
+<code>AbstractBulkGovernedResourceController</code> +
+<code>BulkAuthorizationGuard</code></td>
+<td>Pesquisa corporativa densa, ordenação segura e operações em lote em
+2 fases sem N+1 nem brechas de segurança</td>
 </tr>
 <tr>
-<td>Governanca AI</td>
-<td><code>/schemas/domain</code>, <code>@DomainGovernance</code>, enums
-especificos de uso por IA</td>
-<td>Fundamenta uso de IA com classificacao, politica e evidencias</td>
+<td>Options, Stats &amp; Export</td>
+<td><code>x-ui.optionSource</code>
+(<code>EntityLookupDescriptor</code>), <code>@UiAnalytics</code>,
+<code>@VerifiedAnalyticalRecipe</code>, <code>/stats/*</code>,
+<code>POST /{resource}/export</code>
+(<code>CSV</code>/<code>JSON</code>/<code>XLSX</code>)</td>
+<td>Lookups em cascata com reload por IDs, dashboards governados,
+inteligência poliglota e exportação auditável</td>
 </tr>
 <tr>
-<td>Options</td>
-<td><code>x-ui.optionSource</code>, registries e endpoints de option
-sources</td>
-<td>Cria selects, lookups e cascatas governadas sem endpoints ad
-hoc</td>
-</tr>
-<tr>
-<td>Analytics</td>
-<td><code>x-ui.analytics</code>, <code>x-ui.chart</code>,
-<code>/stats/*</code></td>
-<td>Abre caminho para dashboards metadata-driven e indicadores
-governados</td>
-</tr>
-<tr>
-<td>Exportacao</td>
-<td><code>POST /{resource}/export</code>,
-<code>CollectionExportCapability</code>, engines CSV/JSON/XLSX</td>
-<td>Resolve demanda enterprise de exportacao com filtros, selecao e
-limites</td>
-</tr>
-<tr>
-<td>HATEOAS</td>
-<td>envelope <code>_links</code></td>
-<td>Liga contrato publicado a affordances HTTP reais</td>
+<td>Verificação estática</td>
+<td><code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
+<code>OptionSourcePublicationDiagnostics</code>,
+<code>FilterableIndexAdvisor</code></td>
+<td>Certifica contratos DTO/OpenAPI/índices em tempo de teste JUnit
+antes de publicar o serviço</td>
 </tr>
 </tbody>
 </table>
@@ -444,14 +522,12 @@ primaria da regra de negocio.</p>
 <li>“menos lock-in que suites monoliticas, com padrao aberto OpenAPI +
 extensoes”.</li>
 </ul>
-<h2 id="praxis-integrada-metadata-starter-config-starter">Praxis
-integrada: metadata starter + config starter</h2>
-<p>O estudo competitivo nao deve tratar o
-<code>praxis-metadata-starter</code> como produto isolado. Ele e o
-publicador canonico de grounding estrutural e semantico; o
-<code>praxis-config-starter</code> e a fronteira canonica de
-persistencia, authoring, governanca, simulacao, publicacao e
-materializacao das decisoes.</p>
+<h2 id="praxis-integrada-os-7-planos-da-plataforma">Praxis integrada: os
+7 planos da plataforma</h2>
+<p>O estudo competitivo não deve tratar o
+<code>praxis-metadata-starter</code> como produto isolado. Ele é o
+publicador canônico de grounding estrutural e semântico dentro de uma
+arquitetura de <strong>7 planos complementares</strong>:</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -460,65 +536,78 @@ materializacao das decisoes.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Concern</th>
+<th>Concern / Plano</th>
 <th>Dono canonico na Praxis</th>
 <th>Cobertura atual observada</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Grounding estrutural</td>
-<td><code>praxis-metadata-starter</code></td>
-<td><code>/schemas/filtered</code>, OpenAPI enriquecido,
-<code>x-ui</code>, hashes e headers</td>
+<td><strong>Plano 1 · Semântica &amp; Grounding</strong></td>
+<td><code>praxis-metadata-starter</code>
+(<code>8.0.0-rc.225</code>)</td>
+<td><code>/schemas/filtered</code>, OpenAPI <code>x-ui</code>,
+<code>@TableView</code>/<code>@FormLayout</code>/<code>@MicroVisualization</code>,
+<code>/schemas/domain</code> (<code>praxis.domain-catalog/v0.2</code>),
+Knowledge Graph, Data Products, <code>/surfaces</code>,
+<code>/actions</code>, <code>/capabilities</code>,
+<code>/praxis/cockpit</code> e 5 gates JUnit</td>
 </tr>
 <tr>
-<td>Grounding semantico</td>
-<td><code>praxis-metadata-starter</code></td>
-<td><code>/schemas/domain</code>, <code>/schemas/surfaces</code>,
-<code>/schemas/actions</code>, <code>/capabilities</code></td>
+<td><strong>Plano 2 · Inteligência Estatística</strong></td>
+<td><code>praxis-intelligence-*</code> (<code>contracts</code>,
+<code>starter</code>, <code>python</code>)</td>
+<td><code>praxis.intelligence/v1</code>, zero-PII
+<code>HMAC-SHA256</code>, <em>k</em>-anonimato, 5
+<code>EpistemicKind</code>s, <code>@VerifiedAnalyticalRecipe</code>,
+simulação estocástica + <code>BigDecimal</code> e contrafactuais</td>
 </tr>
 <tr>
-<td>Persistencia de catalogo</td>
-<td><code>praxis-config-starter</code></td>
+<td><strong>Plano 3 · Motor de Regras</strong></td>
+<td><code>praxis-rules-engine</code></td>
+<td>Executor JSON Logic + DAG, ontologia de 5 raízes
+(<code>PraxisFactTreeBuilder</code>), <code>DecisionSlot</code> /
+<code>RuleSetDefinition</code>, calculadores paramétricos</td>
+</tr>
+<tr>
+<td><strong>Plano 4 · Autorização &amp; LGPD</strong></td>
+<td><code>praxis-authz-*</code> (<code>contracts</code>,
+<code>enforcement-core</code>, <code>opa</code>,
+<code>starter</code>)</td>
+<td>PEP de 15 etapas, Rego v1 / OPA, <code>DataScopePlan</code> SQL, 7
+estratégias de mascaramento LGPD, <code>_fieldAccess</code>,
+<code>BulkAuthorizationGuard</code></td>
+</tr>
+<tr>
+<td><strong>Plano 5 · Control Plane &amp; Agente IA</strong></td>
+<td><code>praxis-config-contracts</code>,
+<code>praxis-config-starter</code></td>
 <td><code>domain_catalog_release</code>,
-<code>domain_catalog_item</code>, raw payload, tenant/env</td>
+<code>/api/praxis/config/domain-360</code>, PAP 4-olhos
+(<code>domain_rule_definition</code>/<code>materialization</code>),
+<code>ai_registry</code>, <code>TurnScopedPiiVault</code>, SSE agêntico,
+MCP e A2UI</td>
 </tr>
 <tr>
-<td>Knowledge layer governada</td>
-<td><code>praxis-config-starter</code></td>
-<td><code>domain_knowledge_*</code>, aliases, bindings, relationships,
-evidence, change sets</td>
+<td><strong>Plano 6 · Estúdio de Políticas</strong></td>
+<td><code>praxis-policy-studio</code></td>
+<td>Estúdio visual dedicado para autoria, simulação pré-publicação e
+aprovação 4-olhos de regras de negócio e proteção de dados</td>
 </tr>
 <tr>
-<td>Authoring AI</td>
-<td><code>praxis-config-starter</code></td>
-<td><code>/api/praxis/config/ai/**</code>, manifests em
-<code>ai_registry</code>, patch/preview/apply, SSE</td>
+<td><strong>Plano 7 · Runtime Angular</strong></td>
+<td><code>praxis-ui-angular</code>
+(<code>@praxisui/* 10.0.0-rc.*</code>, 22 pacotes)</td>
+<td>Runtime em 4 níveis: CRUD, forms, table, charts, Quick View 360°,
+page-builder, visual-builder, cockpit/handoff e
+<code>@praxisui/ai</code></td>
 </tr>
 <tr>
-<td>Decisao semantica compartilhada</td>
-<td><code>praxis-config-starter</code></td>
-<td><code>domain_rule_definition</code>, intake, simulation,
-publication, diagnostics</td>
-</tr>
-<tr>
-<td>Materializacao derivada</td>
-<td><code>praxis-config-starter</code></td>
-<td><code>domain_rule_materialization</code>,
-<code>option_source</code>, <code>backend_validation</code>,
-<code>form_config</code></td>
-</tr>
-<tr>
-<td>Runtime oficial</td>
-<td><code>praxis-ui-angular</code></td>
-<td>CRUD, forms, table, page builder, cockpit/handoff de regras</td>
-</tr>
-<tr>
-<td>Prova operacional</td>
-<td><code>praxis-api-quickstart</code></td>
-<td>smokes HTTP/SSE, Domain Catalog v2, Page Builder E2E com LLM
-real</td>
+<td><strong>Transversal · Provas &amp; Storage</strong></td>
+<td><code>praxis-api-quickstart</code>, <code>ui-quickstart</code>,
+<code>file-management</code>, <code>landing-page</code></td>
+<td>Smokes HTTP/SSE, Domain Catalog v2, custódia/upload de arquivos e
+provas E2E</td>
 </tr>
 </tbody>
 </table>
@@ -566,27 +655,36 @@ real.</li>
 platform” do que o estudo inicial sugeria. O trabalho agora e vender a
 composicao correta.</p>
 <h2 id="referencias-de-mercado">Referencias de mercado</h2>
-<h3 id="sap-fiori-elements-odata-cds-e-rapcap">SAP Fiori Elements,
-OData, CDS e RAP/CAP</h3>
+<h3 id="sap-fiori-elements-odata-cds-rapcap-e-sap-bdc-ontology">SAP
+Fiori Elements, OData, CDS, RAP/CAP e SAP BDC Ontology</h3>
 <p>SAP Fiori Elements usa OData, metadata e annotations para gerar
 experiencias como list reports e object pages em runtime, com menos
 codigo JavaScript. A documentacao SAP afirma que Fiori Elements gera
 apps usando floorplan especifico, service metadata e annotations em
 runtime. SAP CAP tambem modela dominio e services em CDS e serve APIs
 OData/OpenAPI, incluindo actions/functions, autorizacao, privacidade,
-extensibilidade e multitenancy.</p>
+extensibilidade e multitenancy. Mais recentemente, a arquitetura SAP
+Business Data Cloud (BDC) popularizou a separação entre <strong>Ontology
+/ Knowledge Graph + Data Products + restrições declarativas em estilo
+SHACL</strong>.</p>
 <p>Leitura para Praxis:</p>
 <ul>
-<li>SAP prova que metadata-driven e vendavel em ambiente
-enterprise.</li>
-<li>OData annotations sao o paralelo comercial mais facil para explicar
-<code>x-ui</code>.</li>
-<li>A lacuna da SAP para a Praxis explorar e composabilidade mais
-aberta, explicabilidade AI-operable e menor dependencia de um stack
-monolitico.</li>
-<li>SAP e forte em floorplans e vocabularios maduros; Praxis deve ser
-forte em contrato semantico aberto, runtime host-aware e governanca de
-decisoes.</li>
+<li>SAP prova que metadata-driven e ontologia de domínio são altamente
+vendáveis em ambiente enterprise;</li>
+<li>OData annotations são o paralelo comercial mais direto para
+<code>x-ui</code> e <code>@MicroVisualization</code>;</li>
+<li>A Praxis já incorporou esse padrão ontológico de forma aberta:
+<code>/schemas/domain</code> sintetiza Knowledge Graph e Data Products
+analíticos (<code>@UiAnalytics</code> + <code>@ResourceFact</code>),
+enquanto <code>PraxisFactTreeBuilder</code> separa travessia de fatos em
+5 raízes (<code>draft</code>, <code>current</code>,
+<code>&lt;conceito&gt;</code>, <code>neighborhood</code>,
+<code>context</code>) das restrições declarativas em JSON Logic
+(<code>praxis-rules-engine</code>);</li>
+<li>A vantagem estratégica da Praxis sobre a SAP é
+<strong>composabilidade aberta</strong> (OpenAPI 3.0 + Java/Spring +
+OPA/Rego + Angular + inteligência estatística Python) sem lock-in em
+stack proprietário.</li>
 </ul>
 <h3 id="salesforce-einstein-1">Salesforce Einstein 1</h3>
 <p>Salesforce posiciona o Einstein Copilot como assistente unificado,
@@ -653,7 +751,8 @@ runtimes”.</li>
 <th>Salesforce</th>
 <th>ServiceNow</th>
 <th>Mendix/OutSystems</th>
-<th>Praxis hoje</th>
+<th>Praxis hoje (<code>8.0.0-rc.225</code> /
+<code>@praxisui/* 10.0.0-rc.*</code>)</th>
 <th>Onde Praxis pode liderar</th>
 </tr>
 </thead>
@@ -664,47 +763,65 @@ runtimes”.</li>
 <td>Forte no CRM e builders</td>
 <td>Forte em workspaces/forms</td>
 <td>Forte visual low-code</td>
-<td>Forte em <code>x-ui</code>, forms, tables, CRUD</td>
-<td>Runtime aberto + host-aware sem suite monolitica</td>
+<td>79 <code>FieldControlType</code>s, <code>@TableView</code>,
+<code>@FormLayout</code>, <code>@MicroVisualization</code>, Quick View
+360°, 22 libs <code>@praxisui/*</code></td>
+<td>Runtime aberto + host-aware sem suite monolítica</td>
 </tr>
 <tr>
-<td>Modelo de dominio</td>
-<td>CDS/RAP/CAP maduro</td>
+<td>Ontologia &amp; Modelo de domínio</td>
+<td>CDS/RAP/CAP + BDC Ontology</td>
 <td>Metadata de objetos/config</td>
 <td>Common data/workflow model</td>
 <td>Modelos visuais</td>
-<td><code>resourceKey</code>, <code>/schemas/domain</code>,
-governanca</td>
-<td>Grafo semantico AI-operable versionado</td>
+<td><code>/schemas/domain</code> (<code>v0.2</code>),
+<code>@DomainLineage</code>, <code>PraxisFactTreeBuilder</code> (5
+raízes), Data Products analíticos</td>
+<td>Grafo semântico AI-operable versionado e aberto</td>
 </tr>
 <tr>
-<td>Actions/workflows</td>
+<td>Actions, workflows &amp; Bulk</td>
 <td>Actions/functions e RAP</td>
 <td>Flow/Actions</td>
 <td>Flow/Playbooks</td>
 <td>Process flows</td>
-<td><code>/schemas/actions</code>, capabilities, domain rules</td>
-<td>Simulacao, publicacao e materializacao governada</td>
+<td><code>/schemas/actions</code>, <code>@ResourceState</code>,
+<code>@WorkflowAction</code>, <code>If-Match</code>, bulk em 2 fases +
+<code>BulkAuthorizationGuard</code></td>
+<td>Simulação, bulk governado e materialização auditável</td>
 </tr>
 <tr>
-<td>Governanca AI</td>
-<td>Crescente com Joule</td>
+<td>Regras, Authz &amp; Governanca AI</td>
+<td>Joule + regras ABAP/CAP</td>
 <td>Trust Layer e metadata grounding</td>
 <td>Data fabric + governance</td>
 <td>AI governance emergente</td>
-<td><code>@DomainGovernance</code>, enums especificos de uso por IA,
-<code>ai_registry</code>, <code>domain-rules</code></td>
-<td>Decision authoring com aprovacao, evidencias, diagnostics e
-rollback</td>
+<td><code>praxis-rules-engine</code>, PEP 15 etapas + OPA/Rego, 10
+<code>DomainGovernancePreset</code>s,
+<code>LegalTreatmentPurpose</code>, <code>Praxis Policy Studio</code>,
+<code>ai_registry</code></td>
+<td>Decision authoring + enforcement determinístico fail-closed</td>
 </tr>
 <tr>
-<td>Interoperabilidade</td>
+<td>Inteligência &amp; Explicabilidade</td>
+<td>SAP Analytics / Joule</td>
+<td>Einstein analytics</td>
+<td>Predictive Intelligence</td>
+<td>Conectores externos</td>
+<td><code>praxis.intelligence/v1</code> (HMAC zero-PII,
+<em>k</em>-anonimato, <code>@VerifiedAnalyticalRecipe</code>, simulação
++ contrafactuais, <code>@CalculationMemory</code>)</td>
+<td>IA epistêmica auditável e protegida por regras</td>
+</tr>
+<tr>
+<td>Interoperabilidade &amp; Gates</td>
 <td>Forte, mas SAP-centric</td>
 <td>Forte dentro Salesforce</td>
 <td>Forte dentro ServiceNow</td>
 <td>Plataforma proprietaria</td>
-<td>OpenAPI + x-* + Spring</td>
-<td>Contrato aberto multi-backend e suite de conformidade</td>
+<td>OpenAPI + <code>x-*</code> + Spring + 5 validadores JUnit nativos +
+<code>/praxis/cockpit</code></td>
+<td>Contrato aberto multi-backend e certificação automatizada</td>
 </tr>
 <tr>
 <td>Prova operacional</td>
@@ -712,77 +829,361 @@ rollback</td>
 <td>Muito madura</td>
 <td>Muito madura</td>
 <td>Muito madura</td>
-<td>Quickstart + landing + docs</td>
-<td>Demos verticais com audit trail e IA explicavel</td>
+<td><code>praxis-api-quickstart</code>, Blueprint 20 Pilares, showcase
+corporativo integrado</td>
+<td>Demos verticais públicas com audit trail e IA explicável</td>
 </tr>
 </tbody>
 </table>
-<h2 id="gaps-reais-da-solucao-integrada">Gaps reais da solucao
-integrada</h2>
-<h3 id="decisao-semantica-ja-existe-mas-a-narrativa-esta-fragmentada">1.
-Decisao semantica ja existe, mas a narrativa esta fragmentada</h3>
-<p>No metadata starter isolado, a entidade explicita de “decisao
-semantica” nao aparece. Mas na solucao integrada ela ja esta modelada no
-config starter como <code>domain_rule_definition</code>,
-<code>domain_rule_materialization</code>, intake, simulation,
-publication, status transitions e diagnostics.</p>
-<p>O gap real e de comunicacao e empacotamento:</p>
+<h2
+id="fronteira-de-categoria-por-que-frameworks-web-nestjs-spring-boot-fastapi-asp.net-core-e-stacks-crud-oss-não-são-concorrentes">Fronteira
+de categoria: por que frameworks web (NestJS, Spring Boot, FastAPI,
+ASP.NET Core) e stacks CRUD OSS não são concorrentes</h2>
+<p>Em apresentações técnicas, é comum surgir a objeção de que frameworks
+de aplicação como <strong>NestJS</strong> (ou seus pares <strong>Spring
+Boot</strong>, <strong>ASP.NET Core</strong> e <strong>FastAPI</strong>)
+“já fazem tudo isso” via geração de CRUD e OpenAPI/Swagger. Trata-se de
+um <strong>erro de categoria arquitetural</strong> que precisa ficar
+explícito na narrativa do produto.</p>
+<h3
+id="erro-de-categoria-substrato-de-aplicação-host-framework-vs.-plataforma-semântica">1.
+Erro de categoria: substrato de aplicação (<em>host framework</em>)
+vs. plataforma semântica</h3>
+<p>O <strong>NestJS</strong> ocupa exatamente a mesma prateleira do
+<strong>Spring Boot</strong> (roteamento HTTP/GraphQL/gRPC, injeção de
+dependência, módulos, pipes, guards, interceptors e geração estrutural
+de OpenAPI via <code>@nestjs/swagger</code>, equivalente direto ao
+<code>springdoc-openapi</code>). O <code>praxis-metadata-starter</code>
+<strong>não substitui o Spring Boot nem compete com o NestJS</strong>:
+ele roda <em>acima</em> de um framework web para publicar um protocolo
+semântico vivo (<code>OpenAPI 3.0</code> + <code>x-ui</code> +
+<code>x-domain-governance</code> + discovery/capabilities +
+governança).</p>
+<p>Comparar NestJS à Praxis equivale a comparar Express ou Spring Boot
+puro ao conjunto <strong>SAP CAP + Fiori Elements + BDC
+Ontology</strong>. Por isso, o NestJS <strong>não</strong> entra na
+matriz competitiva principal ao lado de SAP, Salesforce, ServiceNow e
+Mendix/OutSystems — misturar frameworks de infraestrutura HTTP com
+plataformas corporativas <em>metadata-driven</em> rebaixa o
+posicionamento e confunde camadas distintas.</p>
+<h3
+id="desmonte-objetivo-nestjs-oficial-vs.-praxis-plano-1-e-planos-27">2.
+Desmonte objetivo: NestJS oficial vs. Praxis (<code>Plano 1</code> e
+<code>Planos 2–7</code>)</h3>
+<p>Mesmo avaliando <strong>isoladamente o Plano 1
+(<code>praxis-metadata-starter</code>, público)</strong> sem considerar
+os demais planos do ecossistema, o NestJS não oferece essa camada
+semântica de forma nativa:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Eixo</th>
+<th>NestJS oficial (<code>@nestjs/cli</code> +
+<code>@nestjs/swagger</code> + Guards)</th>
+<th>Praxis (<code>Plano 1 · starter público</code>
+vs. <code>Ecossistema · Planos 2–7</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Camada arquitetural</strong></td>
+<td>Framework web modular de aplicação (HTTP/DI/transporte, par do
+Spring Boot)</td>
+<td><strong>Plano 1:</strong> protocolo semântico aberto sobre o host;
+<strong>Planos 2–7:</strong> plataforma corporativa <em>AI-native</em>
+completa</td>
+</tr>
+<tr>
+<td><strong>Geração CRUD (<code>nest g resource</code>)</strong></td>
+<td><em>Scaffolding</em> estático de arquivos <code>.ts</code> na CLI
+(boilerplate inicial; toda evolução posterior exige manutenção manual em
+backend e frontend)</td>
+<td><strong>Plano 1:</strong> <code>/schemas/filtered</code> vivo
+(<code>ETag</code>, <code>X-Schema-Hash</code>, <code>schemaId</code>);
+<strong>Plano 7 (<code>@praxisui/*</code>):</strong> materialização em
+runtime sem <em>drift</em> entre API e tela</td>
+</tr>
+<tr>
+<td><strong>OpenAPI (<code>@nestjs/swagger</code> + CLI
+Plugin)</strong></td>
+<td>Infere tipos JSON básicos, restrições de
+<code>class-validator</code> (<code>classValidatorShim</code>) e
+comentários TSDoc (<code>introspectComments</code>) — equivalente ao
+<code>springdoc-openapi</code></td>
+<td><strong>Plano 1:</strong> estende OpenAPI com vocabulário tipado
+(<code>x-ui</code>, 79 <code>FieldControlType</code>s, 18 presets,
+<code>@TableView</code>, <code>@FormLayout</code>,
+<code>@MicroVisualization</code>, <code>@CalculationMemory</code>, Quick
+View 360° via <code>@ResourceReference</code>)</td>
+</tr>
+<tr>
+<td><strong>Discovery e ações contextuais</strong></td>
+<td>Endpoints HTTP estáticos e guards binários
+(<code>200</code>/<code>403</code>)</td>
+<td><strong>Plano 1:</strong> separação canônica <code>Resource</code> /
+<code>Surface</code> / <code>Action</code> / <code>Capability</code>
+(<code>/{resource}/capabilities</code> +
+<code>ResourceStateSnapshotProvider</code> informam por instância o que
+pode ser executado <em>agora</em> e o motivo de bloqueio)</td>
+</tr>
+<tr>
+<td><strong>Filtros, ordenação e operações em lote</strong></td>
+<td>Implementação manual por endpoint ou pacotes isolados</td>
+<td><strong>Plano 1:</strong> 27 <code>FilterOperation</code>s
+(<em>Omnibox</em> multi-relação, <code>EXISTS</code>, temporal
+<em>SARGable</em>, <code>EFFECTIVE_ON_DATE</code>),
+<code>ResourceSortRegistry</code> <em>fail-closed</em> com
+<code>LEFT JOIN</code> e bulk em 2 fases
+(<code>evaluation → proposal → confirm → execution</code>) com
+<code>If-Match</code> e <code>Idempotency-Key</code></td>
+</tr>
+<tr>
+<td><strong>Autorização, RLS e LGPD</strong></td>
+<td>Guards imperativos e integração manual com CASL na borda do
+controller (sem vínculo com schema, sem pushdown SQL declarativo nem
+mascaramento unificado)</td>
+<td><strong>Plano 1:</strong> <code>/schemas/domain</code>
+(<code>v0.2</code>), <code>@DomainGovernance</code>,
+<code>@DomainLineage</code>, 17 <code>LegalTreatmentPurpose</code> e
+<code>_fieldAccess</code>; <strong>Plano 4
+(<code>praxis-authz-*</code>):</strong> PEP de 15 etapas + OPA/Rego v1 +
+<code>DataScopePlan</code> (pushdown SQL/RLS) + mascaramento LGPD em 7
+estratégias + <code>BulkAuthorizationGuard</code></td>
+</tr>
+<tr>
+<td><strong>Regras, IA e Control Plane</strong></td>
+<td>Inexistente nativamente (exige colar engine de regras, LLM e
+governança de forma ad hoc)</td>
+<td><strong>Planos 2, 3, 5 e 6:</strong>
+<code>praxis-rules-engine</code> (JSON Logic + DAG + 5 raízes),
+<code>praxis.intelligence/v1</code> (zero-PII HMAC +
+<em>k</em>-anonimato + <code>BigDecimal</code> + contrafactuais),
+<code>praxis-config-starter</code> (PAP 4-olhos, MCP, A2UI, SSE
+agêntico) e <code>Praxis Policy Studio</code></td>
+</tr>
+<tr>
+<td><strong>Certificação estática de contrato</strong></td>
+<td>Checagem de tipos TypeScript em compilação (não audita semântica de
+UI, LGPD, expressões nem índices)</td>
+<td><strong>Plano 1:</strong> 5 validadores JUnit embarcados
+(<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
+<code>OptionSourcePublicationDiagnostics</code>,
+<code>FilterableIndexAdvisor</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="o-contra-argumento-avançado-apiextensionx-...-orval-openapi-generator-trpc">3.
+O contra-argumento avançado: “<code>@ApiExtension('x-...')</code> +
+Orval / OpenAPI Generator / tRPC”</h3>
+<p>Engenheiros seniores costumam refinar a objeção: <em>“O NestJS tem
+<code>@ApiExtension('x-...')</code> para emitir extensões OpenAPI
+customizadas, e com <code>Orval</code>, <code>OpenAPI Generator</code>,
+<code>openapi-typescript</code> ou <code>tRPC</code> eu gero um cliente
+frontend 100% tipado”</em>.</p>
+<p>Esse argumento reforça a separação de camadas em vez de anulá-la:</p>
 <ul>
-<li>mostrar o fluxo completo metadata -&gt; domain catalog -&gt;
-knowledge layer -&gt; shared rule -&gt; simulation -&gt; publication
--&gt; materialization -&gt; runtime;</li>
-<li>documentar claramente que metadata starter publica grounding e
-config starter governa a decisao;</li>
-<li>expor exemplos comerciais que atravessem os dois starters.</li>
+<li><strong><code>@ApiExtension('x-...', ...)</code> é apenas um gancho
+sem schema nem semântica:</strong> equivalente a customizers do
+<code>springdoc-openapi</code>, ele permite anexar qualquer objeto
+arbitrário com prefixo <code>x-</code> a uma rota ou controller, mas não
+entrega vocabulário canônico (<code>79 FieldControlType</code>s,
+<code>x-ui.optionSource</code>, <code>x-ui.analytics</code>,
+<code>x-domain-governance</code>), especificações JSON Schema
+(<code>docs/spec/*.schema.json</code>), validadores estáticos, nem
+renderizador oficial. Construir tudo isso sobre
+<code>@ApiExtension</code> significa exatamente implementar um
+<strong>produtor NestJS do protocolo Praxis</strong>.</li>
+<li><strong>Codegen (<code>Orval</code> / <code>OpenAPI Generator</code>
+/ <code>openapi-typescript</code>) e <code>tRPC</code> resolvem
+<em>type-safety</em> de transporte, não semântica de produto:</strong>
+eles garantem que o cliente TypeScript chame os campos corretos do DTO
+no fio HTTP, mas não sabem dizer em runtime se uma ação está bloqueada
+para um registro específico, como mascarar um campo LGPD, qual lookup em
+cascata abrir, qual memória de cálculo explicar ou como rodar um bulk em
+duas fases com aprovação 4-olhos.</li>
 </ul>
 <h3
-id="lifecycle-semantico-existe-mas-precisa-virar-experiencia-de-produto">2.
-Lifecycle semantico existe, mas precisa virar experiencia de
-produto</h3>
-<p>O config starter ja registra releases, change sets, status
-direcionais, approved/active/applied timestamps,
-<code>sourceHash</code>, diagnostics e smokes. O que ainda precisa
-amadurecer e a experiencia de produto sobre esse lifecycle:</p>
+id="a-terceira-objeção-e-se-eu-empilhar-nestjs-libs-da-comunidade-ou-directus-refine-adminjs-amplication">4.
+A terceira objeção: “e se eu empilhar NestJS + libs da comunidade (ou
+Directus / Refine / AdminJS / Amplication)?”</h3>
+<p>Mesmo combinando o NestJS com bibliotecas JS/TS populares de CRUD,
+paginação, painel admin ou <em>headless</em>, cada peça resolve apenas
+um recorte isolado e introduz limites estruturais claros em cenários
+corporativos:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Stack / Ferramenta JS/TS</th>
+<th>O que realmente entrega</th>
+<th>Limite estrutural frente à arquitetura Praxis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>@nestjsx/crud</code> /
+<code>@dataui/crud</code></strong></td>
+<td>Geração rápida de rotas REST (<code>@Crud()</code>) e query parser
+sobre TypeORM</td>
+<td><code>@nestjsx/crud</code> foi abandonado e hoje sobrevive via fork
+comunitário (<code>@dataui/crud</code>) em modo manutenção, fortemente
+acoplado ao TypeORM; mesmo ativo, cobre apenas rotas/queries CRUD REST —
+sem ontologia, capabilities contextuais, contrato de UI,
+LGPD/<code>_fieldAccess</code>, OPA/RLS nem bulk governado em 2
+fases</td>
+</tr>
+<tr>
+<td><strong><code>nestjs-paginate</code></strong></td>
+<td>Parsing ativo de paginação, filtros, busca e ordenação com whitelist
+para TypeORM/MikroORM</td>
+<td>Cobre apenas leitura paginada de coleção; não entrega ontologia,
+contrato de UI/layout, lookups em cascata, ações contextuais, LGPD ou
+governança</td>
+</tr>
+<tr>
+<td><strong><code>@ptc-org/nestjs-query</code></strong></td>
+<td>Resolvers e serviços GraphQL/REST via decorators TypeScript</td>
+<td>Metadados ficam presos ao código compilado (sem catálogo externo
+versionado); não traduz avaliação parcial OPA/Rego em <code>WHERE</code>
+SQL nem publica semântica de UI/LGPD</td>
+</tr>
+<tr>
+<td><strong><code>@adminjs/nestjs</code></strong></td>
+<td>Painel back-office automático plugado diretamente no ORM</td>
+<td>Voltado a painel admin interno (e com cadência de evolução reduzida
+na linha <code>7.x</code>); não publica contrato OpenAPI semântico
+aberto para múltiplos runtimes, agentes de IA ou aprovação 4-olhos</td>
+</tr>
+<tr>
+<td><strong><code>Refine</code></strong></td>
+<td>Framework React <em>headless</em> para interfaces de dados
+conectadas a qualquer API</td>
+<td><code>accessControlProvider</code> atua apenas como UX no frontend
+(não substitui PEP backend) e sofre de <em>drift</em> sem contrato
+unificado com OPA/regras do servidor</td>
+</tr>
+<tr>
+<td><strong><code>Directus</code></strong></td>
+<td>Plataforma <em>headless</em> orientada a SQL com motor interno de
+permissões por coleção/campo/condição, Flows e Data Studio</td>
+<td>Autorizador proprietário centrado em schema de banco, sem contrato
+aberto <code>x-ui</code>/ontologia interoperável; alta fricção para
+acoplar PDP externo OPA/Rego com pushdown SQL determinístico, motor de
+regras isolado com aprovação 4-olhos e inteligência estatística
+zero-PII/contrafactuais</td>
+</tr>
+<tr>
+<td><strong><code>Amplication</code></strong></td>
+<td>Gerador de código NestJS/Prisma orientado a modelos</td>
+<td>Sofre de <em>code-generation drift</em> ao customizar ou ejetar
+código e não entrega PEP/OPA, motor de regras determinístico nem
+authoring agêntico governado</td>
+</tr>
+</tbody>
+</table>
+<p>Empilhar 5 ou 6 bibliotecas desconexas (<code>@nestjs/swagger</code>
++ <code>nestjs-paginate</code> + <code>CASL</code> +
+<code>AdminJS</code>/<code>Refine</code> + cliente LLM ad hoc) não
+produz uma fonte única de verdade semântica. Quando uma equipe sobre
+NestJS decide unificar schema de UI, capabilities por estado,
+mascaramento LGPD, RLS/OPA, bulk em 2 fases e grounding para IA sob um
+contrato aberto, ela acaba implementando exatamente um <strong>produtor
+NestJS da especificação Praxis</strong> — o que confirma que o NestJS é
+um <strong>host compatível</strong>, não um substituto.</p>
+<h3
+id="critério-arquitetural-honesto-quando-nestjs-spring-boot-puro-basta-vs.-quando-a-praxis-se-paga">5.
+Critério arquitetural honesto: quando NestJS / Spring Boot puro basta
+vs. quando a Praxis se paga</h3>
 <ul>
-<li>comparar duas versoes semanticas;</li>
-<li>explicar breaking changes;</li>
-<li>gerar changelog de contrato para consumidores;</li>
-<li>simular impacto em runtime Angular, examples e quickstart;</li>
-<li>assinar/promover releases de metadata e decisoes com linguagem de
-negocio.</li>
+<li><strong>Quando frameworks web puros (+ OpenAPI / codegen)
+bastam:</strong> APIs B2C/mobile com telas sob medida, microserviços
+<em>headless</em> de integração, webhooks, BFFs finos e serviços de
+baixa densidade cadastral sem matriz complexa de permissões, LGPD,
+workflows ou operações em lote.</li>
+<li><strong>Quando a Praxis entrega vantagem estrutural:</strong>
+aplicações corporativas de alta densidade de domínio (ERP, RH/Folha,
+Financeiro, Compras, Contratos, Back-office regulado, Portais internos)
+com dezenas ou centenas de recursos, entidades ricas, regras mutáveis,
+conformidade LGPD/auditoria, bulk governado, analytics e agentes de IA
+operando sob limites determinísticos <em>fail-closed</em>.</li>
 </ul>
-<h3 id="catalogo-e-knowledge-layer-precisam-de-uma-camada-comercial">3.
-Catalogo e knowledge layer precisam de uma camada comercial</h3>
-<p><code>/schemas/catalog</code>, <code>/schemas/domain</code>,
-<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
-<code>domain_catalog_release</code>, <code>domain_knowledge_*</code> e
-<code>domain-rules</code> sao poderosos, mas a maior parte da venda
-ainda depende de entender nomes tecnicos.</p>
-<p>A camada comercial deve traduzir isso para:</p>
+<h2
+id="status-das-frentes-de-evolução-entregue-vs.-roadmap-remanescente">Status
+das frentes de evolução (Entregue vs. Roadmap Remanescente)</h2>
+<h3
+id="já-materializado-na-plataforma-desde-o-estudo-inicial-abr2026-dez2026">Já
+materializado na plataforma desde o estudo inicial (Abr/2026 →
+Dez/2026)</h3>
 <ul>
-<li>catalogo de capabilities por dominio;</li>
-<li>matriz “quem pode fazer o que, quando e por que”;</li>
-<li>exemplos de jornadas reais;</li>
-<li>score de maturidade metadata-driven por recurso;</li>
-<li>explicacao natural language gerada a partir do catalogo e da regra
-governada.</li>
+<li><strong>Cockpit e inspeção semântica
+(<code>Semantic Host Cockpit</code>):</strong> publicado em
+<code>/praxis/cockpit</code> pelo próprio
+<code>praxis-metadata-starter</code>, unificado com a visão
+<code>/api/praxis/config/domain-360</code> no
+<code>praxis-config-starter</code>.</li>
+<li><strong>Policy-aware capabilities e enforcement real
+(<code>praxis-authz-*</code> +
+<code>praxis-metadata-starter</code>):</strong> PEP de 15 etapas,
+OPA/Rego v1, <code>_fieldAccess</code> via
+<code>ResourceGovernanceInterceptor</code>,
+<code>BulkAuthorizationGuard</code> e <code>ResourceSortRegistry</code>
+<em>fail-closed</em> alinhados entre descoberta e execução.</li>
+<li><strong>Transições de estado e comandos versionados:</strong>
+<code>@ResourceState</code>, <code>@WorkflowAction</code>,
+<code>@ResourceIntent</code>, <code>If-Match</code>,
+<code>Idempotency-Key</code> e
+<code>AbstractBulkGovernedResourceController</code> fecham o ciclo
+transacional.</li>
+<li><strong>Workbench visual de decisões
+(<code>Praxis Policy Studio</code> +
+<code>@praxisui/visual-builder</code>):</strong> substitui código/JSON
+manual por autoria, simulação, aprovação e materialização
+governadas.</li>
+<li><strong>Suite estática de conformidade em Java:</strong>
+<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
+<code>OptionSourcePublicationDiagnostics</code> e
+<code>FilterableIndexAdvisor</code>, acompanhados do Blueprint de 20
+Pilares (<code>GUIA-00</code> /
+<code>AI-RESOURCE-BLUEPRINT.md</code>).</li>
 </ul>
-<h3 id="falta-uma-narrativa-de-extensibilidade-enterprise">4. Falta uma
-narrativa de extensibilidade enterprise</h3>
-<p>SAP tem vocabulos e floorplans. ServiceNow tem app files e workflows.
-Salesforce tem metadata de negocio. Praxis precisa nomear e estabilizar
-seus pontos de extensao como produto:</p>
-<ul>
-<li>vocabulary packs (<code>x-ui</code>, <code>x-ui.chart</code>,
-<code>x-ui.analytics</code>, <code>x-domain-governance</code>);</li>
-<li>capability providers;</li>
-<li>action availability rules;</li>
-<li>surface packs;</li>
-<li>option source executors;</li>
-<li>export engines;</li>
-<li>domain evidence providers;</li>
-<li>conformance suites por backend.</li>
-</ul>
+<h3 id="gaps-remanescentes-da-solução-integrada-foco-atual">Gaps
+remanescentes da solução integrada (Foco atual)</h3>
+<ol type="1">
+<li><strong>Publicação e abertura progressiva do ecossistema:</strong>
+hoje apenas <code>praxis-metadata-starter</code> está aberto no GitHub
+público; consolidar o posicionamento na vitrine pública (docs +
+conceitos + landing) enquanto os demais módulos evoluem rumo à
+publicação reduz o atrito de adoção.</li>
+<li><strong>Semantic Diff &amp; Conformance Report como produto
+self-service:</strong> transformar a comparação entre snapshots
+(<code>/schemas/domain</code>, <code>/schemas/filtered</code>,
+<code>/schemas/catalog</code>) em relatório legível por máquina de
+impacto (<em>non-breaking</em>, <em>additive</em>,
+<em>breaking</em>).</li>
+<li><strong>Empacotamento comercial por verticais:</strong> expor
+demonstrações verticais reproduzíveis no
+<code>praxis-api-quickstart</code> que atravessem os 7 planos (Metadata
++ Rules + Authz + Intelligence + Config + Angular) de ponta a
+ponta.</li>
+<li><strong>Certificação multi-backend (<code>Node.js/NestJS</code> /
+<code>.NET/ASP.NET Core</code> / <code>Python/FastAPI</code>):</strong>
+consolidar provas de conformidade agnósticas via JSON Schema
+(<code>docs/spec/*.schema.json</code>) para backends não-Java.</li>
+</ol>
 <h2 id="roadmap-recomendado">Roadmap recomendado</h2>
 <h3 id="horizonte-1-fortalecer-venda-e-confianca-tecnica">Horizonte 1:
 fortalecer venda e confianca tecnica</h3>
@@ -898,8 +1299,12 @@ prompts de IA e testes de conformidade.</li>
 </ul></li>
 <li><strong>Multi-backend certification</strong>
 <ul>
-<li>Java starter como referencia; .NET/Node/outros backends certificados
-por JSON Schema, HTTP smoke e semantic conformance.</li>
+<li>Java/Spring Boot starter como implementação de referência; backends
+em <strong>Node.js/NestJS</strong>, <strong>.NET/ASP.NET Core</strong> e
+<strong>Python/FastAPI</strong> certificados por JSON Schema
+(<code>docs/spec/*.schema.json</code>), HTTP smoke e <em>semantic
+conformance</em>, permitindo adotar o protocolo Praxis sem trocar a
+stack de backend.</li>
 <li>Valor comercial: competir com suites proprietarias sem exigir
 replatforming.</li>
 </ul></li>
@@ -929,6 +1334,20 @@ actions existem e como a IA pode raciocinar com seguranca.”</p>
 <p>“Praxis nao troca codigo por telas opacas. Ela preserva contratos,
 testes e APIs reais, enquanto permite que IA e runtime materializem
 experiencias dinamicas a partir de decisoes governadas.”</p>
+<h3
+id="para-lideranças-técnicas-e-times-de-engenharia-nestjs-spring-boot-já-faz-isso">Para
+lideranças técnicas e times de engenharia (“NestJS / Spring Boot já faz
+isso”)</h3>
+<p>“NestJS e Spring Boot estão na camada de transporte, DI e OpenAPI
+estrutural — eles são o substrato onde a aplicação roda, não
+concorrentes da Praxis. Enquanto <code>@nestjs/swagger</code> e
+<code>springdoc-openapi</code> publicam tipos JSON estruturais (e
+ganchos genéricos como <code>@ApiExtension</code>), a Praxis publica
+semântica tipada de UI, capabilities contextuais por estado, bulk em
+duas fases, mascaramento LGPD com OPA/RLS e grounding auditável para IA.
+Por ser um protocolo aberto em OpenAPI e JSON Schema, qualquer backend
+em Node.js/NestJS, .NET ou Python pode ser certificado como produtor
+Praxis.”</p>
 <h2 id="plano-de-execucao-sugerido">Plano de execucao sugerido</h2>
 <h3 id="fase-1-estudo-em-prova-vendavel">Fase 1: estudo em prova
 vendavel</h3>
@@ -1084,19 +1503,37 @@ https://newsroom.servicenow.com/press-releases/details/2025/ServiceNow-Enhances-
 https://www.mendix.com/platform/model-driven-development/</li>
 <li>OutSystems: plataforma AI-powered low-code para apps e agents:
 https://www.outsystems.com/low-code-platform/</li>
+<li>NestJS Docs — OpenAPI (Swagger) Introduction
+(<code>@nestjs/swagger</code> e <code>@ApiExtension</code>):
+https://docs.nestjs.com/openapi/introduction</li>
+<li>NestJS Docs — OpenAPI CLI Plugin (<code>classValidatorShim</code> e
+<code>introspectComments</code>):
+https://docs.nestjs.com/openapi/cli-plugin</li>
+<li>NestJS Docs — CRUD Generator (<code>nest g resource</code>,
+scaffolding estático de módulos/controllers/DTOs):
+https://docs.nestjs.com/recipes/crud-generator</li>
+<li>NestJS Docs — Authorization (RBAC/Guards e integração manual com
+CASL): https://docs.nestjs.com/security/authorization</li>
 </ul>
 <h2 id="fontes-internas-consultadas">Fontes internas consultadas</h2>
 <ul>
-<li><code>praxis-metadata-starter/README.md</code></li>
-<li><code>praxis-metadata-starter/docs/architecture-overview.md</code></li>
-<li><code>praxis-metadata-starter/docs/spec/CONFORMANCE.md</code></li>
-<li><code>praxis-config-starter/README.md</code></li>
-<li><code>praxis-config-starter/AGENTS.md</code></li>
-<li><code>praxis-config-starter/docs/domain-catalog/governed-semantic-layer-plan.md</code></li>
-<li><code>praxis-config-starter/docs/domain-catalog/domain-knowledge-layer-v1.md</code></li>
-<li><code>praxis-config-starter/docs/ai/agentic-authoring-streaming.md</code></li>
-<li><code>praxis-config-starter/docs/ai-context-runtime-state-decision.md</code></li>
-<li><code>praxis-config-starter/docs/ai/release-decision-2026-04-25-domain-rules.md</code></li>
+<li><a
+href="https://github.com/codexrodrigues/praxis-metadata-starter/blob/main/README.md">README
+principal</a></li>
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
+<li><a href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema
+Praxis Platform (7 Planos)</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a></li>
+<li><a href="../spec/CONFORMANCE.html">Guia de Conformidade
+<code>x-ui</code></a></li>
+<li><a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Blueprint
+Completo (20 Pilares)</a></li>
+<li>Referências internas complementares nos módulos da plataforma
+(<code>praxis-config-starter</code>, <code>praxis-rules-engine</code>,
+<code>praxis-authz-*</code>, <code>praxis-intelligence-*</code>,
+<code>praxis-policy-studio</code>).</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

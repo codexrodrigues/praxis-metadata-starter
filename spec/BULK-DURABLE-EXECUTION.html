@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -491,13 +492,13 @@ por unidade, persistindo resultados sem mutação em
 <code>terminal_reason_code</code>. V5 estende esse modelo com controle
 estrutural de operação, quotas e primitivas de retenção; V5 não torna
 uma operação <code>READY</code> nem habilita sozinho uma rota
-executável. Consulte <a href="BULK-GOVERNED-UNIT-ADMISSION.md">Admissão
-governada por unidade</a> para as regras e provas específicas de V4. A
-classificação da atualização de guidance é
-<code>atualizar-existente</code>: a API, a barreira em três transações,
-a migração V3→V4, e sua validação física devem constar na skill de
-concorrência já usada; a fonte canônica dessa skill fica fora deste
-checkout.</p>
+executável. Consulte <a
+href="BULK-GOVERNED-UNIT-ADMISSION.html">Admissão governada por
+unidade</a> para as regras e provas específicas de V4. A classificação
+da atualização de guidance é <code>atualizar-existente</code>: a API, a
+barreira em três transações, a migração V3→V4, e sua validação física
+devem constar na skill de concorrência já usada; a fonte canônica dessa
+skill fica fora deste checkout.</p>
 <h2 id="modelo-físico-base-v3-e-evolução-v4">Modelo físico base V3 e
 evolução V4</h2>
 <p>V3 contém o ledger de execução e receipts descrito abaixo. A migração
@@ -686,7 +687,7 @@ tombstone <code>CANCELLED</code>, mantendo tombstones
 <code>STOPPED</code> históricas. As garantias JDBC/JPA estão limitadas à
 mesma transação local testada.</p>
 <p>Detalhes de constraints, ACL, migração e provas estão em <a
-href="BULK-DURABLE-CANCELLATION.md">Cancelamento durável H1b</a>.</p>
+href="BULK-DURABLE-CANCELLATION.html">Cancelamento durável H1b</a>.</p>
 <p>Os estados protegidos do kernel são:</p>
 <table>
 <colgroup>

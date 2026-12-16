@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Dynamic Component Rendering</title>
+  <title>Dynamic Component Rendering (Renderização Dinâmica em Runtime)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,64 +273,127 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Dynamic Component Rendering</h1>
+<h1 class="title">Dynamic Component Rendering (Renderização Dinâmica em
+Runtime)</h1>
 </header>
-<h1 id="dynamic-component-rendering">Dynamic Component Rendering</h1>
+<h1
+id="dynamic-component-rendering-renderização-dinâmica-em-runtime">Dynamic
+Component Rendering (Renderização Dinâmica em Runtime)</h1>
 <h2 id="definição">Definição</h2>
-<p><strong>Dynamic Component Rendering</strong> é a capacidade do
-cliente de selecionar, instanciar e configurar componentes visuais em
-tempo de execução a partir de metadados abstratos do contrato
-(<code>controlType</code>, <code>type</code>,
-<code>valuePresentation</code>, <code>optionSource</code>), sem
-templates HTML estáticos acoplados a cada campo.</p>
+<p><strong>Dynamic Component Rendering</strong> é a capacidade de o
+cliente selecionar, instanciar, hidratar e compor componentes visuais em
+tempo de execução a partir de contratos semânticos
+(<code>controlType</code>, <code>valuePresentation</code>,
+<code>presentation</code>, <code>presentationRules</code>,
+<code>optionSource</code>, <code>microVisualization</code>,
+<code>calculationMemory</code>, <code>x-ui.chart</code>), sem templates
+HTML estáticos acoplados a cada campo de cada entidade.</p>
+<hr />
 <h2
-id="como-o-praxis-metadata-starter-suporta-a-renderização-dinâmica">Como
-o <code>praxis-metadata-starter</code> suporta a renderização
-dinâmica</h2>
-<p>O starter publica em <code>/schemas/filtered</code> todos os sinais
-necessários para que qualquer runtime escolha o componente correto:</p>
+id="como-o-praxis-metadata-starter-alimenta-a-renderização-dinâmica">Como
+o <code>praxis-metadata-starter</code> Alimenta a Renderização
+Dinâmica</h2>
+<p>O starter publica em <code>/schemas/filtered</code>,
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code> e
+<code>/{resource}/capabilities</code> todos os sinais necessários para
+múltiplos renderizadores em runtime:</p>
+<h3 id="controles-de-entrada-especializados-79-fieldcontroltype">1.
+Controles de Entrada Especializados (79
+<code>FieldControlType</code>)</h3>
 <ul>
-<li><strong>Controles de formulário
-(<code>FieldControlType</code>)</strong>: mapeia intenções como
+<li><strong>Formulários e diálogos:</strong> mapeia intenções como
 <code>INPUT</code>, <code>TEXTAREA</code>, <code>SELECT</code>,
-<code>AUTOCOMPLETE</code>, <code>DATE_PICKER</code>,
+<code>SEARCHABLE_SELECT</code>, <code>ASYNC_SELECT</code>,
+<code>AUTO_COMPLETE</code>, <code>DATE_PICKER</code>,
 <code>DATE_TIME_PICKER</code>, <code>CURRENCY_INPUT</code>,
-<code>CPF_CNPJ_INPUT</code>, <code>SWITCH</code>, <code>CHECKBOX</code>
-e <code>FILE_UPLOAD</code>.</li>
-<li><strong>Apresentação de leitura e células de tabela
-(<code>valuePresentation</code> e <code>presentation</code>)</strong>:
-informa ao cliente como formatar valores read-only (moeda, data,
-booleano, texto mascarado) e como aplicar invólucros visuais
-(<code>badge</code>, <code>chip</code>, <code>status</code>,
-<code>iconValue</code>) sem alterar o valor bruto usado em ordenação ou
-filtro.</li>
-<li><strong>Fontes dinâmicas de opções
-(<code>optionSource</code>)</strong>: conecta campos de seleção e
-filtros a endpoints <code>/options/filter</code> e
-<code>/options/by-ids</code> ou a <code>OptionSourceProvider</code>
-dedicados, incluindo cascatas declarativas via
-<code>dependsOn</code>.</li>
-<li><strong>Prova imediata no backend</strong>: o
-<strong><code>/praxis/cockpit</code></strong> utiliza exatamente esses
-metadados para renderizar filtros, tabelas, formulários de
-criação/edição e diálogos de <code>@WorkflowAction</code> em tempo
-real.</li>
+<code>CPF_CNPJ_INPUT</code>, <code>PHONE</code>, <code>TOGGLE</code>,
+<code>CHECKBOX</code>, <code>BUTTON_TOGGLE</code>,
+<code>CRON_BUILDER</code> e <code>FILE_UPLOAD</code>.</li>
+<li><strong>Lookups corporativos (<code>ENTITY_LOOKUP</code> +
+<code>EntityLookupDescriptor</code>):</strong> conecta seletores a
+<code>x-ui.optionSource</code> com <code>/options/filter</code> e
+<code>/options/by-ids</code>, diálogo de busca com colunas configuradas
+(<code>LookupDialogDescriptor</code>), regras de elegibilidade
+(<code>LookupSelectionPolicy</code>), pré-visualização em drawer 360°
+(<code>LookupDetailDescriptor</code>) e cascatas declarativas
+(<code>dependsOn</code> + <code>dependencyFilterMap</code>).</li>
+<li><strong>Família compacta <code>INLINE_*</code>
+(<code>@UiInlineOverlay</code> + <code>@UiDateRange</code> +
+<code>@UiRange</code>):</strong> resolve filtros inline em barras de
+pesquisa (<code>INLINE_ENTITY_LOOKUP</code>,
+<code>INLINE_CURRENCY_RANGE</code> com histograma
+<code>inlineDistribution</code> e <code>operatorModes</code>,
+<code>INLINE_DATE_RANGE</code> com atalhos dinâmicos via
+<code>DateRangeShortcutProvider</code>,
+<code>INLINE_RELATIVE_PERIOD</code>, <code>INLINE_MULTISELECT</code>,
+etc.).</li>
 </ul>
-<h2 id="referências-internas">Referências internas</h2>
+<h3 id="renderizadores-de-leitura-tabela-e-explicabilidade">2.
+Renderizadores de Leitura, Tabela e Explicabilidade</h3>
 <ul>
-<li><a href="ui-schema.md">Conceito: <code>@UISchema</code> e metadados
-<code>x-ui</code></a></li>
-<li><a href="../examples/DTO-FILTROS-EXEMPLOS.md">Exemplos de DTOs e
-Filtros</a></li>
+<li><strong>Formatação escalar (<code>valuePresentation</code> +
+<code>@UiFormat</code>):</strong> formata moeda, percentual, data, ano
+sem separador de milhar (<code>NumericFormat.YEAR</code>), inteiro
+(<code>NumericFormat.INTEGER</code>), booleano e texto mascarado
+preservando o valor bruto para ordenação e exportação.</li>
+<li><strong>Invólucros e regras visuais (<code>@UiPresentation</code> +
+<code>presentationRules</code>):</strong> materializa
+<code>badge</code>, <code>chip</code>, <code>status</code>,
+<code>iconValue</code> e regras visuais dinâmicas em JSON Logic
+(<em>first-match</em> avaliado em runtime).</li>
+<li><strong>Micro-visualizações in-cell
+(<code>@MicroVisualization</code> + <code>@Threshold</code>):</strong>
+renderiza <code>BULLET</code>, <code>RADIAL</code>,
+<code>HARVEY_BALL</code>, <code>STACKED_BAR</code>,
+<code>COMPARISON</code>, <code>DELTA</code> e <code>PROCESS_FLOW</code>
+dentro de células e cartões, respeitando <code>emptyText</code> (quando
+nulo legítimo) separado de <code>fallbackText</code> (protegido contra
+vazamento em células mascaradas).</li>
+<li><strong>Memória de cálculo
+(<code>@CalculationMemory</code>):</strong> hidrata automaticamente a
+gaveta analítica com decomposição passo a passo em waterfall
+(<code>@CalculationTrail</code> + <code>@CalculationStep</code>).</li>
 </ul>
-<h2 id="referências-públicas">Referências públicas</h2>
+<h3
+id="gráficos-superfícies-compostas-interfaces-generativas-e-cockpit">3.
+Gráficos, Superfícies Compostas, Interfaces Generativas e Cockpit</h3>
 <ul>
+<li><strong>Gráficos declarativos (<code>x-ui.chart</code> +
+<code>@UiAnalytics</code>):</strong> <code>@praxisui/charts</code>
+renderiza séries conectadas a <code>praxis.stats</code> com
+<em>cross-filter</em> tipado e abertura de detalhe
+(<code>recordOpen</code>).</li>
+<li><strong>Composição de páginas e master-detail:</strong>
+<code>@praxisui/page-builder</code> conecta widgets por portas
+declaradas, enquanto <code>relatedResource</code> renderiza coleções
+filhas em abas e drawers 360°.</li>
+<li><strong>Interfaces generativas (<code>A2UI v1.0</code>) e badges
+epistêmicos:</strong> o plano de controle
+(<code>praxis-config-starter</code>) projeta interfaces incrementais
+para agentes de IA usando o mesmo vocabulário, exibindo badges
+epistêmicos (<code>EpistemicKind</code>) sobre resultados estatísticos e
+contrafactuais.</li>
+<li><strong>Prova imediata no backend
+(<code>/praxis/cockpit</code>):</strong> o Cockpit embarcado utiliza
+esses metadados em tempo real para materializar tabelas, filtros,
+formulários, gráficos e diálogos de <code>@WorkflowAction</code> sem
+frontend dedicado.</li>
+</ul>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a href="ui-schema.html">Conceito: <code>@UISchema</code>,
+Annotations Tipadas e Metadados <code>x-ui</code></a></li>
+<li><a href="CONTROLTYPE-HEURISTICA.html">Heurística de
+<code>FieldControlType</code> e Catálogo de Controles</a></li>
+<li><a href="headless-ui-and-design-systems.html">Headless UI, Tokens
+Semânticos e Design Systems</a></li>
+<li><a href="schema-driven-ui.html">Schema-driven UI</a></li>
 <li><a
-href="https://angular.dev/guide/components/programmatic-rendering">Angular
-Dynamic Component Loader</a></li>
-<li><a
+href="https://angular.dev/guide/components/programmatic-rendering">Referências
+públicas: Angular Dynamic Component Loader</a> · <a
 href="https://developer.mozilla.org/en-US/docs/Web/API/Web_components">Web
-Components Specification</a></li>
+Components</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -149,3 +149,9 @@ Fontes internas: `annotation/ApiResource.java`, `extension/annotation/UISchema.j
 sob `src/main/java/org/praxisplatform/uischema/`. O API Quickstart já demonstra
 `constants/ApiPaths.java` com agrupamento por domínio; essa organização é referência
 de autoria, não uma dependência obrigatória de novos hosts.
+
+## Referências relacionadas
+
+- [Options e Option-Sources](OPTIONS-ENDPOINT.md)
+- [Implementando `OptionSourceProvider` externo](OPTION-SOURCE-PROVIDER-SPI.md)
+- [Conceito: Modelo Semântico de Recursos](../concepts/semantic-resource-model.md)

@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -442,8 +443,8 @@ fosse um bloco <code>x-ui</code>.</li>
 <li><code>CustomFieldSpecContractTest</code> compara o exemplo com o
 output real e valida seus blocos <code>x-ui</code>, incluindo rejeição
 de chave insegura e escopo diferente de tenant.</li>
-<li>Ver <a href="custom-fields-and-resource-facts.md">contrato, cache e
-limites de autorização</a>.</li>
+<li>Ver <a href="custom-fields-and-resource-facts.html">contrato, cache
+e limites de autorização</a>.</li>
 </ul>
 <h2 id="matriz---chave-da-spec---consumo-na-ui">Matriz - Chave da Spec
 -&gt; Consumo na UI</h2>
@@ -457,9 +458,15 @@ limites de autorização</a>.</li>
 -&gt; renderizacao de formulario</li>
 <li><code>readOnly</code>, <code>disabled</code> -&gt;
 <code>field-state.util.ts</code> e componentes</li>
-<li><code>fieldAccess</code> -&gt; UX condicional de leitura/edicao
-quando houver evaluator confiavel e evidencia para validacao backend
-corporativa</li>
+<li><code>sortable</code> -&gt; governado de forma <em>fail-closed</em>
+no servidor pelo <code>ResourceSortRegistry</code>
+(<code>sortPath</code> permanece server-only; suporte a
+<code>LEFT JOIN</code> sort; colunas não ordenáveis falham com
+<code>400 INVALID_SORT_FIELD</code>)</li>
+<li><code>fieldAccess</code> e <code>_fieldAccess</code> -&gt; UX
+condicional de leitura/edição e projeção/mascaramento autoritativo em
+runtime via <code>ResourceGovernanceInterceptor</code> + evidência para
+validação backend corporativa</li>
 <li>validacoes (<code>required</code>, <code>minLength</code>,
 <code>maxLength</code>, <code>pattern</code>, <code>min</code>,
 <code>max</code>, <code>range</code>, <code>*Message</code>) -&gt;
@@ -492,11 +499,17 @@ componentes numericos</li>
 <code>priceRange</code> e <code>inlineCurrencyRange</code> com ancora
 clicavel, histograma opcional e seletores tipados de operador</li>
 <li><code>valuePresentation</code> -&gt; formatacao escalar
-readonly/display</li>
+readonly/display (<code>NumericFormat.YEAR</code> sem separador de
+milhar; <code>NumericFormat.FRACTION</code> promove
+<code>type = "percentage"</code>)</li>
 <li><code>presentation</code> -&gt; materializacao visual
 readonly/list/table-cell; no runtime Angular oficial,
 <code>presenter: chip|badge|status|iconValue|microVisualization</code>
-pode virar renderer de coluna sem alterar o valor bruto da linha</li>
+pode virar renderer de coluna sem alterar o valor bruto da linha;
+<code>emptyText</code>/<code>emptyTextExpr</code> (estado legitimamente
+nulo no domínio) permanece distinto de <code>fallbackText</code>
+(acessibilidade/fallback protegido contra vazamento em células
+mascaradas)</li>
 </ul></li>
 <li>x-ui por operacao
 <ul>
@@ -817,7 +830,7 @@ execução de domínio é invariante.</p>
 de exportação. <code>@DomainGovernance(exportable = false)</code> e
 <code>NON_EXPORTABLE</code> são restrições do servidor, publicadas em
 <code>x-domain-governance</code> e reaplicadas à curadoria do host. Ver
-<a href="../guides/CORE-RESOURCE-SERVICE.md">Core Resource
+<a href="../guides/CORE-RESOURCE-SERVICE.html">Core Resource
 Service</a>.</p>
 <h3 id="kernel-declarativo-httpjpa-de-lote">Kernel declarativo HTTP/JPA
 de lote</h3>
@@ -826,9 +839,23 @@ override do host, parser estrito, normalização de filtro e bindings
 herdados. <code>BulkDeclarativeJpaHttpTest</code> cobre o documento
 Springdoc e o ciclo HTTP com PostgreSQL/JPA, incluindo avaliação
 destacada, confirmações por modo, replays, conflitos e rollback junto ao
-recibo. Consulte <a
-href="../guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md">adoção e
+recibo, além de guarda <em>fail-closed</em> via
+<code>BulkAuthorizationGuard</code>
+(<code>attachDefaultAuthorizationGuards</code>, guarda de coorte
+<code>QUERY</code> pré-carga, validação multi-réplica de
+<code>proposalGuardAttributes</code>/<code>authorizeItemExecution</code>
+e <em>preview</em> <code>dryRun</code> mascarado). Consulte <a
+href="../guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html">adoção e
 limites</a>.</p>
+<h2 id="referências">Referências</h2>
+<ul>
+<li><a href="README.html">Especificação <code>x-ui</code> — Visão
+Geral</a></li>
+<li><a href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de
+Annotations Tipadas <code>x-ui</code></a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

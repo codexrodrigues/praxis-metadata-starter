@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -276,22 +277,33 @@
 </header>
 <h1 id="conceitos-fundamentais-da-plataforma-praxis">Conceitos
 Fundamentais da Plataforma Praxis</h1>
-<p>Conceitos arquiteturais da <strong>Praxis Platform</strong> — uma
-plataforma semanticamente orientada para aplicações corporativas
-AI-native, em que recursos, regras, ações, dados e políticas são
-descritos uma vez e podem ser operados por interfaces tradicionais,
-interfaces generativas, agentes de IA e integrações. Em vez de construir
-IA ao lado da aplicação, esses conceitos sustentam aplicações que, por
-definição, já nascem legíveis e operáveis por IA.</p>
-<h2 id="navegação">Navegação</h2>
+<p>Mapa conceitual oficial da <strong>Praxis Platform</strong> — uma
+plataforma corporativa <em>AI-native</em> semanticamente orientada, em
+que recursos, regras, ações, dados e políticas são descritos uma única
+vez e operados uniformemente por <strong>interfaces tradicionais
+(<code>@praxisui/*</code>)</strong>, <strong>interfaces generativas
+(<code>A2UI v1.0</code>)</strong>, <strong>agentes de IA
+(<code>MCP</code>)</strong> e <strong>integrações
+corporativas</strong>.</p>
+<p>Em vez de colar IA ao lado de APIs opacas, estes <strong>17 conceitos
+arquiteturais</strong> explicam como aplicações construídas sobre o
+<code>praxis-metadata-starter</code> e seus planos irmãos já nascem
+legíveis, auditáveis e operáveis por humanos e por IA dentro de limites
+determinísticos e <em>fail-closed</em>.</p>
+<h2 id="navegação-rápida">Navegação Rápida</h2>
 <ul>
 <li><a href="../index.html">Home da documentação</a></li>
-<li><a href="../overview/index.html">Visão geral funcional</a></li>
-<li><a href="../architecture-overview.html">Arquitetura e
-pacotes</a></li>
+<li><a href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema
+Completo (7 Planos &amp; Inteligência Estatística)</a></li>
+<li><a href="../architecture-overview.html">Visão arquitetural do
+starter</a></li>
 <li><a href="../guides/index.html">Hub dos guias operacionais</a></li>
+<li><a href="../llms.txt">Índice para Crawlers e LLMs
+(<code>llms.txt</code>)</a></li>
 </ul>
-<h2 id="tópicos-conceituais">Tópicos Conceituais</h2>
+<hr />
+<h2 id="bloco-1-fundação-semântica-e-contratos-de-ui">Bloco 1 — Fundação
+Semântica e Contratos de UI</h2>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -299,101 +311,252 @@ pacotes</a></li>
 </colgroup>
 <thead>
 <tr>
-<th style="text-align: left;">Conceito</th>
-<th style="text-align: left;">O que esclarece</th>
+<th>Conceito</th>
+<th>O Que Esclarece</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><a href="ui-schema.html">UI Schema
-(<code>@UISchema</code> e <code>x-ui</code>)</a></td>
-<td style="text-align: left;">Vocabulário <code>x-ui</code>, precedência
-do <code>CustomOpenApiResolver</code>, validações e
-<code>valuePresentation</code>.</td>
+<td><a href="self-describing-apis.html">Self-describing APIs</a></td>
+<td>Os 5 pilares (<code>resource</code>, <code>surface</code>,
+<code>action</code>, <code>capability</code>, <code>HATEOAS</code>),
+<code>resourceKey</code> vs <code>resourcePath</code>, as 6 superfícies
+HTTP (<code>/schemas/*</code> + <code>/capabilities</code>) e
+<code>_fieldAccess</code>.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="ui-schema-vs-data-schema.html">UI
-Schema vs Data Schema</a></td>
-<td style="text-align: left;">Separação entre contrato de
-dados/transporte e intenção de apresentação, edição e descoberta.</td>
+<td><a href="semantic-resource-model.html">Modelo Semântico de
+Recursos</a></td>
+<td>Separação entre <code>@ApiResource</code>,
+<code>@ResourceIntent</code> (<code>PATCH</code> +
+<code>PartialUpdateInput</code>), <code>@UiSurface</code> (Quick View
+360° + <code>relatedResource</code>), <code>@WorkflowAction</code>,
+<code>duplicate-draft</code> e paginação keyset.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a
-href="self-describing-apis.html">Self-describing APIs</a></td>
-<td style="text-align: left;">Como o backend publica estrutura
-(<code>/schemas/filtered</code>), semântica
-(<code>/schemas/domain</code>), surfaces, actions, capabilities e
-HATEOAS.</td>
+<td><a href="ui-schema-vs-data-schema.html">Data, Governance &amp; UI
+Schema</a></td>
+<td>Os 4 planos no mesmo DTO, separação de
+<code>Response</code>/<code>Create</code>/<code>Update</code>/<code>Filter</code>/<code>Draft</code>,
+regra editorial <code>label</code> vs <code>helpText</code> vs
+<code>@Schema(description)</code> e transporte legado vs semântica.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a
-href="schema-driven-ui.html">Schema-driven UI</a></td>
-<td style="text-align: left;">Geração e materialização de tabelas,
-formulários, filtros, diálogos de comando e gráficos a partir de
-contratos publicados.</td>
+<td><a href="ui-schema.html"><code>@UISchema</code>, Annotations Tipadas
+e <code>x-ui</code></a></td>
+<td>Precedência do <code>CustomOpenApiResolver</code>,
+<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>
+(<code>DateRangeShortcutProvider</code>), <code>@UiInlineOverlay</code>,
+<code>UISchemaPreset</code>,
+<code>@UiOption</code>/<code>optionEnum</code>, JSON Logic e
+<code>@FormLayout</code>.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a
-href="metadata-driven-backend-agnostic.html">Metadata-driven e
-Backend-agnostic</a></td>
-<td style="text-align: left;">Desacoplamento entre a semântica publicada
-em OpenAPI + <code>x-ui</code> e o runtime consumidor
-(<code>@praxisui/*</code>, cockpit ou agentes de IA).</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a href="declarative-ui.html">Declarative
-UI</a></td>
-<td style="text-align: left;">Declaração de intenção
-(<code>@UISchema</code>, <code>@UiSurface</code>,
-<code>@WorkflowAction</code>) em vez de código imperativo repetitivo por
-tela.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a
-href="configuration-driven-development.html">Configuration-driven
-Development</a></td>
-<td style="text-align: left;">Fronteira entre metadados canônicos de
-código (<code>praxis-metadata-starter</code>) e variações governadas por
-tenant/usuário (<code>praxis-config-starter</code>).</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a
-href="dynamic-component-rendering.html">Dynamic Component
-Rendering</a></td>
-<td style="text-align: left;">Resolução em runtime de
-<code>controlType</code>, <code>valuePresentation</code>,
-<code>optionSource</code> e surfaces semânticas no cliente e no
-<code>/praxis/cockpit</code>.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a
-href="headless-ui-and-design-systems.html">Headless UI and Design
-Systems</a></td>
-<td style="text-align: left;">Separação entre comportamento/semântica do
-contrato (<code>x-ui</code>) e identidade visual/componentes
-corporativos.</td>
-</tr>
-<tr>
-<td style="text-align: left;"><a
-href="rules-engines-and-specifications.html">Rules Engines and
-Specifications</a></td>
-<td style="text-align: left;">Filtros dinâmicos
-(<code>@Filterable</code> + <code>GenericSpecificationsBuilder</code>),
-Json Logic canônico e determinações reativas.</td>
+<td><a href="CONTROLTYPE-HEURISTICA.html">Heurística de
+<code>FieldControlType</code> e Controles</a></td>
+<td>Regras reais de inferência por schema/nome/faixa e catálogo completo
+das <strong>79 constantes</strong> de <code>FieldControlType</code>,
+incluindo a família de 28 controles <code>INLINE_*</code>.</td>
 </tr>
 </tbody>
 </table>
-<h2 id="quando-consultar-esta-seção">Quando consultar esta seção</h2>
+<hr />
+<h2 id="bloco-2-renderização-design-systems-e-padrões-abertos">Bloco 2 —
+Renderização, Design Systems e Padrões Abertos</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Conceito</th>
+<th>O Que Esclarece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="declarative-ui.html">Declarative UI</a></td>
+<td>As 6 famílias declarativas de annotations do starter e a fronteira
+exata entre o que é declarado no backend e o que pertence ao runtime
+visual.</td>
+</tr>
+<tr>
+<td><a href="schema-driven-ui.html">Schema-driven UI</a></td>
+<td>Resolução contextual por operação (<code>/schemas/filtered</code>),
+os <strong>4 níveis progressivos</strong> do runtime
+<code>@praxisui/*</code>, precedência de layout,
+<code>ETag</code>/<code>X-Schema-Hash</code>/<code>Vary</code> e
+A2UI.</td>
+</tr>
+<tr>
+<td><a href="dynamic-component-rendering.html">Dynamic Component
+Rendering</a></td>
+<td>Materialização em runtime de <code>ENTITY_LOOKUP</code>, família
+<code>INLINE_*</code>, <code>valuePresentation</code>,
+<code>presentationRules</code>, <code>@MicroVisualization</code>,
+<code>@CalculationMemory</code>, <code>x-ui.chart</code>,
+<code>Page Builder</code> e <code>/praxis/cockpit</code>.</td>
+</tr>
+<tr>
+<td><a href="headless-ui-and-design-systems.html">Headless UI e Tokens
+Semânticos</a></td>
+<td>Vocabulário agnóstico de CSS (<code>PresentationTone</code>,
+<code>QuickFilterTone</code>, <code>PresentationAppearance</code>,
+ícones em <code>snake_case</code>, <code>fallbackText</code>) e os 4
+materializadores sobre o mesmo contrato.</td>
+</tr>
+<tr>
+<td><a href="metadata-driven-backend-agnostic.html">Metadata-driven e
+Backend-agnostic</a></td>
+<td>A pilha de padrões abertos de borda (OpenAPI 3.0, JSON Schema Draft
+2020-12, JSON Logic, RFC 9110, RFC 7807, HATEOAS, OPA Rego v1, MCP, A2UI
+v1.0 e <code>praxis.intelligence/v1</code>).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="bloco-3-configuração-regras-governança-autorização-e-lote">Bloco
+3 — Configuração, Regras, Governança, Autorização e Lote</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Conceito</th>
+<th>O Que Esclarece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="configuration-driven-development.html">Configuration-driven
+Development &amp; Clean Core</a></td>
+<td>Modelo em 5 camadas: contrato em código, <code>@CustomFields</code>
+(JSONB), baseline <em>Clean Core</em> + overlay 4-olhos
+(<code>praxis-config-starter</code> +
+<code>praxis-policy-studio</code>), <code>ui_user_config</code> e
+multi-realm.</td>
+</tr>
+<tr>
+<td><a href="rules-engines-and-specifications.html">Motores de Regras,
+Especificações e Determinações</a></td>
+<td>Separação <code>BUSINESS</code> (<code>praxis-rules-engine</code>, 5
+estados, grafo ontológico em 5 raízes) vs <code>AUTHORIZATION</code>,
+especificações JPA (<code>relations</code>, <code>EXISTS</code>,
+<em>SARGable</em>, <code>@QuickFilter</code>,
+<code>ResourceSortRegistry</code>) e
+<code>@ReactiveDetermination</code>.</td>
+</tr>
+<tr>
+<td><a href="domain-governance-lineage-and-authz.html">Governança de
+Domínio, Linhagem e Autorização Zero-Blueprint</a></td>
+<td><code>@DomainGovernance</code>, <code>@AiUsagePolicy</code>,
+<code>@DomainLineage</code>, <code>LegalTreatmentPurpose</code>,
+<code>_fieldAccess</code>, introspecção Zero-Blueprint e pipeline PEP de
+15 etapas (<code>praxis-authz-*</code> + OPA Rego v1 + Kleene 3VL +
+mascaramento LGPD).</td>
+</tr>
+<tr>
+<td><a href="governed-bulk-operations.html">Operações em Lote
+Governadas</a></td>
+<td>Os 3 modos (<code>UNIFORM_UPDATE</code>,
+<code>PER_ITEM_UPDATE</code>, <code>DOMAIN_COMMAND</code>), protocolo em
+2 fases
+(<code>evaluation → proposal → confirm → execution/results</code>),
+coorte congelada, <code>Idempotency-Key</code> e fotografia imutável
+OpenAPI.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2
+id="bloco-4-ia-nativa-analytics-epistêmico-e-verificação-de-contratos">Bloco
+4 — IA Nativa, Analytics Epistêmico e Verificação de Contratos</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Conceito</th>
+<th>O Que Esclarece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="ai-native-domain-ontology-and-grounding.html">Ontologia de
+Domínio e Arquitetura AI-Native</a></td>
+<td><code>/schemas/domain</code>
+(<code>praxis.domain-catalog/v0.2</code>), <code>@ResourceFact</code>,
+<code>@ContextScopeBinding</code>, <code>TurnScopedPiiVault</code>,
+<code>AgentSecurityGuard</code>, <strong>MCP</strong>, <strong>A2UI
+v1.0</strong> e aprovação humana 4-olhos.</td>
+</tr>
+<tr>
+<td><a
+href="analytics-explainability-and-epistemic-intelligence.html">Analytics
+Governado e Inteligência Epistêmica</a></td>
+<td>A escada analítica de 5 degraus: <code>@MicroVisualization</code>,
+<code>@CalculationMemory</code>, <code>/stats/*</code> +
+<code>CollectionExport</code>, <code>@VerifiedAnalyticalRecipe</code> e
+<code>praxis.intelligence/v1</code> (Java ↔︎ Python, QMC Sobol +
+<code>BigDecimal</code>, <em>k</em>-anonimato e <strong>Taxonomia
+Epistêmica de 5 Classes</strong>).</td>
+</tr>
+<tr>
+<td><a href="semantic-contract-verification.html">Verificação Estática e
+Prova Viva de Contratos</a></td>
+<td>Gates <em>shift-left</em> e <em>fail-closed</em>:
+<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
+<code>OptionSourcePublicationDiagnostics</code>,
+<code>FilterableIndexAdvisor</code>, <code>?strict=true</code> e
+<code>/praxis/cockpit</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="trilhas-de-leitura-por-perfil">Trilhas de Leitura por
+Perfil</h2>
 <ul>
-<li>Para alinhar o vocabulário arquitetural da plataforma antes de
-modelar um novo domínio.</li>
-<li>Para decidir se uma regra pertence ao contrato estrutural
-(<code>praxis-metadata-starter</code>), à configuração governada
-(<code>praxis-config-starter</code>) ou ao runtime visual
-(<code>@praxisui/*</code>).</li>
-<li>Para complementar a árvore de decisão prática em <a
-href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Quando
-usar Resource, Surface, Action e Capability</a>.</li>
+<li><strong>Arquiteto de Plataforma:</strong> <a
+href="self-describing-apis.html">Self-describing APIs</a> → <a
+href="semantic-resource-model.html">Modelo Semântico de Recursos</a> →
+<a href="configuration-driven-development.html">Configuration-driven
+&amp; Clean Core</a> → <a
+href="domain-governance-lineage-and-authz.html">Governança &amp;
+Autorização Zero-Blueprint</a> → <a
+href="ai-native-domain-ontology-and-grounding.html">Ontologia
+AI-Native</a>.</li>
+<li><strong>Engenheiro Backend (Spring Boot / Java 21):</strong> <a
+href="ui-schema-vs-data-schema.html">Data vs Domain vs UI Schema</a> →
+<a href="ui-schema.html"><code>@UISchema</code> e <code>x-ui</code></a>
+→ <a href="rules-engines-and-specifications.html">Regras, Especificações
+e Determinações</a> → <a href="governed-bulk-operations.html">Operações
+em Lote Governadas</a> → <a
+href="semantic-contract-verification.html">Verificação Estática de
+Contratos</a>.</li>
+<li><strong>Engenheiro Frontend (Angular / UI Dinâmica):</strong> <a
+href="declarative-ui.html">Declarative UI</a> → <a
+href="schema-driven-ui.html">Schema-driven UI</a> → <a
+href="dynamic-component-rendering.html">Dynamic Component Rendering</a>
+→ <a href="headless-ui-and-design-systems.html">Headless UI &amp; Tokens
+Semânticos</a> → <a href="CONTROLTYPE-HEURISTICA.html">Heurística de
+<code>FieldControlType</code></a>.</li>
+<li><strong>Engenharia de IA, Dados &amp; Segurança:</strong> <a
+href="ai-native-domain-ontology-and-grounding.html">Ontologia AI-Native
+(MCP &amp; A2UI)</a> → <a
+href="domain-governance-lineage-and-authz.html">Governança, Linhagem
+&amp; OPA/RLS</a> → <a
+href="analytics-explainability-and-epistemic-intelligence.html">Analytics
+&amp; Inteligência Epistêmica</a> → <a
+href="semantic-contract-verification.html">Verificação
+Estática</a>.</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Cheat Sheet — POST /{resource}/filter</title>
+  <title>Cheat Sheet — `POST /{resource}/filter`, Cursor e Sort</title>
   <style>
     html {
       color: #1a1a1a;
@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -337,20 +338,36 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Cheat Sheet — POST /{resource}/filter</h1>
+<h1 class="title">Cheat Sheet — `POST /{resource}/filter`, Cursor e
+Sort</h1>
 </header>
-<h1 id="cheat-sheet-post-resourcefilter">Cheat Sheet — POST
-/{resource}/filter</h1>
+<h1 id="cheat-sheet-post-resourcefilter-cursor-e-sort">Cheat Sheet —
+<code>POST /{resource}/filter</code>, Cursor e Sort</h1>
 <p>Amostras de payload JSON para chamadas
-<code>POST /{resource}/filter</code> usando o DTO de exemplo (veja
-DTO-FILTROS-EXEMPLOS.md). Combine conforme a necessidade — apenas os
-campos presentes serão considerados.</p>
+<code>POST /{resource}/filter</code>,
+<code>POST /{resource}/filter/cursor</code> e
+<code>POST /{resource}/locate</code> usando o DTO de exemplo em <a
+href="DTO-FILTROS-EXEMPLOS.html">DTO-FILTROS-EXEMPLOS.md</a>. Combine os
+campos conforme a necessidade — apenas os campos não nulos presentes no
+payload geram cláusulas <code>WHERE</code>.</p>
 <ul>
-<li>Guia completo: <a href="../guides/FILTROS-E-PAGINACAO.md">Filtros e
-Paginação</a></li>
+<li>Guia completo: <a href="../guides/FILTROS-E-PAGINACAO.html">Filtros
+e Paginação</a></li>
+<li>Ordenação padrão e <code>ResourceSortRegistry</code>: <a
+href="../guides/ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a></li>
 </ul>
-<h2 id="strings-like-not_like-starts_with-ends_with">Strings (LIKE,
-NOT_LIKE, STARTS_WITH, ENDS_WITH)</h2>
+<h2 id="busca-ampla-omnibox-via-relations">Busca Ampla (<em>Omnibox</em>
+via <code>relations</code>)</h2>
+<pre class="http"><code>POST /api/recursos/filter?page=0&amp;size=20
+Content-Type: application/json
+
+{
+  &quot;buscaAmpla&quot;: &quot;ana departamento&quot;
+}</code></pre>
+<h2 id="strings-like-not_like-starts_with-ends_with">Strings
+(<code>LIKE</code>, <code>NOT_LIKE</code>, <code>STARTS_WITH</code>,
+<code>ENDS_WITH</code>)</h2>
 <pre class="http"><code>POST /api/recursos/filter?page=0&amp;size=20
 Content-Type: application/json
 
@@ -360,55 +377,69 @@ Content-Type: application/json
   &quot;nomeComecaCom&quot;: &quot;jo&quot;,
   &quot;nomeTerminaCom&quot;: &quot;silva&quot;
 }</code></pre>
-<h2 id="igualdadediferença">Igualdade/Diferença</h2>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;nomeIgual&quot;</span><span class="fu">:</span> <span class="st">&quot;Carlos&quot;</span><span class="fu">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;nomeDiferente&quot;</span><span class="fu">:</span> <span class="st">&quot;Anônimo&quot;</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2
-id="numéricos-between-between_exclusive-not_between-outside_range">Numéricos
-(&gt;, &gt;=, &lt;, &lt;=, BETWEEN, BETWEEN_EXCLUSIVE, NOT_BETWEEN,
-OUTSIDE_RANGE)</h2>
+<h2 id="igualdade-e-diferença-equal-not_equal">Igualdade e Diferença
+(<code>EQUAL</code>, <code>NOT_EQUAL</code>)</h2>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMaiorQue&quot;</span><span class="fu">:</span> <span class="fl">100.0</span><span class="fu">,</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMaiorIgual&quot;</span><span class="fu">:</span> <span class="fl">200.0</span><span class="fu">,</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMenorQue&quot;</span><span class="fu">:</span> <span class="fl">1000.0</span><span class="fu">,</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMenorIgual&quot;</span><span class="fu">:</span> <span class="fl">999.99</span><span class="fu">,</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorEntreInclusivo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">100.0</span><span class="ot">,</span> <span class="fl">500.0</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorEntreExclusivo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">100.0</span><span class="ot">,</span> <span class="fl">500.0</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorNaoEntre&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">300.0</span><span class="ot">,</span> <span class="fl">400.0</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorForaDoIntervalo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">0.0</span><span class="ot">,</span> <span class="fl">50.0</span><span class="ot">]</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="datas-on_date-in_last_days-in_next_days">Datas (ON_DATE,
-IN_LAST_DAYS, IN_NEXT_DAYS)</h2>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;nomeIgual&quot;</span><span class="fu">:</span> <span class="st">&quot;Carlos&quot;</span><span class="fu">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;nomeDiferente&quot;</span><span class="fu">:</span> <span class="st">&quot;Anônimo&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h2
+id="numéricos-e-faixas-canônicas-between-between_exclusive-not_between-outside_range">Numéricos
+e Faixas Canônicas (<code>&gt;</code>, <code>&gt;=</code>,
+<code>&lt;</code>, <code>&lt;=</code>, <code>BETWEEN</code>,
+<code>BETWEEN_EXCLUSIVE</code>, <code>NOT_BETWEEN</code>,
+<code>OUTSIDE_RANGE</code>)</h2>
 <div class="sourceCode" id="cb4"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;criadoEm&quot;</span><span class="fu">:</span> <span class="st">&quot;2024-05-10&quot;</span><span class="fu">,</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;criadosNosUltimosDias&quot;</span><span class="fu">:</span> <span class="dv">7</span><span class="fu">,</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;vencemNosProximosDias&quot;</span><span class="fu">:</span> <span class="dv">3</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="listas-in-not_in">Listas (IN, NOT_IN)</h2>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMaiorQue&quot;</span><span class="fu">:</span> <span class="fl">100.0</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMaiorIgual&quot;</span><span class="fu">:</span> <span class="fl">200.0</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMenorQue&quot;</span><span class="fu">:</span> <span class="fl">1000.0</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorMenorIgual&quot;</span><span class="fu">:</span> <span class="fl">999.99</span><span class="fu">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorEntreInclusivo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">100.0</span><span class="ot">,</span> <span class="fl">500.0</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorEntreExclusivo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">100.0</span><span class="ot">,</span> <span class="fl">500.0</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorNaoEntre&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">300.0</span><span class="ot">,</span> <span class="fl">400.0</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorForaDoIntervalo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">0.0</span><span class="ot">,</span> <span class="fl">50.0</span><span class="ot">]</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Limites abertos e validação:</strong> também são aceitos
+<code>[100.0, null]</code> (a partir de <code>100.0</code>) e
+<code>[null, 500.0]</code> (até <code>500.0</code>). Payloads escalares
+em campos de faixa são rejeitados com HTTP <code>400</code>
+(<code>FILTER_PAYLOAD_INVALID</code>).</p>
+</blockquote>
+<h2
+id="datas-e-vigência-on_date-in_last_days-in_next_days-effective_on_date">Datas
+e Vigência (<code>ON_DATE</code>, <code>IN_LAST_DAYS</code>,
+<code>IN_NEXT_DAYS</code>, <code>EFFECTIVE_ON_DATE</code>)</h2>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;idsEmLista&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;b3d61a8d-3e78-4db0-bf95-4b627b3f6f0a&quot;</span><span class="ot">,</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;2f3b611d-9bb2-4fb5-9df2-3f060ad0a2a1&quot;</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;idsForaDaLista&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;f70e28f3-624b-4d59-90e7-7f1e0e77da9e&quot;</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="tamanho-de-coleção-size_eqgtlt">Tamanho de coleção
-(SIZE_EQ/GT/LT)</h2>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;criadoEm&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-05-10&quot;</span><span class="fu">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;criadosNosUltimosDias&quot;</span><span class="fu">:</span> <span class="dv">7</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;vencemNosProximosDias&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;vigenteEm&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-05-10&quot;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h2
+id="listas-in-not_in-e-tamanho-de-coleção-size_eq-size_gt-size_lt">Listas
+(<code>IN</code>, <code>NOT_IN</code>) e Tamanho de Coleção
+(<code>SIZE_EQ</code>, <code>SIZE_GT</code>, <code>SIZE_LT</code>)</h2>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tagsTamanhoIgual&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tagsTamanhoMaiorQue&quot;</span><span class="fu">:</span> <span class="dv">5</span><span class="fu">,</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tagsTamanhoMenorQue&quot;</span><span class="fu">:</span> <span class="dv">2</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="booleanos-e-null-checks">Booleanos e Null Checks</h2>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;idsEmLista&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;b3d61a8d-3e78-4db0-bf95-4b627b3f6f0a&quot;</span><span class="ot">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;2f3b611d-9bb2-4fb5-9df2-3f060ad0a2a1&quot;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;idsForaDaLista&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;f70e28f3-624b-4d59-90e7-7f1e0e77da9e&quot;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tagsTamanhoIgual&quot;</span><span class="fu">:</span> <span class="dv">3</span><span class="fu">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tagsTamanhoMaiorQue&quot;</span><span class="fu">:</span> <span class="dv">5</span><span class="fu">,</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tagsTamanhoMenorQue&quot;</span><span class="fu">:</span> <span class="dv">2</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h2
+id="booleanos-e-null-checks-is_true-is_false-is_null-is_not_null">Booleanos
+e Null Checks (<code>IS_TRUE</code>, <code>IS_FALSE</code>,
+<code>IS_NULL</code>, <code>IS_NOT_NULL</code>)</h2>
 <div class="sourceCode" id="cb7"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ativoEhVerdadeiro&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
@@ -416,108 +447,64 @@ class="sourceCode json"><code class="sourceCode json"><span id="cb7-1"><a href="
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;descricaoIsNull&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;descricaoIsNotNull&quot;</span><span class="fu">:</span> <span class="kw">true</span></span>
 <span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="relações-like-com-relation">Relações (LIKE com relation)</h2>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;tipoNomeContem&quot;</span><span class="fu">:</span> <span class="st">&quot;administrativo&quot;</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="dica-combinando-múltiplos-filtros">Dica: combinando múltiplos
-filtros</h2>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;nomeContem&quot;</span><span class="fu">:</span> <span class="st">&quot;ana&quot;</span><span class="fu">,</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valorEntreInclusivo&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fl">100.0</span><span class="ot">,</span> <span class="fl">500.0</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;criadosNosUltimosDias&quot;</span><span class="fu">:</span> <span class="dv">15</span><span class="fu">,</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;idsEmLista&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;2f3b611d-9bb2-4fb5-9df2-3f060ad0a2a1&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ativoEhVerdadeiro&quot;</span><span class="fu">:</span> <span class="kw">true</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="caso-real-completo-múltiplas-categorias-paginação-2-sorts">Caso
-real completo (múltiplas categorias + paginação + 2 sorts)</h2>
-<pre class="http"><code>POST /api/recursos/filter?page=0&amp;size=50&amp;sort=tipoNomeContem,asc&amp;sort=valorMaiorIgual,desc
+<h2
+id="paginação-ordenação-resourcesortregistry-fail-closed-e-cursor">Paginação,
+Ordenação (<code>ResourceSortRegistry</code> <em>Fail-Closed</em>) e
+Cursor</h2>
+<p>Na plataforma atual, o parâmetro <code>sort=</code> é validado de
+forma <strong>fail-closed</strong> pelo
+<strong><code>ResourceSortRegistry</code></strong> usando o <strong>nome
+público da propriedade do <code>ResponseDTO</code></strong> (publicada
+com <code>x-ui.sortable = true</code> em
+<code>/schemas/filtered</code>). O servidor traduz essa propriedade para
+a entidade JPA via: - <code>@UISchema(sortPath = "...")</code>
+(inclusive relacionamentos via <code>LEFT JOIN</code>), -
+<code>DtoEntityPathResolver</code> (<code>@DomainLineage</code> /
+<code>@ResourceReference</code>), - aliases explícitos do service
+(<code>getSortPropertyAliases()</code>), ou - <code>relation</code>
+única correspondente no <code>FilterDTO</code>.</p>
+<p>Propriedades não registradas como ordenáveis (ou direções diferentes
+de <code>asc</code>/<code>desc</code>) são rejeitadas.</p>
+<h3
+id="caso-1-múltiplos-filtros-ordenação-por-propriedade-pública-do-responsedto">Caso
+1 — Múltiplos filtros + ordenação por propriedade pública do
+<code>ResponseDTO</code></h3>
+<pre class="http"><code>POST /api/recursos/filter?page=0&amp;size=50&amp;sort=tipoNome,asc&amp;sort=valor,desc
 Content-Type: application/json
 
 {
   &quot;nomeContem&quot;: &quot;ana&quot;,
-  &quot;valorMaiorIgual&quot;: 200.0,
   &quot;valorEntreInclusivo&quot;: [200.0, 1000.0],
   &quot;criadosNosUltimosDias&quot;: 30,
-  &quot;idsEmLista&quot;: [
-    &quot;2f3b611d-9bb2-4fb5-9df2-3f060ad0a2a1&quot;,
-    &quot;b3d61a8d-3e78-4db0-bf95-4b627b3f6f0a&quot;
-  ],
   &quot;tagsTamanhoMaiorQue&quot;: 2,
   &quot;ativoEhVerdadeiro&quot;: true,
   &quot;descricaoIsNotNull&quot;: true,
   &quot;tipoNomeContem&quot;: &quot;admin&quot;
 }</code></pre>
-<p>Explicação rápida: - Filtros combinados por AND: string (LIKE),
-numéricos (&gt;=, BETWEEN), datas relativas (últimos 30 dias), listas
-(IN), tamanho de coleção (SIZE_GT), booleano (IS_TRUE) e null check
-(IS_NOT_NULL). - Ordenação primária por <code>tipoNomeContem</code>
-(mapeia para <code>tipo.nome</code> via relation no DTO) e secundária
-por <code>valorMaiorIgual</code> desc. - Página 0 com 50 itens por
-página.</p>
-<h2
-id="caso-real-2-datas-exatas-on_date-listas-not_in-e-ordenação-invertida">Caso
-real 2 — datas exatas (ON_DATE), listas NOT_IN e ordenação
-invertida</h2>
-<pre class="http"><code>POST /api/recursos/filter?page=1&amp;size=25&amp;sort=valorMaiorIgual,asc&amp;sort=tipoNomeContem,desc
+<h3
+id="caso-2-paginação-por-cursor-keyset-pagination-e-localização-locate">Caso
+2 — Paginação por Cursor (<em>Keyset Pagination</em>) e Localização
+(<code>/locate</code>)</h3>
+<p>Para listas extensas sem <code>OFFSET</code> nem
+<code>COUNT(*)</code> global (<code>after</code> ou <code>before</code>,
+<code>size</code> e <code>sort</code> são query params; o corpo JSON
+recebe o próprio <code>FilterDTO</code>):</p>
+<pre class="http"><code>POST /api/recursos/filter/cursor?size=25&amp;after=eyJpZCI6MTIwNX0&amp;sort=valor,desc
 Content-Type: application/json
 
 {
-  &quot;criadoEm&quot;: &quot;2024-06-15&quot;,
-  &quot;idsForaDaLista&quot;: [
-    &quot;f70e28f3-624b-4d59-90e7-7f1e0e77da9e&quot;,
-    &quot;c1d7f6ea-0f2a-4a34-b1f1-0a0e2b53a6e9&quot;
-  ],
-  &quot;nomeNaoContem&quot;: &quot;teste&quot;,
-  &quot;ativoEhFalso&quot;: true
+  &quot;ativoEhVerdadeiro&quot;: true
 }</code></pre>
-<p>Explicação rápida: - <code>criadoEm</code> usa <code>ON_DATE</code>
-para comparar apenas a data (ignora horas), aplicando janela de 24h. -
-<code>idsForaDaLista</code> aplica <code>NOT_IN</code> para excluir
-elementos por ID. - Ordenação invertida em relação ao exemplo anterior:
-primária por <code>valorMaiorIgual</code> asc e secundária por
-<code>tipoNomeContem</code> desc. - Página 1 (segunda página), 25 itens
-por página.</p>
-<h2 id="paginação-e-ordenação-incluindo-sort-por-relation">Paginação e
-Ordenação (incluindo sort por relation)</h2>
-<ul>
-<li>Paginação via <code>page</code> (0‑based) e <code>size</code>
-(limite por política).</li>
-<li>Ordenação via <code>sort=campo,direcao</code>. Múltiplos
-<code>sort</code> são permitidos.</li>
-<li>Ordenação por relation: informe o nome do campo do DTO de filtro; o
-resolver mapeará para <code>relation</code> definido na anotação
-<code>@Filterable</code>.</li>
-</ul>
-<p>Exemplo 1 — página 0, 20 itens, ordena por nome asc:</p>
-<pre class="http"><code>POST /api/recursos/filter?page=0&amp;size=20&amp;sort=nomeContem,asc
+<p>Para localizar a posição (<code>LocateResponse(index, page)</code>)
+de um registro específico dentro da consulta ordenada (<code>id</code>,
+<code>size</code> e <code>sort</code> são query params; o corpo JSON
+recebe o <code>FilterDTO</code>):</p>
+<pre class="http"><code>POST /api/recursos/locate?id=1205&amp;size=25&amp;sort=valor,desc
 Content-Type: application/json
 
 {
-  &quot;nomeContem&quot;: &quot;ana&quot;
+  &quot;ativoEhVerdadeiro&quot;: true
 }</code></pre>
-<p>Exemplo 2 — múltiplas ordenações (nome asc, valor desc):</p>
-<pre class="http"><code>POST /api/recursos/filter?page=1&amp;size=50&amp;sort=nomeContem,asc&amp;sort=valorMaiorQue,desc
-Content-Type: application/json
-
-{
-  &quot;valorMaiorQue&quot;: 100.0
-}</code></pre>
-<p>Exemplo 3 — ordenar por campo relacionado usando
-<code>relation</code> (ex.: <code>tipo.nome</code>):</p>
-<p>No DTO de exemplo, <code>tipoNomeContem</code> tem
-<code>@Filterable(..., relation = "tipo.nome")</code>. Para ordenar pela
-relação, use o nome do campo do DTO no <code>sort</code>:</p>
-<pre class="http"><code>POST /api/recursos/filter?page=0&amp;size=20&amp;sort=tipoNomeContem,asc
-Content-Type: application/json
-
-{
-  &quot;tipoNomeContem&quot;: &quot;admin&quot;
-}</code></pre>
-<p>O builder mapeia automaticamente <code>tipoNomeContem</code> →
-<code>tipo.nome</code> para a cláusula ORDER BY.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

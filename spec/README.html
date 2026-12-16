@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -286,7 +287,11 @@ valide localmente contra os JSON Schemas desta pasta.</li>
 <h2 id="escopo-de-validacao-json">Escopo de validacao (JSON)</h2>
 <ul>
 <li>x-ui de campo (por propriedade OpenAPI):
-<code>x-ui-field.schema.json</code></li>
+<code>x-ui-field.schema.json</code> (também empacotado em
+<code>META-INF/praxis/spec/x-ui-field.schema.json</code> e validável
+programaticamente via
+<code>XUiFieldSchemaRegistry.findUnknownTopLevelKeys(...)</code> /
+<code>allowedTopLevelKeys()</code>)</li>
 <li>x-ui em nivel de operacao (por path+operation do OpenAPI):
 <code>x-ui-operation.schema.json</code></li>
 <li>determinacoes backend reativas em formularios:
@@ -309,15 +314,19 @@ valide localmente contra os JSON Schemas desta pasta.</li>
 <h2 id="especificações-complementares-e-rfcs">Especificações
 complementares e RFCs</h2>
 <ul>
+<li>Conceitos fundamentais e guia de annotations tipadas: <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a> e <a
+href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático de
+Annotations Tipadas <code>x-ui</code></a></li>
 <li>Operações em lote metadata-driven: <a
-href="BULK-OPERATION-LIFECYCLE.md">lifecycle governado</a> especifica
+href="BULK-OPERATION-LIFECYCLE.html">lifecycle governado</a> especifica
 provider, perfil efetivo, composição e publication/suspension duráveis
 do descriptor.</li>
-<li>Capacity bulk: <a href="BULK-CAPACITY-OCCUPANCY.md">ocupação e
+<li>Capacity bulk: <a href="BULK-CAPACITY-OCCUPANCY.html">ocupação e
 provas operacionais</a> documenta instalação, isolamento de ocupação e
 limites de execução.</li>
 <li>Administração local de capacidade: <a
-href="BULK-CAPACITY-LOCAL-ADMINISTRATION.md">contrato e roteiro
+href="BULK-CAPACITY-LOCAL-ADMINISTRATION.html">contrato e roteiro
 operacional</a>, com <code>INSPECT</code> e <code>FENCE</code>
 explícitos.</li>
 <li>Charts metadata-driven: <code>x-ui-chart-rfc.md</code>
@@ -378,17 +387,25 @@ declara politica de leitura/edicao por authority canonica para
 renderizacao runtime e validacao backend do host; <code>reason</code> e
 explicativo e nao e politica suficiente sozinho</li>
 <li>Dependencias/Condicionais: <code>conditionalDisplay</code>,
+<code>conditionalRequired</code>, <code>conditionalReadOnly</code>,
 <code>conditionalValidation[]</code>, <code>dependentField</code>,
 <code>resetOnDependentChange</code>
 <ul>
 <li><code>dependentField</code> e legado/condicional; cascata de
 option-source deve usar <code>optionSource.dependsOn</code>.</li>
-<li><code>conditionalDisplay</code>, <code>conditionalRequired</code> e
+<li><code>conditionalDisplay</code>, <code>conditionalRequired</code>,
+<code>conditionalReadOnly</code> e
 <code>conditionalValidation[].condition</code> publicam Json Logic
 canonico, validado no backend contra a matriz de operadores do runtime
 Angular, incluindo aridade e shape basico de argumentos literais. DSL
 textual e condicionais JSON Schema nao fazem parte do contrato
-<code>x-ui</code>.</li>
+<code>x-ui</code>. No Java, <code>@UiWhen</code> /
+<code>@UiCondition</code> (<code>PLAT-EVO-H</code>, ver <a
+href="../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.html">RFC de
+Annotations Condicionais Tipadas</a>) compilam para exatamente esse
+mesmo contrato wire JSON Logic e sao auditados estaticamente por
+<code>SemanticMetadataReviewer</code> e
+<code>PraxisExpressionStaticValidator</code>.</li>
 <li><code>conditionalValidation[]</code> e contrato <code>x-ui</code>
 JSON/config-driven: cada regra publica <code>condition</code> em Json
 Logic serializavel e <code>validators</code> declarativos. DTOs Java
@@ -608,7 +625,8 @@ OpenAPI)
 <li><code>controlType</code> (FieldControlType): ver enum completo no
 JSON Schema</li>
 <li><code>numericFormat</code> (NumericFormat):
-<code>integer | decimal | currency | scientific | time | date | date-time | duration | number | fraction | percent</code></li>
+<code>integer | year | decimal | currency | scientific | time | date | date-time | duration | number | fraction | percent</code>
+(sentinela padrão <code>auto</code> não é emitida)</li>
 <li><code>x-ui.chart.kind</code>:
 <code>bar | combo | horizontal-bar | line | pie | donut | area | stacked-bar | stacked-area | scatter | funnel | pyramid | treemap | gauge</code></li>
 <li><code>x-ui.chart.source.kind</code>:
@@ -634,7 +652,7 @@ Elas nao sao automaticamente equivalentes a
 <li><code>x-ui.inlineQuickPresets.position</code>:
 <code>auto | footer | start | end</code></li>
 <li><code>x-ui.inlineOverlay.applyMode</code>:
-<code>auto | explicit</code></li>
+<code>auto | explicit | immediate | onDone | confirm</code></li>
 <li><code>x-domain-governance.annotationType</code>:
 <code>privacy | security | compliance</code></li>
 <li><code>x-domain-governance.classification</code>:
@@ -680,15 +698,26 @@ e <code>gauge.scale</code>; com <code>praxis.stats</code>, MUST usar
 </ul></li>
 </ul>
 <h2 id="precedencia-normativa">Precedencia (normativa)</h2>
+<p>No <code>CustomOpenApiResolver.resolveSchemaWithPrecedence</code>, a
+precedência efetiva segue esta ordem:</p>
 <ol type="1">
 <li>Defaults de <code>@UISchema</code> (ou equivalente no backend)</li>
-<li>Deteccao automatica (OpenAPI type/format/enum + heuristicas por
-nome)</li>
+<li>Deteccao automatica (OpenAPI type/format/enum + heuristicas por nome
+e <code>@Filterable</code> range) 2.5. <code>UISchemaPreset</code> +
+<code>@MicroVisualization</code></li>
 <li>Valores explicitos de <code>@UISchema</code></li>
-<li>Bean Validation (ex.: NotBlank/Size/Pattern -&gt; chaves de
-validacao no <code>x-ui</code>)</li>
+<li>Bean Validation (ex.: <code>@NotNull</code>, <code>@NotBlank</code>,
+<code>@Size</code>, <code>@Min</code>, <code>@Max</code>,
+<code>@Pattern</code>, <code>@Email</code> -&gt; chaves de validacao no
+<code>x-ui</code>) 4.2. Annotations tipadas <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code> e <code>@UiInlineOverlay</code> 4.5.
+<code>valuePresentation</code> (ex.: <code>NumericFormat.FRACTION</code>
+-&gt; <code>percentage</code>) 4.6. <code>@ResourceReference</code>
+(binding de Quick View / superfície relacionada)</li>
 <li><code>extraProperties</code>/<code>custom.*</code> (precedencia
-maxima)</li>
+maxima, seguido por herança via
+<code>FilterFieldMetadataInheritanceSupport</code>)</li>
 </ol>
 <ul>
 <li>Para display/read-only, <code>valuePresentation</code> define

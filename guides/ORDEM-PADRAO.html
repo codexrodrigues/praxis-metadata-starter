@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Ordenação Padrão com @DefaultSortColumn</title>
+  <title>Ordenação Padrão (`@DefaultSortColumn`) e Ordenação *Fail-Closed* (`ResourceSortRegistry`)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -337,64 +338,126 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Ordenação Padrão com @DefaultSortColumn</h1>
+<h1 class="title">Ordenação Padrão (`@DefaultSortColumn`) e Ordenação
+*Fail-Closed* (`ResourceSortRegistry`)</h1>
 </header>
-<h1 id="ordenação-padrão-com-defaultsortcolumn">Ordenação Padrão com
-<span class="citation"
-data-cites="DefaultSortColumn">@DefaultSortColumn</span></h1>
-<p>Como definir ordenação padrão automática nas listagens quando nenhum
-<code>sort</code> é informado.</p>
+<h1
+id="ordenação-padrão-defaultsortcolumn-e-ordenação-fail-closed-resourcesortregistry">Ordenação
+Padrão (<code>@DefaultSortColumn</code>) e Ordenação
+<em>Fail-Closed</em> (<code>ResourceSortRegistry</code>)</h1>
+<p>Este guia explica como o <code>praxis-metadata-starter</code> define
+a ordenação padrão determinística nas listagens e como valida e traduz
+ordenações recebidas via <code>?sort=...</code> de forma
+<strong><em>fail-closed</em></strong> por meio do
+<code>ResourceSortRegistry</code>.</p>
 <ul>
 <li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/service/base/annotation/DefaultSortColumn.html"><code>@DefaultSortColumn</code></a></li>
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/annotation/DefaultSortColumn.html"><code>@DefaultSortColumn</code></a></li>
 <li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/service/base/BaseResourceQueryService.html"><code>BaseResourceQueryService#getDefaultSort</code></a></li>
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/BaseResourceQueryService.html"><code>BaseResourceQueryService</code></a></li>
+<li>Guia relacionado: <a href="FILTROS-E-PAGINACAO.html">Filtros e
+Paginação</a></li>
 </ul>
-<h2 id="como-funciona">Como funciona</h2>
-<ol type="1">
-<li>Anote os campos da entidade com <code>@DefaultSortColumn</code></li>
-</ol>
+<hr />
+<h2 id="ordenação-padrão-com-defaultsortcolumn">1. Ordenação Padrão com
+<code>@DefaultSortColumn</code></h2>
+<p>Anote atributos, getters ou componentes de <code>record</code> na
+entidade JPA com <code>@DefaultSortColumn</code> para definir a ordem
+aplicada automaticamente quando o cliente não envia
+<code>sort</code>:</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Entity</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Funcionario <span class="op">{</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">@Id</span> <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> <span class="bu">String</span> departamento<span class="op">;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">2</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<ol start="2" type="1">
-<li>A ordenação é aplicada automaticamente quando <code>sort</code> não
-é enviado</li>
-</ol>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> departamento<span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">2</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>GET <code>/api/human-resources/funcionarios/all</code> →
+<li><code>GET /api/human-resources/funcionarios/all</code> →
 <code>ORDER BY departamento ASC, nomeCompleto ASC</code></li>
-<li>POST <code>/api/human-resources/funcionarios/filter</code> → aplica
-a mesma ordem padrão</li>
+<li><code>POST /api/human-resources/funcionarios/filter</code> → aplica
+a mesma ordem padrão quando <code>sort</code> é omitido.</li>
+<li><code>POST /api/human-resources/funcionarios/filter/cursor</code> →
+usa a ordenação padrão (acrescida da identidade como desempate
+determinístico) para keyset pagination estável.</li>
 </ul>
-<ol start="3" type="1">
-<li>Quando <code>sort</code> é enviado, ele tem precedência</li>
+<hr />
+<h2 id="ordenação-fail-closed-em-runtime-com-resourcesortregistry">2.
+Ordenação <em>Fail-Closed</em> em Runtime com
+<code>ResourceSortRegistry</code></h2>
+<p>Quando o cliente envia <code>?sort=propriedade,asc|desc</code>, o
+<code>ResourceSortRegistry</code> atua como <strong>fonte única da
+verdade</strong> compartilhada entre: - execução de queries
+(<code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code>, <code>/export</code>), e - publicação estrutural
+de <code>x-ui.sortable</code> em <code>/schemas/filtered</code>.</p>
+<h3
+id="prioridade-de-resolução-por-propriedade-p-do-responsedto">Prioridade
+de Resolução por Propriedade <code>P</code> do
+<code>ResponseDTO</code></h3>
+<ol type="1">
+<li><strong><code>@UISchema(sortable = false)</code> explícito:</strong>
+vence incondicionalmente (a propriedade não é ordenável).</li>
+<li><strong>Identidade canônica (<code>"id"</code> ou
+<code>idFieldName</code>):</strong> mapeia para
+<code>identityPaths</code> (incluindo componentes expandidos de
+<code>CompositeResourceId</code>).</li>
+<li><strong>Aliases explícitos declarados no service
+(<code>getSortPropertyAliases()</code>):</strong> mapeamentos explícitos
+definidos no serviço do recurso.</li>
+<li><strong><code>@UISchema(sortPath = "...")</code> na propriedade do
+<code>ResponseDTO</code>:</strong> caminho JPA interno (ex.:
+<code>"departamento.nome"</code>), mantido <strong>exclusivamente no
+servidor</strong> e nunca publicado no OpenAPI nem em
+<code>x-ui</code>.</li>
+<li><strong><code>DtoEntityPathResolver</code>:</strong> atributo
+escalar direto da entidade, <code>@DomainLineage</code>
+(<code>DIRECT</code> ou <code>ALIAS</code>) ou FK singular resolvível
+via <code>@ResourceReference</code>, validado por
+<code>JpaCriteriaPathSupport.analyzeSortableEntityPath</code>.</li>
+<li><strong>Campo correspondente no <code>FilterDTO</code>:</strong>
+campo homônimo com um único <code>@Filterable(relation = "...")</code>
+validado como caminho ordenável na entidade.</li>
+<li><strong>Qualquer outra propriedade:</strong> falha fechado como não
+ordenável (campos derivados em memória, coleções plurais sem caminho
+singular ou atributos desconhecidos são bloqueados).</li>
 </ol>
+<h3 id="suporte-a-left-join-sort">Suporte a <code>LEFT JOIN</code>
+Sort</h3>
+<p>Quando um caminho resolvido atravessa associações
+<code>@ManyToOne</code> / <code>@OneToOne</code> opcionais ou explícitas
+(<code>SortTarget.requiresLeftJoin</code>), o executor aplica
+<strong><code>LEFT JOIN</code></strong> em vez de <em>implicit inner
+join</em>, preservando registros com associação nula na listagem
+ordenada sem suprimi-los silenciosamente.</p>
+<hr />
+<h2 id="recomendações-práticas">3. Recomendações Práticas</h2>
 <ul>
-<li>GET
-<code>/api/human-resources/funcionarios/all?sort=salario,desc</code> →
-usa <code>salario DESC</code></li>
+<li>Use prioridades únicas em <code>@DefaultSortColumn</code> para ordem
+determinística (especialmente com <code>/filter/cursor</code>).</li>
+<li>Em campos projetados de associações no <code>ResponseDTO</code>
+(ex.: <code>departamentoNome</code>), declare
+<code>@UISchema(sortPath = "departamento.nome")</code> ou
+<code>@DomainLineage</code> para habilitar ordenação clicável segura na
+tabela.</li>
+<li>Mantenha índices nos caminhos mais ordenados
+(<code>FilterableIndexAdvisor</code>) e marque campos puramente
+computados com <code>@UISchema(sortable = false)</code>.</li>
 </ul>
-<h2 id="recomendações">Recomendações</h2>
-<ul>
-<li>Use prioridades únicas para ordem determinística</li>
-<li>Prefira campos indexados para melhor performance</li>
-<li>Evite ordenar por relacionamentos profundos</li>
-</ul>
+<hr />
 <h2 id="referências">Referências</h2>
 <ul>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
+<li><a href="../examples/FILTER-CHEATSHEET.html">Cheat Sheet de Filtros,
+Cursor e Sort</a></li>
 <li><a
-href="../apidocs/org/praxisplatform/uischema/service/base/annotation/DefaultSortColumn.html"><code>@DefaultSortColumn</code></a></li>
-<li><a
-href="../apidocs/org/praxisplatform/uischema/service/base/BaseResourceQueryService.html"><code>BaseResourceQueryService</code></a></li>
+href="../concepts/rules-engines-and-specifications.html">Conceito:
+Regras, Especificações JPA e Determinações</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -203,6 +203,7 @@ A plataforma preserva o recurso HTTP como fonte da verdade, adiciona descoberta 
 ## Onde isso aparece no starter
 
 - Arquitetura geral: [Visão Arquitetural](../architecture-overview.md)
+- Conceito: [Modelo Semântico de Recursos](../concepts/semantic-resource-model.md) e [Hub de Conceitos Fundamentais](../concepts/index.md)
 - Decisão semântica: [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - Discovery de surfaces: `AnnotationDrivenSurfaceDefinitionRegistry`
 - Discovery de actions: `AnnotationDrivenActionDefinitionRegistry`

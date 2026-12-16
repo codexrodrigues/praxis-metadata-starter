@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -353,7 +354,7 @@ persistência e a autorização dessas definições pertencem ao host. Não há
 dependência de <code>praxis-config-starter</code>. A validação
 executável de <code>validationRules.jsonLogic</code> usa o runtime
 canônico <code>praxis-rules-engine</code>, conforme a <a
-href="../guides/GOVERNED-RULE-BRIDGE.md">ponte governada</a>.</p>
+href="../guides/GOVERNED-RULE-BRIDGE.html">ponte governada</a>.</p>
 <p><code>/schemas/filtered</code> permanece a fonte estrutural.
 <code>/schemas/domain</code> publica nós, bindings, evidências e
 governança derivados das mesmas definições. Um fato descrito no catálogo
@@ -574,7 +575,7 @@ antes da persistência usa
 descriptor. Operadores com pureza contextual no engine (como
 <code>now</code> e <code>daysSince</code>) são rejeitados na construção
 do descriptor: esse adapter não fornece relógio/timezone. Consulte o <a
-href="../guides/GOVERNED-RULE-BRIDGE.md">contrato da ponte</a> para
+href="../guides/GOVERNED-RULE-BRIDGE.html">contrato da ponte</a> para
 roots e semântica de erros.</p>
 <p>O filtro usa <code>GenericSpecificationsBuilder</code> e
 <code>jsonb_extract_path_text</code> sobre o atributo anotado da

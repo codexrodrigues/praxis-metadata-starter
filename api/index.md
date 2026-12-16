@@ -4,12 +4,12 @@ Use esta área quando você já souber o tema e precisar de referência técnica
 
 ## Entradas principais
 
-- [Home da documentação](../index.html)
-- [Hub dos guias](../guides/index.html)
+- [Home da documentação](../index.md)
+- [Hub dos guias](../guides/index.md)
 - [Javadoc público](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/)
-- [Índice humano do Javadoc](README.html)
-- [Mapa de pacotes](../packages-overview.html)
-- [Visão arquitetural](../architecture-overview.html)
+- [Índice humano do Javadoc](README.md)
+- [Mapa de pacotes](../packages-overview.md)
+- [Visão arquitetural](../architecture-overview.md)
 
 ## Pontos importantes
 

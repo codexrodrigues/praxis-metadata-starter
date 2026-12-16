@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -683,11 +684,22 @@ e Resolução de Contrato OpenAPI e Schema</h3>
 <code>validation</code>)</strong>:
 <ul>
 <li><code>CustomOpenApiResolver</code> traduz <code>@UISchema</code>,
-<code>UISchemaPreset</code>, <code>@UiOption</code>,
-<code>@MicroVisualization</code>, <code>@DomainGovernance</code>,
-<code>@DomainLineage</code>, <code>@Filterable</code>,
-<code>@CustomFields</code>, <code>@BulkEditable</code> e Bean Validation
-em <code>x-ui</code> e <code>x-domain-governance</code>.</li>
+<code>UISchemaPreset</code>, <code>@UiOption</code>, annotations tipadas
+(<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>), <code>@MicroVisualization</code>,
+<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
+<code>@Filterable</code>, <code>@CustomFields</code>,
+<code>@BulkEditable</code> e Bean Validation em <code>x-ui</code> e
+<code>x-domain-governance</code>.</li>
+<li><code>FilterFieldMetadataInheritanceSupport</code> propaga
+automaticamente formatação numérica, monetária e temporal para filtros
+compatíveis em <code>FilterDTO</code>.</li>
+<li><code>DateRangeShortcutSchemaEnricher</code> (via
+<code>DateRangeShortcutProvider</code> SPI) e
+<code>FilteredSchemaAuthorizationEnricher</code> SPI aplicam
+enriquecimentos dinâmicos por requisição sobre
+<code>/schemas/filtered</code>.</li>
 <li><code>UiAnalyticsOpenApiCustomizer</code>,
 <code>RelatedResourceResponseSchemaCustomizer</code>,
 <code>BulkResourceOperationIdCustomizer</code> e
@@ -784,12 +796,21 @@ entrega:</p>
 <ul>
 <li><strong>Metadados de campo
 (<code>properties.*.x-ui</code>)</strong>: tipo,
-<code>FieldControlType</code>, <code>UISchemaPreset</code>, opções
-estáticas (<code>@UiOption</code> ou <code>optionEnum</code> com
-<code>PraxisUiOptionEnum</code>), restrições Jakarta convertidas em
-<code>x-ui.validation</code>, <code>x-ui.optionSource</code>,
-<code>x-ui.fieldAccess</code>, <code>@MicroVisualization</code> +
-<code>@Threshold</code> e <code>presentationRules</code>.</li>
+<code>FieldControlType</code>, <code>UISchemaPreset</code>,
+<code>DateGranularity</code>, <code>NumericFormat</code>
+(<code>YEAR</code> sem separador, <code>FRACTION</code> promovendo
+<code>percentage</code>, <code>INTEGER</code>, <code>CURRENCY</code>),
+opções estáticas (<code>@UiOption</code> ou <code>optionEnum</code> com
+promoção automática de escalares para <code>select</code>),
+<code>CompositeResourceId</code>
+(<code>compositeIdComponents</code>/<code>compositeIdSeparator</code>),
+restrições Jakarta convertidas em <code>x-ui.validation</code>,
+<code>x-ui.optionSource</code>, <code>x-ui.fieldAccess</code>,
+<code>@MicroVisualization</code> (<code>emptyText</code> separado de
+<code>fallbackText</code>) + <code>@Threshold</code>, annotations
+tipadas (<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>) e <code>presentationRules</code>.</li>
 <li><strong>Metadados do recurso (<code>x-ui.resource</code>)</strong>:
 <code>idField</code>, <code>idFieldValid</code>, <code>readOnly</code>,
 <code>capabilities</code>, identidade <code>@ResourceIdentity</code>,
@@ -811,8 +832,12 @@ público.</li>
 para campos dinâmicos por tenant.</li>
 </ul></li>
 <li><strong>Revalidação condicional</strong>: <code>ETag</code> forte,
-<code>X-Schema-Hash</code> determinístico e suporte a
-<code>If-None-Match</code>.</li>
+<code>X-Schema-Hash</code> determinístico, suporte a
+<code>If-None-Match</code> e cabeçalho <code>Vary</code> consistente
+entre <code>200</code> e <code>304</code> (com
+<code>Cache-Control: private</code> quando há atalhos dinâmicos via
+<code>DateRangeShortcutProvider</code> ou enriquecimento por
+autorização).</li>
 </ul>
 <hr />
 <h2 id="fluxo-semântico-discovery-e-disponibilidade-contextual">5. Fluxo
@@ -920,7 +945,8 @@ Operacionais do Motor de Recursos</h2>
 <h3 id="filtros-dinâmicos-paginação-keyset-e-lookups-governados">Filtros
 Dinâmicos, Paginação Keyset e Lookups Governados</h3>
 <ul>
-<li><strong>Motor de filtros JPA (<code>filter</code>)</strong>:
+<li><strong>Motor de filtros JPA e ordenação <em>fail-closed</em>
+(<code>filter</code>, <code>service.base</code>)</strong>:
 <code>GenericSpecificationsBuilder</code> compila
 <code>GenericFilterDTO</code> e <code>@Filterable</code> de forma
 <em>lazy</em> (apenas campos preenchidos entram no <code>WHERE</code>),
@@ -932,7 +958,10 @@ reutiliza <code>LEFT JOIN</code> em caminhos aninhados
 temporais <em>SARGable</em> preservando índices B-Tree e suporta busca
 ampla multi-atributo (<code>relations</code>) e
 <code>@QuickFilter</code> tipado (<code>@FilterCriterion</code> /
-<code>QuickFilterDescriptor</code>).</li>
+<code>QuickFilterDescriptor</code>). Para ordenação segura,
+<code>ResourceSortRegistry</code> aplica resolução <em>fail-closed</em>
+com tradução de <code>sortPath</code> e suporte a <code>LEFT JOIN</code>
+sort.</li>
 <li><strong>Paginação por cursor e escopo
 (<code>ResourceKeysetSupport</code>,
 <code>ResourceFilterAccessScope</code>)</strong>:
@@ -1023,15 +1052,21 @@ comandos explícitos de negócio
 </ul>
 <p>Sobre a fundação JPA (<code>JpaResourceBulkEngine</code>,
 <code>@BulkEditable</code>, <code>@BulkResourceOperations</code>,
-marcador <code>BulkResourceController</code>), o starter também suporta
+marcador <code>BulkResourceController</code>), o starter suporta
 <code>BulkCapabilityContractProvider</code> para projetar contratos
 descritivos de execução bulk em <code>/capabilities</code> e
-<code>/schemas/actions</code>. Hosts que optam pela infraestrutura
-PostgreSQL durável ativam armazenamento de propostas sob locks, recibos
-e <em>fencing</em> por unidade, <em>read model</em> protegido com
-cursores autenticados AEAD, <em>worker</em> durável e ciclo de vida
-governado de publicação OpenAPI (<code>BulkOperationLifecycle</code> com
-fotografia imutável e <code>BulkPublicationAdminController</code>).</p>
+<code>/schemas/actions</code>, além de
+<code>BulkAuthorizationGuard</code> SPI, guarda de coorte
+<code>QUERY</code> antes da carga de versões correntes, verificação
+multi-réplica (<code>proposalGuardAttributes</code> +
+<code>authorizeItemExecution</code>) e preview não persistente
+(<code>dryRun</code>) com mascaramento e mapeamento canônico de
+<code>attributeId</code>. Hosts que optam pela infraestrutura PostgreSQL
+durável ativam armazenamento de propostas sob locks, recibos e
+<em>fencing</em> por unidade, <em>read model</em> protegido com cursores
+autenticados AEAD, <em>worker</em> durável e ciclo de vida governado de
+publicação OpenAPI (<code>BulkOperationLifecycle</code> com fotografia
+imutável e <code>BulkPublicationAdminController</code>).</p>
 <h3
 id="reatividade-campos-customizados-fatos-e-ponte-de-regras">Reatividade,
 Campos Customizados, Fatos e Ponte de Regras</h3>
@@ -1079,6 +1114,15 @@ submissão e consulta de jobs (<code>intelligenceJobPostPatterns</code>,
 <code>MultiOrganizationAccessScopeResolver</code> e
 <code>TenantRequestValidationInterceptor</code> para isolamento de
 escopo e roteamento por realm/organização.</li>
+<li><strong>Governança de acesso e projeção <code>_fieldAccess</code>
+(<code>governance</code>, <code>rest</code>,
+<code>surface</code>)</strong>:
+<code>ResourceGovernanceInterceptor</code> centraliza hooks de admissão
+e leitura para filtros (<code>executeFilter</code>), options, analytics
+(<code>wrapStatsQueryExecutor</code>) e inteligência
+(<code>wrapResourceIntelligenceExecutor</code>), enquanto
+<code>RestApiResponse</code> e <code>ContextualSurfaceRead</code> expõem
+a projeção top-level <code>_fieldAccess</code>.</li>
 <li><strong>Inventário de pontos de decisão
 (<code>ResourceDecisionPointCatalogService</code>)</strong>: deriva
 automaticamente descritores de operação, ação, surface, lote e
@@ -1088,6 +1132,7 @@ consumo por camadas de autorização.</li>
 (<code>authoring</code>, <code>validation</code>,
 <code>domain</code>)</strong>: <code>SemanticMetadataReviewer</code>,
 <code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
 <code>OptionSourcePublicationDiagnostics</code>,
 <code>FilterableIndexAdvisor</code> e
 <code>DomainCatalogSemanticValidator</code> permitem detectar regressões
@@ -1119,8 +1164,9 @@ Fronteiras no Ecossistema Praxis e Princípios Arquiteturais</h2>
 <p>O <code>praxis-metadata-starter</code> opera em composição modular e
 <em>opt-in</em> com os sete planos arquiteturais da <strong>Praxis
 Platform</strong> (descritos de forma completa em <a
-href="overview/PRAXIS-PLATFORM-ECOSYSTEM.md">Ecossistema Praxis Platform
-— Arquitetura Completa e Extensão de Inteligência Estatística</a>):</p>
+href="overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis
+Platform — Arquitetura Completa e Extensão de Inteligência
+Estatística</a>):</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -1263,47 +1309,55 @@ quando desabilitadas, incompletas ou sem autorização válida.</li>
 <hr />
 <h2 id="referências">9. Referências</h2>
 <ul>
-<li><a href="../README.md">README do Repositório</a></li>
-<li><a href="overview/PRAXIS-PLATFORM-ECOSYSTEM.md">Ecossistema Completo
-da Praxis Platform e Inteligência Estatística</a></li>
-<li><a href="README.md">Índice da Documentação</a></li>
+<li><a
+href="https://github.com/codexrodrigues/praxis-metadata-starter/blob/main/README.md">README
+do Repositório</a></li>
+<li><a href="concepts/index.html">Hub de Conceitos Fundamentais (17
+Artigos)</a></li>
+<li><a href="overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema
+Completo da Praxis Platform e Inteligência Estatística</a></li>
+<li><a href="guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de
+Annotations Tipadas <code>x-ui</code></a></li>
+<li><a href="README.html">Índice da Documentação</a></li>
 <li><a href="llms.txt">Índice Estruturado para Crawlers e LLMs
 (<code>llms.txt</code>)</a></li>
-<li><a href="overview/VISAO-GERAL.md">Visão Geral Funcional</a></li>
-<li><a href="packages-overview.md">Mapa de Pacotes Java</a></li>
-<li><a href="guides/index.md">Trilha de Guias de Implementação</a></li>
+<li><a href="overview/VISAO-GERAL.html">Visão Geral Funcional</a></li>
+<li><a href="packages-overview.html">Mapa de Pacotes Java</a></li>
+<li><a href="guides/index.html">Trilha de Guias de
+Implementação</a></li>
 <li><a
-href="guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Blueprint
+href="guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Blueprint
 Completo de um Recurso Praxis (20 Pilares)</a></li>
-<li><a href="guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md">Guia 01 —
+<li><a href="guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 —
 Backend: Aplicação Nova</a></li>
 <li><a
-href="guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Guia
+href="guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 04 — Quando usar Resource, Surface, Action e Capability</a></li>
-<li><a href="guides/DOMAIN-CATALOG-ONTOLOGY.md">Ontologia e Catálogo
+<li><a href="guides/DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e Catálogo
 Semântico de Domínio</a></li>
-<li><a href="guides/CORE-RESOURCE-SERVICE.md">Core Resource Service,
+<li><a href="guides/CORE-RESOURCE-SERVICE.html">Core Resource Service,
 Exportação e Comandos Versionados</a></li>
-<li><a href="guides/OPTIONS-ENDPOINT.md">Options e Option-Sources
+<li><a href="guides/OPTIONS-ENDPOINT.html">Options e Option-Sources
 Governadas</a></li>
-<li><a href="guides/COLLECTION-EXPORT.md">Exportação Canônica de
+<li><a href="guides/COLLECTION-EXPORT.html">Exportação Canônica de
 Coleções</a></li>
-<li><a href="guides/ENTERPRISE-AVAILABILITY-ADOPTION.md">Disponibilidade
-Contextual Corporativa (Enterprise Availability)</a></li>
-<li><a href="guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md">Motor
-Declarativo de Operações em Lote (Bulk)</a></li>
-<li><a href="guides/GOVERNED-RULE-BRIDGE.md">Ponte de Regras Governadas
-(<code>decisionKind = BUSINESS</code>)</a></li>
 <li><a
-href="guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md">Receitas
+href="guides/ENTERPRISE-AVAILABILITY-ADOPTION.html">Disponibilidade
+Contextual Corporativa (Enterprise Availability)</a></li>
+<li><a href="guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor
+Declarativo de Operações em Lote (Bulk)</a></li>
+<li><a href="guides/GOVERNED-RULE-BRIDGE.html">Ponte de Regras
+Governadas (<code>decisionKind = BUSINESS</code>)</a></li>
+<li><a
+href="guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
 Analíticas Verificadas e Inteligência Estatística</a></li>
-<li><a href="spec/CONFORMANCE.md">Guia de Conformidade
+<li><a href="spec/CONFORMANCE.html">Guia de Conformidade
 (<code>CONFORMANCE.md</code>)</a></li>
-<li><a href="spec/reactive-determinations.md">Especificação de
+<li><a href="spec/reactive-determinations.html">Especificação de
 Determinações Reativas</a></li>
-<li><a href="spec/custom-fields-and-resource-facts.md">Campos
+<li><a href="spec/custom-fields-and-resource-facts.html">Campos
 Customizados por Tenant e Fatos de Domínio</a></li>
-<li><a href="spec/BULK-OPERATION-LIFECYCLE.md">Lifecycle Governado de
+<li><a href="spec/BULK-OPERATION-LIFECYCLE.html">Lifecycle Governado de
 Operações em Lote</a></li>
 </ul>
 <script type="module">

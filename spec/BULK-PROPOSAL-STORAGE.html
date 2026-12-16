@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -341,12 +342,12 @@
 </header>
 <h1 id="persistência-protegida-de-propostas">Persistência protegida de
 propostas</h1>
-<p>A <a href="BULK-EVALUATION-EVIDENCE.md">evidência de avaliação de
+<p>A <a href="BULK-EVALUATION-EVIDENCE.html">evidência de avaliação de
 domínio</a> amplia este armazenamento com vínculo atômico de fatos/plano
 e migração V2, sem conferir elegibilidade. A migração V5 acrescenta
 ledger durável de capacidade e retenção; as regras estão em <a
-href="BULK-DURABLE-EXECUTION.md">execução durável</a> e <a
-href="BULK-OPERATION-CONTROL.md">controle de operação</a>.</p>
+href="BULK-DURABLE-EXECUTION.html">execução durável</a> e <a
+href="BULK-OPERATION-CONTROL.html">controle de operação</a>.</p>
 <p>O SDK oferece <code>BulkStoredProposal</code> e
 <code>JdbcBulkProposalStore</code> para inserir e recuperar a intenção
 protegida de um lote. O conteúdo inclui contexto confiável, identidade
@@ -560,9 +561,10 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="
 <p><code>migrationDataSource</code> pode usar credenciais diferentes,
 mas deve apontar para o mesmo banco operacional. O starter não descobre,
 cria ou escolhe essas credenciais. A <a
-href="BULK-EXECUTION-INFRASTRUCTURE.md">infraestrutura transacional</a>
-verifica o vínculo do datasource de runtime com o manager; não compara
-URLs nem comprova a configuração externa do datasource de migração.</p>
+href="BULK-EXECUTION-INFRASTRUCTURE.html">infraestrutura
+transacional</a> verifica o vínculo do datasource de runtime com o
+manager; não compara URLs nem comprova a configuração externa do
+datasource de migração.</p>
 <p>No <strong>upgrade V7→V8</strong>, primeiro suspenda admissão e
 drene/pare todos os writers anteriores à V8. Com as roles runtime V7 e
 seus grants exatos de avaliação já provisionados,
@@ -583,9 +585,9 @@ controle, e só então execute
 para concluir os bootstraps pendentes e validar o catálogo completo.
 Essa chamada pode executar zero migrations Flyway sem deixar de realizar
 o bootstrap. Siga os grants e o cutover de <a
-href="BULK-OPERATION-CONTROL.md">V14/V15</a>; o migrator não corrige ACL
-revogada depois de <code>COMPLETE</code>. Essa sequência histórica não
-substitui o cutover V16→V17 descrito em <a
+href="BULK-OPERATION-CONTROL.html">V14/V15</a>; o migrator não corrige
+ACL revogada depois de <code>COMPLETE</code>. Essa sequência histórica
+não substitui o cutover V16→V17 descrito em <a
 href="#captura-sob-locks--publicada-na-rc153">captura sob locks</a>.</p>
 <p>A V8 registra um marcador privado <code>PENDING</code> após o DDL.
 Backfill, grant focal e transição para <code>COMPLETE</code> ocorrem na
@@ -639,8 +641,9 @@ endpoint RS2. O recorte histórico G3a acrescentou checksum V11,
 gate/leitor interno V12 e a fachada Java de primeira página autorizada,
 ainda sem rota HTTP, continuação/cursor público ou <code>READY</code>
 naquele corte. Os leitores paginados posteriores e o lifecycle têm
-contratos próprios em <a href="BULK-PROTOCOL-RESULTS.md">resultados</a>
-e <a href="BULK-OPERATION-LIFECYCLE.md">lifecycle</a>; este store
+contratos próprios em <a
+href="BULK-PROTOCOL-RESULTS.html">resultados</a> e <a
+href="BULK-OPERATION-LIFECYCLE.html">lifecycle</a>; este store
 isoladamente não publica HTTP.</p>
 <h2 id="identidade-validade-e-proteção">Identidade, validade e
 proteção</h2>
@@ -727,12 +730,12 @@ runtime não recebe escrita direta no controle de operação; lock e CAS
 governado são concedidos por funções dedicadas da V6. Não conceder
 <code>CREATE</code>, <code>DELETE</code> ou escrita direta em tombstone
 ao runtime. Detalhes de lock, limites 100/10/80 e grants estão em <a
-href="BULK-DURABLE-EXECUTION.md">execução durável</a>, <a
-href="BULK-EXECUTION-INFRASTRUCTURE.md">infraestrutura transacional</a>
-e <a href="BULK-OPERATION-CONTROL.md">controle de operação</a>.
-Privilégios administrativos ainda podem alterar o schema; portanto, a
-composição operacional precisa controlar credenciais e repetir validação
-estrutural no provisionamento.</p>
+href="BULK-DURABLE-EXECUTION.html">execução durável</a>, <a
+href="BULK-EXECUTION-INFRASTRUCTURE.html">infraestrutura
+transacional</a> e <a href="BULK-OPERATION-CONTROL.html">controle de
+operação</a>. Privilégios administrativos ainda podem alterar o schema;
+portanto, a composição operacional precisa controlar credenciais e
+repetir validação estrutural no provisionamento.</p>
 <h2 id="provas-e-próximos-gates">Provas e próximos gates</h2>
 <p><code>BulkSnapshotStorageCodecTest</code> cobre as três modalidades,
 quatro codecs, tipos numéricos, limites decimais programáticos, cópias
@@ -747,7 +750,7 @@ x-ui, discovery, endpoints, capability, corpus HTTP ou Angular; sua
 composição Java e prova candidata no host não certificavam publicação,
 adoção, HTTP ou <code>READY</code>. A continuação com cursor e a leitura
 posteriores têm contratos próprios em <a
-href="BULK-PROTOCOL-RESULTS.md">resultados</a>. A captura EXPLICIT sob
+href="BULK-PROTOCOL-RESULTS.html">resultados</a>. A captura EXPLICIT sob
 locks, publicada na rc.153 e adotada pelo host, não habilita QUERY,
 ASYNC ou Angular por si só; o overload QUERY publicado na rc.154 mantém
 gates próprios de integração e adoção do host.</p>
@@ -758,7 +761,7 @@ execução bulk; o version guard rejeita versões anteriores antes das
 novas consultas de membership ou DDL. A prova histórica em 14.22
 descrita acima é preservada e não certifica o candidato atual. Não usar
 o marcador PENDING como autorização para reparar ACLs. Consulte o <a
-href="BULK-MANAGED-OWNER-ADOPTION-PLAN.md">plano</a> para cutoffs de
+href="BULK-MANAGED-OWNER-ADOPTION-PLAN.html">plano</a> para cutoffs de
 histórico, grants iniciais transacionais e provas ainda pendentes. Não
 há nova API pública de provisionamento nem modo paralelo de
 migração.</p>

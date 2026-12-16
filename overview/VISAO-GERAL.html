@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -292,12 +293,19 @@ Spring Boot (Java 21, Spring Boot 3.5 e Springdoc OpenAPI 3.0).</p>
 <code>HATEOAS</code></strong>) e entrega:</p>
 <ul>
 <li><strong>OpenAPI enriquecido com <code>x-ui</code> e
-<code>x-domain-governance</code></strong> resolvido por grupo e
-path</li>
+<code>x-domain-governance</code></strong> resolvido por grupo e path
+(incluindo família de annotations tipadas <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>,
+<code>DateRangeShortcutProvider</code>, <code>DateGranularity</code> e
+<code>NumericFormat.YEAR</code>/<code>FRACTION</code>)</li>
 <li><strong><code>/schemas/filtered</code></strong> como contrato
 estrutural canônico consumido pelo runtime de UI (incluindo
 <code>@FormLayout</code>, <code>@CalculationMemory</code>,
-<code>@ReactiveDetermination</code> e <code>@CustomFields</code>)</li>
+<code>@ReactiveDetermination</code>, <code>@CustomFields</code>,
+<code>FilteredSchemaAuthorizationEnricher</code> e validação contra
+<code>x-ui-field.schema.json</code> via
+<code>XUiFieldSchemaRegistry</code>)</li>
 <li><strong><code>/schemas/catalog</code></strong> como superfície
 documental, de exemplos e discovery</li>
 <li><strong><code>/schemas/domain</code></strong> como catálogo
@@ -320,16 +328,20 @@ analíticas, receitas verificadas
 opt-in <em>fail-closed</em></li>
 <li><strong>Operações em lote governadas (Bulk SDK)</strong> nos modos
 <code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code> e
-<code>DOMAIN_COMMAND</code></li>
+<code>DOMAIN_COMMAND</code> (com <code>BulkAuthorizationGuard</code> e
+preview governado não persistente)</li>
 <li><strong><code>POST /{resource}/export</code></strong> como operação
 canônica de exportação de coleções (CSV, JSON, XLSX e modo
 assíncrono)</li>
 <li><strong><code>GET /praxis/cockpit</code></strong> como cockpit
 visual automático empacotado pelo próprio starter</li>
 <li><strong><code>RestApiResponse</code></strong> com suporte efetivo a
-Spring HATEOAS (<code>_links</code>) e validadores estáticos de build
-(<code>SemanticMetadataReviewer</code>,
+Spring HATEOAS (<code>_links</code>), projeção top-level
+<strong><code>_fieldAccess</code></strong>, ordenação
+<em>fail-closed</em> (<code>ResourceSortRegistry</code>) e validadores
+estáticos de build (<code>SemanticMetadataReviewer</code>,
 <code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
 <code>OptionSourcePublicationDiagnostics</code>,
 <code>FilterableIndexAdvisor</code>)</li>
 </ul>
@@ -381,12 +393,14 @@ formulários, gráficos e ações.</li>
 <h2 id="passos-rápidos">Passos rápidos</h2>
 <ol start="0" type="1">
 <li>Consulte o <a
-href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Guia 00 —
-Blueprint Completo de um Recurso Praxis (20 Pilares e 3 Fases)</a>.</li>
-<li>Siga o <a href="../guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md">Guia
-01 — Aplicação Nova</a>.</li>
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00
+— Blueprint Completo de um Recurso Praxis (20 Pilares e 3
+Fases)</a>.</li>
+<li>Siga o <a
+href="../guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 —
+Aplicação Nova</a>.</li>
 <li>Modele o primeiro recurso seguindo o <a
-href="../guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md">Guia 02 — Recurso
+href="../guides/GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Recurso
 Semântico Metadata-Driven</a>.</li>
 <li>Valide <code>/schemas/filtered</code>,
 <code>/schemas/catalog</code>, <code>/schemas/domain</code>,
@@ -394,26 +408,30 @@ Semântico Metadata-Driven</a>.</li>
 <code>/{resource}/capabilities</code> e
 <code>/praxis/cockpit</code>.</li>
 <li>Integre o frontend Angular oficial seguindo o <a
-href="../guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md">Guia 03 — Runtime
+href="../guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Runtime
 Angular de Recursos Completo</a>.</li>
 </ol>
 <h2 id="leitura-recomendada">Leitura recomendada</h2>
 <ul>
-<li><a href="PRAXIS-PLATFORM-ECOSYSTEM.md">Ecossistema Praxis Platform —
-Arquitetura Completa e Extensão de Inteligência Estatística</a></li>
-<li><a href="../architecture-overview.md">Visão Arquitetural</a></li>
-<li><a href="../packages-overview.md">Mapa de Pacotes Java</a></li>
-<li><a href="../guides/README.md">Hub dos Guias</a></li>
-<li><a href="../guides/DOMAIN-CATALOG-ONTOLOGY.md">Ontologia e Catálogo
-Semântico de Domínio</a></li>
+<li><a href="PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis Platform
+— Arquitetura Completa e Extensão de Inteligência Estatística</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos Fundamentais da
+Plataforma (17 Artigos)</a></li>
+<li><a href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático de
+Annotations Tipadas <code>x-ui</code></a></li>
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
+<li><a href="../packages-overview.html">Mapa de Pacotes Java</a></li>
+<li><a href="../guides/README.html">Hub dos Guias</a></li>
+<li><a href="../guides/DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e
+Catálogo Semântico de Domínio</a></li>
 <li><a
-href="../guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md">Receitas
+href="../guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
 Analíticas Verificadas e Inteligência Estatística</a></li>
 <li><a
-href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Guia
+href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 04 — Quando usar Resource, Surface, Action e Capability</a></li>
-<li><a href="../guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md">Guia 05
-— Do Cadastro Básico ao Contrato Semântico</a></li>
+<li><a href="../guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia
+05 — Do Cadastro Básico ao Contrato Semântico</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

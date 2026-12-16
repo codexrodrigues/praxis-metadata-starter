@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Declarative UI</title>
+  <title>Declarative UI (Interface Declarativa Corporativa)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,55 +273,145 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Declarative UI</h1>
+<h1 class="title">Declarative UI (Interface Declarativa
+Corporativa)</h1>
 </header>
-<h1 id="declarative-ui">Declarative UI</h1>
+<h1 id="declarative-ui-interface-declarativa-corporativa">Declarative UI
+(Interface Declarativa Corporativa)</h1>
 <h2 id="definição">Definição</h2>
 <p><strong>Declarative UI</strong> (Interface Declarativa) descreve
-<strong>o que</strong> uma tela, formulário, listagem ou ação de negócio
-representa e exige, delegando <strong>como</strong> os controles
-visuais, estados de validação e fluxos HTTP são instanciados ao runtime
-da plataforma.</p>
-<h2 id="como-o-praxis-metadata-starter-implementa">Como o
-<code>praxis-metadata-starter</code> implementa</h2>
-<p>Em vez de codificar manualmente componentes de formulário, colunas de
-tabela, barras de filtro e modais de ação para cada recurso, o
-desenvolvedor declara a intenção no próprio contrato do backend:</p>
+<strong>o que</strong> uma tela, listagem, formulário, gráfico ou
+comando de negócio representa e exige, delegando <strong>como</strong>
+os controles visuais, estados de validação, concorrência e fluxos HTTP
+são instanciados ao runtime da plataforma.</p>
+<hr />
+<h2 id="taxonomia-declarativa-do-praxis-metadata-starter">Taxonomia
+Declarativa do <code>praxis-metadata-starter</code></h2>
+<p>Em vez de replicar código imperativo de formulários, colunas, modais,
+barras de filtro e gráficos em cada módulo, o backend declara a intenção
+em <strong>seis famílias de annotations tipadas</strong>, todas
+compiladas em contratos JSON padronizados:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Família Declarativa</th>
+<th>Annotations Canônicas</th>
+<th>O Que Declara sem Código Imperativo de Tela</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Campo, Tipo &amp; Formatação</strong></td>
+<td><code>@UISchema</code>, <code>UISchemaPreset</code>,
+<code>@UiOption</code>, <code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code></td>
+<td>Controle visual (<code>FieldControlType</code>), rótulo curto,
+grupo, ordem, <code>colSpan</code>, opções estáticas tipadas, formatação
+monetária/numérica/temporal, faixas com presets, apresentação
+read-only/badge e overlays inline.</td>
+</tr>
+<tr>
+<td><strong>2. Layout &amp; Explicabilidade Visual</strong></td>
+<td><code>@FormLayout</code> (<code>@FormLayoutSection</code>,
+<code>@FormLayoutStep</code>), <code>@TableView</code>,
+<code>@MicroVisualization</code> (<code>@Threshold</code>),
+<code>@CalculationMemory</code> (<code>@CalculationTrail</code>,
+<code>@CalculationStep</code>), <code>@ResourceHierarchy</code>,
+<code>@ResourceTimeline</code>, <code>@ResourceProgression</code>,
+<code>@ResourceSchedule</code></td>
+<td>Estrutura em abas/acordeão/stepper, projeção tabular padrão,
+gráficos in-cell em tabelas, memória de cálculo auditável em waterfall e
+metadados de hierarquia, linha do tempo, progressão e agenda.</td>
+</tr>
+<tr>
+<td><strong>3. Identidade &amp; Descoberta 360°</strong></td>
+<td><code>@ApiResource</code>, <code>@ApiGroup</code>,
+<code>@ResourceIdentity</code>, <code>@ResourceReference</code>,
+<code>@UiSurface</code> (<code>READ_PROJECTION</code>,
+<code>VIEW</code>, <code>PARTIAL_FORM</code>, <code>CHART</code>,
+<code>relatedResource</code>)</td>
+<td>Identidade estável (<code>resourceKey</code>),
+título/subtítulo/metadados executivos de Quick View, navegação cruzada
+entre recursos e superfícies master-detail.</td>
+</tr>
+<tr>
+<td><strong>4. Pesquisa, Filtros Rápidos &amp; Analytics</strong></td>
+<td><code>@Filterable</code>, <code>@QuickFilter</code>
+(<code>@FilterCriterion</code>), <code>@DefaultSortColumn</code>,
+<code>@UiAnalytics</code> (<code>@AnalyticsProjection</code>),
+<code>@VerifiedAnalyticalRecipe</code></td>
+<td>Operadores JPA (<code>LIKE</code>, <code>IN</code>,
+<code>BETWEEN</code>, <code>EXISTS</code>, temporais <em>SARGable</em>),
+busca ampla <em>Omnibox</em> (<code>relations</code>), chips de filtro
+rápido, ordenação padrão e projeções analíticas com
+<em>cross-filter</em> e receitas certificadas.</td>
+</tr>
+<tr>
+<td><strong>5. Ciclo de Vida, Intenções &amp; Lote</strong></td>
+<td><code>@ResourceIntent</code>, <code>@WorkflowAction</code>,
+<code>@ResourceState</code>, <code>@DraftCleared</code>,
+<code>@BulkEditable</code>, <code>@BulkResourceOperations</code>,
+<code>@BulkOperation</code></td>
+<td>Manutenções parciais <code>PATCH</code>, comandos explícitos de
+transição com <code>If-Match</code>/<code>Idempotency-Key</code>,
+duplicação assistida (<code>duplicate-draft</code>) e edição/comandos em
+lote nos 3 modos (<code>UNIFORM_UPDATE</code>,
+<code>PER_ITEM_UPDATE</code>, <code>DOMAIN_COMMAND</code>).</td>
+</tr>
+<tr>
+<td><strong>6. Reatividade, Extensibilidade &amp;
+Governança</strong></td>
+<td><code>@ReactiveDetermination</code>
+(<code>@DeterminationInput</code>, <code>@DeterminationOutput</code>),
+<code>@CustomFields</code>, <code>@ResourceFact</code>,
+<code>@ContextScopeBinding</code>, <code>@DomainGovernance</code>,
+<code>@DomainLineage</code>, <code>@AiUsagePolicy</code></td>
+<td>Prévias reativas não persistentes em <code>POST</code>, campos
+dinâmicos JSONB por tenant, fatos determinísticos de domínio, vínculo
+contextual de sessão e classificação LGPD/LAI/IA.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="o-que-fica-declarativo-no-backend-vs-o-que-fica-no-runtime">O
+Que Fica Declarativo no Backend vs O Que Fica no Runtime</h2>
 <ul>
-<li><strong>No nível do campo (<code>@UISchema</code> e
-<code>@Filterable</code>)</strong>: rótulo, tipo de controle
-(<code>controlType</code>), agrupamento (<code>group</code>), ordem
-(<code>order</code>), visibilidade contextual (<code>tableHidden</code>,
-<code>formHidden</code>), formatação de leitura
-(<code>valuePresentation</code>), opções remotas
-(<code>optionSource</code>) e operadores de busca
-(<code>operation</code>).</li>
-<li><strong>No nível da experiência (<code>@UiSurface</code>)</strong>:
-declara superfícies adicionais de leitura ou edição contextual (ex.:
-resumo executivo, visão de auditoria, gráfico analítico
-<code>CHART</code>) que aparecem automaticamente em
-<code>/schemas/surfaces</code> e nas capabilities do recurso.</li>
-<li><strong>No nível do comando de negócio
-(<code>@WorkflowAction</code>)</strong>: declara ações explícitas (ex.:
-aprovar, cancelar, reabrir) com seus próprios DTOs de request/response,
-permitindo que a UI renderize o diálogo de confirmação/input sem código
-ad hoc.</li>
+<li><strong>Permanece declarativo no backend:</strong> semântica do
+domínio, tipos, obrigatoriedades, regras condicionais em JSON Logic,
+opções e cascatas (<code>OptionSourceDescriptor</code>), fluxos
+disponíveis, políticas de proteção de dados e micro-visualizações
+baseadas nos dados.</li>
+<li><strong>Permanece no runtime e na camada de configuração
+(<code>@praxisui/*</code> e
+<code>praxis-config-starter</code>):</strong> tema visual, CSS/tokens do
+Design System, responsividade, composição livre de painéis
+(<code>@praxisui/page-builder</code>), preferências pessoais do usuário
+(<code>ui_user_config</code>) e adaptações governadas por tenant.</li>
 </ul>
-<h2 id="referências-internas">Referências internas</h2>
+<p>Essa fronteira evita que o backend seja poluído com marcação HTML/CSS
+e impede que o frontend precise duplicar regras estruturais do
+domínio.</p>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
 <ul>
-<li><a href="ui-schema.md">Conceito: <code>@UISchema</code> e metadados
-<code>x-ui</code></a></li>
+<li><a href="ui-schema.html">Conceito: <code>@UISchema</code>,
+Annotations Tipadas e Metadados <code>x-ui</code></a></li>
+<li><a href="semantic-resource-model.html">Modelo Semântico de
+Recursos</a></li>
+<li><a href="ui-schema-vs-data-schema.html">Data Schema, Domain
+Governance Schema e UI Schema</a></li>
 <li><a
-href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Quando
-usar Resource, Surface, Action e Capability</a></li>
-</ul>
-<h2 id="referências-públicas">Referências públicas</h2>
-<ul>
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00
+— Blueprint Completo de um Recurso Praxis (20 Pilares)</a></li>
 <li><a
-href="https://en.wikipedia.org/wiki/Declarative_programming">Declarative
-Programming — Wikipedia</a></li>
-<li><a href="ui-schema-vs-data-schema.md">UI Schema vs Data
-Schema</a></li>
+href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

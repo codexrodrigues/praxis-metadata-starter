@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>UI Schema vs Data Schema</title>
+  <title>Data Schema, Domain Governance Schema e UI Schema</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,31 +273,30 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">UI Schema vs Data Schema</h1>
+<h1 class="title">Data Schema, Domain Governance Schema e UI Schema</h1>
 </header>
-<h1 id="ui-schema-vs-data-schema">UI Schema vs Data Schema</h1>
-<h2 id="definição">Definição</h2>
-<p>Em arquiteturas metadata-driven, <strong>Data Schema</strong> e
-<strong>UI Schema</strong> cumprem papéis distintos e
-complementares:</p>
-<ul>
-<li><strong>Data Schema</strong> define a estrutura de transporte, os
-tipos de dados, formatos, restrições de integridade e semântica de
-negócio do payload (<code>@Schema</code>, tipos Java, Bean
-Validation).</li>
-<li><strong>UI Schema</strong> define a intenção de interação e
-apresentação para humanos e runtimes visuais (<code>@UISchema</code>,
-<code>controlType</code>, <code>group</code>, <code>order</code>,
-<code>readOnly</code>, <code>tableHidden</code>,
-<code>formHidden</code>, <code>valuePresentation</code>,
-<code>optionSource</code>).</li>
-</ul>
-<h2 id="como-o-praxis-metadata-starter-articula-os-dois">Como o
-<code>praxis-metadata-starter</code> articula os dois</h2>
-<p>No Praxis, ambos coexistem no mesmo DTO de contrato (Create, Update,
-Response, Filter ou Command Request), mas são publicados com
-responsabilidades claras no OpenAPI e em
-<code>/schemas/filtered</code>:</p>
+<h1 id="data-schema-domain-governance-schema-e-ui-schema">Data Schema,
+Domain Governance Schema e UI Schema</h1>
+<p>Em arquiteturas metadata-driven simples, costuma-se dividir o
+contrato em apenas dois lados: estrutura de dados (<em>Data Schema</em>)
+e renderização (<em>UI Schema</em>). Em aplicações corporativas
+<em>AI-native</em> construídas sobre a <strong>Praxis Platform</strong>,
+essa separação evolui para <strong>quatro dimensões ortogonais dentro do
+mesmo contrato de recurso</strong>, garantindo que <strong>dados,
+significado de negócio, apresentação visual e descoberta
+operacional</strong> jamais se confundam.</p>
+<hr />
+<h2 id="os-4-planos-do-contrato-de-recurso-praxis">1. Os 4 Planos do
+Contrato de Recurso Praxis</h2>
+<pre class="mermaid"><code>flowchart TB
+    dto[&quot;DTO Especializado no Backend\n(Response / Create / Update / Filter / Draft / Command)&quot;] --&gt; p1[&quot;1. Data &amp; Transport Schema\nTipos Java, OpenAPI 3.0, Jakarta Validation,\nPartialUpdateInput, CompositeResourceId&quot;]
+    dto --&gt; p2[&quot;2. Domain Semantics &amp; Governance\n@Schema(description), @DomainGovernance,\n@AiUsagePolicy, @DomainLineage, @ResourceFact&quot;]
+    dto --&gt; p3[&quot;3. UI Interaction &amp; Presentation (x-ui)\n@UISchema, @UiFormat, @UiRange, @UiPresentation,\n@UiDateRange, @UiInlineOverlay, @FormLayout, @MicroVisualization&quot;]
+    dto --&gt; p4[&quot;4. Operational Discovery\n@ApiResource, @ResourceIdentity, @ResourceReference,\n@UiSurface, @ResourceIntent, @WorkflowAction, @QuickFilter, @BulkEditable&quot;]
+    p1 --&gt; filtered[&quot;/schemas/filtered\n(Contrato estrutural com x-ui)&quot;]
+    p3 --&gt; filtered
+    p2 --&gt; domain[&quot;/schemas/domain\n(Ontologia e governança AI-operable)&quot;]
+    p4 --&gt; discovery[&quot;/schemas/surfaces, /schemas/actions\ne /{resource}/capabilities&quot;]</code></pre>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -306,61 +306,151 @@ responsabilidades claras no OpenAPI e em
 </colgroup>
 <thead>
 <tr>
-<th style="text-align: left;">Dimensão</th>
-<th style="text-align: left;">Fonte no código Java</th>
-<th style="text-align: left;">Publicação no contrato</th>
-<th style="text-align: left;">Exemplo de responsabilidade</th>
+<th>Dimensão</th>
+<th>Fontes no Código Java</th>
+<th>Publicação no Contrato</th>
+<th>Responsabilidade Central</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><strong>Data &amp; Domain
-Schema</strong></td>
-<td style="text-align: left;">Tipos Java + <code>@Schema</code> +
-Jakarta Validation (<code>@NotBlank</code>, <code>@Size</code>,
-<code>@Positive</code>) + <code>@DomainGovernance</code></td>
-<td style="text-align: left;">Propriedades OpenAPI padrão
-(<code>type</code>, <code>format</code>, <code>description</code>,
-<code>required</code>, <code>minimum</code>,
-<code>x-domain-governance</code>)</td>
-<td style="text-align: left;">Explicar o significado de negócio do
-campo, formato de transporte e invariantes obrigatórias.</td>
+<td><strong>1. Data &amp; Transport Schema</strong></td>
+<td>Tipos Java, <code>@Schema</code> (estrutura), Jakarta Validation
+(<code>@NotBlank</code>, <code>@Size</code>, <code>@Positive</code>,
+<code>@Digits</code>), <code>PartialUpdateInput</code>,
+<code>CompositeResourceId</code></td>
+<td>Propriedades OpenAPI padrão (<code>type</code>, <code>format</code>,
+<code>required</code>, <code>minimum</code>, <code>nullable</code>)</td>
+<td>Garantir integridade de transporte, presença vs omissão em
+<code>PATCH</code> e chaves compostas determinísticas.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>UI Schema
+<td><strong>2. Domain Semantics, Governance &amp; Lineage</strong></td>
+<td><code>@Schema(description = ...)</code>,
+<code>@DomainGovernance</code>, <code>@AiUsagePolicy</code>,
+<code>@DomainLineage</code>, <code>@ResourceFact</code>,
+<code>LegalTreatmentPurpose</code></td>
+<td><code>description</code>, <code>x-domain-governance</code>
+(incluindo <code>lineage.*</code>) e <code>/schemas/domain</code></td>
+<td>Documentar o significado real de negócio, classificar
+PII/LGPD/sigilo financeiro, rastrear linhagem e governar o uso por
+IA.</td>
+</tr>
+<tr>
+<td><strong>3. UI Interaction &amp; Presentation
 (<code>x-ui</code>)</strong></td>
-<td style="text-align: left;"><code>@UISchema</code> +
-<code>@Filterable</code> + inferências do
-<code>CustomOpenApiResolver</code></td>
-<td style="text-align: left;">Extensão <code>x-ui</code> dentro de cada
-propriedade do schema filtrado</td>
-<td style="text-align: left;">Definir <code>controlType</code>
-(<code>CURRENCY_INPUT</code>, <code>SELECT</code>,
-<code>DATE_PICKER</code>), ordem, grupo, visibilidade por contexto e
-<code>valuePresentation</code>.</td>
+<td><code>@UISchema</code>, <code>UISchemaPreset</code>,
+<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>, <code>@MicroVisualization</code>,
+<code>@CalculationMemory</code>, <code>@FormLayout</code>,
+<code>@TableView</code></td>
+<td>Extensões <code>properties.*.x-ui</code>,
+<code>x-ui.formLayout</code>, <code>x-ui.calculationMemory</code>,
+<code>x-ui.optionSource</code>, <code>x-ui.fieldAccess</code></td>
+<td>Definir como humanos e runtimes visuais capturam, validam, formatam
+e explicam cada dado sem acoplar CSS.</td>
+</tr>
+<tr>
+<td><strong>4. Operational &amp; Discovery Metadata</strong></td>
+<td><code>@ApiResource</code>, <code>@ResourceIdentity</code>,
+<code>@ResourceReference</code>, <code>@UiSurface</code>,
+<code>@ResourceIntent</code>, <code>@WorkflowAction</code>,
+<code>@QuickFilter</code>, <code>@ReactiveDetermination</code>,
+<code>@UiAnalytics</code>, <code>@BulkEditable</code></td>
+<td><code>x-ui.resource</code>, <code>/schemas/catalog</code>,
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
+<code>/{resource}/capabilities</code></td>
+<td>Tornar visíveis as operações permitidas, navegações 360°, prévias
+reativas, comandos de workflow e ações em lote.</td>
 </tr>
 </tbody>
 </table>
-<h3 id="regra-prática-importante">Regra prática importante</h3>
-<p>Nunca use o tipo físico do banco legado para ditar a experiência de
-UI quando a semântica for textual: códigos, CEPs, telefones e documentos
-fiscais (<code>CPF</code>/<code>CNPJ</code>) devem declarar
-<code>@UISchema(type = FieldDataType.TEXT, ...)</code> mesmo que o
-transporte legado seja numérico, evitando formatação matemática indevida
-em tabelas e formulários.</p>
-<h2 id="referências-internas">Referências internas</h2>
+<hr />
+<h2
+id="separação-estrita-de-dtos-por-que-a-entidade-jpa-nunca-é-exposta">2.
+Separação Estrita de DTOs (Por que a Entidade JPA Nunca é Exposta)</h2>
+<p>No <code>praxis-metadata-starter</code>, um recurso
+<strong>não</strong> reutiliza a entidade JPA como payload HTTP nem usa
+um único DTO genérico para tudo. Cada intenção operacional possui seu
+próprio contrato:</p>
 <ul>
-<li><a href="ui-schema.md">Conceito: <code>@UISchema</code> e metadados
-<code>x-ui</code></a></li>
-<li><a href="../examples/DTO-FILTROS-EXEMPLOS.md">Exemplos de DTOs e
-Filtros</a></li>
+<li><strong><code>ResponseDTO</code></strong>: projeção de leitura
+enriquecida com <code>@ResourceIdentity</code>,
+<code>@ResourceReference</code>, <code>@MicroVisualization</code>,
+<code>@CalculationMemory</code>, <code>@TableView</code> e campos
+somente leitura.</li>
+<li><strong><code>CreateDTO</code></strong>: contrato de criação com
+obrigatoriedades iniciais e <code>@FormLayout</code> (ex.: stepper ou
+abas).</li>
+<li><strong><code>UpdateDTO</code></strong>: contrato de atualização
+cadastral (ou <code>PATCH</code> especializado via
+<code>@ResourceIntent</code> usando <code>PartialUpdateInput</code> para
+distinguir omissão de <code>null</code> explícito).</li>
+<li><strong><code>FilterDTO</code></strong>: critérios de pesquisa
+implementando <code>GenericFilterDTO</code> e anotados com
+<code>@Filterable</code> (nunca altera editabilidade dos DTOs de
+escrita).</li>
+<li><strong><code>DraftDTO</code> e Command DTOs</strong>:
+<code>DuplicateDraftDTO</code> (com <code>@DraftCleared</code>) para
+duplicação assistida sem persistência e payloads dedicados para cada
+<code>@WorkflowAction</code>.</li>
 </ul>
-<h2 id="referências-públicas">Referências públicas</h2>
+<hr />
+<h2
+id="regra-editorial-canônica-label-vs-helptext-vs-schemadescription">3.
+Regra Editorial Canônica (<code>label</code> vs <code>helpText</code> vs
+<code>@Schema(description)</code>)</h2>
+<p>Um erro frequente em APIs anotadas é colar descrições longas em
+rótulos de UI ou gerar descrições genéricas a partir do nome da variável
+em <em>camelCase</em>. A plataforma separa esses três campos
+estritamente (auditados pelo <code>SemanticMetadataReviewer</code>):</p>
 <ul>
-<li><a href="https://json-schema.org/specification">JSON Schema
-Specification</a></li>
-<li><a href="https://jsonforms.io/docs/uischema/">JSON Forms — UI Schema
-Concept</a></li>
+<li><strong><code>@UISchema(label = ...)</code></strong>: rótulo curto
+de coluna/input (<strong>1 a 4 palavras, máx. ~35 caracteres, sem ponto
+final</strong>). Ex.: <code>"Salário base"</code>.</li>
+<li><strong><code>@UISchema(helpText = ...)</code></strong>: dica
+operacional de preenchimento para o usuário na tela. Ex.:
+<code>"Informe o valor bruto mensal antes dos descontos."</code>.</li>
+<li><strong><code>@Schema(description = ...)</code></strong>:
+documentação de produto e domínio consumida por humanos, catálogos e
+LLMs — explica <strong>o que o atributo significa no negócio, limites,
+impactos e relações</strong>. Ex.:
+<code>"Remuneração mensal bruta contratada em moeda corrente, utilizada como base para cálculos de benefícios e tetos orçamentários."</code>.</li>
+</ul>
+<hr />
+<h2 id="regra-prática-transporte-legado-vs-semântica-de-domínio">4.
+Regra Prática: Transporte Legado vs Semântica de Domínio</h2>
+<p>Nunca deixe o tipo físico de uma coluna legada ditar a apresentação
+ou validação da UI quando a semântica for textual ou de
+identificador:</p>
+<ul>
+<li>Códigos numéricos, documentos fiscais
+(<code>CPF</code>/<code>CNPJ</code>), telefones, CEPs e matrículas
+<strong>devem</strong> declarar
+<code>@UISchema(type = FieldDataType.TEXT, ...)</code> (ou controle
+específico como <code>CPF_CNPJ_INPUT</code>, <code>PHONE</code>,
+<code>UISchemaPreset.ENTERPRISE_CODE</code>), evitando separadores de
+milhar ou formatação matemática em tabelas e exportações.</li>
+<li>Anos civis ou contadores inteiros devem declarar
+<code>NumericFormat.YEAR</code> ou <code>NumericFormat.INTEGER</code>
+explicitamente para evitar casas decimais (<code>,00</code>) e preservar
+a exportação adequada.</li>
+</ul>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a href="ui-schema.html">Conceito: <code>@UISchema</code>,
+Annotations Tipadas e Metadados <code>x-ui</code></a></li>
+<li><a href="domain-governance-lineage-and-authz.html">Governança de
+Domínio, Linhagem e Autorização Zero-Blueprint</a></li>
+<li><a
+href="../guides/GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Redação
+Semântica de Annotations para IA</a></li>
+<li><a href="../spec/PARTIAL-UPDATE-PRESENCE.html">Presença, Omissão e
+Null Explícito em <code>PATCH</code> Tipado</a></li>
+<li><a href="../examples/DTO-FILTROS-EXEMPLOS.html">Exemplos de DTOs e
+Filtros</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

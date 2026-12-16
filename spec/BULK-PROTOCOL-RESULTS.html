@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -374,14 +375,14 @@ necessário para provar tokens originais e limitar o body HTTP; construir
 records diretamente não substitui o reader.</p>
 <p>Fingerprint de intenção <strong>não é</strong> assinatura,
 autenticação, idempotência durável, admissão de confirmação ou prova de
-efeitos. O <a href="BULK-PROPOSAL-STORAGE.md">store protegido</a> e a <a
-href="BULK-EVALUATION-EVIDENCE.md">evidência de domínio</a> já vinculam
-entrada/fatos/plano em EXPLICIT/SYNC. A composição restante deverá
-vincular manifest fechado, políticas avaliadas e seus digests à reserva
-e revalidar acesso/contexto. Não reconstruir esse fingerprint usando
-política/estado atuais ao servir replay histórico. A identidade/retenção
-da execução pertence a seu próprio ciclo, não à expiração da
-proposta.</p>
+efeitos. O <a href="BULK-PROPOSAL-STORAGE.html">store protegido</a> e a
+<a href="BULK-EVALUATION-EVIDENCE.html">evidência de domínio</a> já
+vinculam entrada/fatos/plano em EXPLICIT/SYNC. A composição restante
+deverá vincular manifest fechado, políticas avaliadas e seus digests à
+reserva e revalidar acesso/contexto. Não reconstruir esse fingerprint
+usando política/estado atuais ao servir replay histórico. A
+identidade/retenção da execução pertence a seu próprio ciclo, não à
+expiração da proposta.</p>
 <h2 id="projeções-públicas">Projeções públicas</h2>
 <p><code>BulkProposal</code> descreve a avaliação:
 identidade/operação/modalidade, modo de execução, atomicidade,

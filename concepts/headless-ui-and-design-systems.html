@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Headless UI and Design Systems</title>
+  <title>Headless UI, Tokens Semânticos e Design Systems</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,56 +273,90 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Headless UI and Design Systems</h1>
+<h1 class="title">Headless UI, Tokens Semânticos e Design Systems</h1>
 </header>
-<h1 id="headless-ui-and-design-systems">Headless UI and Design
-Systems</h1>
+<h1 id="headless-ui-tokens-semânticos-e-design-systems">Headless UI,
+Tokens Semânticos e Design Systems</h1>
 <h2 id="definição">Definição</h2>
-<p><strong>Headless UI</strong> separa a lógica de estado, validação,
-acessibilidade e semântica de interação da camada visual concreta (CSS,
-tokens de design e biblioteca de componentes). Assim, o mesmo contrato
-comportamental pode ser materializado em diferentes Design Systems.</p>
-<h2 id="como-o-praxis-metadata-starter-aplica-esse-princípio">Como o
-<code>praxis-metadata-starter</code> aplica esse princípio</h2>
+<p><strong>Headless UI</strong> separa a semântica comportamental, o
+estado, a acessibilidade e as restrições de dados da camada visual
+concreta (CSS, temas, espaçamentos e biblioteca de componentes). Dessa
+forma, o mesmo contrato publicado pelo servidor pode ser materializado
+em múltiplos Design Systems, canais e dispositivos sem reescrever lógica
+de domínio.</p>
+<hr />
+<h2
+id="como-o-praxis-metadata-starter-aplica-headless-ui-com-tokens-semânticos">Como
+o <code>praxis-metadata-starter</code> Aplica Headless UI com Tokens
+Semânticos</h2>
 <p>O <code>praxis-metadata-starter</code> é estritamente
-<strong>agnóstico de framework CSS ou biblioteca de componentes
-visuais</strong>:</p>
+<strong>agnóstico de CSS, frameworks visuais e seletores de
+toolkit</strong>, publicando exclusivamente <strong>intenção semântica e
+acessibilidade</strong>:</p>
 <ul>
-<li><strong>Semântica pura em <code>x-ui</code></strong>: quando o
-backend publica <code>controlType = CURRENCY_INPUT</code>,
+<li><strong>Semântica pura em <code>x-ui</code>:</strong> quando o
+contrato publica <code>controlType = "currency"</code>,
 <code>group = "remuneracao"</code>,
-<code>validation.required = true</code> ou
-<code>presentation.type = "badge"</code>, ele descreve a intenção
-semântica e as restrições do campo, nunca classes CSS ou seletores de um
-toolkit específico.</li>
-<li><strong>Múltiplos materializadores sobre o mesmo contrato</strong>:
+<code>validation.required = true</code>,
+<code>presentation.presenter = "badge"</code> (via
+<code>@UiPresentation(presenter = PresentationPresenter.BADGE, ...)</code>),
+<code>tone = "warning"</code> ou <code>appearance = "soft"</code>, o
+backend descreve o significado visual e comportamental do dado — nunca
+classes Tailwind/CSS, cores hexadecimais rígidas nem HTML.</li>
+<li><strong>Vocabulário fechado de tokens semânticos:</strong>
 <ul>
-<li>As bibliotecas corporativas
-<strong><code>@praxisui/*</code></strong> (Angular Material + tokens de
-Design System corporativo) materializam o contrato em aplicações
-enterprise completas.</li>
-<li>O <strong><code>/praxis/cockpit</code></strong> embutido no starter
-materializa o mesmo contrato em uma interface leve de inspeção e
-homologação.</li>
-<li>Consumidores mobile, CLIs ou agentes conversacionais podem consumir
-o mesmo <code>/schemas/filtered</code> e
-<code>/{resource}/capabilities</code> adaptando a experiência ao seu
-próprio canal.</li>
+<li><strong>Tons semânticos (<code>PresentationTone</code> /
+<code>QuickFilterTone</code>):</strong> <code>neutral</code>,
+<code>muted</code> <em>(em <code>PresentationTone</code>)</em>,
+<code>primary</code>, <code>secondary</code>, <code>info</code>,
+<code>success</code>, <code>warning</code>, <code>danger</code>,
+<code>critical</code>, <code>positive</code>,
+<code>negative</code>.</li>
+<li><strong>Aparências (<code>PresentationAppearance</code>):</strong>
+<code>plain</code>, <code>soft</code>, <code>outlined</code>,
+<code>filled</code>.</li>
+<li><strong>Papéis de ação em overlays
+(<code>OverlayActionColorRole</code>):</strong> <code>primary</code>,
+<code>neutral</code>, <code>warning</code>, <code>danger</code>.</li>
+<li><strong>Identidade visual de domínio e recurso
+(<code>groupVisual</code> / <code>resourceVisual</code>):</strong>
+declarados em <code>@ApiGroup</code> e <code>@ApiResource</code> com
+título, descrição, ícone e tom visual.</li>
+<li><strong>Ícones Material em <code>snake_case</code>
+minúsculo:</strong> ex. <code>"assured_workload"</code>,
+<code>"account_balance"</code>, <code>"payments"</code> (validado
+estaticamente contra <code>PascalCase</code> para não quebrar
+ligaduras).</li>
 </ul></li>
+<li><strong>Acessibilidade embutida no contrato:</strong>
+<code>label</code>, <code>helpText</code>, <code>emptyText</code> (valor
+nulo legítimo), <code>fallbackText</code> obrigatório em
+<code>@MicroVisualization</code> (texto acessível seguro que não vaza
+dados quando a célula está mascarada) e semântica estrutural
+consistente.</li>
 </ul>
-<h2 id="referências-internas">Referências internas</h2>
+<hr />
+<h2 id="quatro-materializadores-sobre-o-mesmo-contrato-headless">Quatro
+Materializadores Sobre o Mesmo Contrato Headless</h2>
+<pre class="mermaid"><code>flowchart TB
+    contract[&quot;Contrato Headless (OpenAPI + x-ui + /capabilities + /surfaces)&quot;] --&gt; m1[&quot;1. @praxisui/* (Angular Material + Design System Corporativo)\nTemas light/dark, responsividade @container e preferências do usuário&quot;]
+    contract --&gt; m2[&quot;2. /praxis/cockpit (Cockpit Embarcado no Starter)\nInspeção e homologação em JS puro sem build de frontend&quot;]
+    contract --&gt; m3[&quot;3. Interfaces Generativas (A2UI v1.0 via praxis-config-starter)\nComponentes gerados dinamicamente por agentes de IA&quot;]
+    contract --&gt; m4[&quot;4. Mobile, CLIs e Integrações B2B\nConsumo direto de schemas, links HATEOAS e capabilities&quot;]</code></pre>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
 <ul>
-<li><a href="metadata-driven-backend-agnostic.md">Metadata-driven &amp;
-Backend-agnostic</a></li>
-<li><a href="dynamic-component-rendering.md">Dynamic Component
+<li><a href="ui-schema.html">Conceito: <code>@UISchema</code>,
+Annotations Tipadas e Metadados <code>x-ui</code></a></li>
+<li><a href="metadata-driven-backend-agnostic.html">Metadata-driven
+&amp; Backend-agnostic</a></li>
+<li><a href="dynamic-component-rendering.html">Dynamic Component
 Rendering</a></li>
-</ul>
-<h2 id="referências-públicas">Referências públicas</h2>
-<ul>
+<li><a href="schema-driven-ui.html">Schema-driven UI</a></li>
 <li><a
-href="https://martinfowler.com/articles/modularizing-react-apps.html">Martinfowler.com
-— Headless Component</a></li>
-<li><a href="https://www.w3.org/WAI/ARIA/apg/">WAI-ARIA Authoring
+href="https://martinfowler.com/articles/modularizing-react-apps.html">Referências
+públicas: Martin Fowler — Headless Component</a> · <a
+href="https://www.w3.org/WAI/ARIA/apg/">WAI-ARIA Authoring
 Practices</a></li>
 </ul>
 <script type="module">

@@ -1,23 +1,39 @@
-# Declarative UI
+# Declarative UI (Interface Declarativa Corporativa)
 
 ## Definição
 
-**Declarative UI** (Interface Declarativa) descreve **o que** uma tela, formulário, listagem ou ação de negócio representa e exige, delegando **como** os controles visuais, estados de validação e fluxos HTTP são instanciados ao runtime da plataforma.
+**Declarative UI** (Interface Declarativa) descreve **o que** uma tela, listagem, formulário, gráfico ou comando de negócio representa e exige, delegando **como** os controles visuais, estados de validação, concorrência e fluxos HTTP são instanciados ao runtime da plataforma.
 
-## Como o `praxis-metadata-starter` implementa
+---
 
-Em vez de codificar manualmente componentes de formulário, colunas de tabela, barras de filtro e modais de ação para cada recurso, o desenvolvedor declara a intenção no próprio contrato do backend:
+## Taxonomia Declarativa do `praxis-metadata-starter`
 
-- **No nível do campo (`@UISchema` e `@Filterable`)**: rótulo, tipo de controle (`controlType`), agrupamento (`group`), ordem (`order`), visibilidade contextual (`tableHidden`, `formHidden`), formatação de leitura (`valuePresentation`), opções remotas (`optionSource`) e operadores de busca (`operation`).
-- **No nível da experiência (`@UiSurface`)**: declara superfícies adicionais de leitura ou edição contextual (ex.: resumo executivo, visão de auditoria, gráfico analítico `CHART`) que aparecem automaticamente em `/schemas/surfaces` e nas capabilities do recurso.
-- **No nível do comando de negócio (`@WorkflowAction`)**: declara ações explícitas (ex.: aprovar, cancelar, reabrir) com seus próprios DTOs de request/response, permitindo que a UI renderize o diálogo de confirmação/input sem código ad hoc.
+Em vez de replicar código imperativo de formulários, colunas, modais, barras de filtro e gráficos em cada módulo, o backend declara a intenção em **seis famílias de annotations tipadas**, todas compiladas em contratos JSON padronizados:
 
-## Referências internas
+| Família Declarativa | Annotations Canônicas | O Que Declara sem Código Imperativo de Tela |
+| --- | --- | --- |
+| **1. Campo, Tipo & Formatação** | `@UISchema`, `UISchemaPreset`, `@UiOption`, `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay` | Controle visual (`FieldControlType`), rótulo curto, grupo, ordem, `colSpan`, opções estáticas tipadas, formatação monetária/numérica/temporal, faixas com presets, apresentação read-only/badge e overlays inline. |
+| **2. Layout & Explicabilidade Visual** | `@FormLayout` (`@FormLayoutSection`, `@FormLayoutStep`), `@TableView`, `@MicroVisualization` (`@Threshold`), `@CalculationMemory` (`@CalculationTrail`, `@CalculationStep`), `@ResourceHierarchy`, `@ResourceTimeline`, `@ResourceProgression`, `@ResourceSchedule` | Estrutura em abas/acordeão/stepper, projeção tabular padrão, gráficos in-cell em tabelas, memória de cálculo auditável em waterfall e metadados de hierarquia, linha do tempo, progressão e agenda. |
+| **3. Identidade & Descoberta 360°** | `@ApiResource`, `@ApiGroup`, `@ResourceIdentity`, `@ResourceReference`, `@UiSurface` (`READ_PROJECTION`, `VIEW`, `PARTIAL_FORM`, `CHART`, `relatedResource`) | Identidade estável (`resourceKey`), título/subtítulo/metadados executivos de Quick View, navegação cruzada entre recursos e superfícies master-detail. |
+| **4. Pesquisa, Filtros Rápidos & Analytics** | `@Filterable`, `@QuickFilter` (`@FilterCriterion`), `@DefaultSortColumn`, `@UiAnalytics` (`@AnalyticsProjection`), `@VerifiedAnalyticalRecipe` | Operadores JPA (`LIKE`, `IN`, `BETWEEN`, `EXISTS`, temporais *SARGable*), busca ampla *Omnibox* (`relations`), chips de filtro rápido, ordenação padrão e projeções analíticas com *cross-filter* e receitas certificadas. |
+| **5. Ciclo de Vida, Intenções & Lote** | `@ResourceIntent`, `@WorkflowAction`, `@ResourceState`, `@DraftCleared`, `@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation` | Manutenções parciais `PATCH`, comandos explícitos de transição com `If-Match`/`Idempotency-Key`, duplicação assistida (`duplicate-draft`) e edição/comandos em lote nos 3 modos (`UNIFORM_UPDATE`, `PER_ITEM_UPDATE`, `DOMAIN_COMMAND`). |
+| **6. Reatividade, Extensibilidade & Governança** | `@ReactiveDetermination` (`@DeterminationInput`, `@DeterminationOutput`), `@CustomFields`, `@ResourceFact`, `@ContextScopeBinding`, `@DomainGovernance`, `@DomainLineage`, `@AiUsagePolicy` | Prévias reativas não persistentes em `POST`, campos dinâmicos JSONB por tenant, fatos determinísticos de domínio, vínculo contextual de sessão e classificação LGPD/LAI/IA. |
 
-- [Conceito: `@UISchema` e metadados `x-ui`](ui-schema.md)
-- [Quando usar Resource, Surface, Action e Capability](../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+---
 
-## Referências públicas
+## O Que Fica Declarativo no Backend vs O Que Fica no Runtime
 
-- [Declarative Programming — Wikipedia](https://en.wikipedia.org/wiki/Declarative_programming)
-- [UI Schema vs Data Schema](ui-schema-vs-data-schema.md)
+- **Permanece declarativo no backend:** semântica do domínio, tipos, obrigatoriedades, regras condicionais em JSON Logic, opções e cascatas (`OptionSourceDescriptor`), fluxos disponíveis, políticas de proteção de dados e micro-visualizações baseadas nos dados.
+- **Permanece no runtime e na camada de configuração (`@praxisui/*` e `praxis-config-starter`):** tema visual, CSS/tokens do Design System, responsividade, composição livre de painéis (`@praxisui/page-builder`), preferências pessoais do usuário (`ui_user_config`) e adaptações governadas por tenant.
+
+Essa fronteira evita que o backend seja poluído com marcação HTML/CSS e impede que o frontend precise duplicar regras estruturais do domínio.
+
+---
+
+## Referências Cruzadas
+
+- [Conceito: `@UISchema`, Annotations Tipadas e Metadados `x-ui`](ui-schema.md)
+- [Modelo Semântico de Recursos](semantic-resource-model.md)
+- [Data Schema, Domain Governance Schema e UI Schema](ui-schema-vs-data-schema.md)
+- [Guia 00 — Blueprint Completo de um Recurso Praxis (20 Pilares)](../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
+- [Guia 04 — Quando usar Resource, Surface, Action e Capability](../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)

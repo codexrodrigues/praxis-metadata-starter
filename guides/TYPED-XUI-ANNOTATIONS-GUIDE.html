@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Guia Prático — Annotations Tipadas de Metadados `x-ui` (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`)</title>
+  <title>Guia Prático — Annotations Tipadas de Metadados `x-ui` (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`, `@UiWhen`)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -339,22 +340,25 @@
 <header id="title-block-header">
 <h1 class="title">Guia Prático — Annotations Tipadas de Metadados `x-ui`
 (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`,
-`@UiInlineOverlay`)</h1>
+`@UiInlineOverlay`, `@UiWhen`)</h1>
 </header>
 <h1
-id="guia-prático-annotations-tipadas-de-metadados-x-ui-uiformat-uirange-uipresentation-uidaterange-uiinlineoverlay">Guia
+id="guia-prático-annotations-tipadas-de-metadados-x-ui-uiformat-uirange-uipresentation-uidaterange-uiinlineoverlay-uiwhen">Guia
 Prático — Annotations Tipadas de Metadados <code>x-ui</code>
 (<code>@UiFormat</code>, <code>@UiRange</code>,
 <code>@UiPresentation</code>, <code>@UiDateRange</code>,
-<code>@UiInlineOverlay</code>)</h1>
+<code>@UiInlineOverlay</code>, <code>@UiWhen</code>)</h1>
 <p>Este guia descreve como declarar formatação escalar, configurações de
 faixa numérica/temporal, apresentação declarativa de leitura/tabela,
-atalhos de intervalo de datas (estáticos e dinâmicos por requisição) e
-overlays inline usando annotations Java tipadas — eliminando JSON
-escapado e strings soltas em
-<code>@UISchema(extraProperties = ...)</code>.</p>
-<p>Especificação técnica completa: <a
-href="../technical/TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md"><code>TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md</code></a>
+atalhos de intervalo de datas (estáticos e dinâmicos por requisição),
+overlays inline e regras condicionais declarativas usando annotations
+Java tipadas — eliminando JSON escapado e strings soltas em
+<code>@UISchema(extraProperties = ...)</code> e
+<code>@UISchema(conditional*)</code>.</p>
+<p>Especificações técnicas completas: <a
+href="../technical/TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.html"><code>TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md</code></a>,
+<a
+href="../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.html"><code>TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md</code></a>
 e <a
 href="../spec/x-ui-field.schema.json"><code>x-ui-field.schema.json</code></a>.</p>
 <hr />
@@ -420,24 +424,48 @@ afixos, interações)</td>
 <code>actions.apply</code>, <code>actions.cancel</code>,
 <code>actions.clear</code>)</td>
 </tr>
+<tr>
+<td><code>@UiWhen</code> / <code>@UiCondition</code>
+(<code>@Repeatable(UiWhens.class)</code>)</td>
+<td>Campos de formulário, DTOs e estereótipos que governam visibilidade,
+obrigatoriedade ou somente leitura</td>
+<td><code>conditionalDisplay</code>, <code>conditionalRequired</code>,
+<code>conditionalReadOnly</code> (em JSON Logic canônico na raiz de
+<code>x-ui</code>)</td>
+</tr>
 </tbody>
 </table>
 <h3 id="ordem-de-precedência-e-estereótipos-compostos">Ordem de
 Precedência e Estereótipos Compostos</h3>
-<p>Todas as cinco annotations possuem
+<p>Todas as seis annotations possuem
 <code>@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})</code>
 e suportam <strong>estereótipos de domínio</strong> compostos no projeto
-host com <strong>merge por atributo</strong>:</p>
+host:</p>
 <ol type="1">
 <li>Estereótipos mais profundos / meta-annotations (ex.:
 <code>@BrlCurrency</code> anotada com
-<code>@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)</code>).</li>
-<li>Annotation tipada declarada diretamente no campo/getter (sobrescreve
-apenas os atributos explícitos, preservando os demais herdados do
-estereótipo).</li>
-<li><code>@UISchema(extraProperties = ...)</code> (mantém precedência de
-escape legado; porém declarar o mesmo atributo em ambos gera
-<code>ERROR</code> no <code>SemanticMetadataReviewer</code>).</li>
+<code>@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)</code>
+ou <code>@OnlyForLegalEntity</code> anotada com
+<code>@UiWhen(...)</code>).</li>
+<li>Annotation tipada declarada diretamente no campo/getter/componente
+de <code>record</code>: nas annotations de valor único
+(<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>), faz <strong>merge por atributo</strong>
+sobrescrevendo apenas os atributos explícitos; já em
+<strong><code>@UiWhen</code> (<code>@Repeatable</code>)</strong>,
+declarações repetidas em efeitos ortogonais coexistem livremente e
+declarações que compartilham o mesmo <code>UiConditionEffect</code> são
+compostas deterministicamente via <code>and</code> (com deduplicação de
+cláusulas idênticas, do estereótipo mais profundo para a declaração
+direta).</li>
+<li><code>@UISchema(extraProperties = ...)</code> (e atributos legados
+<code>conditionalDisplay</code>/<code>conditionalRequired</code>/<code>conditionalReadOnly</code>
+de <code>@UISchema</code>): mantêm precedência de <em>escape hatch</em>
+para JSON Logic complexo, porém declarar o mesmo atributo ou
+<code>UiConditionEffect</code> em ambos gera falha <em>fail-closed</em>
+no <code>CustomOpenApiResolver</code> e <code>ERROR</code> no
+<code>SemanticMetadataReviewer</code>.</li>
 </ol>
 <hr />
 <h2 id="uiformat-formatação-escalar-temporal-e-herança-em-filtros">2.
@@ -660,6 +688,203 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="
 <code>cancelAction</code> e <code>clearAction</code> seguem suportados
 por compatibilidade, mas prefira <code>@UiInlineOverlay</code> como
 superfície ortogonal para qualquer controle <code>INLINE_*</code>.</li>
+</ul>
+<hr />
+<h2 id="uiwhen-uiwhens-uicondition-regras-condicionais-tipadas">7.
+<code>@UiWhen</code>, <code>@UiWhens</code> &amp;
+<code>@UiCondition</code> — Regras Condicionais Tipadas</h2>
+<p>Use <code>@UiWhen</code> para declarar visibilidade
+(<code>UiConditionEffect.DISPLAY</code>), obrigatoriedade
+(<code>UiConditionEffect.REQUIRED</code>) e estado somente leitura
+(<code>UiConditionEffect.READ_ONLY</code>) em tempo de compilação,
+compilados pelo <code>CustomOpenApiResolver</code> para exatamente o
+mesmo contrato JSON Logic na raiz de <code>x-ui</code>
+(<code>conditionalDisplay</code>, <code>conditionalRequired</code>,
+<code>conditionalReadOnly</code>) — com zero <em>breaking change</em> em
+<code>x-ui-field.schema.json</code> ou no runtime
+<code>@praxisui/*</code>.</p>
+<h3
+id="forma-curta-inline-cláusula-única-e-múltiplos-efeitos-sem-duplicação">Forma
+curta <em>inline</em> (cláusula única) e múltiplos efeitos sem
+duplicação</h3>
+<p>Quando uma mesma condição governa mais de um efeito (como exibir
+<strong>e</strong> tornar obrigatório um campo), passe todos os efeitos
+desejados em <code>effects</code>:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Registro fiscal da pessoa jurídica exigido quando o contratado é empresa.&quot;</span><span class="op">)</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UiWhen</span><span class="op">(</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    effects <span class="op">=</span> <span class="op">{</span>UiConditionEffect<span class="op">.</span><span class="fu">DISPLAY</span><span class="op">,</span> UiConditionEffect<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">},</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    field <span class="op">=</span> <span class="st">&quot;personType&quot;</span><span class="op">,</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> <span class="st">&quot;LEGAL_ENTITY&quot;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;CNPJ&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">CPF_CNPJ_INPUT</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;documentos&quot;</span><span class="op">)</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">String</span> taxRegistration<span class="op">;</span></span></code></pre></div>
+<ul>
+<li><strong>Inferência de <code>ConditionOperator.AUTO</code>:</strong>
+<ul>
+<li><code>1</code> literal em
+<code>values</code>/<code>number</code>/<code>decimal</code>/<code>bool</code>
+ou <code>valueField = "..."</code> → operador <code>===</code>;</li>
+<li><code>2+</code> literais em
+<code>values</code>/<code>number</code>/<code>decimal</code> → operador
+<code>in</code>;</li>
+<li>operadores unários (<code>TRUTHY</code>, <code>FALSY</code>,
+<code>IS_NULL</code>, <code>IS_NOT_NULL</code>, <code>IS_BLANK</code>,
+<code>IS_NOT_BLANK</code>) não recebem literais nem
+<code>valueField</code>.</li>
+</ul></li>
+<li><strong>Literais tipados por slot:</strong> <code>values</code>
+(<code>String[]</code>, enums e datas/instantes ISO-8601),
+<code>number</code> (<code>long[]</code>), <code>decimal</code>
+(<code>double[]</code>, normalizados sem notação científica),
+<code>bool</code> (<code>boolean[]</code>), além de
+<code>valueField</code> para comparação campo-a-campo (ex.:
+<code>discountAmount &gt; maxDiscountAmount</code>) e
+<code>negate = true</code> para envolver a cláusula ou grupo em
+<code>{"!": [...]}</code>.</li>
+<li><strong>Operadores suportados
+(<code>ConditionOperator</code>):</strong> <code>EQUALS</code>,
+<code>NOT_EQUALS</code>, <code>IN</code>, <code>NOT_IN</code>,
+<code>TRUTHY</code>, <code>FALSY</code>, <code>IS_NULL</code>,
+<code>IS_NOT_NULL</code>, <code>IS_BLANK</code>,
+<code>IS_NOT_BLANK</code>, <code>GREATER_THAN</code>,
+<code>GREATER_THAN_OR_EQUALS</code>, <code>LESS_THAN</code>,
+<code>LESS_THAN_OR_EQUALS</code>, <code>CONTAINS</code>,
+<code>NOT_CONTAINS</code>, <code>STARTS_WITH</code>,
+<code>ENDS_WITH</code>. (Em coleções,
+<code>CONTAINS</code>/<code>NOT_CONTAINS</code> valida compatibilidade
+com o tipo do elemento; em <code>String</code>, compila para o operador
+nativo correspondente.)</li>
+</ul>
+<h3 id="forma-composta-conditions-match-e-uiwhen-repetível">Forma
+composta (<code>conditions</code> + <code>match</code>) e
+<code>@UiWhen</code> repetível</h3>
+<p>Para regras multi-cláusula, deixe <code>field</code> em branco e use
+<code>conditions = {@UiCondition(...), ...}</code> com
+<code>match = ConditionMatch.ALL</code> (<code>and</code>) ou
+<code>ConditionMatch.ANY</code> (<code>or</code>):</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@UiWhen</span><span class="op">(</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    effects <span class="op">=</span> UiConditionEffect<span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    match <span class="op">=</span> ConditionMatch<span class="op">.</span><span class="fu">ANY</span><span class="op">,</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    conditions <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UiCondition</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> operator <span class="op">=</span> ConditionOperator<span class="op">.</span><span class="fu">IN</span><span class="op">,</span> values <span class="op">=</span> <span class="op">{</span><span class="st">&quot;APPROVED&quot;</span><span class="op">,</span> <span class="st">&quot;CLOSED&quot;</span><span class="op">}),</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UiCondition</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;lockedByAudit&quot;</span><span class="op">,</span> bool <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="at">@UiWhen</span><span class="op">(</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    effects <span class="op">=</span> UiConditionEffect<span class="op">.</span><span class="fu">DISPLAY</span><span class="op">,</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    field <span class="op">=</span> <span class="st">&quot;contractCategory&quot;</span><span class="op">,</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> <span class="op">{</span><span class="st">&quot;SERVICE&quot;</span><span class="op">,</span> <span class="st">&quot;CONSULTING&quot;</span><span class="op">}</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Valor teto aprovado&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">CURRENCY_INPUT</span><span class="op">)</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">BigDecimal</span> approvedCeiling<span class="op">;</span></span></code></pre></div>
+<ul>
+<li><strong>Repetibilidade e estereótipos compostos:</strong>
+<code>@UiWhen</code> possui <code>@Repeatable(UiWhens.class)</code> e
+<code>@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})</code>.
+Ao combinar um estereótipo (ex.: <code>@OnlyForLegalEntity</code>) com
+<code>@UISchema</code> no campo (ou mesmo sem <code>@UISchema</code>),
+não há sombreamento entre eles e cada efeito recebe o JSON Logic
+compilado na ordem <em>estereótipo mais profundo → declaração
+direta</em>.</li>
+<li><strong>Mesmo efeito em múltiplos <code>@UiWhen</code>:</strong> as
+condições são compostas com <code>and</code> e cláusulas duplicadas são
+deduplicadas. Empilhar vários <code>@UiWhen</code> sobre
+<code>READ_ONLY</code> emite <code>WARNING</code>
+(<code>uiwhen-stacked-readonly-implicit-and</code>) para incentivar
+<code>match = ANY</code> ou um único bloco explícito quando a intenção
+for disjuntiva.</li>
+</ul>
+<h3
+id="conflitos-fail-closed-e-auditoria-estática-semanticmetadatareviewer-praxisexpressionstaticvalidator">Conflitos
+<em>fail-closed</em> e auditoria estática
+(<code>SemanticMetadataReviewer</code> +
+<code>PraxisExpressionStaticValidator</code>)</h3>
+<ul>
+<li><strong>Conflito no mesmo efeito:</strong> declarar
+<code>@UiWhen</code> e
+<code>@UISchema(conditionalDisplay / conditionalRequired / conditionalReadOnly)</code>
+ou <code>@UISchema(extraProperties = ...)</code> para o mesmo efeito
+lança <code>IllegalArgumentException</code> no
+<code>CustomOpenApiResolver</code> e reporta <code>ERROR</code> no
+<code>SemanticMetadataReviewer</code>
+(<code>uiwhen-legacy-conflict</code> /
+<code>uiwhen-extra-property-conflict</code>). Efeitos ortogonais no
+mesmo campo (ex.: <code>@UiWhen(effects = DISPLAY, ...)</code> +
+<code>conditionalReadOnly</code> complexo em <code>@UISchema</code>)
+continuam permitidos.</li>
+<li><strong>Diagnósticos em tempo de teste/build:</strong> o
+<code>SemanticMetadataReviewer</code> valida caminhos contra os nomes
+wire reais do DTO (incluindo <code>@JsonProperty</code>, componentes de
+<code>record</code> e herança), rejeita autorreferência
+(<code>uiwhen-self-reference</code>) e ciclos entre campos
+(<code>uiwhen-dependency-cycle</code>), verifica compatibilidade de
+tipos e literais de <code>Enum</code> / <code>@JsonValue</code> /
+<code>@UiOption</code> (<code>uiwhen-value-type-incompatible</code>,
+<code>uiwhen-enum-value-unknown</code>,
+<code>uiwhen-option-value-unknown</code>), sinaliza prefixo legado
+<code>"form."</code>
+(<code>uischema-conditional-legacy-form-prefix</code>) e sugere migração
+com <code>uiwhen-prefer-typed-annotation</code> quando um JSON Logic
+simples em <code>@UISchema</code> pode virar <code>@UiWhen</code>. O
+<code>PraxisExpressionStaticValidator</code> também valida as
+referências <code>var</code> de <code>conditionalDisplay</code>,
+<code>conditionalRequired</code> e <code>conditionalReadOnly</code>
+contra as propriedades do DTO.</li>
+</ul>
+<h3 id="limite-de-responsabilidade-na-plataforma">Limite de
+responsabilidade na plataforma</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Necessidade</th>
+<th>Mecanismo canônico</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visibilidade, obrigatoriedade ou somente leitura declarativa no DTO
+Java</td>
+<td><strong><code>@UiWhen</code> /
+<code>@UiCondition</code></strong></td>
+</tr>
+<tr>
+<td>JSON Logic composto avançado (<code>yearsSince</code>, aritmética,
+<code>if</code>, árvores mistas <code>and</code>/<code>or</code>)</td>
+<td><code>@UISchema(conditional*)</code> como <em>escape hatch</em></td>
+</tr>
+<tr>
+<td>Regras de UX customizadas por tenant em runtime sem deploy Java</td>
+<td><code>@praxisui/visual-builder</code> +
+<code>praxis-config-starter</code></td>
+</tr>
+<tr>
+<td>Invariantes de negócio autoritativas, validações cross-record e
+bloqueios de transição</td>
+<td><code>praxis-rules-engine</code> (e
+<code>conditionalValidation[]</code> quando config-driven)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="referências">Referências</h2>
+<ul>
+<li><a href="../concepts/ui-schema.html">Conceito: UI Schema
+(<code>x-ui</code>)</a></li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
+Authoring</a></li>
+<li><a
+href="../technical/TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.html">RFC
+(<code>PLAT-EVO-G</code>) — Typed Field-Level <code>x-ui</code>
+Annotations</a></li>
+<li><a
+href="../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.html">RFC
+(<code>PLAT-EVO-H</code>) — Typed Conditional UI Annotations
+(<code>@UiWhen</code> / <code>@UiCondition</code>)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

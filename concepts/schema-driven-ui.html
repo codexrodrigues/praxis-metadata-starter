@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Schema-driven UI</title>
+  <title>Schema-driven UI (Interfaces Guiadas por Contrato)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,67 +273,169 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Schema-driven UI</h1>
+<h1 class="title">Schema-driven UI (Interfaces Guiadas por
+Contrato)</h1>
 </header>
-<h1 id="schema-driven-ui">Schema-driven UI</h1>
+<h1 id="schema-driven-ui-interfaces-guiadas-por-contrato">Schema-driven
+UI (Interfaces Guiadas por Contrato)</h1>
 <h2 id="definição">Definição</h2>
 <p><strong>Schema-driven UI</strong> é o padrão arquitetural em que
-interfaces de usuário — formulários, tabelas, barras de filtro, diálogos
-de workflow e visualizações analíticas — são construídas dinamicamente a
-partir de contratos estruturais e semânticos publicados pelo backend,
-reduzindo código manual repetitivo por tela. Na <strong>Praxis
-Platform</strong>, o mesmo contrato semântico que alimenta a
-<strong>interface tradicional</strong> (<code>@praxisui/*</code>) também
-alimenta <strong>interfaces generativas</strong>, <strong>agentes de
-IA</strong> e <strong>integrações</strong>.</p>
-<h2 id="como-o-praxis-metadata-starter-implementa">Como o
-<code>praxis-metadata-starter</code> implementa</h2>
-<ul>
-<li><strong>Resolução contextual por operação</strong>: em vez de um
-schema estático único por entidade,
+interfaces de usuário — tabelas corporativas, barras de filtro,
+formulários com múltiplas etapas, gavetas de detalhe 360°, diálogos de
+workflow, operações em lote e painéis analíticos — são materializadas
+dinamicamente em tempo de execução a partir de contratos estruturais e
+semânticos publicados pelo backend. Na <strong>Praxis Platform</strong>,
+o mesmo contrato que alimenta interfaces tradicionais
+(<code>@praxisui/*</code>) alimenta também interfaces generativas
+(<code>A2UI v1.0</code>), o <code>/praxis/cockpit</code> e agentes de
+IA.</p>
+<hr />
+<h2
+id="por-que-o-schema-driven-praxis-vai-além-de-formulários-via-json-schema">Por
+que o Schema-driven Praxis Vai Além de “Formulários via JSON
+Schema”</h2>
+<p>Ferramentas de mercado como JSON Forms, Formly ou
+<code>react-jsonschema-form</code> concentram-se em renderizar campos de
+um formulário isolado a partir de JSON Schema estático. Em aplicações
+corporativas reais, isso deixa descobertos tabelas, filtros avançados,
+lookups relacionais, permissões contextuais, ciclos de vida, ações em
+lote e analytics.</p>
+<p>O <code>praxis-metadata-starter</code> resolve o ciclo completo do
+recurso:</p>
+<ol type="1">
+<li><strong>Resolução contextual por operação
+(<code>/schemas/filtered</code>):</strong> em vez de um schema genérico
+único por entidade,
 <code>/schemas/filtered?path=...&amp;operation=...&amp;schemaType=request|response</code>
-resolve exatamente os campos, obrigatoriedades e metadados
-<code>x-ui</code> daquela operação (<code>POST</code>, <code>PUT</code>,
-<code>PATCH</code>, <code>/filter</code>,
-<code>/actions/{actionKey}</code>).</li>
-<li><strong>Enriquecimento automático
-(<code>CustomOpenApiResolver</code>)</strong>: combina
-<code>@Schema</code>, <code>@UISchema</code>, Bean Validation
-(<code>@NotNull</code>, <code>@NotBlank</code>, <code>@Size</code>,
-<code>@Pattern</code>), <code>@Filterable</code> e inferências seguras
-de tipo/formato em um objeto <code>x-ui</code> padronizado.</li>
-<li><strong>Materialização em múltiplas superfícies</strong>:
+devolve os campos exatos, obrigatoriedades, <code>x-ui.resource</code>,
+<code>x-ui.formLayout</code>, <code>x-ui.calculationMemory</code>,
+<code>x-ui.reactiveDeterminations</code> e
+<code>x-ui.optionSource</code> daquela operação específica
+(<code>POST</code>, <code>PUT</code>, <code>PATCH</code>,
+<code>/filter</code>, <code>/actions/{actionKey}</code>).</li>
+<li><strong>Enriquecimento semântico
+(<code>CustomOpenApiResolver</code>):</strong> unifica
+<code>@Schema</code>, <code>@UISchema</code>, annotations tipadas
+(<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>), <code>@MicroVisualization</code>,
+<code>@Filterable</code>, <code>@CustomFields</code> e Bean Validation
+em metadados normalizados.</li>
+<li><strong>Descoberta operacional ao redor do schema:</strong>
+<code>/{resource}/capabilities</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code> e <code>/schemas/domain</code> informam o
+que está permitido agora, quais experiências 360° existem e quais
+comandos de negócio ou lote podem ser disparados.</li>
+<li><strong>Cache forte e revalidação segura:</strong> respostas incluem
+<code>ETag</code> forte, <code>X-Schema-Hash</code> determinístico e
+cabeçalho <code>Vary</code> consistente entre <code>200</code> e
+<code>304</code> (emitindo <code>Cache-Control: private</code> quando há
+atalhos dinâmicos via <code>DateRangeShortcutProvider</code> ou
+enriquecimento por autorização via
+<code>FilteredSchemaAuthorizationEnricher</code>).</li>
+</ol>
+<hr />
+<h2 id="os-4-níveis-progressivos-de-adoção-no-runtime-praxisui">Os 4
+Níveis Progressivos de Adoção no Runtime (<code>@praxisui/*</code>)</h2>
+<p>Uma preocupação comum ao adotar UI guiada por schema é perder
+flexibilidade quando uma tela exige composição executiva ou fluxo sob
+medida. Por isso, o runtime oficial <code>@praxisui/*</code> opera em
+<strong>quatro níveis progressivos</strong> sobre os mesmos serviços e
+schemas do starter:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Nível</th>
+<th>Como Funciona</th>
+<th>Pacotes / Superfícies Principais</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nível 1 — Automático Completo</strong></td>
+<td>Renderiza CRUDs completos, tabelas com
+<code>@MicroVisualization</code>, barras de filtro inline,
+<code>@QuickFilter</code>, paginação cursor, exportação e ações em lote
+diretamente de <code>resourcePath</code> +
+<code>/schemas/filtered</code>.</td>
+<td><code>@praxisui/crud</code>, <code>@praxisui/table</code>,
+<code>@praxisui/dynamic-form</code>, <code>@praxisui/list</code>,
+<code>@praxisui/charts</code></td>
+</tr>
+<tr>
+<td><strong>Nível 2 — Composição &amp; Jornadas</strong></td>
+<td>Compõe cockpits executivos, portais multi-widget com conexões entre
+portas, assistentes multi-etapas e formulários editoriais guiados sem
+reescrever infraestrutura HTTP.</td>
+<td><code>@praxisui/page-builder</code>, <code>@praxisui/stepper</code>,
+<code>@praxisui/editorial-forms</code>, <code>@praxisui/tabs</code>,
+<code>@praxisui/expansion</code></td>
+</tr>
+<tr>
+<td><strong>Nível 3 — HTML/CSS Manual com Ponte Semântica</strong></td>
+<td>O desenvolvedor escreve o template HTML/CSS sob medida, mas herda
+validações, máscaras, <code>optionSource</code>, labels e persistência
+de metadados do schema publicado.</td>
+<td><code>@praxisui/manual-form</code> +
+<code>@praxisui/metadata-editor</code></td>
+</tr>
+<tr>
+<td><strong>Nível 4 — Telas &amp; Dossiês Customizados</strong></td>
+<td>Visões altamente especializadas (como dossiês 360°, linhas do tempo,
+grafos e organogramas) consomem diretamente
+<code>GenericCrudService</code>, <code>SchemaMetadataClient</code>,
+<code>ResourceDiscoveryService</code> e <code>capabilities</code>.</td>
+<td><code>@praxisui/core</code> + componentes de domínio</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2
+id="experiências-corporativas-materializadas-pelo-schema">Experiências
+Corporativas Materializadas pelo Schema</h2>
 <ul>
-<li><strong>Runtime oficial (<code>@praxisui/*</code>)</strong>:
-componentes como <code>praxis-dynamic-form</code>,
-<code>praxis-table</code> e <code>praxis-dynamic-page</code> consomem
-<code>/schemas/filtered</code>, <code>/schemas/surfaces</code>,
-<code>/schemas/actions</code> e
-<code>/{resource}/capabilities</code>.</li>
-<li><strong>Inspeção embutida (<code>/praxis/cockpit</code>)</strong>: o
-próprio backend renderiza o inventário completo do domínio diretamente a
-partir dos schemas publicados.</li>
-</ul></li>
-<li><strong>Cache e revalidação</strong>: respostas de
-<code>/schemas/filtered</code> incluem <code>X-Schema-Hash</code> e
-<code>ETag</code> para evitar reprocessamento desnecessário no
-cliente.</li>
+<li><strong>Quick View 360° e Gaveta Analítica:</strong>
+<code>@ResourceIdentity</code>, <code>@ResourceReference</code>
+(<code>quickViewVisible</code>/<code>quickViewOrder</code>) e
+<code>@CalculationMemory</code> hidratam automaticamente cartões de
+inspeção rápida e gavetas com trilha de cálculo em waterfall.</li>
+<li><strong>Filtros Inteligentes e Scope Bar:</strong>
+<code>@QuickFilter</code> (<code>@FilterCriterion</code>),
+<code>@UiDateRange</code>, <code>@UiRange</code> (com histograma
+<code>inlineDistribution</code>) e <code>@UiInlineOverlay</code>
+constroem barras de filtro com aplicação imediata ou explícita.</li>
+<li><strong>Precedência de Layout sem Conflito com Preferências
+Salvas:</strong> <code>@FormLayout</code> (<code>x-ui.formLayout</code>)
+orienta abas, acordeão ou stepper como fallback de 4º nível
+(<code>[layoutMode]</code> &gt; <code>[formLayout]</code> &gt;
+<code>FormConfig.layout</code> &gt; <code>x-ui.formLayout</code>),
+preservando customizações do usuário em
+<code>praxis-config-starter</code> (<code>ui_user_config</code>).</li>
+<li><strong>Interfaces Generativas (<code>A2UI v1.0</code>) e
+<code>/praxis/cockpit</code>:</strong> agentes de IA em
+<code>praxis-config-starter</code> projetam superfícies generativas
+sobre o mesmo vocabulário semântico, enquanto o
+<code>/praxis/cockpit</code> embutido permite homologar qualquer
+endpoint sem frontend dedicado.</li>
 </ul>
-<h2 id="referências-internas">Referências internas</h2>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
 <ul>
-<li><a href="ui-schema.md">Conceito: <code>@UISchema</code> e metadados
-<code>x-ui</code></a></li>
-<li><a href="ui-schema-vs-data-schema.md">UI Schema vs Data
+<li><a href="ui-schema.html">Conceito: <code>@UISchema</code>,
+Annotations Tipadas e Metadados <code>x-ui</code></a></li>
+<li><a href="ui-schema-vs-data-schema.html">UI Schema vs Data
 Schema</a></li>
-<li><a href="../examples/spring-integration.md">Integração Spring e
-exemplos de DTO</a></li>
-</ul>
-<h2 id="referências-públicas">Referências públicas</h2>
-<ul>
-<li><a href="https://jsonforms.io/">JSON Forms</a></li>
-<li><a
-href="https://rjsf-team.github.io/react-jsonschema-form/">react-jsonschema-form</a></li>
-<li><a href="https://formly.dev/">Formly (Angular)</a></li>
+<li><a href="dynamic-component-rendering.html">Dynamic Component
+Rendering</a></li>
+<li><a href="../guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 —
+Runtime Angular de Recursos Completo</a></li>
+<li><a href="https://jsonforms.io/">Referências públicas: JSON Forms</a>
+· <a href="https://formly.dev/">Formly (Angular)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

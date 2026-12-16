@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Self-describing APIs</title>
+  <title>Self-describing APIs (APIs Autodescritivas)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,75 +273,222 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Self-describing APIs</h1>
+<h1 class="title">Self-describing APIs (APIs Autodescritivas)</h1>
 </header>
-<h1 id="self-describing-apis">Self-describing APIs</h1>
+<h1 id="self-describing-apis-apis-autodescritivas">Self-describing APIs
+(APIs Autodescritivas)</h1>
 <h2 id="definição">Definição</h2>
 <p>Uma <strong>Self-describing API</strong> (API autodescritiva) publica
-não apenas dados de negócio, mas também a estrutura, a semântica
-operacional, as regras de validação, as políticas de governança, as
-superfícies disponíveis e as ações permitidas para cada recurso e
-instância em tempo de execução. Na <strong>Praxis Platform</strong>, ela
-é o alicerce para <strong>não construir IA ao lado da aplicação, mas
-construir uma aplicação que, por definição, já seja legível e operável
-por IA</strong>, interfaces tradicionais, interfaces generativas e
-integrações.</p>
-<h2 id="como-o-praxis-metadata-starter-implementa">Como o
-<code>praxis-metadata-starter</code> implementa</h2>
-<p>No ecossistema Praxis, uma API autodescritiva combina <strong>cinco
-camadas complementares</strong> geradas automaticamente a partir do
-controller (<code>@ApiResource</code>), do serviço e dos DTOs:</p>
-<ol type="1">
-<li><strong>Superfície estrutural
-(<code>/schemas/filtered</code>)</strong>: resolve o schema de
-<code>request</code> ou <code>response</code> de qualquer operação
-OpenAPI enriquecido com <code>x-ui</code>, validações Jakarta e
-<code>schemaId</code>/<code>ETag</code>.</li>
-<li><strong>Catálogo semântico e de discovery
-(<code>/schemas/catalog</code>, <code>/schemas/domain</code>)</strong>:
-publica o inventário de recursos, operações, relacionamentos navegáveis,
-resumos de <code>request</code>/<code>response</code> e governança de
-domínio (<code>@DomainGovernance</code>) para descoberta humana e
-grounding de agentes de IA.</li>
-<li><strong>Descoberta de experiências e comandos
-(<code>/schemas/surfaces</code>,
-<code>/schemas/actions</code>)</strong>: expõe projeções de
-leitura/edição (<code>@UiSurface</code>) e comandos de negócio
-(<code>@WorkflowAction</code>) sem acoplar o cliente a rotas fixas.</li>
-<li><strong>Snapshot operacional agregado
-(<code>GET /{resource}/capabilities</code> e
-<code>GET /{resource}/{id}/capabilities</code>)</strong>: consolida
-operações canônicas, surfaces, actions e disponibilidade contextual para
-a coleção ou para o registro específico.</li>
-<li><strong>Hipermídia e concorrência (<code>HATEOAS</code> +
-<code>ETag</code> + <code>X-Data-Version</code>)</strong>: entrega links
-acionáveis (<code>_links</code>) e cabeçalhos de revalidação para
-clientes HTTP e runtimes dinâmicos.</li>
-</ol>
-<h2 id="exemplo-de-inspeção-rápida">Exemplo de inspeção rápida</h2>
-<p>Além dos endpoints JSON, o starter embute o
-<strong><code>/praxis/cockpit</code></strong>, que lê as próprias
-superfícies autodescritivas da aplicação e materializa tabelas, filtros,
-formulários, gráficos e comandos sem exigir frontend dedicado.</p>
-<h2 id="referências-internas">Referências internas</h2>
+não apenas dados de negócio, mas também a estrutura, o significado
+semântico, as regras de validação, as políticas de governança, as
+experiências disponíveis, as ações permitidas e os vínculos relacionais
+de cada recurso em tempo de execução. Na <strong>Praxis
+Platform</strong>, ela concretiza a tese central de <strong>não
+construir IA ao lado da aplicação, mas construir uma aplicação que, por
+definição, já nasça legível e operável por IA</strong>, interfaces
+tradicionais, interfaces generativas e integrações.</p>
+<hr />
+<h2 id="os-5-pilares-e-as-6-superfícies-de-introspecção">Os 5 Pilares e
+as 6 Superfícies de Introspecção</h2>
+<p>No <code>praxis-metadata-starter</code>, cada recurso corporativo
+(<code>@ApiResource</code>) é organizado sobre <strong>cinco pilares
+canônicos</strong> (<strong><code>resource</code> + <code>surface</code>
++ <code>action</code> + <code>capability</code> +
+<code>HATEOAS</code></strong>) e publica <strong>seis superfícies
+complementares</strong> sem duplicar schemas inline:</p>
+<pre class="mermaid"><code>flowchart LR
+    ctrl[&quot;Controller (@ApiResource) + Service + DTOs&quot;] --&gt; openapi[&quot;1. /v3/api-docs/{group}\nOpenAPI 3.0 + x-ui + x-domain-governance&quot;]
+    openapi --&gt; filtered[&quot;2. /schemas/filtered\nContrato estrutural único (request/response)&quot;]
+    openapi --&gt; catalog[&quot;3. /schemas/catalog\nCatálogo documental, visual e RAG&quot;]
+    openapi --&gt; domain[&quot;4. /schemas/domain\nOntologia p/ IA, @ResourceFact e regras&quot;]
+    ctrl --&gt; surfAct[&quot;5. /schemas/surfaces &amp; /schemas/actions\n@UiSurface, @ResourceIntent, @WorkflowAction, Bulk&quot;]
+    surfAct --&gt; caps[&quot;6. /{resource}/capabilities &amp; /{id}/capabilities\nSnapshot agregado + disponibilidade contextual&quot;]
+    filtered --&gt; runtime[&quot;@praxisui/* · A2UI v1.0 · /praxis/cockpit · Agentes&quot;]
+    caps --&gt; runtime
+    domain --&gt; runtime</code></pre>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Superfície HTTP</th>
+<th>O Que Publica</th>
+<th>Papel Arquitetural</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>/v3/api-docs/{group}</code></strong></td>
+<td>Documento OpenAPI 3.0 enriquecido com <code>x-ui</code> e
+<code>x-domain-governance</code>, isolado por grupo
+<code>@ApiGroup</code></td>
+<td>Fonte base de compilação dos contratos por grupo sem vazamento entre
+domínios.</td>
+</tr>
+<tr>
+<td><strong><code>/schemas/filtered</code></strong></td>
+<td>Schema exato da operação
+(<code>request</code>/<code>response</code>),
+<code>properties.*.x-ui</code>, <code>x-ui.resource</code>,
+<code>@FormLayout</code>, <code>@CalculationMemory</code>,
+<code>@CustomFields</code>, <code>@ReactiveDetermination</code>,
+<code>ETag</code> e <code>X-Schema-Hash</code></td>
+<td><strong>Única fonte estrutural da verdade</strong> para renderização
+de UI e validação de payloads.</td>
+</tr>
+<tr>
+<td><strong><code>/schemas/catalog</code></strong></td>
+<td>Resumo de operações, <code>resourceKey</code>,
+<code>resourcePath</code>,
+<code>groupVisual</code>/<code>resourceVisual</code>, exemplos e
+<code>schemaLinks</code></td>
+<td>Descoberta documental humana, seletores de recursos e ingestão
+RAG.</td>
+</tr>
+<tr>
+<td><strong><code>/schemas/domain</code></strong></td>
+<td>Grafo semântico <code>praxis.domain-catalog/v0.2</code>: conceitos,
+<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
+<code>@ResourceFact</code>, regras, determinações e
+<code>optionSources</code> (<code>?strict=true</code>
+<em>fail-closed</em>)</td>
+<td>Grounding determinístico de agentes de IA e governança no
+<code>praxis-config-starter</code>.</td>
+</tr>
+<tr>
+<td><strong><code>/schemas/surfaces</code> &amp;
+<code>/schemas/actions</code></strong></td>
+<td>Descoberta de projeções 360°, formulários parciais
+(<code>@ResourceIntent</code>), gráficos (<code>CHART</code>),
+sub-coleções <code>relatedResource</code> e comandos
+<code>@WorkflowAction</code> (incluindo
+<code>execution.bulk</code>)</td>
+<td>Navegação semântica e invocação guiada de fluxos sem acoplar
+clientes a URLs rígidas.</td>
+</tr>
+<tr>
+<td><strong><code>/{resource}/capabilities</code> &amp;
+<code>/{resource}/{id}/capabilities</code></strong></td>
+<td>Consolidação de <code>canonicalOperations</code>,
+<code>operations</code>, <code>surfaces</code>, <code>actions</code>,
+<code>stats.fields</code> e <code>export</code> para a coleção ou para
+um registro específico</td>
+<td>Decisão imediata do que o recurso suporta e do que está permitido
+<strong>neste contexto</strong>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="fundamentos-críticos-da-autodescrição-praxis">Fundamentos
+Críticos da Autodescrição Praxis</h2>
+<h3 id="resourcekey-vs-resourcepath">1. <code>resourceKey</code> vs
+<code>resourcePath</code></h3>
 <ul>
-<li><a href="../architecture-overview.md">Visão geral da
-arquitetura</a></li>
-<li><a
-href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md">Quando
-usar Resource, Surface, Action e Capability</a></li>
-<li><a href="../guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md">Do
-cadastro básico ao contrato semântico</a></li>
+<li><strong><code>resourcePath</code> (<code>path</code>)</strong>
+identifica <strong>onde</strong> o endpoint responde no transporte HTTP
+(ex.: <code>/api/workforce/employees</code>).</li>
+<li><strong><code>resourceKey</code></strong> identifica <strong>o
+que</strong> o recurso é na ontologia da plataforma (ex.:
+<code>workforce.employees</code>). Rotas HTTP podem evoluir ou passar
+por proxies; <code>resourceKey</code> permanece estável para conectar
+<code>/schemas/domain</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>, <code>/capabilities</code> e referências
+360° (<code>@ResourceReference</code>).</li>
 </ul>
-<h2 id="referências-públicas">Referências públicas</h2>
+<h3
+id="suporte-estrutural-canonicaloperations-vs-disponibilidade-contextual-capabilities.operations">2.
+Suporte Estrutural (<code>canonicalOperations</code>) vs Disponibilidade
+Contextual (<code>capabilities.operations</code>)</h3>
 <ul>
-<li><a href="https://spec.openapis.org/oas/latest.html">OpenAPI
-Specification</a></li>
+<li><strong><code>canonicalOperations</code>
+(<code>ResourceStructuralCapabilities</code>)</strong> declara o que
+existe estruturalmente no contrato HTTP (nunca autoriza execução por si
+só).</li>
+<li><strong><code>capabilities.operations</code>
+(<code>DefaultCapabilityService</code> +
+<code>DefaultResourceAvailabilityService</code>)</strong> combina
+suporte estrutural com disponibilidade contextual por usuário,
+authorities e estado atual da entidade
+(<code>ResourceStateSnapshotProvider</code>), carregando <strong>um
+único snapshot por requisição</strong> para evitar consultas N+1.</li>
+<li><strong><code>_links</code> HATEOAS + ETag de revisão
+(<code>X-Data-Version</code>)</strong>: envelopes
+<code>RestApiResponse</code> sincronizam <code>_links</code> com a
+disponibilidade efetiva das operações e propagam o <code>ETag</code> da
+revisão persistida para concorrência otimista
+(<code>If-Match</code>).</li>
+</ul>
+<h3 id="visão-360-intenções-parciais-duplicação-e-lote">3. Visão 360°,
+Intenções Parciais, Duplicação e Lote</h3>
+<ul>
+<li><strong>Identidade rica e navegação 360°:</strong>
+<code>@ResourceIdentity</code> (<code>keyField</code>,
+<code>titleField</code>, <code>subtitleField</code>,
+<code>metadataFields</code>) e <code>@ResourceReference</code> conectam
+células de tabela e lookups às superfícies de detalhe
+(<code>READ_PROJECTION</code>/<code>VIEW</code>) e sub-coleções
+<code>relatedResource</code>.</li>
+<li><strong>Intenção parcial vs workflow vs rascunho:</strong>
+<code>@ResourceIntent</code> qualifica <code>PATCH</code> parciais com
+DTO próprio (<code>PartialUpdateInput</code>);
+<code>@WorkflowAction</code> governa transições e comandos com
+<code>If-Match</code> e <code>Idempotency-Key</code>;
+<code>duplicate-draft</code> (<code>@DraftCleared</code>) prepara
+rascunhos não persistentes; e
+<code>BulkCapabilityContractProvider</code> projeta operações coletivas
+em <code>execution.bulk</code>.</li>
+</ul>
+<h3 id="autodescrição-analítica-e-de-acesso-em-campo-_fieldaccess">4.
+Autodescrição Analítica e de Acesso em Campo
+(<code>_fieldAccess</code>)</h3>
+<ul>
+<li><strong><code>/stats/capabilities</code> e
+<code>/stats/recipes</code>:</strong> publicam os campos elegíveis para
+agregação (<code>StatsFieldRegistry</code> +
+<code>StatsSupportConfig</code>), receitas analíticas certificadas
+(<code>@VerifiedAnalyticalRecipe</code>) e motores estatísticos
+<em>opt-in</em> (<code>praxis.intelligence/v1</code>).</li>
+<li><strong>Acesso granular em schema e leitura:</strong>
+<code>x-ui.fieldAccess</code> declara restrições visuais no schema,
+enquanto <code>FilteredSchemaAuthorizationEnricher</code> e a projeção
+<strong><code>_fieldAccess</code></strong> em
+<code>RestApiResponse</code> e <code>ContextualSurfaceRead</code> mantêm
+<code>Vary</code> consistente entre respostas <code>200</code> e
+<code>304</code>, orientando o cliente sem vazar regras internas.</li>
+</ul>
+<hr />
+<h2 id="prova-viva-e-validação-estrita">Prova Viva e Validação
+Estrita</h2>
+<ul>
+<li><strong><code>/praxis/cockpit</code>:</strong> todo host Spring Boot
+que inclui o starter ganha uma interface visual embarcada que consome
+exatamente os mesmos endpoints JSON autodescritivos para renderizar
+filtros, tabelas, formulários, gráficos e ações em tempo real.</li>
+<li><strong>Fail-closed para consumidores automatizados:</strong>
+<code>GET /schemas/domain?strict=true</code> valida a integridade
+semântica do catálogo antes de servir agentes de IA ou pipelines de
+ingestão.</li>
+</ul>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a href="semantic-resource-model.html">Modelo Semântico de Recursos
+(<code>Resource</code>, <code>Intent</code>, <code>Surface</code>,
+<code>Action</code>, <code>Capability</code>)</a></li>
+<li><a href="ai-native-domain-ontology-and-grounding.html">Ontologia de
+Domínio e Arquitetura AI-Native</a></li>
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
 <li><a
-href="https://json-schema.org/draft/2019-09/json-schema-hypermedia.html">JSON
-Hyper-Schema</a></li>
-<li><a href="https://www.hydra-cg.com/spec/latest/core/">Hydra Core
-Vocabulary</a></li>
+href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="../guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia
+05 — Do Cadastro Básico ao Contrato Semântico</a></li>
+<li><a href="https://spec.openapis.org/oas/latest.html">Referências
+públicas: OpenAPI Specification</a> · <a
+href="https://json-schema.org/specification">JSON Schema</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

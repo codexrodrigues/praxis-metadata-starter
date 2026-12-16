@@ -938,7 +938,7 @@
     "uniqueValidator": { "type": "string" },
     "conditionalRequired": {
       "$ref": "#/definitions/jsonLogicExpression",
-      "description": "Canonical Json Logic condition validated against the Praxis runtime operator matrix, including operator arity and basic literal argument shape. The same value is also mirrored into validation.conditionalRequired when materialized from @UISchema."
+      "description": "Canonical Json Logic condition validated against the Praxis runtime operator matrix, including operator arity and basic literal argument shape. Materialized at root x-ui.conditionalRequired from @UiWhen(effects = UiConditionEffect.REQUIRED) or @UISchema(conditionalRequired = ...)."
     },
     "conditionalValidation": {
       "type": "array",

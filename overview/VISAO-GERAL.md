@@ -6,17 +6,17 @@ Dentro dessa arquitetura, o `praxis-metadata-starter` publica o contrato canôni
 
 O contrato combina cinco pilares (**`resource` + `surface` + `action` + `capability` + `HATEOAS`**) e entrega:
 
-- **OpenAPI enriquecido com `x-ui` e `x-domain-governance`** resolvido por grupo e path
-- **`/schemas/filtered`** como contrato estrutural canônico consumido pelo runtime de UI (incluindo `@FormLayout`, `@CalculationMemory`, `@ReactiveDetermination` e `@CustomFields`)
+- **OpenAPI enriquecido com `x-ui` e `x-domain-governance`** resolvido por grupo e path (incluindo família de annotations tipadas `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`, `DateRangeShortcutProvider`, `DateGranularity` e `NumericFormat.YEAR`/`FRACTION`)
+- **`/schemas/filtered`** como contrato estrutural canônico consumido pelo runtime de UI (incluindo `@FormLayout`, `@CalculationMemory`, `@ReactiveDetermination`, `@CustomFields`, `FilteredSchemaAuthorizationEnricher` e validação contra `x-ui-field.schema.json` via `XUiFieldSchemaRegistry`)
 - **`/schemas/catalog`** como superfície documental, de exemplos e discovery
 - **`/schemas/domain`** como catálogo semântico *AI-operable* (`praxis.domain-catalog/v0.2` com ontologia de conceitos, `@ResourceFact`, determinações, regras, governança e `optionSources`)
 - **`/schemas/surfaces` e `/schemas/actions`** como discovery semântico de experiências (`@UiSurface`) e comandos explícitos de negócio (`@WorkflowAction`)
 - **`GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities`** como snapshot contextual agregado (incluindo `operations`, `surfaces`, `actions`, `stats.fields` e `export`)
 - **`POST /{resource}/stats/*` e `GET /{resource}/stats/recipes`** para agregações analíticas, receitas verificadas (`@VerifiedAnalyticalRecipe`) e inteligência estatística opt-in *fail-closed*
-- **Operações em lote governadas (Bulk SDK)** nos modos `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`
+- **Operações em lote governadas (Bulk SDK)** nos modos `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND` (com `BulkAuthorizationGuard` e preview governado não persistente)
 - **`POST /{resource}/export`** como operação canônica de exportação de coleções (CSV, JSON, XLSX e modo assíncrono)
 - **`GET /praxis/cockpit`** como cockpit visual automático empacotado pelo próprio starter
-- **`RestApiResponse`** com suporte efetivo a Spring HATEOAS (`_links`) e validadores estáticos de build (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor`)
+- **`RestApiResponse`** com suporte efetivo a Spring HATEOAS (`_links`), projeção top-level **`_fieldAccess`**, ordenação *fail-closed* (`ResourceSortRegistry`) e validadores estáticos de build (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor`)
 
 ## Problema que resolvemos
 
@@ -51,6 +51,8 @@ O contrato combina cinco pilares (**`resource` + `surface` + `action` + `capabil
 ## Leitura recomendada
 
 - [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Hub de Conceitos Fundamentais da Plataforma (17 Artigos)](../concepts/index.md)
+- [Guia Prático de Annotations Tipadas `x-ui`](../guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Visão Arquitetural](../architecture-overview.md)
 - [Mapa de Pacotes Java](../packages-overview.md)
 - [Hub dos Guias](../guides/README.md)

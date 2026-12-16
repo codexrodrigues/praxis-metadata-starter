@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -358,13 +359,15 @@ foi certificada.</td>
 A rc.154 não estende QUERY a <code>PER_ITEM_UPDATE</code>,
 <code>DOMAIN_COMMAND</code> ou <code>ATOMIC</code>. <code>ASYNC</code>,
 fila e worker não integram este adapter público. Consulte <a
-href="../spec/BULK-CRUD-OPERATIONS.md">composição CRUD</a>, <a
-href="../spec/BULK-PROPOSAL-STORAGE.md">captura de propostas</a> e o <a
-href="../../README.md">marco público rc.152 de comando atômico</a> para
-os limites de cada corte. Os 200 alvos são teto de perfil/captura no
-caso QUERY, não throughput ou confirmação demonstrada. O orçamento
-nominal de execução de 8 s pertence ao consumidor de referência; cada
-unidade tem seu próprio limite de até 5 s.</p>
+href="../spec/BULK-CRUD-OPERATIONS.html">composição CRUD</a>, <a
+href="../spec/BULK-PROPOSAL-STORAGE.html">captura de propostas</a> e o
+<a
+href="https://github.com/codexrodrigues/praxis-metadata-starter/blob/main/README.md">marco
+público rc.152 de comando atômico</a> para os limites de cada corte. Os
+200 alvos são teto de perfil/captura no caso QUERY, não throughput ou
+confirmação demonstrada. O orçamento nominal de execução de 8 s pertence
+ao consumidor de referência; cada unidade tem seu próprio limite de até
+5 s.</p>
 <h2 id="percorra-a-composição-real">Percorra a composição real</h2>
 <ol type="1">
 <li><strong>Declare o recurso e as operações.</strong> Comece pelo
@@ -393,8 +396,8 @@ do Quickstart</a> liga provider, autorização, proposta e execução sem
 transferir essas decisões ao SDK. Config é a fonte de políticas
 publicadas; a transação de domínio permanece no datasource operacional.
 Confira <a
-href="../spec/BULK-EXECUTION-INFRASTRUCTURE.md">infraestrutura</a> e <a
-href="../spec/BULK-OPERATION-LIFECYCLE.md">lifecycle</a>.</li>
+href="../spec/BULK-EXECUTION-INFRASTRUCTURE.html">infraestrutura</a> e
+<a href="../spec/BULK-OPERATION-LIFECYCLE.html">lifecycle</a>.</li>
 <li><strong>Publique, avalie e congele.</strong> A publicação vincula
 fotografia OpenAPI, descriptor e controle durável; <code>READY</code>
 estrutural não autoriza um sujeito. A avaliação usa o contexto e a
@@ -414,8 +417,8 @@ incerto exige leitura/reconciliação durável, nunca repetição cega do
 efeito. Resultados paginados reautorizam o solicitante e o manifesto
 completo; um cursor não concede acesso. Cancelamento, expiração e
 tombstone têm estados próprios. Consulte <a
-href="../spec/BULK-DURABLE-EXECUTION.md">execução durável</a> e <a
-href="../spec/BULK-H1B-READ-MODEL.md">leitura autorizada</a>.</li>
+href="../spec/BULK-DURABLE-EXECUTION.html">execução durável</a> e <a
+href="../spec/BULK-H1B-READ-MODEL.html">leitura autorizada</a>.</li>
 </ol>
 <p>Para reproduzir o exemplo, comece por <a
 href="https://github.com/codexrodrigues/praxis-api-quickstart/blob/bb5435160441d5a7762cd622e121e014f5c48c94/docs/BULK-PAYROLL-EVALUATION.md">avaliação

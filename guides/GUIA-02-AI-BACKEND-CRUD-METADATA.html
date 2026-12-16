@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -347,7 +348,7 @@ id="guia-02---ia-backend---recurso-metadata-driven-no-core-atual">Guia
 <p><strong>Autoria de caminhos:</strong> use constantes de compilação do
 <code>ApiPaths</code> do host em controllers, DTOs/FilterDTOs, comandos
 e registro de fontes; não espalhe caminhos de lookup. Consulte <a
-href="API-PATHS-E-OPTION-SOURCES.md">Caminhos de API e fontes de
+href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes de
 opções</a>.</p>
 </blockquote>
 <h2 id="objetivo">Objetivo</h2>
@@ -486,7 +487,7 @@ persistencia e contrato.</p>
 <blockquote>
 <p><strong>Regra de Profundidade Funcional e Blueprint de 20 Pilares
 (Proibido Mutilar o Dominio):</strong> Consulte <a
-href="./GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md"><code>GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md</code></a>
+href="./GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html"><code>GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md</code></a>
 (e <code>META-INF/praxis/AI-RESOURCE-BLUEPRINT.md</code> no classpath do
 <code>.jar</code>). “Nao derivar mecanicamente da entidade” significa
 <strong>organizar semanticamente os campos por grupos de UX
@@ -502,9 +503,13 @@ das colunas de negocio de uma entidade corporativa nem gere
 recurso Praxis deve ser executado em <strong>3 Fases de Profundidade
 100%</strong> entregando os <strong>20 Pilares</strong>: - <strong>Fase
 1:</strong> 100% das colunas nos DTOs, <code>@UISchema</code> com
-<code>label</code> curto (≤ 35 chars, sem ponto final),
+<code>label</code> curto (≤ 35 chars, sem ponto final), annotations
+tipadas
+<code>@UiFormat</code>/<code>@UiRange</code>/<code>@UiPresentation</code>/<code>@UiDateRange</code>/<code>@UiInlineOverlay</code>,
+<code>@TableView</code>/<code>@FormLayout</code>,
 <code>@MicroVisualization</code> + <code>@Threshold</code>,
-<code>@DomainGovernance</code> + <code>fieldAccess</code>,
+<code>@DomainGovernance</code> + <code>_fieldAccess</code> /
+<code>ResourceGovernanceInterceptor</code>,
 <code>@ResourceIdentity</code> completo (<code>subtitleField</code>,
 <code>metadataFields</code>), Quick View 360°
 (<code>quickViewVisible</code>/<code>quickViewOrder</code> em 4..8
@@ -527,8 +532,9 @@ campos + <code>@ResourceReference</code> com
 Lote Governadas (Bulking)</strong> (<code>@BulkEditable</code>,
 <code>@BulkResourceOperations</code>, <code>@BulkOperation</code> para
 <code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code> e
-<code>DOMAIN_COMMAND</code>), <code>@ResourceFact</code>, Analytics
-(<code>StatsFieldRegistry</code> +
+<code>DOMAIN_COMMAND</code> e guarda fail-closed via
+<code>BulkAuthorizationGuard</code>), <code>@ResourceFact</code>,
+Analytics (<code>StatsFieldRegistry</code> +
 <code>@UiAnalytics</code>/<code>@AnalyticsProjection</code>) e
 <code>CollectionExport</code>
 (<code>CSV</code>/<code>JSON</code>/<code>EXCEL</code> com
@@ -538,11 +544,14 @@ Lote Governadas (Bulking)</strong> (<code>@BulkEditable</code>,
 <code>ReactiveDeterminationDefinitionProvider</code>
 (<code>ReactiveDeterminationTriggerMode.ON_CHANGE</code>,
 <code>ReactiveDeterminationFormMode.CREATE | EDIT</code>),
-<code>praxis-rules-engine</code>, <code>/praxis/cockpit</code>,
-orcamento N+1 e Gate JUnit Nativo
-(<code>SemanticMetadataReviewer</code>,
+<code>praxis-rules-engine</code>, <code>ResourceSortRegistry</code>
+(<em>fail-closed</em> para <code>?sort=</code>),
+<code>/praxis/cockpit</code>, orcamento N+1 e Gate JUnit Nativo
+(<code>SemanticMetadataReviewer</code>
+incl. <code>reviewSortContract</code>,
 <code>PraxisExpressionStaticValidator</code>,
-<code>OptionSourcePublicationInventory</code>).</p>
+<code>XUiFieldSchemaRegistry</code>, <code>FilterableIndexAdvisor</code>
+e <code>OptionSourcePublicationInventory</code>).</p>
 </blockquote>
 <h2 id="repository-minimo">Repository minimo</h2>
 <div class="sourceCode" id="cb3"><pre
@@ -1067,9 +1076,20 @@ contrato</li>
 </ul>
 <h2 id="referencias">Referencias</h2>
 <ul>
-<li><code>docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</code></li>
-<li><code>docs/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md</code></li>
-<li><code>docs/architecture-overview.md</code></li>
+<li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
+Blueprint Completo (20 Pilares)</a></li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations
+Tipadas <code>x-ui</code></a></li>
+<li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a></li>
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

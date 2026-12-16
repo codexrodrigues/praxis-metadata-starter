@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -346,12 +347,12 @@ protocolo de operações em lote — SDK Java</h1>
 incremento fornece leitura estrita de requests, codecs de identidade e
 construção de candidatos de alteração. Não registra endpoints,
 capabilities, propostas duráveis, executor, jobs ou tabelas. O SDK
-complementar de <a href="BULK-EDITABLE-FIELDS.md">campos editáveis</a>
+complementar de <a href="BULK-EDITABLE-FIELDS.html">campos editáveis</a>
 fornece <span class="citation"
 data-cites="BulkEditable">@BulkEditable</span> e compilação estrutural
 de allowlists. O complemento de <a
-href="BULK-PROTOCOL-RESULTS.md">resultados e fingerprint de intenção</a>
-publica os tipos adicionais do SDK. Aceitar estruturalmente
+href="BULK-PROTOCOL-RESULTS.html">resultados e fingerprint de
+intenção</a> publica os tipos adicionais do SDK. Aceitar estruturalmente
 <code>ASYNC</code> ou <code>QUERY</code> não significa que uma operação
 ofereça esses modos.</p>
 <h2 id="fonte-e-impacto">Fonte e impacto</h2>
@@ -545,11 +546,11 @@ HTTP deverão usar o handler público canônico na integração futura.</p>
 serialização e preservação da intenção. Esse conjunto prova apenas a
 entrada do protocolo (parte de T02/T09 do plano). Fingerprint de
 intenção e tipos de respostas/propostas têm prova complementar em <a
-href="BULK-PROTOCOL-RESULTS.md">BULK-PROTOCOL-RESULTS.md</a>. A
+href="BULK-PROTOCOL-RESULTS.html">BULK-PROTOCOL-RESULTS.md</a>. A
 persistência protegida e a participação transacional PostgreSQL têm
 provas próprias em <a
-href="BULK-PROPOSAL-STORAGE.md">BULK-PROPOSAL-STORAGE.md</a> e <a
-href="BULK-EVALUATION-EVIDENCE.md">BULK-EVALUATION-EVIDENCE.md</a>.
+href="BULK-PROPOSAL-STORAGE.html">BULK-PROPOSAL-STORAGE.md</a> e <a
+href="BULK-EVALUATION-EVIDENCE.html">BULK-EVALUATION-EVIDENCE.md</a>.
 Registry/BulkOperation, segurança contextual de execução, atomicidade
 dos efeitos de domínio, recuperação, idempotência durável e prova HTTP
 bulk continuam pendentes. Não tratar esse teste focal como aceite

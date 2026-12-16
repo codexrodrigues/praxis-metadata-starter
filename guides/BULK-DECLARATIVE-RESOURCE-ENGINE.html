@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -488,8 +489,8 @@ cada unidade PER_ITEM ou para o conjunto inteiro em ATOMIC. O adapter
 usa uma única constante do store para a transação e o deadline
 monotônico; não renova o prazo por alvo e não faz retry automático da
 captura. Consulte <a
-href="../spec/BULK-PROPOSAL-STORAGE.md">persistência protegida</a> para
-os clamps, locks e limites de cancelamento.</p>
+href="../spec/BULK-PROPOSAL-STORAGE.html">persistência protegida</a>
+para os clamps, locks e limites de cancelamento.</p>
 <p>A seleção aplica o FilterDTO e
 <code>resolveResourceFilterAccessScope</code> nas consultas QUERY e
 EXPLICIT, com limite e exclusões. O hook
@@ -514,7 +515,7 @@ diferirem e <code>snapshotBeforeMutation</code> quando o domínio exigir
 cópias de associações mutáveis. O default recusa associações que não
 consegue copiar com segurança.</p>
 <p>Para decisões dependentes da operação, use a <a
-href="RESOURCE-MUTATION-ADMISSION.md">admissão contextual de
+href="RESOURCE-MUTATION-ADMISSION.html">admissão contextual de
 mutações</a>: avaliação e confirmação encaminham o modo real, a etapa e
 o instante do servidor. A revalidação de confirmação usa o contexto de
 confirmação, e a evidência retornada por <code>validateUpdate</code>
@@ -547,6 +548,38 @@ confirmar, adquirir os locks e validar o ETag antes dos efeitos de
 domínio. Pode reutilizar <code>executeVersionedMutation</code> do
 service. Regras, dependências e efeitos pertencem ao domínio; nenhum
 dispatcher de comandos é inferido de palavras ou caminhos.</p>
+<h2
+id="governança-de-autorização-multi-réplica-e-preview-mascarado">Governança
+de Autorização, Multi-Réplica e Preview Mascarado</h2>
+<p>Para hosts corporativos com controle de acesso granular sobre
+operações em lote:</p>
+<ul>
+<li><strong><code>BulkAuthorizationGuard</code> SPI:</strong> beans
+<code>BulkAuthorizationGuard</code> registrados no contexto são anexados
+automaticamente pelo <code>AbstractBulkGovernedResourceController</code>
+via <code>attachDefaultAuthorizationGuards(...)</code> e executados em
+modo <em>fail-closed</em> nas etapas
+<code>authorizeProposalAdmission</code>,
+<code>authorizeCohortSelection</code>,
+<code>authorizeConfirmation</code> e <code>authorizeItemExecution</code>
+(qualquer decisão <code>DENIED</code>, <code>UNAVAILABLE</code>,
+<code>null</code> ou exceção aborta a fase antes de persistir propostas
+ou mutar entidades).</li>
+<li><strong>Guarda de coorte <code>QUERY</code> pré-carga:</strong> na
+seleção por filtro, a autorização e o escopo da coorte são aplicados
+antes do carregamento em lote de <code>currentVersion</code>.</li>
+<li><strong>Integridade multi-réplica:</strong> a confirmação em duas
+fases valida <code>proposalGuardAttributes</code> entre a avaliação
+retida e a execução confirmada, além de invocar
+<code>authorizeItemExecution</code> imediatamente antes de cada mutação
+de item.</li>
+<li><strong>Preview não persistente mascarado
+(<code>dryRun</code>):</strong> na avaliação, a árvore bruta
+(<code>rawTree</code>) é capturada antes do mascaramento de saída para
+avaliação interna sem persistência, aplicando governança e mascaramento
+na projeção de resposta do preview com mapeamento canônico de
+<code>attributeId</code>.</li>
+</ul>
 <h2 id="invariantes-operacionais-e-limites">Invariantes operacionais e
 limites</h2>
 <p>Durante a avaliação,

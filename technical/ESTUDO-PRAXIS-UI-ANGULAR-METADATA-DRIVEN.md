@@ -1,8 +1,13 @@
 # Estudo complementar: Praxis UI Angular como runtime metadata-driven
 
-Data: 2026-04-25
+Data original: 2026-04-25 | **Atualizado em:** 2026-12-16 (`@praxisui/* 10.0.0-rc.*`, 22 pacotes / `praxis-metadata-starter 8.0.0-rc.225`)
 
 Classificacao da mudanca: `docs-apenas`.
+
+- Estudo principal: [Estudo de Mercado e Roadmap Competitivo](ESTUDO-MERCADO-ROADMAP-METADATA-STARTER.md)
+- Ecossistema completo (7 planos): [Ecossistema Praxis Platform](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- Guia de consumo Angular: [Guia 03 — Runtime Angular de Recursos Completo](../guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
+- Hub conceitual: [Conceitos Fundamentais](../concepts/index.md)
 
 ## Objetivo
 
@@ -40,16 +45,18 @@ Salesforce e low-code: Praxis nao para no backend metadata-driven nem em um
 editor visual. Ela tem runtime, cockpit, configuracao remota, authoring,
 manifests, AI registry e provas E2E.
 
-## Papel canonico na plataforma
+## Papel canonico na plataforma (7 Planos)
 
 | Camada | Dono canonico | Papel |
 | --- | --- | --- |
-| Contrato estrutural | `praxis-metadata-starter` | `/schemas/filtered`, `x-ui`, schema hash, ETag |
-| Discovery semantico | `praxis-metadata-starter` | `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions`, `/capabilities` |
-| Authoring/governanca | `praxis-config-starter` | `/api/praxis/config/**`, `ai_registry`, `domain-rules`, materializacoes |
-| Runtime/cockpit | `praxis-ui-angular` | componentes, editors, page builder, assistant, persistence bridge |
-| Prova operacional | `praxis-api-quickstart` | host HTTP real, smokes, exemplos verticais |
-| Publicacao comercial | `praxis-ui-landing-page` | docs, demos, playground, narrativa publica |
+| **Plano 1 · Semântica & Discovery** | `praxis-metadata-starter` (`8.0.0-rc.225`) | `/schemas/filtered`, `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions`, `/capabilities`, `/praxis/cockpit`, `x-ui`, `ETag` |
+| **Plano 2 · Inteligência Estatística** | `praxis-intelligence-*` | `praxis.intelligence/v1`, `@VerifiedAnalyticalRecipe`, simulação estocástica e contrafactuais |
+| **Plano 3 · Motor de Regras** | `praxis-rules-engine` | Avaliação JSON Logic, 5 raízes (`PraxisFactTreeBuilder`), `DecisionSlot` / `RuleSetDefinition` |
+| **Plano 4 · Autorização & LGPD** | `praxis-authz-*` | PEP de 15 etapas, OPA/Rego v1, `DataScopePlan`, `_fieldAccess`, `BulkAuthorizationGuard` |
+| **Plano 5 · Control Plane & IA** | `praxis-config-contracts`, `praxis-config-starter` | `/api/praxis/config/**`, `ai_registry`, `/domain-rules/**`, `/domain-360`, PAP 4-olhos, MCP, A2UI e SSE agêntico |
+| **Plano 6 · Estúdio de Políticas** | `praxis-policy-studio` | Autoria visual, simulação pré-publicação e aprovação 4-olhos (regras de negócio e LGPD) |
+| **Plano 7 · Runtime Angular** | `praxis-ui-angular` (`@praxisui/* 10.0.0-rc.*`, 22 pacotes) | Componentes em 4 níveis, editors, page builder, visual builders, dialog/Quick View 360°, AI assistant e storage bridge |
+| **Transversal · Provas & Vitrine** | `praxis-api-quickstart`, `ui-quickstart`, `file-management`, `landing-page` | Host HTTP real, custódia de arquivos, smokes, demos verticais e narrativa pública |
 
 O Angular deve continuar sendo consumidor e cockpit, nao fonte primaria de
 semantica de negocio. Quando o runtime precisa decidir algo, a ordem correta e:
@@ -93,39 +100,31 @@ ou path. Ele segue discovery canonico.
 Comparacao com SAP/Fiori: SAP empacota floorplans fortes; Praxis entrega shell
 CRUD composavel, menos monolitico, mas ainda dirigido por contrato.
 
-### Dynamic Form e Dynamic Fields
+### Dynamic Form, Dynamic Fields e Determinações Reativas
 
-`@praxisui/dynamic-form` e a superficie canonica de formularios schema-driven e
-edicao de configuracao. Ele materializa:
+`@praxisui/dynamic-form` e `@praxisui/dynamic-fields` (`10.0.0-rc.*`) materializam integralmente os contratos tipados publicados pelo starter:
 
-- `FormConfig`;
-- layout runtime;
-- reconciliacao de metadata remota;
-- hot metadata updates;
-- editores de configuracao;
-- campos locais/transientes com politica de submit;
-- integracao com `dynamic-fields`, `settings-panel`, `metadata-editor` e
-  visual builders.
+- `FormConfig` com `layoutPolicy.source = 'schema'` e `@FormLayout` (`FLAT`, `TABS`, `ACCORDION`, `STEPPER`, `AUTO`, etapa final de revisão e *draft persistence*);
+- **79 `FieldControlType`s** (incluindo **28 controles `INLINE_*`** integrados a `@UiInlineOverlay`, `@UiRange`, `@UiDateRange`, `@UiFormat` e `@UiPresentation`);
+- **`ReactiveDeterminationRuntimeService`:** execução encadeada de determinações reativas (`A -> B -> C`), cancelamento *stale*, autopreenchimento por FK/código e simulações de elegibilidade antes do submit;
+- **`FieldShell` governado:** materialização de tons/aparências, mascaramento autoritativo via `_fieldAccess` (`maskReason` + supressão de badges/cópias), **`@MicroVisualization`** (com `scaleScope`, `thresholds` e distinção `emptyText` vs `fallbackText`) e **`@CalculationMemory`** (trilhas auditáveis de cálculo);
+- reconciliação de metadata remota, hot metadata updates, editores visuais (`@praxisui/settings-panel`, `@praxisui/metadata-editor`), `EntityLookupDescriptor` (modal tabular, cascata `dependsOn` e reload por IDs) e visual builders (`@praxisui/visual-builder`, `@praxisui/table-rule-builder`).
 
 `@praxisui/dynamic-fields` fornece o catalogo de campos e a cadeia de descoberta
 editorial. O ponto importante e que suporte runtime de campo nao basta: o campo
 precisa permanecer descobrivel, nomeado corretamente, editavel e coberto pelo
 tooling.
 
-### Table, filters e analytics
+### Table, Quick View 360°, Bulk, Export e Analytics
 
-`@praxisui/table` e a superficie canonica de tabela enterprise:
+`@praxisui/table`, `@praxisui/crud`, `@praxisui/dialog` e `@praxisui/charts` fecham o fluxo operacional enterprise:
 
-- filtros metadata-driven;
-- schema especifico de `POST /filter`;
-- dinamica local/remota com precedencia documentada;
-- regras condicionais e JSON Logic;
-- adapters de drawer;
-- authoring visual e editores especializados.
-
-Junto de `x-ui.analytics`, `x-ui.chart` e libs de charts, a tabela deixa de ser
-apenas grid e passa a ser materializacao de leitura operacional, filtros,
-exports, stats e dashboards.
+- filtros metadata-driven com busca ampla `Omnibox` (`primarySearch`), filtros inline ricos e `@QuickFilter` tipados;
+- ordenação clicável alinhada ao **`ResourceSortRegistry`** *fail-closed* (`x-ui.sortable` + `LEFT JOIN` sort);
+- **Quick View 360° (`@praxisui/dialog`):** abre qualquer `@ResourceReference` em drawer (`ContextualSurfaceSummaryProjector`) respeitando `_fieldAccess` e suprimindo seleções/ações bloqueadas;
+- **Operações em Lote em duas fases (`@praxisui/crud` / `@praxisui/table`):** suporte a `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` (edição em grade) e `DOMAIN_COMMAND`, com prévia `dryRun`, paginação por cursor dos resultados, replay idempotente e cancelamento;
+- **Exportação e Analytics:** `CSV`/`JSON`/`XLSX` com alertas `X-Export-Truncated` e `X-Export-Warnings`, além de `@praxisui/charts` consumindo `x-ui.analytics`, `x-ui.chart`, `praxis.stats` e `@VerifiedAnalyticalRecipe`;
+- **Suíte completa de 22 pacotes `@praxisui/*`:** além dos núcleos acima, cobre `list`, `page-builder`, `ai`, `settings-panel`, `metadata-editor`, `visual-builder`, `table-rule-builder`, `rich-content`, `tabs`, `stepper`, `expansion`, `manual-form`, `editorial-forms`, `cron-builder` e `files-upload`.
 
 ### Remote Config Storage
 
@@ -197,73 +196,20 @@ assistentes e RAG sem depender de leitura manual do codigo.
 | Mendix/OutSystems | low-code visual/model-driven | Praxis preserva contratos e codigo, mas permite authoring visual e agentico governado |
 | Component suites tradicionais | widgets e temas | Praxis entrega componentes que entendem schema, config remota, authoring, AI e governance |
 
-## Gaps reais do Angular como fechamento da plataforma
+## Status das pontas no Angular (`10.0.0-rc.*`) vs. Roadmap
 
-### 1. Narrativa publica ainda pode parecer "component library"
+### Já consolidado no ecossistema de 22 pacotes
 
-O README ainda abre com "suite completa de componentes UI Angular". Isso e
-verdade, mas fraco para a plataforma. A narrativa comercial deveria abrir com:
+- **Builders visuais & Policy Studio:** `@praxisui/visual-builder`, `@praxisui/table-rule-builder` e o `Praxis Policy Studio` fecham a autoria sem código manual de JSON Logic.
+- **Registry AI & Ingestion (`tools/ai-registry`):** geração, validação e sincronização automática de manifestos (`ComponentAuthoringManifest`) para `/api/praxis/config/ai/**`.
+- **Contratos visuais ricos em runtime:** `@MicroVisualization`, `@CalculationMemory`, `Quick View 360°`, `ReactiveDeterminationRuntimeService`, `_fieldAccess` masking e bulk em 2 fases estão integrados aos schemas do starter.
 
-- runtime metadata-driven;
-- cockpit de decisoes materializadas;
-- composicao governada;
-- AI-assisted authoring sobre backend canonico;
-- componentes enterprise como materializadores, nao como widgets isolados.
+### Frentes estratégicas ainda abertas como produto
 
-### 2. Readiness por componente precisa virar produto
-
-Cada componente importante deveria ter um score ou matriz:
-
-- schema-driven support;
-- remote config support;
-- config editor support;
-- AI capabilities;
-- authoring manifest;
-- domain-rule diagnostics projection;
-- E2E coverage;
-- public docs synced;
-- registry ingestion ready.
-
-Isso facilita vender maturidade e priorizar roadmap.
-
-### 3. Decision cockpit precisa ficar mais visivel
-
-O config starter ja governa domain rules, materializacoes e diagnostics. O
-Angular precisa expor isso como cockpit comercial:
-
-- decisao proposta;
-- grounding usado;
-- simulacao;
-- materializacoes previstas;
-- publicacao;
-- materializacoes aplicadas/bloqueadas;
-- source hash;
-- impacto em components/runtime.
-
-Se essa experiencia ficar escondida em docs tecnicos, o mercado nao percebe o
-diferencial.
-
-### 4. O round-trip editor/runtime e o principal risco de produto
-
-O workspace ja tem regras fortes: alterou config, precisa revisar editor visual.
-Esse risco deve virar criterio comercial:
-
-- um componente nao esta "enterprise-ready" se suporta JSON mas nao editor;
-- nao esta "AI-ready" se tem editor mas nao manifesto/capabilities;
-- nao esta "governance-ready" se materializa rule sem diagnostics/source hash;
-- nao esta "platform-ready" se quebra storage remoto, ETag ou round-trip.
-
-### 5. Documentacao derivada precisa convergir com a historia integrada
-
-Ha docs excelentes, mas espalhados por libs. A plataforma precisa de uma trilha
-unificada:
-
-1. recurso backend publica schema/domain/actions/capabilities;
-2. config starter ingere e governa decisions;
-3. Angular materializa em CRUD/form/table/page;
-4. Page Builder e AI assistant authoram mudancas;
-5. settings/storage persistem;
-6. landing mostra demo vertical por dominio.
+1. **Narrativa pública unificada:** consolidar na vitrine pública (docs + landing + quickstart) o posicionamento de *runtime/cockpit de decisões semânticas*, acima de "suíte de componentes".
+2. **Component Readiness Matrix pública:** expor matriz verificável por pacote (`@praxisui/*`) cobrindo schema, storage remoto, editor, manifesto AI, round-trip, acessibilidade e cobertura E2E.
+3. **Materialization Inspector (Decision Handoff UI):** painel padrão em runtime mostrando de qual `domain_rule_definition` / `sourceHash` e diagnóstico veio cada projeção aplicada em tela.
+4. **Certificação aberta de runtimes alternativos:** manter a trilha sem dependência proprietária para certificar hosts/frontends além do Angular sobre a mesma spec `x-ui`.
 
 ## Roadmap recomendado para fechar as pontas
 

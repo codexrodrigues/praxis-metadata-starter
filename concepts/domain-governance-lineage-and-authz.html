@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Governança de Domínio, Linhagem e Autorização Zero-Blueprint</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">Governança de Domínio, Linhagem e Autorização
+Zero-Blueprint</h1>
+</header>
+<h1
+id="governança-de-domínio-linhagem-e-autorização-zero-blueprint">Governança
+de Domínio, Linhagem e Autorização Zero-Blueprint</h1>
+<h2 id="definição">Definição</h2>
+<p>Em aplicações corporativas reguladas (LGPD, GDPR, LAI e políticas
+internas de sigilo), proteger dados não pode depender de verificações
+manuais espalhadas em cada endpoint nem da manutenção de um catálogo
+paralelo de segurança desconectado dos DTOs. A <strong>Praxis
+Platform</strong> resolve isso em dois níveis integrados:</p>
+<ol type="1">
+<li><strong>Classificação e Linhagem Semântica no Contrato
+(<code>praxis-metadata-starter</code>)</strong>: todo DTO declara
+visibilidade, finalidade legal, elegibilidade de exportação, política de
+uso por IA e linhagem de atributo.</li>
+<li><strong>Autorização e Privacidade <em>Fail-Closed</em> via
+Introspecção Zero-Blueprint (<code>praxis-authz-*</code> + OPA Rego
+v1)</strong>: um pipeline PEP de 15 etapas deriva seus descritores de
+decisão diretamente das anotações do starter, aplicando pushdown SQL/RLS
+e mascaramento LGPD uniformemente em leituras, filtros, lookups,
+analytics, exportação, determinações e lotes.</li>
+</ol>
+<hr />
+<h2
+id="governança-e-linhagem-direto-no-dto-domaingovernance-domainlineage">1.
+Governança e Linhagem Direto no DTO (<code>@DomainGovernance</code>
+&amp; <code>@DomainLineage</code>)</h2>
+<ul>
+<li><strong><code>@DomainGovernance</code> +
+<code>@AiUsagePolicy</code>:</strong> declarada em campos sensíveis,
+pessoais, financeiros ou de segurança (e suportando herança monotônica
+em nível de classe/interface <code>@Target(ElementType.TYPE)</code>),
+publica <code>x-domain-governance</code> no OpenAPI e no catálogo
+<code>/schemas/domain</code>:
+<ul>
+<li><strong>Presets canônicos
+(<code>DomainGovernancePreset</code>):</strong>
+<code>LGPD_PERSONAL_ID</code>, <code>LGPD_PERSONAL_CONTACT</code>,
+<code>LGPD_PERSONAL_DATA</code>, <code>LGPD_SENSITIVE_DATA</code> (Art.
+11 LGPD: <code>RESTRICTED</code>, não exportável,
+<code>AiVisibilityMode.DENY</code>),
+<code>CONFIDENTIAL_FINANCIAL</code>,
+<code>PUBLIC_TRANSPARENCY_REMUNERATION</code> (<code>PUBLIC</code>,
+exportável sob transparência legal ativa, podendo coexistir no mesmo DTO
+com campos <code>CONFIDENTIAL_FINANCIAL</code>),
+<code>CONFIDENTIAL_OPERATIONAL</code>, <code>SECURITY_CREDENTIAL</code>,
+<code>INTERNAL_OPERATIONAL</code> e <code>LEGAL_COMPLIANCE</code>.</li>
+<li><strong>Política de IA (<code>@AiUsagePolicy</code>):</strong>
+governa separadamente <code>visibility</code> (<code>ALLOW</code> /
+<code>MASK</code> / <code>DENY</code>), <code>trainingUse</code>,
+<code>ruleAuthoring</code> e <code>reasoningUse</code>.</li>
+</ul></li>
+<li><strong><code>@DomainLineage</code>:</strong> declara
+<code>attributeId</code>, <code>sourceClass</code>,
+<code>sourcePaths</code> e <code>transformation</code>, publicando
+<code>x-domain-governance.lineage</code> e arestas
+(<code>same_as</code>, <code>materializes</code>,
+<code>depends_on</code>) em <code>/schemas/domain</code>. O
+<code>SemanticMetadataReviewer</code> bloqueia qualquer projeção que
+enfraqueça a classificação de governança do atributo de origem
+(<code>lineage-governance-weakened</code>).</li>
+<li><strong><code>LegalTreatmentPurpose</code>:</strong> em
+<code>@UiSurface</code> e <code>@WorkflowAction</code>, vincula a
+operação a uma finalidade jurídica explícita (<code>legalPurpose</code>
++ <code>legalBasisRef</code>), auditada em
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code> e
+<code>/schemas/domain</code>.</li>
+</ul>
+<hr />
+<h2
+id="acesso-contextual-em-schema-e-resposta-fieldaccess-e-_fieldaccess">2.
+Acesso Contextual em Schema e Resposta (<code>fieldAccess</code> e
+<code>_fieldAccess</code>)</h2>
+<ul>
+<li><strong><code>x-ui.fieldAccess</code>:</strong>
+<code>@UISchema(visibleForAuthorities = ..., editableForAuthorities = ..., fieldAccessReason = ...)</code>
+informa a interfaces e agentes quais perfis podem ver ou editar o
+atributo.</li>
+<li><strong>Enriquecimento por requisição
+(<code>FilteredSchemaAuthorizationEnricher</code>) e
+<code>_fieldAccess</code>:</strong> quando o host integra autorização
+dinâmica, o <code>FilteredSchemaAuthorizationEnricher</code> refina
+<code>/schemas/filtered</code> para o usuário atual (mantendo cabeçalho
+<code>Vary</code> consistente entre <code>200</code> e
+<code>304</code>), enquanto <code>RestApiResponse</code> e
+<code>ContextualSurfaceRead</code> projetam <code>_fieldAccess</code> no
+topo da resposta para que o frontend saiba exatamente quais campos foram
+mascarados ou restritos naquele registro.</li>
+</ul>
+<hr />
+<h2
+id="separação-ortogonal-authorization-vs-business-e-pipeline-pep-de-15-etapas">3.
+Separação Ortogonal (<code>AUTHORIZATION</code> vs
+<code>BUSINESS</code>) e Pipeline PEP de 15 Etapas</h2>
+<p>A <strong>Praxis Authorization Decision Platform</strong>
+(<code>praxis-authz-contracts</code> →
+<code>praxis-authz-enforcement-core</code> →
+<code>praxis-authz-opa</code> → <code>praxis-authz-starter</code>) atua
+no plano <strong><code>decisionKind = AUTHORIZATION</code></strong>,
+compilando políticas para <strong>OPA
+(<code>import rego.v1</code>)</strong> e executando um <strong>PEP
+(Policy Enforcement Point) de 15 etapas</strong> dentro do ciclo do
+recurso:</p>
+<pre class="mermaid"><code>flowchart TB
+    req[&quot;Requisição Autenticada&quot;] --&gt; s1[&quot;Passos 1-3: Ponto de decisão e prontidão (1), extração de admissão/WriteIntent (2)\ne guarda FIELD_USE em FILTER/SORT/GROUP/JOIN (3)&quot;]
+    s1 --&gt; s4[&quot;Passos 4-7: Avaliação SEARCH/admissão (4), normalização DENY &gt; ALLOW (5),\nobrigações BEFORE_EXECUTION (6) e DataScopePlan Kleene 3VL + hardScope (7)&quot;]
+    s4 --&gt; s8[&quot;Passos 8-11: Entidade no escopo (8), ContextSnapshot EXTRACT/ENRICH/DERIVE (9),\navaliação TARGET (10) e pré-mutação ACCESS, FIELD_WRITE e DualScope (11)&quot;]
+    s8 --&gt; s12[&quot;Passo 12: Hidratação no host + PraxisRulesEngine (decisionKind = BUSINESS)\nExecutado SEMPRE sobre dados reais NÃO mascarados&quot;]
+    s12 --&gt; s13[&quot;Passos 13-15: Persistência e hooks de domínio (13), BEFORE_COMMIT_OUTBOX (14)\ne DetachedDtoMaskingProcessor (7 estratégias LGPD) + DecisionEvidence (15)&quot;]
+    s13 --&gt; resp[&quot;Resposta HTTP / Export / Stats / OptionSource / Bulk segura&quot;]</code></pre>
+<h3 id="garantias-estruturais-do-pipeline">Garantias Estruturais do
+Pipeline</h3>
+<ul>
+<li><strong>Introspecção Zero-Blueprint:</strong>
+<code>AuthzResourceGovernanceSpec.fromAnnotatedResource(...)</code> lê
+diretamente <code>@ApiResource</code>, <code>@Filterable</code>,
+<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
+<code>@UiSurface</code> e <code>@WorkflowAction</code> do
+<code>praxis-metadata-starter</code>, gerando
+<code>DecisionPointDescriptor</code> e <code>FactContract</code> sem
+duplicar mapas manuais de segurança.</li>
+<li><strong>Pushdown SQL/RLS com lógica de 3 valores (Kleene
+3VL):</strong> <code>JpaDataScopeAdapter</code> traduz
+<code>DataScopePlan</code> em predicados JPA combinados por
+<code>AND</code> com o <code>hardScope</code> do serviço (além de
+isolamento de sessão PostgreSQL RLS com limpeza garantida em
+<code>finally</code>).</li>
+<li><strong>Bloqueio pré-hidratação (<code>FIELD_USE</code> /
+<code>FIELD_WRITE</code>):</strong> impede inferência indireta via
+filtros, ordenação ou agrupamentos em <code>/stats/*</code> sobre
+atributos aos quais o usuário não tem acesso, e impede alteração não
+autorizada de campos antes da persistência.</li>
+<li><strong>Mascaramento desanexado
+(<code>DetachedDtoMaskingProcessor</code>):</strong> aplica 7
+estratégias de mascaramento LGPD (<code>OMIT</code>,
+<code>NULLIFY</code>, <code>REDACT_CONSTANT</code>,
+<code>HASH_TOKEN_KEYED</code>, <code>SUMMARY_ONLY</code>,
+<code>CPF_CNPJ_PARTIAL</code>, <code>PARTIAL_MASK</code>) sobre cópias
+desanexadas na borda de saída, garantindo que a entidade JPA nunca seja
+corrompida nem que regras de negócio (Passo 12) avaliem valores
+mascarados.</li>
+<li><strong>Cobertura uniforme de vetores laterais:</strong> a mesma
+governança protege <code>CollectionExport</code>
+(<code>GovernedCollectionExportGuard</code>), <code>OptionSource</code>
+(mascarando <code>OptionDTO.extra</code> sem vazar documentos),
+<code>Stats</code>, <code>ReactiveDetermination</code>,
+<code>Bulk</code> (<code>BulkAuthorizationGuard</code>) e
+<code>ResourceIntelligence</code>
+(<code>wrapResourceIntelligenceExecutor</code>).</li>
+</ul>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a href="rules-engines-and-specifications.html">Motores de Regras,
+Especificações JPA e Determinações Reativas</a></li>
+<li><a href="../guides/DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e
+Catálogo Semântico de Domínio</a></li>
+<li><a href="governed-bulk-operations.html">Operações em Lote
+Governadas</a></li>
+<li><a
+href="analytics-explainability-and-epistemic-intelligence.html">Analytics
+Governado e Inteligência Epistêmica</a></li>
+<li><a href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema
+Praxis Platform — Arquitetura Completa</a></li>
+</ul>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

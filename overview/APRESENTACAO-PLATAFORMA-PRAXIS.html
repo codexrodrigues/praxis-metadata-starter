@@ -1,0 +1,2381 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Plataforma Praxis — Arquitetura e capacidades técnicas</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">Plataforma Praxis — Arquitetura e capacidades
+técnicas</h1>
+</header>
+<h1 id="plataforma-praxis-arquitetura-e-capacidades-técnicas">Plataforma
+Praxis — Arquitetura e capacidades técnicas</h1>
+<blockquote>
+<p><strong>Versão interativa em tela cheia e exportação PDF:</strong>
+abra <a href="apresentacao-plataforma-praxis-slides.html">Apresentação
+interativa em slides HTML</a> no navegador
+(<code>←</code>/<code>→</code>, <code>G</code> grade, <code>N</code>
+notas, <code>T</code> tema claro/escuro, <code>E</code> trilha
+executiva, <code>F</code> tela cheia, <code>Ctrl+P</code> PDF).</p>
+<p><strong>Versões de referência:</strong>
+<code>praxis-metadata-starter 8.0.0-rc.225</code> (Java 21 / Spring Boot
+3.5) · <code>@praxisui/* 10.0.0-rc.*</code> (22 pacotes Angular) ·
+<code>17</code> conceitos canônicos · <code>7</code> planos
+integrados.</p>
+<p><strong>Estrutura:</strong> 6 módulos (<code>26</code> slides) ·
+Seleção executiva <code>[Executivo]</code> (<code>16</code> slides):
+<code>1</code>, <code>2</code>, <code>3</code>, <code>4</code>,
+<code>5</code>, <code>6</code>, <code>15</code>, <code>17</code>,
+<code>18</code>, <code>19</code>, <code>20</code>, <code>21</code>,
+<code>23</code>, <code>24</code>, <code>25</code>, <code>26</code>.</p>
+</blockquote>
+<h2
+id="slide-1-módulo-1-fundamentos-da-descrição-do-domínio-à-aplicação-corporativa-completa-executivo">Slide
+1 · Módulo 1 (Fundamentos): Da descrição do domínio à aplicação
+corporativa completa <code>[Executivo]</code></h2>
+<h3
+id="aplicações-corporativas-prontas-para-pessoas-e-para-inteligência-artificial-desde-a-origem">Aplicações
+corporativas <strong>prontas para pessoas e para inteligência artificial
+desde a origem</strong></h3>
+<blockquote>
+<p><strong>Não colar inteligência artificial ao lado do
+sistema.</strong> Construir uma aplicação em que recursos de negócio,
+regras, ações, dados e políticas de acesso são descritos <strong>uma
+única vez no servidor</strong> e passam a operar em <strong>telas
+tradicionais, interfaces geradas automaticamente, assistentes de
+inteligência artificial e integrações</strong> — sempre dentro de
+limites previsíveis e <strong>fechados por padrão</strong> (qualquer
+dúvida ou erro nega a operação em vez de expor dados).</p>
+</blockquote>
+<ul>
+<li><strong>Público-alvo:</strong> arquitetos de software, engenheiros
+de servidor e interface e líderes técnicos</li>
+<li><strong>Escopo:</strong> fundamentos semânticos, núcleo de recursos,
+operação corporativa, lote/regras/LGPD, inteligência estatística e
+camada Angular</li>
+<li><strong>Padrões abertos de mercado:</strong> OpenAPI 3.0 · extensão
+estrutural <code>x-ui</code> · <code>JSON Logic</code> ·
+<code>OPA / Rego v1</code> · links de hipermídia (<code>HATEOAS</code>)
+· <code>RFC 7807</code> (<code>ProblemDetail</code>) ·
+<code>praxis.intelligence/v1</code></li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Comece situando o objetivo
+central antes de listar nomes de projetos. A Plataforma Praxis não é um
+conversor rápido de banco em telas descartáveis nem um bate-papo
+acoplado ao sistema: ela é uma fundação arquitetural que elimina a
+duplicação entre regras do servidor, telas, permissões, planilhas,
+análises estatísticas e agentes inteligentes.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-2-módulo-1-fundamentos-além-do-salvar-e-listar-executivo">Slide
+2 · Módulo 1 (Fundamentos): Além do “salvar e listar”
+<code>[Executivo]</code></h2>
+<p>Sistemas empresariais raramente param no cadastro simples. No dia a
+dia, toda equipe acaba precisando construir — e refazer — <strong>doze
+capacidades práticas</strong> com os módulos da Praxis que resolvem cada
+uma:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Necessidade do dia a dia</th>
+<th style="text-align: left;">O que o negócio exige na prática</th>
+<th style="text-align: left;">O custo quando cada módulo faz à mão</th>
+<th style="text-align: left;">Como a Praxis resolve (starter e
+slide)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. Pesquisas
+combinadas</strong></td>
+<td style="text-align: left;">Filtrar por texto amplo, intervalos de
+data, vigência, status e itens de coleções relacionadas</td>
+<td style="text-align: left;">Consultas lentas, falta de padronização e
+risco de erro de ordenação</td>
+<td style="text-align: left;"><code>@Filterable</code> (27 operações) +
+busca ampla em <code>relations</code> · <a
+href="#slide-9"><code>praxis-metadata-starter</code> (Slide 9)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. Ordenação e paginação
+estável</strong></td>
+<td style="text-align: left;">Ordenar por campos seguros (inclusive de
+tabelas ligadas) e navegar sem pular registros</td>
+<td style="text-align: left;">Erros <code>500</code> em produção por
+campo inválido e páginas quebradas ao inserir dados</td>
+<td style="text-align: left;">Paginação por cursor, <code>/locate</code>
+e <code>ResourceSortRegistry</code> · <a
+href="#slide-9"><code>praxis-metadata-starter</code> (Slide 9)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. Pesquisas de
+relacionamento</strong></td>
+<td style="text-align: left;">Selecionar empresa, cargo ou centro de
+custo em cadastros com milhares de linhas e regras de ativo/inativo</td>
+<td style="text-align: left;">Listas suspensas gigantes travando o
+navegador e seleção de registros encerrados</td>
+<td style="text-align: left;"><code>OptionSourceDescriptor</code> +
+política que retém histórico · <a
+href="#slide-10"><code>praxis-metadata-starter</code> (Slide
+10)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. Visão 360° e listas
+relacionadas</strong></td>
+<td style="text-align: left;">Abrir ficha resumida de um registro e ver
+abas com dependentes, anexos ou histórico</td>
+<td style="text-align: left;">Múltiplas chamadas desconexas e cartões
+diferentes em cada tela</td>
+<td style="text-align: left;"><code>@ResourceIdentity</code> +
+<code>@ResourceReference</code> + <code>@UiSurface</code> · <a
+href="#slide-10"><code>praxis-metadata-starter</code> (Slide
+10)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>5. Copiar como
+rascunho</strong></td>
+<td style="text-align: left;">Duplicar um contrato ou cadastro parecido,
+limpando matrícula/protocolo antes de gravar</td>
+<td style="text-align: left;">Usuário redigitando tudo do zero ou
+copiando chaves únicas por engano</td>
+<td style="text-align: left;"><code>POST /{id}/duplicate-draft</code> +
+<code>@DraftCleared</code> · <a
+href="#slide-11"><code>praxis-metadata-starter</code> (Slide
+11)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>6. Alterações parciais e
+fluxo</strong></td>
+<td style="text-align: left;">Trocar só o endereço bancário ou
+aprovar/suspender um registro com justificativa e controle de
+versão</td>
+<td style="text-align: left;">Formulários gigantes para mudar 1 campo e
+botões habilitados quando a ação é proibida</td>
+<td style="text-align: left;"><code>@ResourceIntent</code>
+(<code>PATCH</code>) + <code>@WorkflowAction</code> +
+<code>If-Match</code> · <a
+href="#slide-11"><code>praxis-metadata-starter</code> (Slides
+11–12)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>7. Operações em lote
+seguras</strong></td>
+<td style="text-align: left;">Reajustar ou alterar 500 registros de uma
+vez com prévia, conferência e cancelamento</td>
+<td style="text-align: left;">Travamento do banco, sobrescrita acidental
+e perda de rastreabilidade</td>
+<td style="text-align: left;">Prévia (<code>evaluation</code>), proposta
+imutável e recibos · <a
+href="#slide-15"><code>praxis-metadata-starter</code> (Slide
+15)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>8. Exportação, cálculos e
+gráficos</strong></td>
+<td style="text-align: left;">Baixar Excel/CSV controlado, ver barras de
+meta na tabela e conferir passo a passo de cálculos</td>
+<td style="text-align: left;">Planilhas com risco de fórmula maliciosa e
+divergência entre tela e relatório</td>
+<td style="text-align: left;"><code>/export</code> protegido +
+<code>@MicroVisualization</code> + <code>@CalculationMemory</code> · <a
+href="#slide-14"><code>praxis-metadata-starter</code> (Slide
+14)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>9. Regras e preenchimento
+reativo</strong></td>
+<td style="text-align: left;">Calcular valores e preencher campos
+enquanto o usuário digita, sem espalhar <code>if/else</code></td>
+<td style="text-align: left;">Mesma regra copiada em Java, no navegador
+e em planilhas manuais</td>
+<td style="text-align: left;"><code>@ReactiveDetermination</code> +
+motor <code>JSON Logic</code> · <a
+href="#slide-13"><code>praxis-metadata-starter</code> (Slide 13)</a> ·
+<a href="#slide-17"><code>praxis-rules-engine</code> (Slide 17)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>10. Segurança por linha, campo e
+LGPD</strong></td>
+<td style="text-align: left;">Restringir linhas por unidade/empresa,
+mascarar documentos e registrar finalidade legal</td>
+<td style="text-align: left;">Dados sensíveis vazando em filtros,
+relatórios ou exportações</td>
+<td style="text-align: left;">Escopo SQL automático + 7 máscaras + 17
+finalidades · <a href="#slide-18"><code>praxis-authz-starter</code>
+(Slide 18)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>11. Estatísticas e
+projeções</strong></td>
+<td style="text-align: left;">Contar, agrupar, detectar desvios fora do
+padrão e simular cenários financeiros</td>
+<td style="text-align: left;">Planilhas paralelas sem auditoria e uso
+inseguro de IA como calculadora</td>
+<td style="text-align: left;"><code>StatsFieldRegistry</code> + receitas
++ ponte Java/Python · <a
+href="#slide-20"><code>praxis-intelligence-starter</code> (Slide
+20)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>12. Telas consistentes e uso por
+IA</strong></td>
+<td style="text-align: left;">Interface padronizada e assistente capaz
+de ajudar sem inventar rotas nem burlar regras</td>
+<td style="text-align: left;">Meses criando telas parecidas e
+assistentes sem noção das permissões reais</td>
+<td style="text-align: left;">4 níveis Angular + plano de controle +
+agente IA · <a href="#slide-21"><code>@praxisui/*</code> (Slide 21)</a>
+· <a href="#slide-22"><code>praxis-config-starter</code> (Slide
+22)</a></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Leia esta tabela junto ao time
+técnico. Quase todo arquiteto reconhece que 70% do esforço de um sistema
+corporativo não está em “gravar uma linha no banco”, mas exatamente
+nesses doze itens ao redor do cadastro. Nos slides seguintes,
+apresentamos primeiro os conceitos-base e depois cada solução
+nativa.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-3-módulo-1-fundamentos-conceitos-fundamentais-da-plataforma-executivo">Slide
+3 · Módulo 1 (Fundamentos): Conceitos fundamentais da plataforma
+<code>[Executivo]</code></h2>
+<p>Antes de entrar nos diagramas e controladores, vale alinhar os
+<strong>quatro conceitos essenciais</strong> que explicam como servidor,
+telas, regras e inteligência artificial trabalham sobre o mesmo
+contrato:</p>
+<h3 id="os-4-conceitos-que-sustentam-a-plataforma">Os 4 conceitos que
+sustentam a plataforma</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Conceito</th>
+<th style="text-align: left;">O que significa na prática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Aplicação orientada a
+metadados</strong> <em>(metadata-driven)</em></td>
+<td style="text-align: left;">Descreve estrutura, rótulos, filtros,
+regras e permissões como dados legíveis em tempo de execução, evitando
+duplicar lógica manual em cada camada.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>API autodescritiva</strong>
+<em>(self-describing API)</em></td>
+<td style="text-align: left;">O próprio servidor publica o que existe,
+como preencher cada campo e quais ações estão liberadas no momento,
+dispensando documentação paralela.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Esquema de dados e esquema de
+tela</strong> (<code>OpenAPI</code> + <code>x-ui</code>)</td>
+<td style="text-align: left;">Separa a validação estrutural
+(<code>OpenAPI</code>) da intenção visual (<code>x-ui</code>, com 79
+controles), sem prender o servidor a uma tecnologia fixa de
+interface.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Execução fechada por
+padrão</strong> <em>(fail-closed)</em></td>
+<td style="text-align: left;">Dicas visuais orientam a tela, mas
+qualquer dúvida, falta de permissão ou dado inválido é bloqueado pelo
+servidor na execução.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="mapa-dos-17-artigos-conceituais-publicados-em-docsconcepts">Mapa
+dos 17 artigos conceituais publicados em
+<code>docs/concepts/</code></h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Bloco de aprendizado</th>
+<th style="text-align: left;">Conceitos publicados
+(<code>docs/concepts/</code>)</th>
+<th style="text-align: left;">O que você aprende nesse bloco</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Bloco A — Contratos vivos e telas
+declarativas</strong></td>
+<td style="text-align: left;"><a
+href="../concepts/self-describing-apis.html">APIs autodescritivas</a> ·
+<a href="../concepts/semantic-resource-model.html">Modelo de recurso
+semântico</a> · <a
+href="../concepts/ui-schema-vs-data-schema.html">Esquema de dados contra
+esquema de tela</a> · <a href="../concepts/ui-schema.html">Metadados de
+tela (<code>x-ui</code>)</a> · <a
+href="../concepts/CONTROLTYPE-HEURISTICA.html">Heurística de
+controle</a> · <a href="../concepts/declarative-ui.html">Interface
+declarativa</a> · <a href="../concepts/schema-driven-ui.html">Interface
+guiada por esquema</a> · <a
+href="../concepts/dynamic-component-rendering.html">Renderização
+dinâmica</a> · <a
+href="../concepts/headless-ui-and-design-systems.html">Sistemas de
+design desacoplados</a> · <a
+href="../concepts/metadata-driven-backend-agnostic.html">Independência
+de servidor</a></td>
+<td style="text-align: left;">Como separar a validação estrutural
+(OpenAPI) da intenção visual (<code>x-ui</code>) com 79 tipos de campo
+sem prender o servidor a um desenho fixo</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Bloco B — Ontologia de negócio e
+configuração</strong></td>
+<td style="text-align: left;"><a
+href="../concepts/ai-native-domain-ontology-and-grounding.html">Ontologia
+de domínio e base para IA</a> · <a
+href="../concepts/configuration-driven-development.html">Desenvolvimento
+guiado por configuração</a></td>
+<td style="text-align: left;">Como publicar o mapa de entidades
+(<code>/schemas/domain</code>), glossário de termos, linhagem de dados e
+ajustes de tela persistidos com aprovação</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Bloco C — Regras, segurança e
+operações em lote</strong></td>
+<td style="text-align: left;"><a
+href="../concepts/rules-engines-and-specifications.html">Motores de
+regras e consultas</a> · <a
+href="../concepts/domain-governance-lineage-and-authz.html">Governança,
+linhagem e autorização</a> · <a
+href="../concepts/governed-bulk-operations.html">Operações em lote
+governadas</a></td>
+<td style="text-align: left;">Como unir consultas JPA eficientes (27
+operadores), ordenação segura, motor de regras determinístico, proteção
+LGPD e edição em lote em 2 fases</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Bloco D — Inteligência estatística
+e verificação</strong></td>
+<td style="text-align: left;"><a
+href="../concepts/analytics-explainability-and-epistemic-intelligence.html">Análises,
+explicabilidade e inteligência epistêmica</a> · <a
+href="../concepts/semantic-contract-verification.html">Verificação
+semântica do contrato</a></td>
+<td style="text-align: left;">Como separar fato contábil de
+probabilidade estatística, proteger identidades, explicar cálculos e
+bloquear erros já nos testes automatizados</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Apresentar o vocabulário logo
+após a lista de dores cria a ponte certa: quem domina o Bloco A já
+coloca recursos produtivos no ar em poucos dias.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-4-módulo-1-fundamentos-uma-fonte-única-contra-o-descompasso-executivo">Slide
+4 · Módulo 1 (Fundamentos): Uma fonte única contra o descompasso
+<code>[Executivo]</code></h2>
+<h3
+id="por-que-manter-quatro-cópias-da-mesma-verdade-gera-erros-silenciosos">Por
+que manter quatro cópias da mesma verdade gera erros silenciosos?</h3>
+<pre class="mermaid"><code>flowchart LR
+    subgraph srv[&quot;Fronteira do servidor Spring Boot (fonte única)&quot;]
+        def[&quot;@ApiResource, DTOs, x-ui, @Filterable&lt;br/&gt;@DomainGovernance, regras e políticas&quot;]
+    end
+    subgraph edge[&quot;Borda HTTP de contratos&quot;]
+        schemas[&quot;/schemas/filtered · /schemas/domain&lt;br/&gt;/capabilities · OpenAPI 3.0&quot;]
+    end
+    subgraph ch[&quot;Canais consumidores&quot;]
+        ui[&quot;1. Telas Angular (@praxisui/*)&quot;]
+        gen[&quot;2. Montagem visual e visão 360°&quot;]
+        ai[&quot;3. Agentes de IA nos trilhos&quot;]
+        api[&quot;4. Integrações e /praxis/cockpit&quot;]
+    end
+    srv --&gt; edge
+    edge --&gt; ui &amp; gen &amp; ai &amp; api
+    ch -. &quot;Execução revalidada (ETag + Authz + SQL)&quot; .-&gt; srv</code></pre>
+<ul>
+<li><strong>No desenvolvimento tradicional:</strong> a visibilidade de
+um campo fica escrita no código da tela, a obrigatoriedade na camada de
+serviço, a restrição de departamento em um filtro isolado, a descrição
+na documentação da API e a instrução do assistente em um texto separado.
+Quando uma regra muda, alguma camada fica para trás (<strong>descompasso
+estrutural</strong>).</li>
+<li><strong>Na Plataforma Praxis:</strong> o servidor descreve a
+estrutura, os rótulos, os relacionamentos, os filtros, os cálculos e as
+permissões <strong>uma única vez</strong>. O cliente web e o assistente
+leem <code>/schemas/filtered</code>, <code>/schemas/catalog</code>,
+<code>/schemas/domain</code> e <code>/capabilities</code>.</li>
+<li><strong>Fechado por padrão na execução:</strong> indicações visuais
+ajudam a interface a esconder ou bloquear botões, mas o servidor
+<strong>sempre reavalia</strong> acesso, escopo de linhas, ordenação,
+versão (<code>ETag</code> / <code>If-Match</code>) e regras antes de
+gravar qualquer dado.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Reforce uma frase simples para
+qualquer engenheiro: <em>“Dica de interface nunca substitui segurança no
+servidor.”</em> O cliente fica mais inteligente porque recebe o contrato
+completo do recurso, mas quem manda na execução e na segurança continua
+sendo o servidor.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-5-módulo-2-núcleo-de-recursos-a-escada-de-controladores-base-escolha-o-poder-exato-do-recurso-executivo">Slide
+5 · Módulo 2 (Núcleo de recursos): A escada de controladores base —
+escolha o poder exato do recurso <code>[Executivo]</code></h2>
+<p>Na Praxis, você não escreve dezenas de métodos repetitivos em cada
+controlador. Você escolhe <strong>qual degrau da hierarquia
+base</strong> representa melhor o ciclo de vida daquela entidade:</p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph base[&quot;Núcleo de leitura, descoberta e estatísticas (32 rotas)&quot;]
+        Q[&quot;AbstractResourceQueryController (32)&quot;]
+    end
+    subgraph ro_zone[&quot;Zona somente leitura e comandos&quot;]
+        RO[&quot;AbstractReadOnlyResourceController (32)&quot;]
+        CMD[&quot;AbstractCollectionCommandResourceController&quot;]
+    end
+    subgraph rw_zone[&quot;Zona de escrita progressiva&quot;]
+        CR[&quot;AbstractCreateResourceController (33)&lt;br/&gt;+ POST /&quot;]
+        CU[&quot;AbstractCreateUpdateResourceController (34)&lt;br/&gt;+ PUT /{id}&quot;]
+        UD[&quot;AbstractUnitDeleteResourceController (35)&lt;br/&gt;+ DELETE /{id}&quot;]
+        RC[&quot;AbstractResourceController (36)&lt;br/&gt;+ DELETE /batch&quot;]
+    end
+    subgraph corp_zone[&quot;Zona corporativa avançada&quot;]
+        DD[&quot;AbstractDuplicateDraftResourceController (37)&lt;br/&gt;+ POST /{id}/duplicate-draft&quot;]
+        BG[&quot;AbstractBulkGovernedResourceController (45)&lt;br/&gt;+ 9 rotas de lote em 2 fases&quot;]
+        BGD[&quot;AbstractBulkGovernedDuplicateDraftResourceController (46)&lt;br/&gt;CRUD + lote em 2 fases + rascunho&quot;]
+    end
+    Q --&gt; RO &amp; CMD
+    Q --&gt; CR --&gt; CU --&gt; UD --&gt; RC
+    RC --&gt; DD &amp; BG
+    BG --&gt; BGD</code></pre>
+<ul>
+<li><strong><code>AbstractCollectionCommandResourceController</code>:</strong>
+opção enxuta voltada para coleções guiadas exclusivamente por comandos
+de negócio (<code>GET /actions</code>, <code>GET /capabilities</code> e
+ações <code>@WorkflowAction</code>), sem expor criação ou exclusão
+genérica.</li>
+<li><strong>Princípio de menor privilégio:</strong> se um recurso
+representa histórico contábil ou auditoria, estenda
+<code>AbstractReadOnlyResourceController</code> — as rotas de escrita
+sequer existem no servidor.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Mostre aos engenheiros como
+essa escada evita um erro comum: dar <code>DELETE</code> e
+<code>PUT</code> irrestritos para entidades que só deveriam aceitar
+leitura, inclusão imutável ou comandos de transição de estado.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-6-módulo-2-núcleo-de-recursos-inventário-completo-as-46-rotas-http-herdadas-automaticamente-executivo">Slide
+6 · Módulo 2 (Núcleo de recursos): Inventário completo — as 46 rotas
+HTTP herdadas automaticamente <code>[Executivo]</code></h2>
+<p>Ao estender
+<code>AbstractBulkGovernedDuplicateDraftResourceController</code>, seu
+recurso entrega <strong>46 rotas padronizadas</strong>, documentadas em
+OpenAPI e ligadas ao esquema de tela:</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 29%" />
+<col style="width: 23%" />
+<col style="width: 23%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Família funcional</th>
+<th style="text-align: center;">Quant.</th>
+<th style="text-align: left;">Rotas HTTP herdadas automaticamente</th>
+<th style="text-align: left;">Para que serve no dia a dia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. Leitura, paginação e
+localização</strong></td>
+<td style="text-align: center;"><strong>6</strong></td>
+<td style="text-align: left;"><code>POST /filter</code>,
+<code>POST /filter/cursor</code>, <code>POST /locate</code>,
+<code>GET /all</code>, <code>GET /by-ids</code>, <code>GET /{id}</code>
+<em>(com <code>ETag</code>)</em></td>
+<td style="text-align: left;">Filtrar em grade paginada, rolar grandes
+volumes sem perder posição, descobrir em qual página um registro está e
+abrir detalhe com versão</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. Opções e
+relacionamentos</strong></td>
+<td style="text-align: center;"><strong>5</strong></td>
+<td style="text-align: left;"><code>POST /options/filter</code>,
+<code>GET /options/by-ids</code>,
+<code>POST /option-sources/{sourceKey}/options/filter</code>,
+<code>GET</code> e
+<code>POST /option-sources/{sourceKey}/options/by-ids</code></td>
+<td style="text-align: left;">Alimentar caixas de seleção e modais de
+pesquisa com texto, código, situação e recarga rápida de itens já
+escolhidos</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. Descoberta e
+capacidades</strong></td>
+<td style="text-align: center;"><strong>7</strong></td>
+<td style="text-align: left;"><code>GET /{id}/surfaces</code>,
+<code>GET /{id}/surfaces/{surfaceId}/summary</code>,
+<code>GET /{id}/actions</code>, <code>GET /actions</code>,
+<code>GET /capabilities</code>, <code>GET /{id}/capabilities</code>,
+<code>GET /schemas</code></td>
+<td style="text-align: left;">Informar à tela e à IA quais abas,
+formulários parciais, ações e botões estão disponíveis para aquele
+usuário e registro</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. Estatísticas e
+inteligência</strong></td>
+<td style="text-align: center;"><strong>13</strong></td>
+<td style="text-align: left;"><code>GET /stats/capabilities</code>,
+<code>POST /stats/group-by</code>, <code>timeseries</code>,
+<code>distribution</code>, <code>comparison</code>,
+<code>inference</code>, <code>anomalies</code>, <code>simulation</code>,
+<code>simulation/jobs</code>, <code>counterfactual</code>,
+<code>counterfactual/jobs</code>, <code>GET /stats/recipes</code>,
+<code>POST /stats/recipes/{recipeId}</code></td>
+<td style="text-align: left;">Gerar gráficos, séries históricas,
+receitas gerenciais travadas e análises estatísticas avançadas (somente
+nos módulos habilitados)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>5. Exportação
+governada</strong></td>
+<td style="text-align: center;"><strong>1</strong></td>
+<td style="text-align: left;"><code>POST /export</code></td>
+<td style="text-align: left;">Exportar <code>CSV</code>,
+<code>JSON</code> ou <code>XLSX</code> respeitando filtros, seleção,
+lista de colunas permitidas e limites de segurança</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>6. Escrita e
+exclusão</strong></td>
+<td style="text-align: center;"><strong>4</strong></td>
+<td style="text-align: left;"><code>POST /</code>,
+<code>PUT /{id}</code>, <code>DELETE /{id}</code>,
+<code>DELETE /batch</code></td>
+<td style="text-align: left;">Criar, atualizar com conferência de versão
+(<code>If-Match</code>) e excluir unitariamente ou em seleção
+controlada</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>7. Copiar como
+rascunho</strong></td>
+<td style="text-align: center;"><strong>1</strong></td>
+<td
+style="text-align: left;"><code>POST /{id}/duplicate-draft</code></td>
+<td style="text-align: left;">Preparar um rascunho pronto com base em
+registro existente, limpando identificadores únicos antes de salvar</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>8. Operações em lote (2
+fases)</strong></td>
+<td style="text-align: center;"><strong>9</strong></td>
+<td style="text-align: left;"><code>POST /bulk/update/evaluation</code>,
+<code>POST /bulk/update</code>,
+<code>POST /bulk/update-items/evaluation</code>,
+<code>POST /bulk/update-items</code>,
+<code>GET /bulk/proposals/{proposalId}</code>, <code>.../results</code>,
+<code>GET /bulk/executions/{executionId}</code>,
+<code>.../results</code>,
+<code>POST /bulk/executions/{executionId}/cancel</code></td>
+<td style="text-align: left;">Simular prévia por filtro ou planilha,
+reter proposta com trava de versão, confirmar em lote, consultar recibos
+e cancelar</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Mais 4 rotas globais do
+<code>praxis-metadata-starter</code>:</strong>
+<code>GET /schemas/filtered</code> (esquema estrutural por operação),
+<code>GET /schemas/catalog</code> (catálogo de recursos),
+<code>GET /schemas/domain</code> (mapa semântico do negócio) e
+<code>GET /praxis/cockpit</code> (painel visual de inspeção).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Este slide responde
+diretamente à pergunta <em>“o que eu ganho de graça ao adotar a
+Praxis?”</em>. Um único controlador enxuto já nasce com leitura
+avançada, visão 360°, cópia em rascunho, exportação, capacidades ao
+vivo, lote em duas fases e base estatística — tudo optativo por anotação
+ou configuração de serviço.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-7-módulo-2-núcleo-de-recursos-na-prática-seu-primeiro-recurso-completo-controlador-serviço-e-repositório">Slide
+7 · Módulo 2 (Núcleo de recursos): Na prática — seu primeiro recurso
+completo (controlador, serviço e repositório)</h2>
+<p>Para colocar um recurso corporativo completo em funcionamento, o time
+escreve apenas o que pertence ao seu negócio:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">EMPLOYEES</span><span class="op">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;workforce.employees&quot;</span><span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    identity <span class="op">=</span> <span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span> titleField <span class="op">=</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span> subtitleField <span class="op">=</span> <span class="st">&quot;roleTitle&quot;</span><span class="op">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;employeeCode&quot;</span><span class="op">,</span> <span class="st">&quot;departmentName&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">}</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">),</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    quickFilters <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Ativos&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;verified_user&quot;</span><span class="op">,</span> tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">POSITIVE</span><span class="op">,</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>                     criteria <span class="op">=</span> <span class="op">{</span><span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> bool <span class="op">=</span> <span class="op">{</span><span class="kw">true</span><span class="op">})})</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeController <span class="kw">extends</span> AbstractBulkGovernedDuplicateDraftResourceController<span class="op">&lt;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> EmployeeFilterDTO<span class="op">,</span> EmployeeCreateDTO<span class="op">,</span> EmployeeUpdateDTO<span class="op">,</span> EmployeeDuplicateDraftDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> EmployeeService service<span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span> <span class="kw">protected</span> EmployeeService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> service<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="principais-pontos-de-extensão-prontos-no-serviço-abstractbaseresourceservice-e-abstractbasequeryresourceservice">Principais
+pontos de extensão prontos no serviço
+(<code>AbstractBaseResourceService</code> e
+<code>AbstractBaseQueryResourceService</code>)</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Momento do ciclo</th>
+<th style="text-align: left;">Métodos que você sobrescreve quando
+precisar</th>
+<th style="text-align: left;">Para que usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Mapeamento e
+identidade</strong></td>
+<td style="text-align: left;"><code>getResourceMapper()</code>,
+<code>getEntityClass()</code>, <code>getDefaultSort()</code>,
+<code>getDatasetVersion()</code></td>
+<td style="text-align: left;">Ligar entidade JPA aos DTOs e definir
+ordenação inicial</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Regras de gravação</strong></td>
+<td style="text-align: left;"><code>validateCreate()</code>,
+<code>validateUpdate()</code>, <code>validateDelete()</code>,
+<code>beforeCreate()</code>, <code>afterUpdate()</code></td>
+<td style="text-align: left;">Validar invariantes de domínio e ajustar
+campos derivados na gravação</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Enriquecimento e
+visualização</strong></td>
+<td style="text-align: left;"><code>enrichResponses()</code>,
+<code>hydrateScopedResourceReferences()</code>,
+<code>computeOptionLabel()</code></td>
+<td style="text-align: left;">Preencher campos calculados na leitura e
+formatar rótulos de opções</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Segurança de acesso</strong></td>
+<td
+style="text-align: left;"><code>resolveResourceFilterAccessScope()</code>,
+<code>assertEntityAccessAllowed()</code></td>
+<td style="text-align: left;">Restringir consultas e aberturas ao
+departamento/empresa do usuário</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Rascunho e versão</strong></td>
+<td style="text-align: left;"><code>duplicateDraftFromEntity()</code>,
+<code>executeVersionedMutation()</code>,
+<code>applyVersionedPatch()</code></td>
+<td style="text-align: left;">Preparar cópia segura e gravar alterações
+parciais com <code>If-Match</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Exportação e
+indicadores</strong></td>
+<td style="text-align: left;"><code>exportFields()</code>,
+<code>maxExportRows()</code>, <code>getStatsFieldRegistry()</code>,
+<code>getStatsSupportConfig()</code></td>
+<td style="text-align: left;">Liberar colunas exportáveis, tetos e
+dimensões/métricas estatísticas</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Mostre que
+<code>BaseResourceRepository&lt;Employee, Long&gt;</code> estende
+<code>JpaRepository</code> e <code>JpaSpecificationExecutor</code> sem
+exigir código extra. Toda a engenharia de paginação, consultas
+dinâmicas, versões e lotes já está testada na base.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-8-módulo-2-núcleo-de-recursos-separação-de-dtos-e-desenho-automático-de-telas-schema-uischema-e-anotações-tipadas">Slide
+8 · Módulo 2 (Núcleo de recursos): Separação de DTOs e desenho
+automático de telas (<code>@Schema</code>, <code>@UISchema</code> e
+anotações tipadas)</h2>
+<p>Em vez de criar um único objeto gigante para tudo, cada operação
+ganha um contrato próprio e seguro:</p>
+<ol type="1">
+<li><strong>5 papéis claros de DTO:</strong> <code>ResponseDTO</code>
+(leitura completa, visão 360° e tabela), <code>CreateDTO</code>
+(inclusão), <code>UpdateDTO</code> (edição), <code>FilterDTO</code>
+(pesquisa) e <code>DuplicateDraftDTO</code> (rascunho copiado).</li>
+<li><strong>Cobertura de 100% do domínio sem poluir a tabela:</strong>
+mantenha todas as colunas de negócio acessíveis no formulário/ficha, mas
+marque <code>tableHidden = true</code> nos campos secundários para
+deixar <strong>entre 5 e 10 colunas</strong> limpas na tabela
+principal.</li>
+<li><strong>Sem strings soltas:</strong> use
+<code>optionItems = {@UiOption(...)}</code> ou <code>optionEnum</code>,
+além das anotações tipadas <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>,
+<code>@TableView</code> e <code>@FormLayout</code>.</li>
+</ol>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@TableView</span><span class="op">(</span>columns <span class="op">=</span> <span class="op">{</span><span class="st">&quot;employeeCode&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;departmentName&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;occupancyRate&quot;</span><span class="op">})</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">@FormLayout</span><span class="op">(</span>mode <span class="op">=</span> FormLayoutMode<span class="op">.</span><span class="fu">TABS</span><span class="op">,</span> sections <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">@FormLayoutSection</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;identity&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Identificação&quot;</span><span class="op">,</span> groups <span class="op">=</span> <span class="op">{</span><span class="st">&quot;identificacao&quot;</span><span class="op">}),</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@FormLayoutSection</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;contract&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Lotação e Contrato&quot;</span><span class="op">,</span> groups <span class="op">=</span> <span class="op">{</span><span class="st">&quot;lotacao&quot;</span><span class="op">,</span> <span class="st">&quot;remuneracao&quot;</span><span class="op">})</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="op">})</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeResponseDTO <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Situação funcional corrente do colaborador no vínculo ativo.&quot;</span><span class="op">)</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_STATUS</span><span class="op">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>            optionEnum <span class="op">=</span> EmploymentStatus<span class="op">.</span><span class="fu">class</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;identificacao&quot;</span><span class="op">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>            order <span class="op">=</span> <span class="dv">10</span><span class="op">,</span> quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> quickViewOrder <span class="op">=</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> EmploymentStatus status<span class="op">;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Salário contratual mensal vigente usado como base para proventos.&quot;</span><span class="op">)</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Salário base&quot;</span><span class="op">,</span> type <span class="op">=</span> FieldDataType<span class="op">.</span><span class="fu">NUMBER</span><span class="op">,</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">CURRENCY_INPUT</span><span class="op">,</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">CURRENCY</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;remuneracao&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">20</span><span class="op">)</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">@UiFormat</span><span class="op">(</span>currency <span class="op">=</span> <span class="st">&quot;BRL&quot;</span><span class="op">,</span> decimalPlaces <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> <span class="bu">BigDecimal</span> baseSalary<span class="op">;</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li><strong>Capacidade embarcada:</strong> <strong>79</strong> tipos de
+controle em <code>FieldControlType</code> (incluindo <strong>28</strong>
+variações <code>INLINE_*</code> para edição na linha da tabela),
+<strong>18</strong> modelos visuais prontos em
+<code>UISchemaPreset</code> e regras de exibição tipadas diretamente nas
+propriedades.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Chame atenção para a regra de
+redação: <code>@Schema(description = ...)</code> explica a semântica de
+negócio em uma frase completa (consumida pelo catálogo e por agentes de
+IA); <code>@UISchema(label = ...)</code> é um rótulo curto de tela (1 a
+4 palavras). Nunca misturar os dois.</p>
+</blockquote>
+<hr />
+<p><a id="slide-9"></a> ## Slide 9 · Módulo 3 (Operação corporativa):
+Pesquisa corporativa densa, busca ampla e ordenação protegida</p>
+<p>Sistemas reais precisam pesquisar por múltiplos ângulos sem obrigar o
+usuário a abrir dez caixas diferentes nem arriscar erros de SQL:</p>
+<h3 id="matriz-de-pesquisa-filterable-com-27-operações">1. Matriz de
+pesquisa (<code>@Filterable</code> com 27 operações)</h3>
+<ul>
+<li><strong>Caixa de busca única (<code>relations</code>):</strong> um
+único campo <code>searchTerm</code> busca em paralelo (<code>OR</code>)
+por nome, sobrenome, documento, nome do setor ou nome do cargo:
+<code>@Filterable(operation = FilterOperation.LIKE, relations = {"fullName", "taxId", "department.name", "position.title"})</code>.</li>
+<li><strong>Datas sem quebrar índices de banco:</strong> intervalos e
+comparações de <code>LocalDate</code> / <code>LocalDateTime</code> geram
+predicados contínuos que preservam o uso de índices do banco relacional
+(<code>BETWEEN</code>, <code>GREATER_OR_EQUAL</code>,
+<code>LESS_OR_EQUAL</code>, <code>IN_LAST_DAYS</code>,
+<code>IN_NEXT_DAYS</code>, <code>ON_DATE</code>).</li>
+<li><strong>Vigência e coleções relacionadas:</strong>
+<code>EFFECTIVE_ON_DATE</code> avalia início/fim de validade na data
+informada; <code>SIZE_GT</code> / <code>SIZE_EQ</code> /
+<code>EXISTS</code> filtram coleções filhas (<code>1:N</code>) como
+dependentes ou anexos; <code>IS_NULL</code> / <code>IS_NOT_NULL</code>
+apoiam auditoria de cadastros incompletos.</li>
+<li><strong>Filtros rápidos na barra superior:</strong>
+<code>@QuickFilter</code> com critérios tipados
+<code>@FilterCriterion</code> (validados contra o <code>FilterDTO</code>
+durante os testes).</li>
+</ul>
+<h3 id="paginação-moderna-e-ordenação-fechada-resourcesortregistry">2.
+Paginação moderna e ordenação fechada
+(<code>ResourceSortRegistry</code>)</h3>
+<ul>
+<li><strong>Paginação por cursor (<code>POST /filter/cursor</code>) e
+localização (<code>POST /locate</code>):</strong> evita que a inserção
+de um registro faça a página seguinte repetir linhas e permite pular
+direto para a página onde um registro específico está.</li>
+<li><strong>Ordenação protegida em 7 níveis de prioridade:</strong>
+<code>ResourceSortRegistry</code> verifica cada campo pedido no
+parâmetro <code>sort</code> contra propriedades liberadas (incluindo
+<code>LEFT JOIN</code> para campos como <code>department.name</code>).
+Qualquer tentativa de ordenar por propriedade inexistente ou proibida
+retorna <strong><code>HTTP 400 INVALID_SORT_FIELD</code></strong> —
+nunca vaza erro interno de banco.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Mostre que você também pode
+rodar <code>FilterableIndexAdvisor.toPostgresDdl()</code> nos testes
+para gerar automaticamente sugestões de <code>CREATE INDEX</code>
+alinhadas aos filtros declarados no <code>FilterDTO</code>.</p>
+</blockquote>
+<hr />
+<p><a id="slide-10"></a> ## Slide 10 · Módulo 3 (Operação corporativa):
+Pesquisas de relacionamento e visão 360° (cartão de visualização
+rápida)</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph nav[&quot;Fronteira do navegador&quot;]
+        field[&quot;Campo de pesquisa em cascata&quot;]
+        drawer[&quot;Cartão rápido 360° e abas filhas&quot;]
+    end
+    subgraph srv[&quot;Fronteira do servidor&quot;]
+        opt[&quot;OptionSourceDescriptor + LookupSelectionPolicy&lt;br/&gt;(dependsOn · allowRetainInvalidExistingValue)&quot;]
+        surf[&quot;@ResourceIdentity + @ResourceReference + @UiSurface&lt;br/&gt;(assertItemAccessible + relatedChildResourceKey)&quot;]
+    end
+    field --&gt;|&quot;1. POST /option-sources/{k}/options/filter&quot;| opt
+    field --&gt;|&quot;2. GET .../options/by-ids (item legado)&quot;| opt
+    drawer --&gt;|&quot;3. GET /{id}/surfaces/{s}/summary&quot;| surf
+    drawer --&gt;|&quot;4. Coleção mestre-detalhe&quot;| surf</code></pre>
+<h3
+id="por-que-caixas-de-seleção-comuns-falham-em-sistemas-corporativos">Por
+que caixas de seleção comuns falham em sistemas corporativos?</h3>
+<p>Carregar 10.000 cargos ou clientes em uma lista simples trava o
+navegador. Além disso, muitas vezes um registro antigo aponta para um
+departamento hoje inativo — você precisa <strong>manter o valor
+histórico visível</strong>, mas <strong>impedir novas seleções desse
+item inativo</strong>.</p>
+<h3
+id="como-a-praxis-resolve-com-optionsourcedescriptor-e-entitylookupdescriptor">Como
+a Praxis resolve com <code>OptionSourceDescriptor</code> e
+<code>EntityLookupDescriptor</code></h3>
+<ul>
+<li><strong>Contrato completo de pesquisa:</strong> além do rótulo
+(<code>@OptionLabel</code>), a fonte publica código
+(<code>codePropertyPath</code>), descrições complementares
+(<code>descriptionPropertyPaths</code>), situação
+(<code>statusPropertyPath</code>), estratégia de ordenação
+(<code>LookupFilteringDescriptor</code>) e janela de detalhe.</li>
+<li><strong>Política de seleção inteligente
+(<code>LookupSelectionPolicy</code>):</strong> bloqueia novos vínculos
+com itens inativos ou suspensos (<code>allowedStatuses</code> /
+<code>blockedStatuses</code>), exibe motivo amigável ao usuário e mantém
+valores legados na edição
+(<code>allowRetainInvalidExistingValue = true</code>).</li>
+<li><strong>Filtros em cascata e recarga exata:</strong>
+<code>dependsOn</code> + <code>dependencyFilterMap</code> restringem
+automaticamente a lista de cargos ao departamento selecionado; na
+abertura da ficha, <code>by-ids</code> recarrega exatamente os itens
+salvos mesmo que estejam fora da primeira página.</li>
+</ul>
+<h3 id="visão-360-conectando-toda-a-aplicação">Visão 360° conectando
+toda a aplicação</h3>
+<ul>
+<li><strong><code>@ResourceIdentity</code>:</strong> define chave
+(<code>keyField</code>), título (<code>titleField</code>), subtítulo
+(<code>subtitleField</code>) e até 3 destaques executivos
+(<code>metadataFields</code>).</li>
+<li><strong><code>@ResourceReference</code>:</strong> transforma
+qualquer célula de chave estrangeira na tabela (ex.: nome do
+departamento ou gerente) em um gatilho para abrir o cartão 360° daquele
+registro relacionado sem sair da tela atual.</li>
+<li><strong><code>@UiSurface</code>:</strong> organiza abas de detalhe
+(<code>READ_PROJECTION</code>, <code>VIEW</code>) e coleções filhas
+mestre-detalhe (<code>relatedChildResourceKey</code>) com verificação
+leve de acesso (<code>assertItemAccessible(id)</code>).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Quando o usuário passa o mouse
+ou clica no nome de um colaborador ou departamento na grade e abre
+imediatamente um cartão lateral completo com situação, lotação e abas
+relacionadas, essa experiência toda nasce de
+<code>@ResourceIdentity</code> + <code>@ResourceReference</code> +
+<code>@UiSurface</code>.</p>
+</blockquote>
+<hr />
+<p><a id="slide-11"></a> ## Slide 11 · Módulo 3 (Operação corporativa):
+Copiar como rascunho e alterações parciais especializadas</p>
+<p>Duas situações cotidianas que costumam gerar código improvisado no
+frontend e gambiarras no backend são resolvidas por contrato nativo:</p>
+<h3 id="copiar-um-registro-como-rascunho-post-idduplicate-draft">1.
+Copiar um registro como rascunho
+(<code>POST /{id}/duplicate-draft</code>)</h3>
+<ul>
+<li><strong>Problema real:</strong> um analista quer cadastrar um novo
+contrato ou colaborador muito parecido com outro já existente, revisando
+os campos antes de salvar. Se o sistema apenas clonar no navegador,
+acaba copiando matrícula, protocolo único, datas de aprovação ou campos
+protegidos.</li>
+<li><strong>Como usar na Praxis:</strong>
+<ol type="1">
+<li>Estenda <code>AbstractDuplicateDraftResourceController</code> (ou
+<code>AbstractBulkGovernedDuplicateDraftResourceController</code>).</li>
+<li>Crie um <code>EmployeeDuplicateDraftDTO</code> dedicado e marque
+atributos que <strong>jamais devem ser reaproveitados</strong> com
+<strong><code>@DraftCleared</code></strong> (matrícula, número de
+protocolo, situação aprovada, data de encerramento).</li>
+<li>O servidor devolve o rascunho higienizado (sem gravar nada no banco
+ainda), a tela abre o formulário preenchido e o usuário só salva depois
+de conferir.</li>
+</ol></li>
+</ul>
+<h3 id="alterações-parciais-especializadas-resourceintent-patch">2.
+Alterações parciais especializadas (<code>@ResourceIntent</code> +
+<code>PATCH</code>)</h3>
+<ul>
+<li><strong>Problema real:</strong> em uma ficha com 60 campos, o setor
+de benefícios quer alterar apenas os dados bancários, ou o RH quer
+alterar apenas o centro de custo — sem reenviar dados pessoais nem
+liberar edição do salário no mesmo formulário.</li>
+<li><strong>Como usar na Praxis:</strong>
+<ol type="1">
+<li>Declare uma superfície parcial
+(<code>@UiSurface(kind = SurfaceKind.PARTIAL_FORM)</code>) e um método
+<strong><code>PATCH</code></strong> anotado com
+<strong><code>@ResourceIntent</code></strong> recebendo um DTO pequeno e
+específico (ex.: <code>EmployeeBankAccountPatchDTO</code>).</li>
+<li>No serviço, execute com <code>applyVersionedPatch()</code> —
+garantindo checagem de versão (<code>If-Match</code>), validação apenas
+daquele subconjunto e registro claro na auditoria de intenção.</li>
+</ol></li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Ressalte a diferença prática:
+usar um <code>UpdateDTO</code> genérico de 50 campos para trocar um
+único telefone ou conta bancária enfraquece validações e permissões;
+<code>@ResourceIntent</code> deixa explícito para pessoas, telas e IA
+<em>o que</em> está sendo alterado.</p>
+</blockquote>
+<hr />
+<p><a id="slide-12"></a> ## Slide 12 · Módulo 3 (Operação corporativa):
+Ciclo de vida, ações de fluxo de trabalho e capacidades ao vivo</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph cli[&quot;Cliente (tela / IA)&quot;]
+        req[&quot;Solicita capacidades e dispara comando&lt;br/&gt;(If-Match ETag + Idempotency-Key)&quot;]
+    end
+    subgraph srv[&quot;Fronteira do servidor&quot;]
+        st[&quot;@ResourceState + /capabilities&lt;br/&gt;(allowed = true/false + motivo)&quot;]
+        act[&quot;@WorkflowAction + VersionedService&lt;br/&gt;+ GovernedResourceCommandExecutor&quot;]
+    end
+    subgraph data[&quot;Perímetro transacional&quot;]
+        db[&quot;Banco + @Version&quot;]
+        idem[&quot;Registro de idempotência&quot;]
+    end
+    cli --&gt;|&quot;1. Consulta estado&quot;| st
+    cli --&gt;|&quot;2. POST /{id}/actions/{cmd}&quot;| act
+    act --&gt;|&quot;3. Confere ETag&quot;| db
+    act --&gt;|&quot;4. Evita duplicidade&quot;| idem</code></pre>
+<h3
+id="por-que-ações-de-negócio-não-devem-ser-disfarçadas-de-put-genérico">Por
+que ações de negócio não devem ser disfarçadas de <code>PUT</code>
+genérico?</h3>
+<p>“Aprovar admissão”, “suspender contrato” ou “encerrar vínculo” têm
+pré-condições, exigem justificativa, disparam efeitos colaterais e
+dependem do estado atual do registro.</p>
+<h3 id="como-modelar-fluxos-reais-na-praxis">Como modelar fluxos reais
+na Praxis</h3>
+<ul>
+<li><strong><code>@ResourceState</code> +
+<code>ResourceStateSnapshotProvider</code>:</strong> lê a situação atual
+do registro e calcula quais regras estão satisfeitas naquele
+momento.</li>
+<li><strong><code>@WorkflowAction</code> (escopo de item ou
+coleção):</strong> declara explicitamente comandos como
+<code>POST /employees/{id}/actions/suspend</code>, informando contrato
+de entrada (ex.: motivo e data de efeito) e finalidade legal.</li>
+<li><strong>Concorrência otimista (<code>ETag</code> +
+<code>If-Match</code>) e idempotência
+(<code>Idempotency-Key</code>):</strong>
+<ul>
+<li><code>VersionedCreateUpdateResourceService</code> impede que o
+Usuário B sobrescreva silenciosamente uma alteração feita segundos antes
+pelo Usuário A (retornando conflito HTTP
+<code>409</code>/<code>412</code>).</li>
+<li><code>GovernedResourceCommandExecutor</code> garante que um clique
+duplo ou reenvio de rede com a mesma <code>Idempotency-Key</code> não
+aprove nem fature duas vezes.</li>
+</ul></li>
+<li><strong>Descoberta ao vivo (<code>/capabilities</code>,
+<code>/actions</code> e links <code>_links</code>):</strong> antes de
+renderizar a barra de ações, a tela e o agente consultam
+<code>GET /{id}/capabilities</code>. Se uma ação estiver bloqueada (ex.:
+<em>“Registro já está suspenso”</em>), o servidor devolve
+<strong><code>allowed = false</code></strong> com motivo legível — e se
+alguém chamar a rota diretamente, o servidor bloqueia da mesma
+forma.</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;suspend&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Suspender vínculo&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;pause_circle&quot;</span><span class="op">,</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span> legalPurpose <span class="op">=</span> LegalTreatmentPurpose<span class="op">.</span><span class="fu">HUMAN_RESOURCES_ADMINISTRATION</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/suspend&quot;</span><span class="op">)</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">suspend</span><span class="op">(</span><span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span> <span class="at">@RequestBody</span> SuspendRequestDTO body<span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Arquitetos sempre perguntam a
+fronteira exata: mudança cadastral isolada (como trocar endereço ou
+banco) vai em <code>@ResourceIntent</code> (<code>PATCH</code>);
+transição com regra de estado, alçada ou efeito em outros módulos vai em
+<code>@WorkflowAction</code>.</p>
+</blockquote>
+<hr />
+<p><a id="slide-13"></a> ## Slide 13 · Módulo 3 (Operação corporativa):
+Reatividade durante o preenchimento
+(<code>@ReactiveDetermination</code>)</p>
+<p>Formulários corporativos reais não validam apenas na hora do clique
+em “Salvar”: enquanto o usuário digita, os campos conversam entre
+si.</p>
+<h3 id="o-que-a-plataforma-resolve-nativamente">O que a plataforma
+resolve nativamente</h3>
+<ul>
+<li><strong>Cálculos imediatos:</strong> ao escolher cargo, jornada e
+data-base, o servidor devolve a faixa salarial prevista, carga horária
+semanal e data limite de experiência.</li>
+<li><strong>Preenchimento assistido:</strong> ao informar um código
+postal ou CNPJ, traz endereço e dados básicos já normalizados.</li>
+<li><strong>Avaliação de elegibilidade:</strong> antes mesmo de submeter
+o formulário, o usuário recebe o aviso de compatibilidade ou
+impedimento.</li>
+</ul>
+<h3 id="como-funciona-reactivedetermination-no-contrato">Como funciona
+<code>@ReactiveDetermination</code> no contrato</h3>
+<ul>
+<li><strong>Entradas, saídas e gatilhos declarados:</strong> a anotação
+define exatamente quais campos observam mudanças (<code>inputs</code>),
+quais campos são preenchidos/atualizados (<code>outputs</code>), em
+quais modos do formulário dispara (<code>CREATE</code>,
+<code>EDIT</code>) e quando roda.</li>
+<li><strong>Execução ordenada (<code>A → B → C</code>) sem corrida de
+rede:</strong> se o campo <code>A</code> determina <code>B</code> e
+<code>B</code> determina <code>C</code>, a plataforma executa na ordem
+certa; se o usuário digitar mais rápido que a rede, respostas antigas
+atrasadas são descartadas automaticamente.</li>
+<li><strong>Proveniência clara no campo:</strong> a interface distingue
+o valor <strong>digitado manualmente pelo usuário</strong> do valor
+<strong>sugerido/calculado pelo servidor</strong>, preservando edições
+manuais conscientes quando permitido.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> O grande ganho arquitetural
+aqui é retirar contas e buscas complexas de código solto no navegador: a
+regra reativa continua no servidor (ou em metadado governado), testável
+em Java e disponível também para fluxos automáticos.</p>
+</blockquote>
+<hr />
+<p><a id="slide-14"></a> ## Slide 14 · Módulo 3 (Operação corporativa):
+Exportação segura de planilhas, micro-gráficos e memória de cálculo</p>
+<p>Três recursos que fazem diferença imediata na percepção de qualidade
+de qualquer sistema empresarial:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Capacidade</th>
+<th style="text-align: left;">Como declarar e usar</th>
+<th style="text-align: left;">Benefício concreto em produção</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Exportação governada</strong>
+(<code>POST /export</code>)</td>
+<td style="text-align: left;">Sobrescreva <code>exportFields()</code> e
+<code>maxExportRows(format)</code> no serviço. Aceita <code>CSV</code>,
+<code>JSON</code> e <code>XLSX</code> sobre o filtro atual, seleção ou
+página inteira.</td>
+<td style="text-align: left;">Lista fechada de colunas permitidas
+(respeita LGPD e mascaramento), cabeçalhos de auditoria
+(<code>X-Export-*</code>), limite de linhas protegido no servidor e
+<strong>neutralização automática contra injeção de fórmulas maliciosas
+em planilhas</strong> (<code>=</code>, <code>+</code>, <code>-</code>,
+<code>@</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Micro-gráficos na tabela</strong>
+(<code>@MicroVisualization</code> + <code>@Threshold</code>)</td>
+<td style="text-align: left;">Anote colunas numéricas do
+<code>ResponseDTO</code> com <code>kind</code> (<code>BULLET</code>,
+<code>RADIAL</code>, <code>HARVEY_BALL</code>, <code>STACKED_BAR</code>,
+<code>COMPARISON</code>, <code>DELTA</code>, <code>PROCESS_FLOW</code>),
+faixas de alerta e expressões (<code>valueExpr</code>,
+<code>targetExpr</code>, <code>totalExpr</code>).</td>
+<td style="text-align: left;">Transforma números secos em leitura visual
+imediata de metas, ocupação e variação diretamente nas células da grade,
+com faixas coloridas padronizadas.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Memória de cálculo
+explicável</strong> (<code>@CalculationMemory</code> +
+<code>@CalculationTrail</code>)</td>
+<td style="text-align: left;">Declare no <code>ResponseDTO</code> as
+trilhas de formação do valor (valor-base, acréscimos e deduções em
+expressões auditáveis, publicadas apenas em leitura
+<code>schemaType = response</code>).</td>
+<td style="text-align: left;">Em folhas, tributos, comissões ou limites
+orçamentários, o usuário clica no valor e enxerga o <strong>passo a
+passo em cascata</strong> de como aquele número foi calculado.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Verificação automática:</strong>
+<code>PraxisExpressionStaticValidator</code> valida estaticamente todas
+as expressões de <code>@MicroVisualization</code> e
+<code>@CalculationMemory</code> nos testes unitários, impedindo parcelas
+duplicadas ou nomes de campos inválidos.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Em sistemas financeiros e de
+recursos humanos, “como você chegou nesse valor?” é a pergunta número um
+dos usuários. <code>@CalculationMemory</code> responde a essa pergunta
+por construção do próprio DTO.</p>
+</blockquote>
+<hr />
+<p><a id="slide-15"></a> ## Slide 15 · Módulo 4 (Lote, regras e LGPD):
+Operações em lote governadas em 2 fases (por que e como usar)
+<code>[Executivo]</code></p>
+<h3
+id="por-que-atualização-em-massa-ingênua-causa-incidentes-graves">Por
+que atualização em massa ingênua causa incidentes graves?</h3>
+<p>Rodar um laço simples atualizando 500 registros de uma vez trava
+tabelas no banco, ignora alterações feitas por outros usuários segundos
+antes, aplica validações parciais pela metade e não oferece botão seguro
+de desfazer ou acompanhar progresso.</p>
+<h3 id="os-3-modos-nativos-de-operação-em-lote-da-praxis">Os 3 modos
+nativos de operação em lote da Praxis</h3>
+<ol type="1">
+<li><strong><code>UNIFORM_UPDATE</code> (padronização
+coletiva):</strong> aplica o mesmo conjunto de novos valores (ex.:
+trocar departamento ou turno) sobre uma lista explícita de
+identificadores ou sobre <strong>todos os registros de um
+filtro</strong> (<code>FilterDTO</code>).</li>
+<li><strong><code>PER_ITEM_UPDATE</code> (revisão item a item em
+grade):</strong> recebe alterações diferentes por linha (como ajustar
+telefones, limites ou datas individuais em uma planilha conferida na
+tela).</li>
+<li><strong><code>DOMAIN_COMMAND</code> (ato coletivo de
+negócio):</strong> executa uma
+<code>@WorkflowAction(scope = ActionScope.COLLECTION)</code> (ex.:
+homologar ou reajustar um grupo) com regras completas de
+elegibilidade.</li>
+</ol>
+<pre class="mermaid"><code>sequenceDiagram
+    box Fronteira do cliente
+        participant UI as &quot;Tela Angular / agente&quot;
+    end
+    box Fronteira transacional do servidor
+        participant Ctrl as &quot;Controlador em lote&quot;
+        participant Guard as &quot;BulkAuthorizationGuard + banco&quot;
+    end
+    UI-&gt;&gt;Ctrl: &quot;Fase 1: POST /bulk/update/evaluation (prévia sem gravar)&quot;
+    Ctrl-&gt;&gt;Guard: &quot;Valida permissão linha a linha, @BulkEditable e @BulkResourceOperations&quot;
+    Guard--&gt;&gt;UI: &quot;Proposta imutável (proposalId) + versões ETag + elegíveis x bloqueados&quot;
+    UI-&gt;&gt;Ctrl: &quot;Fase 2: POST /bulk/update (com Idempotency-Key)&quot;
+    Ctrl-&gt;&gt;Guard: &quot;Revalida versões ETag e aplica lote em execuções auditadas&quot;
+    UI-&gt;&gt;Ctrl: &quot;GET /bulk/executions/{id}/results (ou POST .../cancel)&quot;</code></pre>
+<ul>
+<li><strong>Travas de proteção no DTO:</strong>
+<code>@BulkEditable</code> marca apenas os campos seguros para lote;
+<code>@BulkResourceOperations</code> protege campos sensíveis contra
+edição acidental (os validadores falham o teste se houver conflito entre
+os dois).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Destaque o valor para
+auditoria corporativa: entre a Fase 1 (prévia) e a Fase 2 (confirmação),
+o usuário ou gestor enxerga <strong>quantos registros serão alterados e
+quais foram rejeitados com o motivo exato</strong>, antes de qualquer
+escrita acontecer.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-16-módulo-4-lote-regras-e-lgpd-catálogo-semântico-de-domínio-e-árvore-de-fatos-schemasdomain">Slide
+16 · Módulo 4 (Lote, regras e LGPD): Catálogo semântico de domínio e
+árvore de fatos (<code>/schemas/domain</code>)</h2>
+<p>Quando uma empresa possui dezenas de módulos, não basta cada rota
+isolada explicar os próprios campos: arquitetos, analistas e assistentes
+precisam enxergar <strong>como o negócio inteiro se
+conecta</strong>.</p>
+<h3
+id="o-que-o-ponto-de-entrada-schemasdomain-publica-automaticamente">O
+que o ponto de entrada <code>/schemas/domain</code> publica
+automaticamente</h3>
+<ul>
+<li><strong>Grafo de entidades e relacionamentos:</strong> ligações
+entre colaboradores, lotações, cargos, centros de custo, folhas e
+contratos em formato legível por máquina.</li>
+<li><strong>Fatos mensuráveis (<code>@ResourceFact</code>):</strong>
+declara métricas e indicadores oficiais com rótulo claro e unidade
+semântica — evitando que dois relatórios calculem o mesmo indicador com
+fórmulas diferentes.</li>
+<li><strong>Linhagem e produtos de dados
+(<code>@DomainLineage</code>):</strong> rastreia de qual entidade, visão
+ou sistema cada campo e indicador se origina.</li>
+</ul>
+<h3 id="árvore-de-fatos-em-5-raízes-praxisfacttreebuilder">Árvore de
+fatos em 5 raízes (<code>PraxisFactTreeBuilder</code>)</h3>
+<ul>
+<li>Constrói automaticamente uma estrutura padronizada em <strong>5
+raízes semânticas</strong> (sujeito principal, contexto organizacional,
+parâmetros temporais, agregações/indicadores e ambiente de execução) que
+alimenta diretamente o motor de regras determinístico — sem precisar
+escrever adaptadores manuais para cada regra nova.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Explique de forma simples:
+<code>/schemas/filtered</code> descreve <em>uma tela/recurso
+específico</em>; <code>/schemas/domain</code> entrega o <em>mapa oficial
+do negócio inteiro</em> para catalogação, governança de dados e
+fundamentação segura de agentes de IA.</p>
+</blockquote>
+<hr />
+<p><a id="slide-17"></a> ## Slide 17 · Módulo 4 (Lote, regras e LGPD):
+Motor determinístico de regras (<code>praxis-rules-engine</code>) e
+<code>Praxis Policy Studio</code> <code>[Executivo]</code></p>
+<h3
+id="por-que-separar-regras-de-negócio-mutáveis-do-código-java-compilado">Por
+que separar regras de negócio mutáveis do código Java compilado?</h3>
+<p>Alíquotas, limites de alçada, faixas progressivas, prazos legais e
+critérios de elegibilidade mudam com frequência. Embuti-los em
+<code>if/else</code> exige recompilar o sistema inteiro; usar linguagens
+de script abertas traz risco de segurança e resultados
+imprevisíveis.</p>
+<h3 id="como-o-praxis-rules-engine-garante-exatidão-e-segurança">Como o
+<code>praxis-rules-engine</code> garante exatidão e segurança</h3>
+<ul>
+<li><strong>Baseado em <code>JSON Logic</code> determinístico:</strong>
+as mesmas regras rodam com resultado idêntico no servidor Java e, quando
+aplicável à experiência de tela, no navegador Angular.</li>
+<li><strong>Composição em grafo sem laços:</strong> permite combinar
+conjuntos de regras reutilizáveis em sequência previsível, com orçamento
+rígido de profundidade e operações para evitar travamentos.</li>
+<li><strong>Cinco estados explícitos de decisão:</strong> em vez de
+apenas verdadeiro/falso, diferencia decisão aprovada, negada, não
+aplicável, dependente de entrada faltante ou bloqueada por erro — sempre
+avaliando sobre dados reais íntegros (antes do mascaramento
+visual).</li>
+<li><strong>Calculadores de faixas em <code>BigDecimal</code>:</strong>
+tabelas progressivas e faixas numéricas operam com precisão decimal
+exata (zero erro de arredondamento binário).</li>
+<li><strong><code>Praxis Policy Studio</code>
+(<code>praxis-policy-studio</code>):</strong> estação visual onde
+especialistas editam regras e políticas, rodam simulações com casos
+reais de teste antes da publicação e passam por aprovação em quatro
+olhos (quem cria não é quem publica).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Reforce o papel de cada peça:
+código Java cuida de transações, persistência e integração; regras
+voláteis de elegibilidade e cálculo vivem versionadas, simuláveis e
+auditáveis no motor de regras.</p>
+</blockquote>
+<hr />
+<p><a id="slide-18"></a> ## Slide 18 · Módulo 4 (Lote, regras e LGPD):
+Autorização fechada por padrão, escopo de linhas e LGPD
+(<code>praxis-authz-*</code>) <code>[Executivo]</code></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph pep[&quot;Fronteira de decisão (15 etapas + OPA/Rego v1)&quot;]
+        p1[&quot;1. Bloqueio pré-gravação&lt;br/&gt;(FIELD_WRITE)&quot;]
+        p2[&quot;2. Escopo de linhas SQL&lt;br/&gt;(DataScopePlan)&quot;]
+        p4[&quot;4. 7 máscaras LGPD + _fieldAccess&quot;]
+    end
+    subgraph db[&quot;Perímetro de dados&quot;]
+        sql[&quot;Banco relacional (WHERE + RLS)&quot;]
+    end
+    subgraph rules[&quot;Motor sobre estado íntegro&quot;]
+        r3[&quot;3. Regras de negócio&lt;br/&gt;(dados antes do mascaramento)&quot;]
+    end
+    p1 --&gt; p2 --&gt; sql --&gt; r3 --&gt; p4</code></pre>
+<p>Em aplicações corporativas, segurança e proteção de dados pessoais
+(LGPD) não podem depender de o programador lembrar de colocar um
+<code>if</code> em cada consulta.</p>
+<h3 id="classificação-já-no-dto-domaingovernance-e-domainlineage">1.
+Classificação já no DTO (<code>@DomainGovernance</code> e
+<code>@DomainLineage</code>)</h3>
+<ul>
+<li><strong>10 modelos prontos em
+<code>DomainGovernancePreset</code>:</strong> identifica dados pessoais,
+sensíveis, financeiros, salariais, de saúde ou públicos diretamente nas
+propriedades do DTO.</li>
+<li><strong>17 finalidades legais
+(<code>LegalTreatmentPurpose</code>):</strong> explicita para qual
+finalidade legítima um campo, ação ou superfície trata o dado (execução
+de contrato, obrigação legal, auditoria, gestão operacional).</li>
+</ul>
+<h3 id="aplicação-em-15-etapas-com-opa-rego-v1-praxis-authz-starter">2.
+Aplicação em 15 etapas com <code>OPA / Rego v1</code>
+(<code>praxis-authz-starter</code>)</h3>
+<ul>
+<li><strong>Descoberta automática pelas anotações do starter:</strong> o
+módulo de autorização lê os próprios contratos publicados pelo
+<code>praxis-metadata-starter</code>, sem exigir um segundo arquivo
+gigante de configuração paralela.</li>
+<li><strong>Filtro de linhas direto no banco
+(<code>ResourceFilterAccessScope</code> /
+<code>DataScopePlan</code>):</strong> se um gerente só pode ver
+colaboradores da sua regional, a restrição entra no <code>WHERE</code>
+do SQL antes de os dados irem para a memória — protegendo paginação,
+totalizadores, exportações e estatísticas.</li>
+<li><strong>Proteção por campo (<code>_fieldAccess</code>) e 7
+estratégias de mascaramento:</strong> antes de serializar a resposta ou
+gravar um <code>POST</code>/<code>PUT</code>/<code>PATCH</code>, o
+sistema bloqueia alterações em campos proibidos e aplica mascaramento
+(ocultação total, parcial, faixa ou resumo) conforme o perfil e a
+finalidade, informando na resposta <code>_fieldAccess</code> o que a
+tela deve mostrar como oculto ou somente leitura.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Este ponto costuma ser
+decisivo para times de segurança da informação: além do controle por
+rota e botão, a Praxis garante <strong>filtro relacional no SQL</strong>
+e <strong>mascaramento por finalidade legal</strong> de maneira uniforme
+em leitura, exportação e IA.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-19-módulo-5-ecossistema-e-inteligência-arquitetura-completa-os-7-planos-da-plataforma-praxis-executivo">Slide
+19 · Módulo 5 (Ecossistema e inteligência): Arquitetura completa — os 7
+planos da Plataforma Praxis <code>[Executivo]</code></h2>
+<p>Embora o <strong><code>praxis-metadata-starter</code> funcione de
+forma independente</strong> em qualquer projeto Spring Boot, ele é o
+alicerce de uma arquitetura modular de <strong>7 planos integrados e
+opcionais</strong>:</p>
+<pre class="mermaid"><code>flowchart TB
+    subgraph cli[&quot;Fronteira do usuário (navegador)&quot;]
+        p7[&quot;Plano 7 · @praxisui/* (22 pacotes Angular) + Praxis Cockpit&quot;]
+        p6[&quot;Plano 6 · Praxis Policy Studio (autoria e simulação 4-olhos)&quot;]
+    end
+    subgraph app[&quot;Fronteira da aplicação corporativa (Java 21 / Spring Boot 3.5)&quot;]
+        p1[&quot;Plano 1 · praxis-metadata-starter&lt;br/&gt;Controladores base, x-ui, /schemas/*, lote, exportação&quot;]
+        p3[&quot;Plano 3 · praxis-rules-engine&lt;br/&gt;JSON Logic + BigDecimal&quot;]
+        p4[&quot;Plano 4 · praxis-authz-* + OPA/Rego&lt;br/&gt;15 etapas + SQL RLS + 7 máscaras&quot;]
+    end
+    subgraph ctrl[&quot;Fronteira de controle e IA&quot;]
+        p5[&quot;Plano 5 · praxis-config-starter&lt;br/&gt;ui_user_config, MCP, barreira LGPD&quot;]
+        llm[&quot;Provedor LLM externo (sem dados pessoais)&quot;]
+    end
+    subgraph intel[&quot;Fronteira estatística isolada&quot;]
+        p2j[&quot;Plano 2 (JVM) · praxis-intelligence-starter&lt;br/&gt;HMAC-SHA256 + BigDecimal + k-anonimato&quot;]
+        p2p[&quot;Plano 2 (Python) · praxis-intelligence-python&lt;br/&gt;Sem estado (Polars / SciPy / Statsmodels)&quot;]
+    end
+    subgraph data[&quot;Fronteira de dados persistentes&quot;]
+        pg[&quot;PostgreSQL transacional + RLS · Configurações e auditoria&quot;]
+    end
+    p7 --&gt; p1
+    p6 --&gt; p5
+    p1 &lt;--&gt; p3 &amp; p4 &amp; p5
+    p5 &lt;--&gt; llm
+    p1 --&gt; p2j &lt;--&gt;|&quot;ndjson+gzip · sem dados pessoais&quot;| p2p
+    p1 &amp; p4 &amp; p5 --&gt; pg</code></pre>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Plano</th>
+<th style="text-align: left;">Repositórios / projetos canônicos</th>
+<th style="text-align: left;">Responsabilidade na arquitetura</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Plano 1 — Semântica e
+contratos</strong></td>
+<td
+style="text-align: left;"><strong><code>praxis-metadata-starter</code></strong>
+<em>(público)</em></td>
+<td style="text-align: left;">Base de controladores/serviços, OpenAPI +
+<code>x-ui</code>, <code>/schemas/*</code>, filtros, ordenação,
+pesquisas, lote em 2 fases, exportação, rascunho e painel
+<code>/praxis/cockpit</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Plano 2 — Inteligência
+estatística</strong></td>
+<td style="text-align: left;"><code>praxis-intelligence-contracts</code>
+· <code>starter</code> · <code>python</code></td>
+<td style="text-align: left;">Inferência calibrada, detecção de
+anomalias, simulações estocásticas conferidas em <code>BigDecimal</code>
+e sugestões contrafactuais sem expor dados pessoais.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Plano 3 — Motor de
+regras</strong></td>
+<td style="text-align: left;"><code>praxis-rules-engine</code></td>
+<td style="text-align: left;">Avaliação determinística em
+<code>JSON Logic</code>, grafos de regras sem laços, cinco estados de
+decisão e tabelas paramétricas em <code>BigDecimal</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Plano 4 — Autorização e
+LGPD</strong></td>
+<td style="text-align: left;"><code>praxis-authz-contracts</code> ·
+<code>enforcement-core</code> · <code>opa</code> ·
+<code>starter</code></td>
+<td style="text-align: left;">Barreira em 15 etapas com
+<code>OPA / Rego v1</code>, filtro de linhas no banco de dados, bloqueio
+pré-gravação e 7 níveis de mascaramento.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Plano 5 — Controle e agente
+IA</strong></td>
+<td style="text-align: left;"><code>praxis-config-contracts</code> ·
+<code>praxis-config-starter</code></td>
+<td style="text-align: left;">Persistência governada de
+layouts/preferências (<code>ETag</code>), aprovações em 4 olhos,
+contexto para IA e orquestração segura de assistentes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Plano 6 — Estação
+visual</strong></td>
+<td style="text-align: left;"><code>praxis-policy-studio</code></td>
+<td style="text-align: left;">Ambiente visual de edição, teste em lote e
+aprovação de regras de negócio e políticas de
+segurança/privacidade.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Plano 7 — Interface
+Angular</strong></td>
+<td style="text-align: left;"><code>praxis-ui-angular</code>
+(<code>22</code> pacotes <code>@praxisui/*</code>) +
+<code>Praxis Cockpit</code></td>
+<td style="text-align: left;">Renderização automática em 4 níveis
+progressivos + painel ao vivo para inspecionar contratos.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Camada transversal (exemplos, arquivos e vitrine):</strong>
+<code>praxis-api-quickstart</code>, <code>praxis-ui-quickstart</code>,
+<code>praxis-file-management</code>, <code>praxis-ui-landing-page</code>
+e <code>praxisui-http-examples</code>.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Deixe explícito que a adoção é
+<strong>modular e optativa</strong>: qualquer equipe pode começar usando
+apenas o Plano 1 (<code>praxis-metadata-starter</code>) hoje e ligar os
+demais planos conforme a complexidade do sistema crescer.</p>
+</blockquote>
+<hr />
+<p><a id="slide-20"></a> ## Slide 20 · Módulo 5 (Ecossistema e
+inteligência): Estatísticas, receitas verificadas e inteligência
+poliglota (<code>praxis.intelligence/v1</code>)
+<code>[Executivo]</code></p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph jvm[&quot;Perímetro transacional JVM (dados reais)&quot;]
+        s1[&quot;1. Escopo SQL + lista permitida de colunas&lt;br/&gt;+ HMAC-SHA256 efêmero&quot;]
+        s3[&quot;3. Retorno: k-anonimato + conferência BigDecimal&lt;br/&gt;+ filtro no praxis-rules-engine&quot;]
+    end
+    subgraph py[&quot;Contêiner Python sem estado (sem banco · sem dados pessoais)&quot;]
+        s2[&quot;2. Polars / NumPy / SciPy / Statsmodels&lt;br/&gt;7 testes · 5 anomalias · QMC · contrafactuais&quot;]
+    end
+    s1 --&gt;|&quot;Rede interna ndjson+gzip&quot;| s2
+    s2 --&gt;|&quot;AnalyticalProvenance + EpistemicEnvelope&quot;| s3</code></pre>
+<h3 id="indicadores-e-receitas-gerenciais-no-próprio-serviço">1.
+Indicadores e receitas gerenciais no próprio serviço</h3>
+<ul>
+<li><strong><code>StatsFieldRegistry</code> +
+<code>getStatsSupportConfig()</code>:</strong> ao declarar quais campos
+são dimensões e métricas permitidas, o recurso libera
+<code>/stats/group-by</code>, <code>/stats/timeseries</code>,
+<code>/stats/distribution</code> e <code>/stats/comparison</code>
+respeitando o filtro e o acesso de cada usuário.</li>
+<li><strong><code>@VerifiedAnalyticalRecipe</code>:</strong> publica
+consultas analíticas pré-aprovadas e nomeadas
+(<code>GET /stats/recipes</code> e
+<code>POST /stats/recipes/{recipeId}</code>). Assim, painéis e agentes
+de IA executam métricas oficiais sem correr risco de somar ou agrupar
+colunas erradas.</li>
+</ul>
+<h3 id="ponte-java-21-python-3.12-sem-vazamento-de-dados-pessoais">2.
+Ponte Java 21 ↔︎ Python 3.12 sem vazamento de dados pessoais</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Camada</th>
+<th style="text-align: left;">Papel exato</th>
+<th style="text-align: left;">Garantias matemáticas e de
+privacidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Servidor Java
+(<code>praxis-intelligence-starter</code>)</strong></td>
+<td style="text-align: left;">Aplica filtro de acesso, seleciona só
+colunas liberadas, troca chaves por códigos efêmeros
+(<code>HMAC-SHA256</code>) e calcula assinatura criptográfica do
+recorte</td>
+<td style="text-align: left;"><strong>Zero dado pessoal real</strong>
+sai da máquina Java; aplica supressão por <em>k</em>-anonimato para não
+vazar grupos muito pequenos</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Serviço Python isolado
+(<code>praxis-intelligence-python</code>)</strong></td>
+<td style="text-align: left;">Roda cálculos vetoriais
+(<code>Polars</code>, <code>NumPy</code>, <code>SciPy</code>,
+<code>Statsmodels</code>): 7 testes de hipótese, 5 detectores de
+anomalia, simulação Quasi-Monte Carlo e otimização contrafactual</td>
+<td style="text-align: left;">Sem banco próprio nem estado entre
+chamadas; devolve certificado de proveniência
+(<code>AnalyticalProvenance</code>) e classificação do tipo de dado</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Conferência de retorno no
+Java</strong></td>
+<td style="text-align: left;">Recalcula cenários-âncora em
+<strong><code>BigDecimal</code></strong> e filtra sugestões pelo
+<strong><code>praxis-rules-engine</code></strong></td>
+<td style="text-align: left;">Se o modelo vetorial divergir além da
+tolerância, trava a resposta (<code>HTTP 409</code>); sugestões viram
+<strong>propostas revisáveis por humanos</strong>, nunca alteração
+automática</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>5 classes epistêmicas (<code>EpistemicKind</code>):</strong>
+separa visualmente e em contrato o que é <code>DETERMINISTIC_LAW</code>
+(lei/cálculo exato), <code>CALIBRATED_PROBABILITY</code> (teste
+estatístico), <code>STOCHASTIC_SIMULATION</code> (simulação),
+<code>CAUSAL_HYPOTHESIS</code> (hipótese) e
+<code>OPTIMIZATION_RESULT</code> (sugestão validada).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Modelos de linguagem são
+excelentes para conversar e interpretar pedidos em português, mas nunca
+devem chutar médias, desvios ou cálculos financeiros. Aqui, quem faz
+matemática é código científico auditável validado pelo servidor Java em
+<code>BigDecimal</code>.</p>
+</blockquote>
+<hr />
+<p><a id="slide-21"></a> ## Slide 21 · Módulo 5 (Ecossistema e
+inteligência): Interface Angular em 4 níveis progressivos
+(<code>@praxisui/*</code> — 22 pacotes) <code>[Executivo]</code></p>
+<p>A camada de interface (<code>praxis-ui-angular</code>,
+<code>@praxisui/* 10.0.0-rc.*</code>) lê os contratos do servidor e
+permite escolher o <strong>nível exato de automação ou controle
+manual</strong> em cada tela:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Nível de uso</th>
+<th style="text-align: left;">Pacotes principais
+(<code>@praxisui/*</code>)</th>
+<th style="text-align: left;">Quando utilizar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Nível 1 · Telas automáticas por
+recurso</strong></td>
+<td style="text-align: left;"><code>core</code>,
+<code>dynamic-fields</code>, <code>dynamic-form</code>,
+<code>table</code>, <code>crud</code></td>
+<td style="text-align: left;"><strong>80% dos cadastros e
+consultas:</strong> informe <code>resourcePath</code> e receba tabela,
+filtros, ordenação, formulário, ações, exportação e lote conectados
+automaticamente a <code>/schemas/filtered</code> e
+<code>/capabilities</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Nível 2 · Experiências compostas e
+específicas</strong></td>
+<td style="text-align: left;"><code>list</code>, <code>charts</code>,
+<code>stepper</code>, <code>tabs</code>, <code>expansion</code>,
+<code>files-upload</code>, <code>cron-builder</code>,
+<code>rich-content</code>, <code>dialog</code>,
+<code>editorial-forms</code>, <code>manual-form</code></td>
+<td style="text-align: left;">Jornadas guiadas passo a passo, painéis
+com gráficos interativos, cartões em grade, envio controlado de
+arquivos, agendamentos ou formulários com layout HTML próprio
+aproveitando validações de metadados.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Nível 3 · Montagem visual e edição
+de metadados</strong></td>
+<td style="text-align: left;"><code>page-builder</code>,
+<code>visual-builder</code>, <code>table-rule-builder</code>,
+<code>settings-panel</code>, <code>metadata-editor</code></td>
+<td style="text-align: left;">Montar páginas ligando blocos visuais
+entre si, ajustar colunas/regras visualmente no painel lateral e salvar
+alterações com segurança no plano de controle.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Nível 4 · Assistente
+conversacional integrado</strong></td>
+<td style="text-align: left;"><code>ai</code> (em conjunto com
+<code>praxis-config-starter</code>)</td>
+<td style="text-align: left;">Permitir que o usuário peça filtros,
+explicações do catálogo ou preparações de tela em linguagem natural,
+sempre com <strong>prévia visual revisável antes de
+aplicar</strong>.</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode html"><code class="sourceCode html"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">&lt;!-- Consumo mínimo em 1 linha (Nível 1): tabela, filtros, formulário, ações, exportação e lote --&gt;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="dt">&lt;</span><span class="kw">praxis-resource-page</span><span class="ot"> resource</span><span class="op">=</span><span class="st">&quot;workforce/employees&quot;</span><span class="ot"> </span><span class="dt">/&gt;</span></span></code></pre></div>
+<ul>
+<li><strong>Sem aprisionamento visual:</strong> qualquer tela especial
+pode combinar componentes livres da aplicação com serviços
+compartilhados do <code>@praxisui/core</code>
+(<code>GenericCrudService</code>, <code>SchemaMetadataClient</code>,
+<code>ResourceDiscoveryService</code>).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Mostre o ganho prático para
+equipes de interface: em vez de escrever cem componentes de formulário e
+cem tabelas quase iguais, o time foca a energia nas poucas jornadas
+altamente específicas do produto.</p>
+</blockquote>
+<hr />
+<p><a id="slide-22"></a> ## Slide 22 · Módulo 5 (Ecossistema e
+inteligência): Plano de controle, personalização e agentes de IA
+(<code>praxis-config-starter</code>)</p>
+<h3
+id="o-que-acontece-quando-um-usuário-ou-administrador-personaliza-páginas-em-produção">O
+que acontece quando um usuário ou administrador personaliza páginas em
+produção?</h3>
+<p>Sem um plano de controle dedicado, ajustes de layout ou regras salvas
+na interface acabam guardados sem controle de versão, sem histórico de
+quem aprovou e sem isolamento por ambiente.</p>
+<h3
+id="responsabilidades-do-praxis-config-starter-plano-5">Responsabilidades
+do <code>praxis-config-starter</code> (Plano 5)</h3>
+<ul>
+<li><strong>Persistência governada de configurações
+(<code>ui_user_config</code>):</strong> salva preferências de telas,
+colunas, páginas compostas e catálogos de páginas publicadas via
+<code>/api/praxis/config/ui</code>, com proteção de concorrência
+(<code>ETag</code>), isolamento por usuário/equipe/ambiente e proteção
+contra vazamento de segredos.</li>
+<li><strong>Fluxo de revisão e publicação:</strong> alterações
+estruturais passam por simulação, revisão de evidências e aprovação em
+quatro olhos antes de irem para todos os usuários.</li>
+<li><strong>Base segura para o assistente de IA
+(<code>/api/praxis/config/ai-context/**</code> e protocolo
+MCP):</strong>
+<ul>
+<li>O agente não inventa nomes de rotas nem campos: ele consulta o
+catálogo real de APIs, <code>/schemas/domain</code>,
+<code>/schemas/filtered</code> e <code>/capabilities</code> do usuário
+autenticado.</li>
+<li>Proteções dedicadas de entrada e saída impedem exposição indevida de
+dados pessoais ao provedor de linguagem.</li>
+<li>O assistente <strong>nunca executa mudanças silenciosas de alto
+impacto</strong>: ele prepara prévias e propostas rastreáveis para
+confirmação explícita humana.</li>
+</ul></li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Ressalte que a inteligência
+artificial dentro da Praxis funciona sob o mesmo guarda-chuva do usuário
+humano: se o usuário não pode ver um salário ou aprovar uma contratação,
+o assistente operando em nome dele também não pode.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-23-módulo-5-ecossistema-e-inteligência-qualidade-antes-de-subir-20-pilares-5-validadores-junit-e-painel-ao-vivo-executivo">Slide
+23 · Módulo 5 (Ecossistema e inteligência): Qualidade antes de subir —
+20 pilares, 5 validadores JUnit e painel ao vivo
+<code>[Executivo]</code></h2>
+<p>Na Praxis, você não descobre um erro de contrato só quando o usuário
+abre a tela. A própria plataforma entrega ferramentas de auditoria em
+<strong>tempo de teste automatizado</strong> e <strong>em tempo
+real</strong>:</p>
+<h3 id="guia-completo-dos-20-pilares-guia-00">1. Guia completo dos 20
+pilares (<code>GUIA-00</code>)</h3>
+<p>Lista de verificação completa publicada em <a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html"><code>GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md</code></a>:
+cobre 100% das colunas da entidade, separação de DTOs, busca ampla e
+filtros relacionais, ordenação segura, pesquisas de relacionamento
+ricas, visão 360°, cópia em rascunho, alterações parciais, ações de
+fluxo, lote nos 3 modos, exportação, micro-gráficos, memória de cálculo,
+governança LGPD e indicadores.</p>
+<h3 id="os-5-validadores-embarcados-na-bateria-junit">2. Os 5
+validadores embarcados na bateria JUnit</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Validador nativo</th>
+<th style="text-align: left;">O que ele garante antes mesmo de abrir o
+navegador</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td
+style="text-align: left;"><strong><code>SemanticMetadataReviewer</code></strong></td>
+<td style="text-align: left;">Audita controladores, DTOs, ordenação
+(<code>reviewSortContract</code>), governança estrita
+(<code>reviewStrictGovernance</code>), fatos
+(<code>reviewResourceFacts</code>) e coerência de rótulos, ícones e
+filtros rápidos</td>
+</tr>
+<tr>
+<td
+style="text-align: left;"><strong><code>PraxisExpressionStaticValidator</code></strong></td>
+<td style="text-align: left;">Valida estaticamente expressões de
+<code>@MicroVisualization</code> e <code>@CalculationMemory</code>,
+evitando nomes inválidos e parcelas duplicadas</td>
+</tr>
+<tr>
+<td
+style="text-align: left;"><strong><code>XUiFieldSchemaRegistry</code></strong></td>
+<td style="text-align: left;">Impede que qualquer chave desconhecida ou
+digitada errada entre na extensão <code>x-ui</code> publicada ao
+frontend</td>
+</tr>
+<tr>
+<td
+style="text-align: left;"><strong><code>OptionSourcePublicationDiagnostics</code></strong></td>
+<td style="text-align: left;">Verifica consistência entre declarações de
+fontes de opções, políticas de seleção e filtros publicados</td>
+</tr>
+<tr>
+<td
+style="text-align: left;"><strong><code>FilterableIndexAdvisor</code></strong></td>
+<td style="text-align: left;">Inspeciona os campos
+<code>@Filterable</code> do recurso e sugere comandos
+<code>CREATE INDEX</code> prontos para PostgreSQL</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Painel ao vivo (<code>/praxis/cockpit</code>):</strong>
+ambiente visual embarcado no servidor para testar filtros, visualizar
+tabelas, cartões 360°, capacidades, esquemas estruturais e ações sem
+depender de ferramentas externas.</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Esse é um argumento fortíssimo
+para líderes técnicos: você reduz drasticamente retrabalho entre backend
+e frontend porque os cinco validadores acusam em segundos, no teste
+JUnit, um rótulo errado, uma chave <code>x-ui</code> inválida ou um
+filtro rápido apontando para um campo não filtrável.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-24-módulo-6-decisão-e-adoção-comparativo-arquitetural-no-mercado-corporativo-executivo">Slide
+24 · Módulo 6 (Decisão e adoção): Comparativo arquitetural no mercado
+corporativo <code>[Executivo]</code></h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Critério arquitetural</th>
+<th style="text-align: left;">Plataforma Praxis</th>
+<th style="text-align: left;">Ferramentas visuais fechadas</th>
+<th style="text-align: left;">Pacotes corporativos fechados (ERP /
+CRM)</th>
+<th style="text-align: left;">Desenvolvimento artesanal isolado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Propriedade e portabilidade do
+código</strong></td>
+<td style="text-align: left;"><strong>Total</strong> — Java 21 / Spring
+Boot + Angular padrão em Git próprio</td>
+<td style="text-align: left;">Baixa — formatos proprietários e
+dependência de licença contínua</td>
+<td style="text-align: left;">Limitada a extensões dentro do
+fornecedor</td>
+<td style="text-align: left;">Total — porém com alto custo de código
+repetitivo</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Contrato único (tela, API e
+IA)</strong></td>
+<td style="text-align: left;"><strong>Sim</strong> — OpenAPI +
+<code>x-ui</code> + <code>/schemas/domain</code> +
+<code>/capabilities</code></td>
+<td style="text-align: left;">Parcial (voltado só à própria tela
+fechada)</td>
+<td style="text-align: left;">Parcial e fragmentado por módulo</td>
+<td style="text-align: left;">Raro — normalmente duplicado entre
+equipes</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Lote em 2 fases, rascunho e
+<code>PATCH</code> parcial</strong></td>
+<td style="text-align: left;"><strong>Nativos</strong> ao estender os
+controladores base</td>
+<td style="text-align: left;">Exige montagem manual por tela</td>
+<td style="text-align: left;">Varia muito por tela</td>
+<td style="text-align: left;">Construído manualmente em cada módulo</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Regras de negócio e autorização
+LGPD</strong></td>
+<td style="text-align: left;"><strong>Separadas e
+determinísticas</strong> (<code>JSON Logic</code>, OPA/Rego, SQL
+RLS)</td>
+<td style="text-align: left;">Presas ao fluxo proprietário</td>
+<td style="text-align: left;">Presas às regras internas do pacote</td>
+<td style="text-align: left;">Espalhadas em serviços e filtros
+manuais</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Estatísticas e IA com rigor
+contábil</strong></td>
+<td style="text-align: left;"><strong><code>BigDecimal</code> +
+<em>k</em>-anonimato + motor de regras</strong> antes de sugerir</td>
+<td style="text-align: left;">Assistentes genéricos acoplados</td>
+<td style="text-align: left;">Módulos adicionais caros e fechados</td>
+<td style="text-align: left;">Integração artesanal com alto risco</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Resumo para decisão arquitetural:</strong> A Praxis combina
+<strong>velocidade de plataforma declarativa</strong> com
+<strong>soberania total de código-fonte, padrões abertos e controle
+rigoroso de segurança</strong>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Não ataque nenhuma ferramenta
+de mercado gratuitamente. Mostre que a Praxis ocupa um espaço que
+faltava: produtividade comparável a geradores visuais sem abrir mão de
+Java, Angular, Git, testes JUnit e controle completo de arquitetura.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-25-módulo-6-decisão-e-adoção-roteiro-de-demonstração-5-minutos-e-adoção-gradual-em-3-ondas-executivo">Slide
+25 · Módulo 6 (Decisão e adoção): Roteiro de demonstração (5 minutos) e
+adoção gradual em 3 ondas <code>[Executivo]</code></h2>
+<h3 id="roteiro-de-demonstração-ao-vivo-5-minutos">Roteiro de
+demonstração ao vivo (5 minutos)</h3>
+<ol type="1">
+<li><strong>Minuto 1 — Menos código repetitivo:</strong> mostrar uma
+classe <code>Controller</code> herdando
+<code>AbstractBulkGovernedDuplicateDraftResourceController</code> e uma
+classe <code>Service</code> enxuta.</li>
+<li><strong>Minuto 2 — Contrato vivo e painel
+(<code>/praxis/cockpit</code>):</strong> abrir
+<code>GET /schemas/filtered</code> e navegar pelo recurso no
+<code>Praxis Cockpit</code>.</li>
+<li><strong>Minuto 3 — Dia a dia do usuário:</strong> pesquisar em um
+único campo (<code>relations</code>), abrir a pesquisa de cargo com item
+inativo bloqueado, clicar no cartão 360° e testar <strong>Copiar como
+rascunho</strong> (<code>POST /{id}/duplicate-draft</code>).</li>
+<li><strong>Minuto 4 — Segurança em escala:</strong> simular uma
+<strong>alteração em lote</strong> (<code>evaluation</code>) mostrando
+registros elegíveis e bloqueados antes de confirmar
+(<code>POST /bulk/update</code>).</li>
+<li><strong>Minuto 5 — Decisão e qualidade:</strong> exportar planilha
+(<code>POST /export</code>), consultar agrupamento
+(<code>POST /stats/group-by</code>) e rodar
+<code>SemanticMetadataReviewer</code> no JUnit.</li>
+</ol>
+<h3 id="adoção-gradual-sem-virada-única-de-alto-risco-3-ondas">Adoção
+gradual sem virada única de alto risco (3 ondas)</h3>
+<ul>
+<li><strong>Onda 1 — Leitura, descoberta e produtividade imediata (sem
+alterar escrita):</strong> publicar novos painéis e consultas sobre
+tabelas existentes usando
+<code>AbstractReadOnlyResourceController</code> (pesquisa densa,
+ordenação segura, visão 360°, exportação e gráficos).</li>
+<li><strong>Onda 2 — Ciclo de vida completo nos novos recursos:</strong>
+adotar
+<code>AbstractBulkGovernedDuplicateDraftResourceController</code>,
+<code>If-Match</code>, alterações parciais
+(<code>@ResourceIntent</code>), ações de fluxo
+(<code>@WorkflowAction</code>) e operação em lote em 2 fases nos módulos
+novos ou modernizados.</li>
+<li><strong>Onda 3 — Governança corporativa, regras e
+inteligência:</strong> conectar motor determinístico de regras
+(<code>praxis-rules-engine</code>), proteção de linhas e LGPD
+(<code>praxis-authz-*</code>), plano de controle com assistente
+(<code>praxis-config-starter</code>) e inteligência estatística
+(<code>praxis-intelligence-*</code>).</li>
+</ul>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Encerre tranquilizando
+gestores e arquitetos: ninguém precisa reescrever o sistema legado
+inteiro de um dia para o outro. A Onda 1 gera entrega visível em
+semanas, sem mexer nas rotinas críticas antigas de gravação.</p>
+</blockquote>
+<hr />
+<h2
+id="slide-26-módulo-6-decisão-e-adoção-próximos-passos-e-mapa-da-documentação-pública-executivo">Slide
+26 · Módulo 6 (Decisão e adoção): Próximos passos e mapa da documentação
+pública <code>[Executivo]</code></h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;">Se você quer aprofundar em…</th>
+<th style="text-align: left;">Documento recomendado no repositório</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Checklist completo dos 20 pilares
+de um recurso corporativo</strong></td>
+<td style="text-align: left;"><a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00
+— Roteiro completo do recurso Praxis</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Todos os 17 conceitos explicados
+com profundidade</strong></td>
+<td style="text-align: left;"><a href="../concepts/index.html">Hub
+conceitual da Plataforma Praxis</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Visão arquitetural dos 7 planos e
+inteligência estatística</strong></td>
+<td style="text-align: left;"><a
+href="PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Plataforma Praxis (7
+planos)</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Visão geral introdutória do módulo
+público</strong></td>
+<td style="text-align: left;"><a
+href="https://github.com/codexrodrigues/praxis-metadata-starter/blob/main/APRESENTACAO-BACKEND-METADATA-STARTER.md">Apresentação
+do <code>praxis-metadata-starter</code></a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Análise estratégica de mercado e
+capacidades do servidor</strong></td>
+<td style="text-align: left;"><a
+href="../technical/ESTUDO-MERCADO-ROADMAP-METADATA-STARTER.html">Estudo
+estratégico — servidor e metadados</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Arquitetura e diferenciais da
+interface Angular (<code>@praxisui/*</code>)</strong></td>
+<td style="text-align: left;"><a
+href="../technical/ESTUDO-PRAXIS-UI-ANGULAR-METADATA-DRIVEN.html">Estudo
+estratégico — interface Angular orientada a metadados</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Índice estruturado para buscas e
+assistentes de IA</strong></td>
+<td style="text-align: left;"><a href="../llms.txt">Índice
+<code>llms.txt</code></a> · <a href="../README.html">Documentação
+principal</a></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Chamada para ação:</strong> Clone o
+<code>praxis-metadata-starter</code>, execute a bateria local de testes
+com os validadores embarcados e explore o
+<strong><code>Praxis Cockpit</code></strong> para ver um contrato
+semântico completo em funcionamento.</p>
+</blockquote>
+<blockquote>
+<p><strong>Nota do apresentador:</strong> Convide a audiência a abrir o
+<code>GUIA-00</code> e os slides em HTML caso queiram guardar uma cópia
+em PDF para revisão arquitetural interna.</p>
+</blockquote>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

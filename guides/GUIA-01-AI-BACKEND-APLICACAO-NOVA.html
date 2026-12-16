@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -347,13 +348,13 @@ id="guia-01---ia-backend---aplicacao-nova-com-core-canonico-atual">Guia
 <p><strong>Autoria de caminhos:</strong> use constantes de compilação do
 <code>ApiPaths</code> do host em controllers, DTOs/FilterDTOs, comandos
 e registro de fontes; não espalhe caminhos de lookup. Consulte <a
-href="API-PATHS-E-OPTION-SOURCES.md">Caminhos de API e fontes de
+href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes de
 opções</a>.</p>
 </blockquote>
 <blockquote>
 <p><strong>Blueprint Completo (20 Pilares e 3 Fases):</strong> Antes de
 gerar os recursos de negocio do host, consulte obrigatoriamente <a
-href="./GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md"><code>GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md</code></a>
+href="./GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html"><code>GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md</code></a>
 (tambem embarcado dentro do <code>.jar</code> do starter em
 <code>META-INF/praxis/AI-RESOURCE-BLUEPRINT.md</code>). Todo recurso
 corporativo deve contemplar os <strong>20 Pilares</strong> divididos em
@@ -379,7 +380,8 @@ e <code>FilterDTO</code> exaustivo + <code>@QuickFilter</code>),
 orcamento N+1 e Gate JUnit Nativo com
 <code>SemanticMetadataReviewer</code> +
 <code>PraxisExpressionStaticValidator</code> +
-<code>OptionSourcePublicationInventory</code>).</p>
+<code>XUiFieldSchemaRegistry</code> + <code>ResourceSortRegistry</code>
++ <code>OptionSourcePublicationInventory</code>).</p>
 </blockquote>
 <h2 id="objetivo">Objetivo</h2>
 <p>Este guia existe para uma LLM conseguir gerar, com alta chance de
@@ -498,7 +500,7 @@ class="sourceCode xml"><code class="sourceCode xml"><span id="cb2-1"><a href="#c
 <span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">properties</span>&gt;</span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">java.version</span>&gt;21&lt;/<span class="kw">java.version</span>&gt;</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">praxis.core.version</span>&gt;8.0.0-rc.205&lt;/<span class="kw">praxis.core.version</span>&gt;</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">praxis.core.version</span>&gt;8.0.0-rc.225&lt;/<span class="kw">praxis.core.version</span>&gt;</span>
 <span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">mapstruct.version</span>&gt;1.6.3&lt;/<span class="kw">mapstruct.version</span>&gt;</span>
 <span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">lombok.version</span>&gt;1.18.36&lt;/<span class="kw">lombok.version</span>&gt;</span>
 <span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">lombok-mapstruct-binding.version</span>&gt;0.2.0&lt;/<span class="kw">lombok-mapstruct-binding.version</span>&gt;</span>

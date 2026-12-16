@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -539,7 +540,7 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;regional&quot;</span><span class="op">,</span> <span class="st">&quot;regional&quot;</span><span class="op">)</span></span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;categoria&quot;</span><span class="op">,</span> <span class="st">&quot;categoria&quot;</span><span class="op">)</span></span>
 <span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">temporalTimeSeriesField</span><span class="op">(</span><span class="st">&quot;dataCompetencia&quot;</span><span class="op">,</span> <span class="st">&quot;dataCompetencia&quot;</span><span class="op">)</span></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericDistributionField</span><span class="op">(</span><span class="st">&quot;valorTotal&quot;</span><span class="op">,</span> <span class="st">&quot;valorTotal&quot;</span><span class="op">)</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericHistogramMeasureField</span><span class="op">(</span><span class="st">&quot;valorTotal&quot;</span><span class="op">,</span> <span class="st">&quot;valorTotal&quot;</span><span class="op">)</span></span>
 <span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericMeasureField</span><span class="op">(</span><span class="st">&quot;valorTotal&quot;</span><span class="op">,</span> <span class="st">&quot;valorTotal&quot;</span><span class="op">)</span></span>
 <span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
 <span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
@@ -549,7 +550,7 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="
 <span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>VendaResumo<span class="op">,</span> VendaResumoDTO<span class="op">,</span> <span class="op">?,</span> <span class="op">?,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getMapper</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>VendaResumo<span class="op">,</span> VendaResumoDTO<span class="op">,</span> <span class="op">?,</span> <span class="op">?,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
 <span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
 <span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
@@ -624,14 +625,23 @@ e semantica de display</h3>
 <code>BETWEEN</code>, <code>IN_LAST_DAYS</code>) para
 <code>GenericSpecificationsBuilder</code>.</li>
 <li>Defina <code>@DefaultSortColumn</code> na entidade para ordenacao
-padrao e <code>@OptionLabel</code> para projecao automatica de
+padrao (e configure <code>@UISchema(sortPath = ...)</code> /
+<code>sortable = false</code> conforme o
+<code>ResourceSortRegistry</code> <em>fail-closed</em>) e
+<code>@OptionLabel</code> para projecao automatica de
 <code>OptionDTO</code>.</li>
 <li>O starter publica <code>x-ui.valuePresentation</code>
 automaticamente para <code>currency</code>
-(<code>UISchemaPreset.MONEY</code> /
-<code>NumericFormat.CURRENCY</code>), <code>percentage</code>,
-<code>date</code>, <code>datetime</code>, <code>time</code>,
-<code>number</code> e <code>boolean</code>.</li>
+(<code>UISchemaPreset.MONETARY_AMOUNT</code> /
+<code>NumericFormat.CURRENCY</code>), <code>percentage</code>
+(<code>NumericFormat.FRACTION</code>), <code>date</code>,
+<code>datetime</code>, <code>time</code>, <code>number</code> e
+<code>boolean</code>.</li>
+<li>Para endpoints analíticos read-only que exigem sigilo agregacional
+por coorte, veja <a
+href="../technical/READ-ONLY-K-ANONYMITY-RFC.html">Declarative
+<code>k-anonymity</code>
+(<code>READ-ONLY-K-ANONYMITY-RFC.md</code>)</a>.</li>
 </ul>
 </details>
 <a id="beneficios"></a>
@@ -663,7 +673,15 @@ href="../apidocs/org/praxisplatform/uischema/controller/base/AbstractReadOnlyRes
 href="../apidocs/org/praxisplatform/uischema/service/base/AbstractReadOnlyResourceService.html"><code>AbstractReadOnlyResourceService</code></a></li>
 <li><a
 href="../apidocs/org/praxisplatform/uischema/filter/annotation/Filterable.html"><code>@Filterable</code></a></li>
-<li><a href="FILTROS-E-PAGINACAO.md">Filtros e Paginacao</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginacao</a></li>
+<li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a></li>
+<li><a
+href="VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
+Analíticas Verificadas e Inteligência Estatística</a></li>
+<li><a
+href="../concepts/analytics-explainability-and-epistemic-intelligence.html">Conceito:
+Analytics, Explicabilidade e Inteligência Epistêmica</a></li>
 </ul>
 </details>
 <script type="module">

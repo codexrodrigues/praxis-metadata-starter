@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -500,12 +501,21 @@ Material sempre em <code>snake_case</code> minúsculo (proibido
 <code>PascalCase</code>, ex.: usar <code>"assured_workload"</code> e
 jamais <code>"Assured_Workload"</code>); <code>group</code>,
 <code>order</code>, <code>colSpan</code> (<code>1..12</code>) e
-<code>conditionalReadOnly</code> (JSON Logic validado estaticamente);
-<code>numericFormat</code> com padrão <code>NumericFormat.AUTO</code>
-(garantindo que <code>NumericFormat.INTEGER</code> explícito sempre
-publique <code>"numericFormat": "integer"</code>);
-<code>@TableView</code> para projeção tabular (<code>columns</code>,
-<code>pinnedStart</code>, <code>pinnedEnd</code>) e
+condicionais tipadas via <strong><code>@UiWhen</code> /
+<code>@UiCondition</code></strong>
+(<code>UiConditionEffect.DISPLAY</code>, <code>REQUIRED</code>,
+<code>READ_ONLY</code>, compilando para <code>conditionalDisplay</code>,
+<code>conditionalRequired</code> e <code>conditionalReadOnly</code> em
+JSON Logic validado estaticamente por
+<code>SemanticMetadataReviewer</code> e
+<code>PraxisExpressionStaticValidator</code>, reservando
+<code>@UISchema(conditional*)</code> como <em>escape hatch</em> para
+expressões complexas); <code>numericFormat</code> com padrão
+<code>NumericFormat.AUTO</code> (garantindo que
+<code>NumericFormat.INTEGER</code> explícito sempre publique
+<code>"numericFormat": "integer"</code>); <code>@TableView</code> para
+projeção tabular (<code>columns</code>, <code>pinnedStart</code>,
+<code>pinnedEnd</code>) e
 <code>@UiFormLayout</code>/<code>@UiSection</code> para seções
 (<code>FLAT</code>, <code>TABS</code>, <code>ACCORDION</code>,
 <code>STEPPER</code>); <code>UISchemaPreset</code>
@@ -1534,16 +1544,22 @@ id="gate-junit-nativo-de-completude-para-todo-projeto-host-interno-ou-externo">3
 Gate JUnit Nativo de Completude (Para Todo Projeto Host — Interno ou
 Externo)</h2>
 <p>Todo projeto Java que utiliza <code>praxis-metadata-starter</code>
-deve incluir um teste JUnit executando os <strong>4 validadores nativos
+deve incluir um teste JUnit executando os <strong>5 validadores nativos
 embarcados no próprio JAR do starter</strong>: 1.
 <code>org.praxisplatform.uischema.authoring.SemanticMetadataReviewer</code>
-(<code>review</code>, <code>reviewResourceController</code> e
+(<code>review</code>, <code>reviewResourceController</code>,
+<code>reviewSortContract</code>, <code>reviewResourceFacts</code> e
 <code>reviewOptionSourceRegistry</code>) 2.
 <code>org.praxisplatform.uischema.validation.PraxisExpressionStaticValidator</code>
 3.
 <code>org.praxisplatform.uischema.options.diagnostics.OptionSourcePublicationInventory</code>
 + <code>OptionSourcePublicationDiagnostics</code> 4.
-<code>org.praxisplatform.uischema.authoring.FilterableIndexAdvisor</code></p>
+<code>org.praxisplatform.uischema.authoring.FilterableIndexAdvisor</code>
+5.
+<code>org.praxisplatform.uischema.authoring.XUiFieldSchemaRegistry</code>
+(<code>findUnknownTopLevelKeys(xuiMap)</code> /
+<code>allowedTopLevelKeys()</code> contra
+<code>META-INF/praxis/spec/x-ui-field.schema.json</code>)</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">host</span><span class="op">.</span><span class="im">architecture</span><span class="op">;</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1553,75 +1569,78 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">SemanticMetadataIssueSeverity</span><span class="op">;</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">SemanticMetadataReviewReport</span><span class="op">;</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">SemanticMetadataReviewer</span><span class="op">;</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">OptionSourceRegistry</span><span class="op">;</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">diagnostics</span><span class="op">.</span><span class="im">OptionSourcePublicationCandidate</span><span class="op">;</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">diagnostics</span><span class="op">.</span><span class="im">OptionSourcePublicationDiagnostics</span><span class="op">;</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">diagnostics</span><span class="op">.</span><span class="im">OptionSourcePublicationInventory</span><span class="op">;</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">PraxisExpressionStaticValidator</span><span class="op">;</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="kw">static</span><span class="im"> org</span><span class="op">.</span><span class="im">assertj</span><span class="op">.</span><span class="im">core</span><span class="op">.</span><span class="im">api</span><span class="op">.</span><span class="im">Assertions</span><span class="op">.</span><span class="im">assertThat</span><span class="op">;</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PraxisMetadataCompletenessTest <span class="op">{</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> SemanticMetadataReviewer reviewer <span class="op">=</span> <span class="kw">new</span> <span class="fu">SemanticMetadataReviewer</span><span class="op">();</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PraxisExpressionStaticValidator expressionValidator <span class="op">=</span> <span class="kw">new</span> <span class="fu">PraxisExpressionStaticValidator</span><span class="op">();</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> FilterableIndexAdvisor indexAdvisor <span class="op">=</span> <span class="kw">new</span> <span class="fu">FilterableIndexAdvisor</span><span class="op">();</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">controllersDtosAndOptionSourcesPassSemanticMetadataReview</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">&lt;</span><span class="bu">Class</span><span class="op">&lt;?&gt;&gt;</span> dtoClasses <span class="op">=</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>                <span class="co">// Liste aqui todos os ResponseDTO, CreateDTO, UpdateDTO, FilterDTO, DuplicateDraftDTO e CommandDTO do host</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="bu">Class</span><span class="op">&lt;?&gt;</span> dtoClass <span class="op">:</span> dtoClasses<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>            SemanticMetadataReviewReport report <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">review</span><span class="op">(</span>dtoClass<span class="op">);</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>            <span class="fu">assertThat</span><span class="op">(</span>report<span class="op">.</span><span class="fu">issues</span><span class="op">())</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">as</span><span class="op">(</span><span class="st">&quot;Semantic metadata errors in %s&quot;</span><span class="op">,</span> dtoClass<span class="op">.</span><span class="fu">getSimpleName</span><span class="op">())</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">noneMatch</span><span class="op">(</span>issue <span class="op">-&gt;</span> issue<span class="op">.</span><span class="fu">severity</span><span class="op">()</span> <span class="op">==</span> SemanticMetadataIssueSeverity<span class="op">.</span><span class="fu">ERROR</span><span class="op">);</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também cada @ApiResource Controller contra seu ResponseDTO e FilterDTO (@ResourceIdentity 1:1, titleField self-reference, @QuickFilter + @UiSurface 360°):</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>        <span class="co">// SemanticMetadataReviewReport ctrlReport = reviewer.reviewResourceController(FuncionarioController.class, FuncionarioDTO.class, FuncionarioFilterDTO.class);</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(ctrlReport.issues()).noneMatch(issue -&gt; issue.severity() == SemanticMetadataIssueSeverity.ERROR);</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também o contrato de ordenação de cada ResponseDTO contra sua @Entity (Check 17 / PLAT-EVO-34):</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>        <span class="co">// SemanticMetadataReviewReport sortReport = reviewer.reviewSortContract(AssignmentResponseDTO.class, Assignment.class);</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(sortReport.issues()).noneMatch(issue -&gt; issue.severity() == SemanticMetadataIssueSeverity.ERROR);</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também cada OptionSourceRegistry (garantindo RESOURCE_ENTITY com subcontratos completos e detail kind=&quot;surface&quot;):</span></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>        <span class="co">// SemanticMetadataReviewReport regReport = reviewer.reviewOptionSourceRegistry(optionSourceRegistry);</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(regReport.issues()).noneMatch(issue -&gt; issue.severity() == SemanticMetadataIssueSeverity.ERROR);</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">responseDtosPassStaticExpressionValidation</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">&lt;</span><span class="bu">Class</span><span class="op">&lt;?&gt;&gt;</span> responseDtoClasses <span class="op">=</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>                <span class="co">// Liste aqui todos os ResponseDTO do host (que declaram @MicroVisualization / formulas)</span></span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>        <span class="fu">assertThat</span><span class="op">(</span>expressionValidator<span class="op">.</span><span class="fu">validateDtoClasses</span><span class="op">(</span>responseDtoClasses<span class="op">,</span> <span class="kw">true</span><span class="op">))</span></span>
-<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">as</span><span class="op">(</span><span class="st">&quot;Static expression issues in ResponseDTOs&quot;</span><span class="op">)</span></span>
-<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">isEmpty</span><span class="op">();</span></span>
-<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
-<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">registeredOptionSourcesArePublishedWithoutMismatch</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>        OptionSourceRegistry optionSourceRegistry <span class="op">=</span> OptionSourceRegistry<span class="op">.</span><span class="fu">empty</span><span class="op">();</span> <span class="co">// substitua pelo bean OptionSourceRegistry do host</span></span>
-<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>        OptionSourcePublicationInventory inventory <span class="op">=</span> OptionSourcePublicationInventory<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>                <span class="co">// Ex.: OptionSourcePublicationCandidate.of(&quot;department&quot;, ApiPaths.HumanResources.DEPARTMENTS, &quot;hr&quot;)</span></span>
-<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
-<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>        OptionSourcePublicationDiagnostics diagnostics <span class="op">=</span></span>
-<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">OptionSourcePublicationDiagnostics</span><span class="op">(</span>optionSourceRegistry<span class="op">,</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span>inventory<span class="op">));</span></span>
-<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>        <span class="fu">assertThat</span><span class="op">(</span>diagnostics<span class="op">.</span><span class="fu">unpublishedOrMismatched</span><span class="op">()).</span><span class="fu">isEmpty</span><span class="op">();</span></span>
-<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
-<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">filterableEntitiesHaveDatabaseIndexCoverage</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Ex.: FilterableIndexAdviceReport report = indexAdvisor.analyze(Funcionario.class, FuncionarioFilterDTO.class, funcionarioService.getStatsFieldRegistry());</span></span>
-<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(report.unresolvedPropertyPaths()).isEmpty();</span></span>
-<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(report.unindexedBtreeRecommendations()).isEmpty();</span></span>
-<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">XUiFieldSchemaRegistry</span><span class="op">;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">OptionSourceRegistry</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">diagnostics</span><span class="op">.</span><span class="im">OptionSourcePublicationCandidate</span><span class="op">;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">diagnostics</span><span class="op">.</span><span class="im">OptionSourcePublicationDiagnostics</span><span class="op">;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">diagnostics</span><span class="op">.</span><span class="im">OptionSourcePublicationInventory</span><span class="op">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">PraxisExpressionStaticValidator</span><span class="op">;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="kw">static</span><span class="im"> org</span><span class="op">.</span><span class="im">assertj</span><span class="op">.</span><span class="im">core</span><span class="op">.</span><span class="im">api</span><span class="op">.</span><span class="im">Assertions</span><span class="op">.</span><span class="im">assertThat</span><span class="op">;</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PraxisMetadataCompletenessTest <span class="op">{</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> SemanticMetadataReviewer reviewer <span class="op">=</span> <span class="kw">new</span> <span class="fu">SemanticMetadataReviewer</span><span class="op">();</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PraxisExpressionStaticValidator expressionValidator <span class="op">=</span> <span class="kw">new</span> <span class="fu">PraxisExpressionStaticValidator</span><span class="op">();</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> FilterableIndexAdvisor indexAdvisor <span class="op">=</span> <span class="kw">new</span> <span class="fu">FilterableIndexAdvisor</span><span class="op">();</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">controllersDtosAndOptionSourcesPassSemanticMetadataReview</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">&lt;</span><span class="bu">Class</span><span class="op">&lt;?&gt;&gt;</span> dtoClasses <span class="op">=</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>                <span class="co">// Liste aqui todos os ResponseDTO, CreateDTO, UpdateDTO, FilterDTO, DuplicateDraftDTO e CommandDTO do host</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="bu">Class</span><span class="op">&lt;?&gt;</span> dtoClass <span class="op">:</span> dtoClasses<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>            SemanticMetadataReviewReport report <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">review</span><span class="op">(</span>dtoClass<span class="op">);</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>            <span class="fu">assertThat</span><span class="op">(</span>report<span class="op">.</span><span class="fu">issues</span><span class="op">())</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">as</span><span class="op">(</span><span class="st">&quot;Semantic metadata errors in %s&quot;</span><span class="op">,</span> dtoClass<span class="op">.</span><span class="fu">getSimpleName</span><span class="op">())</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">noneMatch</span><span class="op">(</span>issue <span class="op">-&gt;</span> issue<span class="op">.</span><span class="fu">severity</span><span class="op">()</span> <span class="op">==</span> SemanticMetadataIssueSeverity<span class="op">.</span><span class="fu">ERROR</span><span class="op">);</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também cada @ApiResource Controller contra seu ResponseDTO e FilterDTO (@ResourceIdentity 1:1, titleField self-reference, @QuickFilter + @UiSurface 360°):</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>        <span class="co">// SemanticMetadataReviewReport ctrlReport = reviewer.reviewResourceController(FuncionarioController.class, FuncionarioDTO.class, FuncionarioFilterDTO.class);</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(ctrlReport.issues()).noneMatch(issue -&gt; issue.severity() == SemanticMetadataIssueSeverity.ERROR);</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também o contrato de ordenação de cada ResponseDTO contra sua @Entity (Check 17 / PLAT-EVO-34):</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>        <span class="co">// SemanticMetadataReviewReport sortReport = reviewer.reviewSortContract(AssignmentResponseDTO.class, Assignment.class);</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(sortReport.issues()).noneMatch(issue -&gt; issue.severity() == SemanticMetadataIssueSeverity.ERROR);</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também cada OptionSourceRegistry (garantindo RESOURCE_ENTITY com subcontratos completos e detail kind=&quot;surface&quot;):</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>        <span class="co">// SemanticMetadataReviewReport regReport = reviewer.reviewOptionSourceRegistry(optionSourceRegistry);</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(regReport.issues()).noneMatch(issue -&gt; issue.severity() == SemanticMetadataIssueSeverity.ERROR);</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Valide também as chaves top-level emitidas em x-ui contra o contrato empacotado no starter:</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(XUiFieldSchemaRegistry.findUnknownTopLevelKeys(xuiMap)).isEmpty();</span></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">responseDtosPassStaticExpressionValidation</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">&lt;</span><span class="bu">Class</span><span class="op">&lt;?&gt;&gt;</span> responseDtoClasses <span class="op">=</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>                <span class="co">// Liste aqui todos os ResponseDTO do host (que declaram @MicroVisualization / formulas)</span></span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>        <span class="fu">assertThat</span><span class="op">(</span>expressionValidator<span class="op">.</span><span class="fu">validateDtoClasses</span><span class="op">(</span>responseDtoClasses<span class="op">,</span> <span class="kw">true</span><span class="op">))</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">as</span><span class="op">(</span><span class="st">&quot;Static expression issues in ResponseDTOs&quot;</span><span class="op">)</span></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">isEmpty</span><span class="op">();</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">registeredOptionSourcesArePublishedWithoutMismatch</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>        OptionSourceRegistry optionSourceRegistry <span class="op">=</span> OptionSourceRegistry<span class="op">.</span><span class="fu">empty</span><span class="op">();</span> <span class="co">// substitua pelo bean OptionSourceRegistry do host</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>        OptionSourcePublicationInventory inventory <span class="op">=</span> OptionSourcePublicationInventory<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>                <span class="co">// Ex.: OptionSourcePublicationCandidate.of(&quot;department&quot;, ApiPaths.HumanResources.DEPARTMENTS, &quot;hr&quot;)</span></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>        OptionSourcePublicationDiagnostics diagnostics <span class="op">=</span></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">OptionSourcePublicationDiagnostics</span><span class="op">(</span>optionSourceRegistry<span class="op">,</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span>inventory<span class="op">));</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>        <span class="fu">assertThat</span><span class="op">(</span>diagnostics<span class="op">.</span><span class="fu">unpublishedOrMismatched</span><span class="op">()).</span><span class="fu">isEmpty</span><span class="op">();</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Test</span></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> <span class="fu">filterableEntitiesHaveDatabaseIndexCoverage</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Ex.: FilterableIndexAdviceReport report = indexAdvisor.analyze(Funcionario.class, FuncionarioFilterDTO.class, funcionarioService.getStatsFieldRegistry());</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(report.unresolvedPropertyPaths()).isEmpty();</span></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        <span class="co">// assertThat(report.unindexedBtreeRecommendations()).isEmpty();</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <hr />
 <h2
 id="protocolo-de-descoberta-profunda-de-domínio-e-síntese-relacional-além-do-óbvio">4.
@@ -1804,11 +1823,19 @@ HTTP/JPA</h4>
 <code>AbstractBulkGovernedResourceController&lt;R, ID, F, C, U&gt;</code>:
 a base publica as nove rotas de avaliação, confirmação, propostas,
 execuções, resultados e cancelamento no envelope
-<code>RestApiResponse.data</code>/<code>_links</code>. Declarar
-<code>@BulkResourceOperations</code> e o PUT unitário
-<code>UPDATE_SOURCE</code> com <code>operationId</code> explícito,
-preservando campos protegidos. Compor <code>JpaResourceBulkEngine</code>
-com <code>AbstractBaseResourceService.bulkDomainAdapter</code>,
+<code>RestApiResponse.data</code>/<code>_links</code> e anexa
+automaticamente os beans <code>BulkAuthorizationGuard</code> via
+<code>attachDefaultAuthorizationGuards(...)</code> (executando em modo
+<em>fail-closed</em> nas etapas <code>authorizeProposalAdmission</code>,
+<code>authorizeCohortSelection</code> — incluindo guarda pré-carga de
+coortes <code>QUERY</code> —, <code>authorizeConfirmation</code> e
+<code>authorizeItemExecution</code>, além de captura
+<code>rawTree</code> para <em>preview</em> <code>dryRun</code> não
+persistente mascarado). Declarar <code>@BulkResourceOperations</code> e
+o PUT unitário <code>UPDATE_SOURCE</code> com <code>operationId</code>
+explícito, preservando campos protegidos. Compor
+<code>JpaResourceBulkEngine</code> com
+<code>AbstractBaseResourceService.bulkDomainAdapter</code>,
 infraestrutura e política de autorização do host. A avaliação usa
 candidato destacado em <code>REPEATABLE_READ</code>; a confirmação usa o
 update versionado sob lock e o kernel de recibos duráveis.</p>
@@ -2068,8 +2095,11 @@ satisfazer os <strong>17 critérios de completude</strong> abaixo,
 validados no projeto consumidor pelo <strong>Gate JUnit Nativo</strong>
 (<code>SemanticMetadataReviewer</code>,
 <code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>,
 <code>OptionSourcePublicationDiagnostics</code> e
-<code>FilterableIndexAdvisor</code>): 1. <strong>Checks 1 a 3
+<code>FilterableIndexAdvisor</code>, além da aplicação de
+governança/mascaramento em runtime via <code>_fieldAccess</code> /
+<code>ResourceGovernanceInterceptor</code>): 1. <strong>Checks 1 a 3
 (<code>Entity-to-DTO Coverage</code>, <code>5..10 Table Columns</code>,
 <code>@UISchema</code> Editorial):</strong> 100% das colunas de negócio
 da <code>@Entity</code> mapeadas no <code>ResponseDTO</code>; entre

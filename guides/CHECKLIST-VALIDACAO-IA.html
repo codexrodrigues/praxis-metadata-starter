@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -337,7 +338,10 @@ usa <code>@Filterable</code> com matriz rica de operadores
 <code>relation = "..."</code> explicito (ex.: <code>statusIn</code>
 -&gt; <code>relation = "status"</code>, <code>departamentoId</code>
 -&gt; <code>relation = "departamento.id"</code>)</li>
-<li><code>/filter</code> e <code>/filter/cursor</code> respeitam sort e
+<li><code>/filter</code> e <code>/filter/cursor</code> respeitam
+<code>ResourceSortRegistry</code> (<em>fail-closed</em>, incluindo
+<code>LEFT JOIN</code> sort e rejeição
+<code>400 INVALID_SORT_FIELD</code> para propriedades não ordenáveis) e
 limites</li>
 <li><code>/locate</code> retorna resposta coerente</li>
 </ul>
@@ -377,10 +381,13 @@ raw legado)</li>
 <code>FieldControlType</code>, <code>group</code>, <code>order</code>,
 <code>icon</code> em <code>snake_case</code> minusculo,
 <code>NumericFormat</code>, <code>optionItems = {@UiOption(...)}</code>
-/ <code>optionEnum</code> em opcoes fechadas) e
-<code>@DomainGovernance</code>
+/ <code>optionEnum</code> em opcoes fechadas), annotations tipadas
+<code>@UiFormat</code>/<code>@UiRange</code>/<code>@UiPresentation</code>/<code>@UiDateRange</code>/<code>@UiInlineOverlay</code>
+e <code>@DomainGovernance</code>
 (<code>preset = DomainGovernancePreset.*</code>,
-<code>exportable</code>, <code>@AiUsagePolicy</code>) +
+<code>exportable</code>, <code>@AiUsagePolicy</code>, enforcement
+runtime em <code>_fieldAccess</code> via
+<code>ResourceGovernanceInterceptor</code>) +
 <code>@DomainLineage</code> (quando projetado de entidade, sem
 enfraquecer a governanca da origem — validado pelo gate <code>P50</code>
 <code>lineage-governance-weakened</code>)</li>
@@ -394,10 +401,12 @@ validado por
 <code>@DeterminationOutput("campo")</code> e usado no lugar de pares
 redundantes <code>response == field</code></li>
 <li><code>SemanticMetadataReviewer</code> (<code>review</code>,
-<code>reviewResourceController</code>,
+<code>reviewResourceController</code>, <code>reviewSortContract</code>,
 <code>reviewOptionSourceRegistry</code>,
 <code>reviewStrictGovernance</code>, <code>reviewResourceFacts</code>),
 <code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code>
+(<code>findUnknownTopLevelKeys</code>),
 <code>OptionSourcePublicationDiagnostics</code> e
 <code>FilterableIndexAdvisor</code> passam sem violacoes no teste JUnit
 do host</li>
@@ -455,11 +464,20 @@ nenhum campo valido sobrar</li>
 </ul>
 <h2 id="referencias-publicas">Referencias publicas</h2>
 <ul>
-<li>guias principais: <code>GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</code>,
-<code>GUIA-02-AI-BACKEND-CRUD-METADATA.md</code>,
-<code>GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md</code></li>
-<li>views / somente leitura: <code>READ-ONLY-VIEWS.md</code></li>
-<li>exportacao de colecoes: <code>COLLECTION-EXPORT.md</code></li>
+<li>guias principais: <a
+href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
+Blueprint Completo (20 Pilares)</a>, <a
+href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Aplicação
+Nova</a>, <a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 —
+Recurso Metadata-Driven</a>, <a
+href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Frontend
+Angular</a></li>
+<li>conceitos fundamentais: <a href="../concepts/index.html">Hub de
+Conceitos Fundamentais</a></li>
+<li>views / somente leitura: <a href="READ-ONLY-VIEWS.html">Recursos
+Somente Leitura</a></li>
+<li>exportacao de colecoes: <a href="COLLECTION-EXPORT.html">Exportação
+de Coleções</a></li>
 <li>repositorio Git do runtime Angular:
 <code>https://github.com/codexrodrigues/praxis-ui-angular</code></li>
 <li>pacotes npm relevantes: <code>@praxisui/core</code>,

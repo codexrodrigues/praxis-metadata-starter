@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -298,13 +299,22 @@ usando:</p>
 <li>se o host ficar atras de proxy/gateway,
 <code>app.openapi.internal-base-url</code> decidido e validado</li>
 </ul>
-<p>Referencias obrigatorias:</p>
+<p>Referências obrigatórias:</p>
 <ul>
-<li><code>docs/architecture-overview.md</code></li>
-<li><code>docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</code></li>
-<li><code>docs/guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md</code></li>
-<li><code>docs/technical/PILOT-READINESS-CHECKLIST.md</code></li>
-<li><code>docs/technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.md</code></li>
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a></li>
+<li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
+Blueprint Completo (20 Pilares)</a></li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Aplicação
+Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Recurso
+Metadata-Driven</a></li>
+<li><a href="../technical/PILOT-READINESS-CHECKLIST.html">Checklist de
+Prontidão do Piloto</a></li>
+<li><a
+href="../technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.html">Rollback e
+Observabilidade do Piloto</a></li>
 </ul>
 <h2 id="como-escolher-o-recurso-piloto">Como escolher o recurso
 piloto</h2>
@@ -367,16 +377,24 @@ resource-oriented.</li>
 <li>Adicionar <code>@ResourceIntent</code>, <code>@UiSurface</code> e
 <code>@WorkflowAction</code> so onde houver operacao real
 correspondente.</li>
-<li>Validar discovery:
+<li>Validar discovery, governança e contrato estático:
 <ul>
 <li><code>/schemas/filtered</code></li>
 <li><code>/schemas/catalog</code></li>
+<li><code>/schemas/domain?strict=true</code> (com
+<code>@DomainGovernance</code> e <code>@DomainLineage</code>)</li>
 <li><code>/schemas/surfaces</code></li>
 <li><code>/schemas/actions</code></li>
 <li><code>GET /{resource}/capabilities</code></li>
 <li><code>GET /{resource}/{id}/capabilities</code></li>
+<li><code>GET /praxis/cockpit</code></li>
 </ul></li>
-<li>Rodar a suite focal do host e o checklist de prontidao.</li>
+<li>Rodar a suite focal do host (incluindo
+<code>ResourceSortRegistry</code> <em>fail-closed</em> e o gate estático
+JUnit com <code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code>,
+<code>XUiFieldSchemaRegistry</code> e
+<code>FilterableIndexAdvisor</code>) e o checklist de prontidão.</li>
 </ol>
 <h2 id="semantica-contextual-de-availability">Semantica contextual de
 availability</h2>

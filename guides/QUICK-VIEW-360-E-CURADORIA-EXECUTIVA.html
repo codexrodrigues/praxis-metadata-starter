@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -698,24 +699,30 @@ inexistente, sem <code>previewSurfaceId</code> preenchido, campo
 ou <code>surfaceId</code>/<code>previewSurfaceId</code> não publicado
 como <code>@UiSurface</code>
 (<code>VIEW</code>/<code>READ_PROJECTION</code>) no Controller;</li>
-<li><code>quick-filter-legacy-filter-deprecated</code>,
-<code>quick-filter-field-not-filterable</code>,
-<code>select-options-legacy-string-deprecated</code>,
-<code>select-options-mutual-exclusivity</code>,
-<code>ui-option-duplicate-value</code>,
-<code>ui-option-label-invalid</code>,
-<code>ui-option-icon-not-snake-case</code>,
-<code>bulk-protected-field-conflicts-with-bulk-editable</code>,
-<code>reactive-determination-output-redundant-explicit-pair</code> e
-<code>calculation-trail-duplicate-parcel-expression</code>: validações
-das Ondas 1–3 para filtros rápidos tipados
-(<code>@FilterCriterion</code>), opções fechadas tipadas
-(<code>@UiOption</code> / <code>optionEnum</code> /
-<code>PraxisUiOptionEnum</code>), integridade de campos em lote,
-shorthand <code>@DeterminationOutput("campo")</code> e
-<code>@CalculationMemory</code>
-(<code>steps = {@CalculationStep(...)}</code>) sem parcelas
-duplicadas.</li>
+<li><code>quick-filter-target-field-not-filterable</code>,
+<code>quick-filter-criteria-and-filter-conflict</code>,
+<code>quick-filter-count-insufficient</code>,
+<code>quick-filter-label-sentence-like</code>,
+<code>quick-filter-icon-not-snake-case</code>: validações tipadas de
+<code>@QuickFilter</code>
+(<code>criteria = @FilterCriterion(...)</code>) e proteção contra uso de
+string JSON legada (<code>filter</code>);</li>
+<li><code>uischema-options-source-conflict</code>,
+<code>uischema-option-duplicate-value</code>,
+<code>uischema-option-label-blank</code>,
+<code>uischema-option-label-looks-like-sentence</code>,
+<code>uischema-option-icon-invalid</code>,
+<code>uischema-option-enum-invalid</code>: validações de opções fechadas
+tipadas (<code>@UiOption</code> / <code>optionEnum</code> /
+<code>PraxisUiOptionEnum</code>);</li>
+<li><code>bulk-protected-field-conflicts-with-bulk-editable</code>:
+integridade entre <code>protectedUpdateFields</code> e
+<code>@BulkEditable</code>;</li>
+<li>Além disso, expressões em <code>@CalculationMemory</code>
+(<code>steps = {@CalculationStep(...)}</code>),
+<code>@MicroVisualization</code> e <code>conditionalReadOnly</code> são
+validadas estaticamente em tempo de teste por
+<code>PraxisExpressionStaticValidator</code>.</li>
 </ul></li>
 </ul>
 <h3
@@ -822,6 +829,13 @@ geração e o digest antes de ler o item e volta a validá-los antes de
 responder. A autorização, a projeção dos campos e a disponibilidade dos
 destinos rodam fora do lock dos documentos. Uma mudança de publicação
 durante essa leitura invalida a resposta.</p>
+<h2 id="referências">Referências</h2>
+<ul>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
+Authoring</a></li>
+<li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
+Semântico de Recursos</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -454,8 +455,8 @@ Entrada:
 <h2 id="dependencias-frontend-minimas">Dependencias frontend
 minimas</h2>
 <p>Para um fluxo completo de recurso na linha ativa
-<code>@praxisui/*</code> (<code>9.0.0-beta.*</code> /
-<code>latest</code> correspondente ao trem Angular do host):</p>
+<code>@praxisui/*</code> (<code>10.0.0-rc.*</code> / <code>latest</code>
+correspondente ao trem Angular do host):</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> i @angular/animations @angular/cdk @angular/material</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> i @praxisui/core @praxisui/table @praxisui/dynamic-form @praxisui/crud @praxisui/dynamic-fields</span></code></pre></div>
@@ -469,10 +470,18 @@ dependencies da linha <code>@praxisui/*</code> adotada (que pode incluir
 <code>@google/generative-ai</code>).</p>
 <p>Referencia de linha ativa:</p>
 <ul>
-<li><code>praxis-metadata-starter</code>: linha <code>9.x</code>
-(<code>9.0.0-rc.*</code> ou estavel mais recente no Maven Central)</li>
-<li><code>@praxisui/*</code>: linha <code>9.0.0-beta.*</code> no npm
-(<code>dist-tag=latest</code>)</li>
+<li><code>praxis-metadata-starter</code>: linha <code>8.x</code>
+(<code>8.0.0-rc.225</code> ou estavel mais recente no Maven
+Central)</li>
+<li><code>@praxisui/*</code>: linha <code>10.0.0-rc.*</code> no npm
+(<code>dist-tag=latest</code>, 22 pacotes)</li>
+<li>Conceitos fundamentais e contratos consumidos pelo runtime
+(incluindo <code>x-ui.sortable</code> via
+<code>ResourceSortRegistry</code>, <code>_fieldAccess</code> para
+mascaramento/read-only server-side, <code>emptyText</code> vs
+<code>fallbackText</code> em <code>@MicroVisualization</code> e
+annotations tipadas <code>x-ui</code>): consulte o <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a>.</li>
 </ul>
 <h2 id="contratos-canonicos-de-runtime">Contratos canonicos de
 runtime</h2>

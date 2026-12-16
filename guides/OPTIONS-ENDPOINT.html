@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -345,7 +346,7 @@ option-sources</h1>
 <p><strong>Autoria de caminhos:</strong> use constantes de compilação do
 <code>ApiPaths</code> do host em controllers, DTOs/FilterDTOs, comandos
 e registro de fontes; não espalhe caminhos de lookup. Consulte <a
-href="API-PATHS-E-OPTION-SOURCES.md">Caminhos de API e fontes de
+href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes de
 opções</a>.</p>
 </blockquote>
 <p>Guia canonico para publicar selects metadata-driven no
@@ -688,8 +689,8 @@ sao validadas antes do provider; providers externos nao recebem
 <li><code>unknown source</code> retorna <code>404</code></li>
 </ul>
 <p>Para fontes executadas por providers externos, veja tambem <a
-href="OPTION-SOURCE-PROVIDER-SPI.md">Implementando OptionSourceProvider
-externo</a>.</p>
+href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
+OptionSourceProvider externo</a>.</p>
 <h2 id="suporte-atual-e-limites">Suporte atual e limites</h2>
 <p>Cobertura confirmada hoje:</p>
 <ul>
@@ -955,11 +956,15 @@ descriptors inválidos (ex.: <code>key</code> nula) lançam
 <ul>
 <li><p><strong>Filtro de Opções</strong>:</p>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/resource/option-sources/universo/options/filter&quot;</span> <span class="dt">\</span></span>
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/resource/option-sources/universo/options/filter?page=0&amp;size=10&quot;</span> <span class="dt">\</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;search&quot;: &quot;Empresa&quot;, &quot;page&quot;: 0, &quot;size&quot;: 10}&#39;</span></span></code></pre></div>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;search&quot;: &quot;Empresa&quot;, &quot;filter&quot;: {}}&#39;</span></span></code></pre></div>
 <p>Esperado: <code>Page&lt;OptionDTO&gt;</code> com <code>id</code>,
-<code>label</code>.</p></li>
+<code>label</code> (<code>page</code>, <code>size</code> e
+<code>sort</code> são parâmetros de query; <code>filter</code>,
+<code>filters</code>, <code>search</code>, <code>searchStrategy</code>,
+<code>sort</code> e <code>includeIds</code> compõem
+<code>OptionSourceFilterRequest</code>).</p></li>
 <li><p><strong>Reidratação por IDs</strong>:</p>
 <div class="sourceCode" id="cb11"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/api/resource/option-sources/universo/options/by-ids?ids=1&amp;ids=2&quot;</span></span></code></pre></div>
@@ -989,30 +994,36 @@ normalização.</li>
 </ul>
 <h2 id="exemplos-avançados">Exemplos Avançados</h2>
 <h3 id="integrando-com-statsfieldregistry">Integrando com
-StatsFieldRegistry</h3>
-<p>Para <code>DISTINCT_DIMENSION</code>, o executor pode usar
-<code>StatsFieldRegistry</code> como backend:</p>
+<code>StatsFieldRegistry</code></h3>
+<p>Para <code>DISTINCT_DIMENSION</code>, o
+<code>StatsFieldRegistry</code> imutável do recurso fornece os caminhos
+estatísticos elegíveis que alimentam o executor de option-sources:</p>
 <div class="sourceCode" id="cb14"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// No service, registre no StatsFieldRegistry primeiro</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>statsFieldRegistry<span class="op">.</span><span class="fu">register</span><span class="op">(</span>VwAnalyticsFolhaPagamento<span class="op">.</span><span class="fu">class</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">);</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="co">// Depois, no OptionSourceRegistry</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>OptionSourceDescriptor descriptor <span class="op">=</span> <span class="kw">new</span> <span class="fu">OptionSourceDescriptor</span><span class="op">(</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;universo&quot;</span><span class="op">,</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    OptionSourceType<span class="op">.</span><span class="fu">DISTINCT_DIMENSION</span><span class="op">,</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">// ... outros campos</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="op">);</span></span></code></pre></div>
-<p>Isso permite reaproveitar lógica de stats para options.</p>
-<h3 id="customizando-optiondto-com-extra">Customizando OptionDTO com
-Extra</h3>
-<p>Para adicionar metadados (ex.: count de ocorrências):</p>
+class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// No service, construa o StatsFieldRegistry via builder imutável</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">)</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Em seguida, registre a fonte no OptionSourceRegistry com OptionSourceType.DISTINCT_DIMENSION</span></span></code></pre></div>
+<p>Isso reaproveita a governança e os mapeamentos de caminho definidos
+para stats nas opções filtradas.</p>
+<h3 id="customizando-optiondto-com-extra">Customizando
+<code>OptionDTO</code> com <code>extra</code></h3>
+<p>O contrato
+<code>OptionDTO&lt;ID&gt;(ID id, String label, Map&lt;String, Object&gt; extra)</code>
+é um <code>record</code> Java imutável. Para enriquecer opções com
+metadados adicionais (ex.: <code>count</code> de ocorrências), construa
+um novo <code>OptionDTO</code> dentro de um
+<code>OptionSourceProvider</code> customizado (consulte <a
+href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
+OptionSourceProvider externo</a>):</p>
 <div class="sourceCode" id="cb15"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">// No service, sobrescreva filterOptionSourceOptions</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> Page<span class="op">&lt;</span>OptionDTO<span class="op">&gt;</span> <span class="fu">filterOptionSourceOptions</span><span class="op">(</span><span class="bu">String</span> sourceKey<span class="op">,</span> GenericFilterDTO filter<span class="op">,</span> <span class="bu">Pageable</span> pageable<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Lógica customizada</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> options<span class="op">.</span><span class="fu">map</span><span class="op">(</span>option <span class="op">-&gt;</span> option<span class="op">.</span><span class="fu">withExtra</span><span class="op">(</span><span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;count&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)));</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+class="sourceCode java"><code class="sourceCode java"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Em um OptionSourceProvider customizado, retorne OptionDTO com extra preenchido:</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> enriched <span class="op">=</span> options<span class="op">.</span><span class="fu">map</span><span class="op">(</span>option <span class="op">-&gt;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> OptionDTO<span class="op">&lt;&gt;(</span>option<span class="op">.</span><span class="fu">id</span><span class="op">(),</span> option<span class="op">.</span><span class="fu">label</span><span class="op">(),</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;count&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)));</span></span></code></pre></div>
 <h3 id="optionsource-como-contrato-canonico"><code>optionSource</code>
 Como Contrato Canonico</h3>
 <p>Forma baseada em endpoint direto:</p>

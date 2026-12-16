@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Operações em Lote Governadas (Protocolo em 2 Fases e 3 Modos)</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">Operações em Lote Governadas (Protocolo em 2 Fases e 3
+Modos)</h1>
+</header>
+<h1
+id="operações-em-lote-governadas-protocolo-em-2-fases-e-3-modos">Operações
+em Lote Governadas (Protocolo em 2 Fases e 3 Modos)</h1>
+<h2 id="por-que-operações-coletivas-exigem-protocolo-próprio">Por Que
+Operações Coletivas Exigem Protocolo Próprio</h2>
+<p>Em sistemas corporativos convencionais, alterações em massa costumam
+ser implementadas de duas formas frágeis: laços de <code>PUT</code>
+disparados pelo frontend sem atomicidade nem prévia de impacto, ou
+scripts/endpoints opacos que gravam direto sem validar versão
+concorrente, escopo de linha ou autoridade por registro.</p>
+<p>Na <strong>Praxis Platform</strong>, operações em lote seguem um
+<strong>protocolo declarativo em 2 fases e 3 modos canônicos
+(<code>BulkMode</code>)</strong>, publicado automaticamente para o
+runtime <code>@praxisui/*</code>, para <code>/praxis/cockpit</code> e
+para orquestradores, sem exigir código ad hoc por tela.</p>
+<hr />
+<h2 id="os-3-modos-canônicos-bulkmode">1. Os 3 Modos Canônicos
+(<code>BulkMode</code>)</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Modo (<code>BulkMode</code>)</th>
+<th>Quando Usar</th>
+<th>Como Funciona no Contrato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>UNIFORM_UPDATE</code></strong></td>
+<td>Padronizar o mesmo conjunto de valores em dezenas ou milhares de
+registros (ex.: alterar departamento, turno, centro de custo, gestor ou
+parâmetro operacional).</td>
+<td>Os campos elegíveis são marcados com <code>@BulkEditable</code> no
+DTO. A coorte pode ser selecionada explicitamente
+(<code>EXPLICIT</code>) ou por critério de filtro (<code>QUERY</code>
+via <code>FilterDTO</code>).</td>
+</tr>
+<tr>
+<td><strong><code>PER_ITEM_UPDATE</code></strong></td>
+<td>Editar valores <strong>distintos por registro</strong> dentro de uma
+mesma revisão em grade/planilha (ex.: ajustar e-mails, telefones,
+limites individuais, códigos externos ou datas específicas de vários
+itens na mesma confirmação).</td>
+<td>Cada item da proposta transporta seu próprio patch tipado (incluindo
+suporte a <code>allowClear</code> quando o campo declara
+<code>@Schema(nullable = true)</code>).</td>
+</tr>
+<tr>
+<td><strong><code>DOMAIN_COMMAND</code></strong></td>
+<td>Executar atos coletivos de negócio que mudam estado ou disparam
+efeitos transacionais de domínio (ex.: aprovar pedidos em lote,
+suspender itens, realocar unidades).</td>
+<td>Combina <code>@WorkflowAction(scope = ActionScope.COLLECTION)</code>
+com
+<code>@BulkOperation(mode = BulkMode.DOMAIN_COMMAND, evaluationOperationId = ...)</code>,
+suportando execução por item ou atômica.</td>
+</tr>
+</tbody>
+</table>
+<p>Para proteger atributos sensíveis ou exclusivos de workflow contra
+mutação em lote, o controller declara
+<code>@BulkResourceOperations(protectedUpdateFields = {...})</code> —
+nunca listando um campo que já possua <code>@BulkEditable</code>
+(conflito bloqueado estaticamente).</p>
+<hr />
+<h2
+id="o-protocolo-em-2-fases-evaluation-proposal-confirm-execution-results">2.
+O Protocolo em 2 Fases
+(<code>evaluation → proposal → confirm → execution / results</code>)</h2>
+<p><code>AbstractBulkGovernedResourceController</code> publica <strong>9
+rotas canônicas</strong> para cobrir avaliação não mutante, consulta
+paginada de propostas, confirmação idempotente, acompanhamento de
+execução e cancelamento:</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant UI as &quot;UI / Cliente (@praxisui/*)&quot;
+    participant Ctrl as &quot;AbstractBulkGovernedResourceController&quot;
+    participant Engine as &quot;JpaResourceBulkEngine + BulkAuthorizationGuard&quot;
+    participant Store as &quot;Proposal &amp; Execution Store (Locks / Fencing)&quot;
+
+    UI-&gt;&gt;Ctrl: &quot;1. POST /bulk/update/evaluation (ou /bulk/update-items/evaluation)&quot;
+    Ctrl-&gt;&gt;Engine: &quot;Avalia sob REPEATABLE_READ + guarda de escopo pré-carga&quot;
+    Engine-&gt;&gt;Store: &quot;Congela coorte, calcula preview (mascarado) e intentionFingerprint&quot;
+    Ctrl--&gt;&gt;UI: &quot;200 OK: proposalId + resumo (sem persistir domínio)&quot;
+    UI-&gt;&gt;Ctrl: &quot;1b. GET /bulk/proposals/{proposalId}[/results] (preview paginado)&quot;
+    UI-&gt;&gt;Ctrl: &quot;2. POST /bulk/update (ou /bulk/update-items) + Idempotency-Key&quot;
+    Ctrl-&gt;&gt;Engine: &quot;Revalida domínio, authorizeItemExecution, proposalGuardAttributes e If-Match&quot;
+    Engine-&gt;&gt;Store: &quot;Grava recibo durável e executa item a item (ou atômico) com lock&quot;
+    Ctrl--&gt;&gt;UI: &quot;200 OK: BulkExecution (síncrona ou execução durável)&quot;
+    UI-&gt;&gt;Ctrl: &quot;3. GET /bulk/executions/{executionId}[/results] ou POST .../cancel&quot;</code></pre>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Etapa do Protocolo</th>
+<th>Rota Canônica sob <code>/{resource}</code></th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Avaliação Uniforme</strong></td>
+<td><code>POST /bulk/update/evaluation</code></td>
+<td>Avalia alterações uniformes (<code>EXPLICIT</code> ou
+<code>QUERY</code>) sem alterar o domínio.</td>
+</tr>
+<tr>
+<td><strong>Confirmação Uniforme</strong></td>
+<td><code>POST /bulk/update</code> <em>(header
+<code>Idempotency-Key</code>)</em></td>
+<td>Confirma a proposta uniforme retida com revalidação item a
+item.</td>
+</tr>
+<tr>
+<td><strong>Avaliação por Item</strong></td>
+<td><code>POST /bulk/update-items/evaluation</code></td>
+<td>Avalia patches individuais distintos por registro selecionado.</td>
+</tr>
+<tr>
+<td><strong>Confirmação por Item</strong></td>
+<td><code>POST /bulk/update-items</code> <em>(header
+<code>Idempotency-Key</code>)</em></td>
+<td>Confirma a proposta por item com lock, versão e recibo durável.</td>
+</tr>
+<tr>
+<td><strong>Leitura da Proposta</strong></td>
+<td><code>GET /bulk/proposals/{proposalId}</code></td>
+<td>Retorna o resumo autorizado da proposta gerada.</td>
+</tr>
+<tr>
+<td><strong>Itens da Proposta</strong></td>
+<td><code>GET /bulk/proposals/{proposalId}/results</code></td>
+<td>Lista o preview paginado por cursor AEAD (<code>size</code>,
+<code>after</code>).</td>
+</tr>
+<tr>
+<td><strong>Status da Execução</strong></td>
+<td><code>GET /bulk/executions/{executionId}</code></td>
+<td>Consulta o estado agregado de uma execução em lote.</td>
+</tr>
+<tr>
+<td><strong>Recibos da Execução</strong></td>
+<td><code>GET /bulk/executions/{executionId}/results</code></td>
+<td>Lista recibos por item paginados por cursor AEAD sob autorização
+atual.</td>
+</tr>
+<tr>
+<td><strong>Cancelamento</strong></td>
+<td><code>POST /bulk/executions/{executionId}/cancel</code></td>
+<td>Solicita cancelamento terminal governado após autorização do
+alvo.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="garantias-estruturais-do-protocolo">Garantias Estruturais do
+Protocolo</h3>
+<ul>
+<li><strong>Prévia não mutante em <code>REPEATABLE_READ</code>:</strong>
+na Fase 1 (<code>evaluation → proposal</code>),
+<code>JpaResourceBulkEngine</code> aplica a guarda de escopo
+(<code>ResourceFilterAccessScope</code> /
+<code>BulkAuthorizationGuard</code>) antes de carregar versões
+correntes, descarta mutações acidentais de avaliação e gera um preview
+paginado respeitando mascaramento LGPD e <code>attributeId</code>
+canônico.</li>
+<li><strong>Coorte congelada (<code>QUERY</code>) e proteção
+multi-réplica:</strong> seleções por filtro congelam a população exata
+na avaliação (inclusive para checagem de versões correntes e exclusões);
+<code>proposalGuardAttributes</code> e
+<code>authorizeItemExecution</code> validam integridade entre avaliação
+e confirmação mesmo entre múltiplas réplicas.</li>
+<li><strong>Idempotência e isolamento de falhas na confirmação:</strong>
+a Fase 2 exige <code>Idempotency-Key</code>, lock pessimista/versão por
+item e <em>fencing</em> por unidade. Falhas funcionais
+(<code>CONFLICT</code>, <code>INVALID</code>, <code>DENIED</code>)
+revertem apenas o item afetado e registram o motivo sem abortar os itens
+válidos seguintes.</li>
+<li><strong>Read model seguro e cancelamento:</strong> resultados
+paginados usam cursores autenticados (AEAD) e permanecem sujeitos à
+autorização atual do leitor; execuções em andamento suportam
+cancelamento terminal governado.</li>
+</ul>
+<hr />
+<h2 id="lifecycle-governado-de-publicação-openapi">3. Lifecycle
+Governado de Publicação OpenAPI</h2>
+<p>Quando o host habilita o módulo opcional de lifecycle
+(<code>BulkOperationLifecycleAutoConfiguration</code>), propostas
+pendentes são protegidas por <strong>fotografia imutável de
+OpenAPI</strong> (<code>BulkOpenApiGuardMode.GLOBAL_STRICT</code> ou
+<code>BULK_SCOPED</code>, administrado via
+<code>BulkPublicationAdminController</code>), garantindo que alterações
+de contrato durante uma janela de lote não corrompam silenciosamente
+propostas já avaliadas.</p>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a href="../guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor
+Declarativo de Operações em Lote (Bulk SDK)</a></li>
+<li><a href="../technical/BULK-COMPOSITION-GUIDE.html">Guia de
+Composição de Lote (<code>BULK-COMPOSITION-GUIDE</code>)</a></li>
+<li><a href="semantic-resource-model.html">Modelo Semântico de
+Recursos</a></li>
+<li><a href="domain-governance-lineage-and-authz.html">Governança de
+Domínio, Linhagem e Autorização Zero-Blueprint</a></li>
+<li>Especificações: <a href="../spec/BULK-PROTOCOL-INPUT.html">Protocolo
+de Entrada</a> · <a href="../spec/BULK-PROTOCOL-RESULTS.html">Propostas
+e Resultados</a> · <a
+href="../spec/BULK-OPERATION-LIFECYCLE.html">Lifecycle
+Governado</a></li>
+</ul>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Rules Engines and Specifications</title>
+  <title>Motores de Regras, Especificações JPA e Determinações Reativas</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,73 +273,196 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Rules Engines and Specifications</h1>
+<h1 class="title">Motores de Regras, Especificações JPA e Determinações
+Reativas</h1>
 </header>
-<h1 id="rules-engines-and-specifications">Rules Engines and
-Specifications</h1>
+<h1
+id="motores-de-regras-especificações-jpa-e-determinações-reativas">Motores
+de Regras, Especificações JPA e Determinações Reativas</h1>
 <h2 id="definição">Definição</h2>
-<p>O padrão <strong>Specification</strong> e motores de regras
-declarativas permitem expressar critérios de filtragem, visibilidade
-condicional, obrigatoriedade dinâmica e elegibilidade de ações como
-estruturas de dados composáveis e auditáveis, evitando ramificações
-<code>if/else</code> espalhadas entre frontend e backend.</p>
-<h2 id="como-o-praxis-metadata-starter-implementa">Como o
-<code>praxis-metadata-starter</code> implementa</h2>
-<p>O starter aplica especificações e regras declarativas em três frentes
-complementares:</p>
-<ol type="1">
-<li><strong>Consultas dinâmicas tipadas (<code>@Filterable</code> +
-<code>GenericSpecificationsBuilder</code>)</strong>:
+<p>Em sistemas corporativos complexos, critérios de pesquisa,
+condicionais de formulário, cálculos prévios e invariantes de negócio
+degeneram rapidamente quando codificados como <code>if/else</code>
+imperativos espalhados entre frontend, controllers e services. A
+<strong>Praxis Platform</strong> unifica esse problema em <strong>cinco
+mecanismos declarativos, tipados e determinísticos</strong>, mantendo
+separação rigorosa entre <strong>regras de negócio
+(<code>BUSINESS</code>)</strong> e <strong>políticas de acesso
+(<code>AUTHORIZATION</code>)</strong>.</p>
+<hr />
+<h2 id="separação-ortogonal-decisionkind-business-vs-authorization">1.
+Separação Ortogonal: <code>decisionKind = BUSINESS</code> vs
+<code>AUTHORIZATION</code></h2>
+<pre class="mermaid"><code>sequenceDiagram
+    participant Req as &quot;Requisição HTTP&quot;
+    participant PEP as &quot;PEP 15 Etapas (praxis-authz-starter + OPA)&quot;
+    participant Rules as &quot;Passo 12: praxis-rules-engine (BUSINESS)&quot;
+    participant Mask as &quot;Passos 13-15: Outbox + Mascaramento LGPD&quot;
+
+    Req-&gt;&gt;PEP: &quot;1-11: Admissão, FIELD_USE, DATA_SCOPE (SQL RLS), ACCESS e FIELD_WRITE&quot;
+    PEP-&gt;&gt;Rules: &quot;12: Hidratação + PraxisRulesEngine sobre estado real NÃO mascarado&quot;
+    Rules--&gt;&gt;PEP: &quot;ALLOW / DENY / NOT_APPLICABLE / INCONCLUSIVE / TECHNICAL_ERROR&quot;
+    PEP-&gt;&gt;Mask: &quot;13-15: Persistência, BEFORE_COMMIT_OUTBOX e DetachedDtoMaskingProcessor&quot;
+    Mask--&gt;&gt;Req: &quot;200 OK (mascarado) ou 409 / 422 com RuleErrorCatalog&quot;</code></pre>
+<p>Misturar regras de negócio com segurança gera vazamentos por mensagem
+de erro (<em>side-channel</em>) e falhas quando uma regra tenta ler um
+campo mascarado por LGPD. Na Praxis: -
+<strong><code>decisionKind = AUTHORIZATION</code></strong>
+(<code>praxis-authz-*</code> + OPA Rego v1) decide <em>quem</em> pode
+ver/filtrar/escrever e aplica pushdown SQL/RLS e mascaramento
+pós-leitura. - <strong><code>decisionKind = BUSINESS</code></strong>
+(<code>praxis-rules-engine</code>) executa exatamente no <strong>Passo
+12</strong> sobre o <strong>estado real não mascarado</strong>,
+decidindo <em>se a operação de domínio é válida</em>.</p>
+<hr />
+<h2
+id="motor-determinístico-de-5-estados-e-grafo-ontológico-de-fatos-praxis-rules-engine">2.
+Motor Determinístico de 5 Estados e Grafo Ontológico de Fatos
+(<code>praxis-rules-engine</code>)</h2>
 <ul>
-<li>Nos DTOs de filtro (<code>implements GenericFilterDTO</code>),
-<code>@Filterable(operation = ..., relation = ...)</code> declara o
-operador (<code>LIKE</code>, <code>EQUAL</code>, <code>IN</code>,
-<code>BETWEEN</code>, <code>GREATER_THAN</code>, etc.) e o caminho na
-entidade JPA.</li>
-<li>O <code>GenericSpecificationsBuilder</code> converte automaticamente
-o DTO recebido em <code>POST /{resource}/filter</code> ou
-<code>/options/filter</code> em uma <code>Specification&lt;E&gt;</code>
-do Spring Data JPA, com suporte a paginação, ordenação e projeções.</li>
-</ul></li>
-<li><strong>Condicionais declarativas em <code>x-ui</code> (Json Logic
-canônico)</strong>:
-<ul>
-<li>Propriedades como <code>conditionalDisplay</code>,
-<code>conditionalRequired</code> e <code>conditionalValidation[]</code>
-usam expressões <strong>Json Logic</strong> serializáveis em JSON.</li>
-<li>O backend valida precocemente operadores, aridade e estrutura antes
-de publicar o schema em <code>/schemas/filtered</code>, rejeitando DSLs
-textuais ambíguas.</li>
-</ul></li>
-<li><strong>Determinações reativas e governança de regras
-(<code>x-ui.reactiveDeterminations</code> +
-<code>praxis-config-starter</code>)</strong>:
-<ul>
-<li>O metadata starter publica os bindings estruturais em
-<code>x-ui.reactiveDeterminations</code> e a disponibilidade contextual
-de <code>@WorkflowAction</code> / capabilities.</li>
-<li>Regras versionadas por tenant, simulações e aprovações em Rules
-Studio são governadas pelo <code>praxis-config-starter</code> e
-consumidas pelo host de forma determinística.</li>
-</ul></li>
-</ol>
-<h2 id="referências-internas">Referências internas</h2>
-<ul>
-<li><a href="ui-schema.md">Conceito: <code>@UISchema</code> e metadados
-<code>x-ui</code></a></li>
-<li><a href="../examples/DTO-FILTROS-EXEMPLOS.md">Exemplos de DTOs e
-Filtros</a></li>
-<li><a href="../architecture-overview.md">Visão geral da
-arquitetura</a></li>
+<li><strong>Cinco estados fechados (sem colapso em boolean):</strong>
+toda avaliação em DAG (<code>RuleSetDefinition</code> /
+<code>PublishedRuleSnapshot</code> + <code>DecisionBinding</code>)
+retorna <code>ALLOW</code>, <code>DENY</code>,
+<code>NOT_APPLICABLE</code>, <code>INCONCLUSIVE</code> ou
+<code>TECHNICAL_ERROR</code> com <code>planDigest</code> e
+<code>factsDigest</code>.</li>
+<li><strong>Grafo Ontológico de Fatos nas 5 raízes canônicas
+(<code>PraxisFactTreeBuilder</code>):</strong> em vez de sacos achatados
+<code>facts.*</code>, os fatos são estruturados nas raízes
+<strong><code>draft</code></strong>,
+<strong><code>current</code></strong>,
+<strong><code>&lt;conceito&gt;</code></strong>,
+<strong><code>neighborhood</code></strong> e
+<strong><code>context</code></strong>, derivando automaticamente
+<code>availableRoots</code> e <code>requiredFactPaths</code> da AST JSON
+Logic.</li>
+<li><strong>Ponte de erros e <em>Clean Core</em>:</strong>
+<code>GovernedRuleEngineTemplate</code> /
+<code>GovernedHostRuleBundleRuntime</code> (com <em>CommitFence</em>)
+integram <code>RuleErrorCatalog</code> para traduzir violações em HTTP
+<code>409 Conflict</code> ou <code>422 Unprocessable Entity</code> com
+<code>fieldErrors</code> e proveniência segura. Com
+<code>praxis-config-starter</code> e <strong>Praxis Policy Studio
+(<code>praxis-policy-studio</code>)</strong>, hosts aplicam o padrão
+<strong><em>Clean Core</em></strong> (baseline de produto + overlay por
+tenant sem fork).</li>
+<li><strong>Suporte temporal e calculadoras paramétricas
+determinísticas:</strong> para vigências inclusivas no ciclo CRUD, o
+<code>praxis-metadata-starter</code> fornece
+<code>EffectiveDatedResourceSupport</code>; já para tabelas
+progressivas, limites de teto e overrides tri-estado em apurações
+históricas/retroativas, o <code>praxis-rules-engine</code> fornece
+<code>EffectiveDatedBracketTable</code>,
+<code>ProgressiveBracketAndCapCalculator</code> e
+<code>TriStateOverrideResolver</code>.</li>
 </ul>
-<h2 id="referências-públicas">Referências públicas</h2>
+<hr />
+<h2
+id="especificações-dinâmicas-jpa-filtros-rápidos-e-ordenação-fail-closed">3.
+Especificações Dinâmicas JPA, Filtros Rápidos e Ordenação
+<em>Fail-Closed</em></h2>
+<p>Nos DTOs de consulta (<code>implements GenericFilterDTO</code>),
+<code>@Filterable</code> e <code>GenericSpecificationsBuilder</code>
+compilam consultas <code>Specification&lt;E&gt;</code> de forma
+<em>lazy</em> e segura para o banco:</p>
 <ul>
-<li><a href="https://martinfowler.com/apsupp/spec.pdf">Martin Fowler
-&amp; Eric Evans — Specification Pattern</a></li>
+<li><strong>Busca ampla unificada (<em>Omnibox</em> via
+<code>relations = {...}</code>):</strong> um único campo de pesquisa
+pode declarar múltiplos caminhos
+(<code>relations = {"fullName", "taxId", "department.name", "dependents.fullName"}</code>),
+compilados em disjunção (<code>OR</code>) sem exigir vários inputs
+separados.</li>
+<li><strong>Relacionamentos sem produto cartesiano:</strong> caminhos
+<code>@ManyToOne</code> reutilizam <code>LEFT JOIN</code>
+(<code>JpaCriteriaPathSupport</code> com
+<code>reuseLeftJoins = true</code>), enquanto coleções
+<code>@OneToMany</code> / <code>@ManyToMany</code> são compiladas com
+subqueries correlacionadas <code>EXISTS</code>.</li>
+<li><strong>Operadores <em>SARGable</em>, nulidade e
+cardinalidade:</strong> igualdade, faixas (<code>BETWEEN</code>),
+janelas temporais relativas que preservam índices B-Tree
+(<code>IN_LAST_DAYS</code>, <code>IN_NEXT_DAYS</code>,
+<code>ON_DATE</code>, <code>EFFECTIVE_ON_DATE</code>), ausência/nulidade
+(<code>IS_NULL</code>, <code>IS_NOT_NULL</code>) e tamanho de coleção
+(<code>SIZE_GT</code>, <code>SIZE_EQ</code>, <code>SIZE_LT</code>).</li>
+<li><strong><code>@QuickFilter</code> tipado
+(<code>@FilterCriterion</code>) e
+<code>QuickFilterDescriptor</code>:</strong> filtros rápidos declarados
+no <code>@ApiResource</code> ou no controller usam critérios tipados
+validados contra os campos <code>@Filterable</code> do
+<code>FilterDTO</code> (substituindo <code>filter = "{...}"</code>,
+<code>@Deprecated(since = "2.1.0")</code>).</li>
+<li><strong>Ordenação <em>fail-closed</em>
+(<code>ResourceSortRegistry</code> + <code>sortPath</code>), escopo e
+índices:</strong> ordenações recebidas na API são validadas pelo
+<code>ResourceSortRegistry</code> (traduzindo <code>sortPath</code>
+inclusive com <code>LEFT JOIN</code> seguro), isoladas pelo
+<code>ResourceFilterAccessScope</code> no servidor e auditadas por
+<code>FilterableIndexAdvisor</code> (B-Tree,
+<code>varchar_pattern_ops</code>, GIN <code>pg_trgm</code>).</li>
+</ul>
+<hr />
+<h2 id="condicionais-locais-em-x-ui-json-logic-canônico-uiwhen">4.
+Condicionais Locais em <code>x-ui</code> (JSON Logic Canônico &amp;
+<code>@UiWhen</code>)</h2>
+<p>Propriedades como <code>conditionalDisplay</code>,
+<code>conditionalRequired</code>, <code>conditionalReadOnly</code>,
+<code>conditionalValidation[]</code> e <code>presentationRules</code>
+usam o mesmo dialeto <strong>JSON Logic</strong> compartilhado entre
+<code>@praxisui/core</code> e <code>praxis-rules-engine</code>. Em DTOs
+Java, declare condições de visibilidade, obrigatoriedade e somente
+leitura preferencialmente via <strong><code>@UiWhen</code> /
+<code>@UiCondition</code></strong>, que compila no
+<code>CustomOpenApiResolver</code> para o mesmo JSON Logic canônico com
+zero quebra de contrato. O starter audita operadores, aridade,
+referências de campo e tipos/enums no startup via
+<code>SemanticMetadataReviewer</code> (<code>uiwhen-*</code>) e
+<code>PraxisExpressionStaticValidator</code>
+(<code>validateDtoClasses</code>), rejeitando DSLs textuais ambíguas
+antes da publicação em <code>/schemas/filtered</code>.</p>
+<hr />
+<h2 id="determinações-reativas-de-formulário-reactivedetermination">5.
+Determinações Reativas de Formulário
+(<code>@ReactiveDetermination</code>)</h2>
+<p>Quando um formulário precisa de cálculo prévio ou autopreenchimento
+autoritativo no servidor <strong>antes</strong> de salvar (por exemplo,
+simular enquadramento ou impacto financeiro durante a digitação): - O
+controller anota um endpoint <code>POST</code> não persistente com
+<code>@ReactiveDetermination</code> (<code>@DeterminationInput</code>,
+<code>@DeterminationOutput</code>, <code>@DeterminationScope</code>),
+suportando <code>ON_INIT</code>, <code>ON_CHANGE</code> e
+<code>ON_INIT_AND_CHANGE</code>. - O starter publica os bindings
+estruturais tenant-neutral em <code>x-ui.reactiveDeterminations</code>
+(apenas no schema de <code>request</code> exato), validando JSON
+Pointers, impedindo sobreposição entre entradas e saídas e detectando
+ciclos. - A prévia executa em leitura e <strong>nunca</strong> substitui
+as invariantes transacionais no <code>POST</code>/<code>PUT</code>
+final.</p>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a href="domain-governance-lineage-and-authz.html">Governança de
+Domínio, Linhagem e Autorização Zero-Blueprint</a></li>
+<li><a href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático de
+Annotations Tipadas <code>x-ui</code></a></li>
 <li><a
+href="../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.html">RFC
+(<code>PLAT-EVO-H</code>) — Annotations Condicionais Tipadas
+(<code>@UiWhen</code>)</a></li>
+<li><a href="../guides/GOVERNED-RULE-BRIDGE.html">Guia da Ponte de
+Regras Governadas (<code>decisionKind = BUSINESS</code>)</a></li>
+<li><a href="../spec/reactive-determinations.html">Determinações
+Reativas de Formulário</a></li>
+<li><a href="../guides/FILTROS-E-PAGINACAO.html">Filtros e
+Paginação</a></li>
+<li><a href="../examples/DTO-FILTROS-EXEMPLOS.html">Exemplos de DTOs e
+Filtros</a></li>
+<li><a href="https://martinfowler.com/apsupp/spec.pdf">Referências
+públicas: Specification Pattern</a> · <a
 href="https://docs.spring.io/spring-data/jpa/reference/jpa/specifications.html">Spring
-Data JPA Specifications</a></li>
-<li><a href="https://jsonlogic.com/">JsonLogic</a></li>
+Data JPA Specifications</a> · <a
+href="https://jsonlogic.com/">JsonLogic</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

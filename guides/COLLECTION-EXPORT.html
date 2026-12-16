@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -361,11 +362,14 @@ exportáveis;</li>
 <p>Campos exportaveis podem declarar apresentacao serializavel por meio
 de <code>CollectionExportFieldPresentation</code>. Essa apresentacao
 inclui semantica como <code>currency</code>, <code>date</code>,
-<code>boolean</code>, <code>format</code>, <code>locale</code>,
-<code>currency</code>, labels booleanos e <code>nullDisplay</code>. A
-apresentacao enviada pelo cliente deve ser tratada como intencao
-materializada e reconciliada contra a allowlist do recurso; ela nao
-autoriza campo nem regra de negocio por si so.</p>
+<code>boolean</code>, <code>format</code>, <code>locale</code>, labels
+booleanos e <code>nullDisplay</code> (inclusive
+<code>NumericFormat.YEAR</code> serializado sem separador de milhar como
+<code>"0"</code>), alem de validar <code>sort</code> pelo
+<code>ResourceSortRegistry</code> (<em>fail-closed</em>). A apresentacao
+enviada pelo cliente deve ser tratada como intencao materializada e
+reconciliada contra a allowlist do recurso; ela nao autoriza campo nem
+regra de negocio por si so.</p>
 <h2 id="headers-de-resultado">Headers De Resultado</h2>
 <p>Quando a exportacao e concluida inline, o controller pode publicar
 headers de resultado:</p>
@@ -472,6 +476,15 @@ servidor.</li>
 <li>XLSX protege contra formula injection e so aparece em capabilities
 quando o recurso suporta exportacao Excel real.</li>
 <li>teste HTTP cobre sucesso, limite/truncamento e campo rejeitado.</li>
+</ul>
+<h2 id="referências">Referências</h2>
+<ul>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a></li>
+<li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a></li>
+<li><a
+href="../concepts/analytics-explainability-and-epistemic-intelligence.html">Conceito:
+Analytics, Explicabilidade e Inteligência Epistêmica</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

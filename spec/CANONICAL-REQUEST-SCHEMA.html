@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -372,10 +373,10 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>CanonicalRequestSchema request <span class="op">=</span> snapshot<span class="op">.</span><span class="fu">requireRequestSchema</span><span class="op">(</span>binding<span class="op">.</span><span class="fu">operation</span><span class="op">());</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>BulkEditableFields fields <span class="op">=</span> BulkEditableFields<span class="op">.</span><span class="fu">compile</span><span class="op">(</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    mapper<span class="op">,</span> binding<span class="op">.</span><span class="fu">bodyType</span><span class="op">(),</span> request<span class="op">.</span><span class="fu">schema</span><span class="op">(),</span> request<span class="op">.</span><span class="fu">specVersion</span><span class="op">(),</span> protectedWireNames<span class="op">);</span></span></code></pre></div>
-<p>O exemplo usa o <a href="CANONICAL-OPERATION-BINDING.md">binding MVC
-tipado</a> para obter o JavaType do <code>@RequestBody</code> concreto,
-incluindo genéricos. O leitor de schema, isoladamente, não recupera ou
-compara tipos Java. Em lote, o request da avaliação contém
+<p>O exemplo usa o <a href="CANONICAL-OPERATION-BINDING.html">binding
+MVC tipado</a> para obter o JavaType do <code>@RequestBody</code>
+concreto, incluindo genéricos. O leitor de schema, isoladamente, não
+recupera ou compara tipos Java. Em lote, o request da avaliação contém
 seleção/changes; ele não é o DTO de atualização unitária que declara
 <code>@BulkEditable</code>. Não usar esse wrapper para compilar a
 allowlist, nem escolher o primeiro PUT/PATCH do recurso. O futuro

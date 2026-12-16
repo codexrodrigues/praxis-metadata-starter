@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -432,7 +433,7 @@ transporte e prazo original. Depois do início do consumer, suas exceções
 ou falhas de coerência/recheck final propagam sem retry; uma negação
 contextual normal de availability continua sendo uma resposta válida,
 conforme <a
-href="BULK-OPERATION-LIFECYCLE.md#leituras-suspensão-e-recuperação">o
+href="BULK-OPERATION-LIFECYCLE.html#leituras-suspensão-e-recuperação">o
 lifecycle</a>.</p>
 <p>Essa metadata é descritiva. Availability contextual permanece
 independente, e avaliação/confirmação precisam revalidar o gate e a
@@ -523,14 +524,14 @@ promotion e refresh.</p>
 <h3 id="preparação-e-orçamento">Preparação e orçamento</h3>
 <p>Preparação HTTP acontece somente para publicação ou reconciliação
 explícita, fora de transações JDBC e do lock público, conforme <a
-href="BULK-OPERATION-LIFECYCLE.md#orçamentos-e-aceite">o lifecycle</a>.
-O orçamento agregado do cliente e seus fences de origem/transporte
-continuam obrigatórios. Discovery ordinário reutiliza a fotografia
-instalada por scopes duravelmente validados; a resolução canônica ainda
-pode percorrer grupos/colisões e não promete custo constante. Falhas
-após o início do consumer propagam sem reconstrução silenciosa. O corte
-não garante cancelamento absoluto do servidor, SLA corporativo ou
-validade após o retorno HTTP.</p>
+href="BULK-OPERATION-LIFECYCLE.html#orçamentos-e-aceite">o
+lifecycle</a>. O orçamento agregado do cliente e seus fences de
+origem/transporte continuam obrigatórios. Discovery ordinário reutiliza
+a fotografia instalada por scopes duravelmente validados; a resolução
+canônica ainda pode percorrer grupos/colisões e não promete custo
+constante. Falhas após o início do consumer propagam sem reconstrução
+silenciosa. O corte não garante cancelamento absoluto do servidor, SLA
+corporativo ou validade após o retorno HTTP.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

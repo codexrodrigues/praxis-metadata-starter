@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -319,7 +320,7 @@ migradora.</p>
 <p>Este documento cobre o fence durável e o CAS de controle. A
 composição completa do host/MVC/OpenAPI/provider e o lifecycle canônico
 Metadata estão especificados em <a
-href="BULK-OPERATION-LIFECYCLE.md">Lifecycle governado de operações em
+href="BULK-OPERATION-LIFECYCLE.html">Lifecycle governado de operações em
 lote</a>. Ter uma linha READY ou um fingerprint sintaticamente válido
 não prova adoção produtiva no host, autorização de domínio, discovery ou
 endpoint executável. Nenhuma action/capability bulk deve ser anunciada
@@ -380,7 +381,7 @@ INSERT de writer antigo, binding imutável, replay após suspensão, nova
 unidade rejeitada e CAS concorrente em cada lado da janela
 prepare→apply. As provas do lifecycle, incluindo refresh multi-instância
 e reconciliação de commit incerto, ficam em <a
-href="BULK-OPERATION-LIFECYCLE.md">BULK-OPERATION-LIFECYCLE.md</a>.
+href="BULK-OPERATION-LIFECYCLE.html">BULK-OPERATION-LIFECYCLE.md</a>.
 Estas garantias não são evidência de endpoint executável nem de adoção
 do host.</p>
 <h2 id="publicação-global-openapi-v14-preparatória-r1">Publicação global
@@ -503,7 +504,7 @@ suspensão, sem conversão de locks nem retry implícito.</p>
 <p>Essas provas exercitam PostgreSQL real e contratos SQL/JDBC
 existentes. Não certificam publicação do lifecycle, instalação em
 memória, serving ou réplicas. Esses gates permanecem descritos no <a
-href="BULK-OPERATION-LIFECYCLE.md">estado candidato do
+href="BULK-OPERATION-LIFECYCLE.html">estado candidato do
 lifecycle</a>.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

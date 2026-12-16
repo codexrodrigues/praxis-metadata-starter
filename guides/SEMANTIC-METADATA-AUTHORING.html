@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -407,24 +408,35 @@ escreve descricao de dominio.</li>
 <code>displayField = "label"</code>, ícone <code>"link"</code>)</li>
 </ul>
 <h3
-id="formatação-numérica-numericformat.auto-e-opções-tipadas-praxisuioptionenum">Formatação
-Numérica (<code>NumericFormat.AUTO</code>) e Opções Tipadas
-(<code>PraxisUiOptionEnum</code>)</h3>
+id="formatação-numérica-numericformat.auto-yearfraction-dategranularity-e-opções-tipadas-praxisuioptionenum">Formatação
+Numérica (<code>NumericFormat.AUTO</code>),
+<code>YEAR</code>/<code>FRACTION</code>, <code>DateGranularity</code> e
+Opções Tipadas (<code>PraxisUiOptionEnum</code>)</h3>
 <ul>
 <li>O default de <code>@UISchema(numericFormat = ...)</code> é
 <code>NumericFormat.AUTO</code>: campos numéricos que declarem
 explicitamente <code>NumericFormat.INTEGER</code> (ou usem
 <code>INTEGER_COUNTER</code>) sempre publicam
-<code>"numericFormat": "integer"</code> em <code>x-ui</code>, enquanto o
+<code>"numericFormat": "integer"</code> em <code>x-ui</code>,
+<code>NumericFormat.YEAR</code> formata anos civis sem separador de
+milhar (e exportação <code>"0"</code>), e
+<code>NumericFormat.FRACTION</code> promove automaticamente
+<code>x-ui.valuePresentation.type = "percentage"</code>, enquanto o
 padrão <code>AUTO</code> evita emitir <code>"integer"</code>
 indevidamente em campos não-inteiros.</li>
+<li>Controles temporais suportam
+<code>@UISchema(defaultGranularity = DateGranularity.DAY | MONTH | YEAR)</code>
+em substituição a <code>extraProperties</code>.</li>
 <li>Quando um <code>enum</code> passado em
 <code>@UISchema(optionEnum = MeuEnum.class)</code> implementa
 <code>PraxisUiOptionEnum</code>, o starter publica <code>value</code>,
 <code>label</code>, <code>icon</code> e <code>tone</code> em
-<code>x-ui.options</code> no formato canônico de <code>@UiOption</code>,
-e <code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code>
-detecta automaticamente esse campo (ou <code>@ResourceState</code>) para
+<code>x-ui.options</code> no formato canônico de <code>@UiOption</code>
+(e campos escalares com <code>controlType = AUTO</code>, sem
+<code>endpoint</code>/<code>optionSource</code>, são promovidos
+automaticamente para <code>select</code>), e
+<code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code> detecta
+automaticamente esse campo (ou <code>@ResourceState</code>) para
 preencher <code>status</code>, <code>statusLabels</code> e
 <code>selectionPolicy</code> (<code>selectableInLookup()</code>).</li>
 </ul>
@@ -439,14 +451,20 @@ Estruturais Zero-Duplicação (<code>Table</code>, <code>Form</code>,
 no <code>ResponseDTO</code>, ocultando automaticamente
 (<code>tableHidden = true</code>) todas as demais propriedades e
 atribuindo <code>tableOrder</code>/<code>pinned</code>.</li>
-<li><strong>Layout &amp; Visibilidade de Formulário
-(<code>@UiFormLayout</code>, <code>@UiSection</code>,
-<code>@UISchema</code>):</strong> organiza seções/grupos
-(<code>FLAT</code>, <code>ACCORDION</code>, <code>TABS</code>,
-<code>STEPPER</code>) em <code>x-ui.formLayout</code> e permite
-<code>colSpan</code> (<code>1..12</code>) e
-<code>conditionalReadOnly</code> (JSON Logic validado estaticamente)
-diretamente em <code>@UISchema</code>.</li>
+<li><strong>Layout, Condicionais &amp; Visibilidade de Formulário
+(<code>@FormLayout</code> / <code>@FormLayoutSection</code> /
+<code>@FormLayoutStep</code>, <code>@UiFormLayout</code>,
+<code>@UiSection</code>, <code>@UiWhen</code>,
+<code>@UISchema</code>):</strong> <code>@FormLayout</code> (incluindo
+<code>FormLayoutMode.AUTO</code>, <code>stepperReviewStep</code>,
+<code>draftPersistence</code> e flags de exibição por modo) organiza
+seções e etapas em <code>x-ui.formLayout</code>; <code>@UiWhen</code> /
+<code>@UiCondition</code> declara condicionais tipadas
+(<code>DISPLAY</code>, <code>REQUIRED</code>, <code>READ_ONLY</code>) em
+compilação sem duplicar JSON Logic em <code>@UISchema</code>; e
+<code>@UISchema</code> aceita <code>colSpan</code> (<code>1..12</code>),
+<code>sortPath</code> (servidor-only) e atributos condicionais legados
+como <em>escape hatch</em> para expressões complexas.</li>
 <li><strong>Ciclo de Vida, Draft, Contexto e Visões Temporais:</strong>
 <code>@ResourceState</code> identifica o campo de estado e
 <code>initialStates</code>/<code>putMutableStates</code>;
@@ -481,40 +499,65 @@ explícito sobrescreve o preset):</p>
 <ul>
 <li><code>LGPD_PERSONAL_ID</code> (<code>PRIVACY</code>,
 <code>CONFIDENTIAL</code>, <code>PERSONAL</code>, tags
-<code>{"LGPD", "PII"}</code>, <code>visibility = MASK</code>)</li>
+<code>{"LGPD", "PII"}</code>, <code>exportable = false</code>,
+<code>visibility = MASK</code>)</li>
 <li><code>LGPD_PERSONAL_CONTACT</code> (<code>PRIVACY</code>,
 <code>CONFIDENTIAL</code>, <code>PERSONAL</code>, tags
-<code>{"LGPD", "PII"}</code>, <code>visibility = MASK</code>)</li>
+<code>{"LGPD", "PII"}</code>, <code>exportable = true</code>,
+<code>visibility = MASK</code>)</li>
+<li><code>LGPD_PERSONAL_DATA</code> (<code>PRIVACY</code>,
+<code>CONFIDENTIAL</code>, <code>PERSONAL</code>, tags
+<code>{"LGPD", "PII"}</code>, <code>exportable = true</code>,
+<code>visibility = MASK</code>)</li>
 <li><code>LGPD_SENSITIVE_DATA</code> (<code>PRIVACY</code>,
 <code>RESTRICTED</code>, <code>SENSITIVE_PERSONAL</code>, tags
-<code>{"LGPD", "SENSITIVE_PII"}</code>, <code>exportable = false</code>,
-<code>visibility = MASK</code>,
-<code>reasoningUse = REVIEW_REQUIRED</code>)</li>
-<li><code>CONFIDENTIAL_FINANCIAL</code> (<code>PRIVACY</code>,
+<code>{"LGPD", "LGPD_ART_11", "SENSITIVE_PII"}</code>,
+<code>exportable = false</code>, <code>visibility = DENY</code>,
+<code>trainingUse = DENY</code>, <code>ruleAuthoring = DENY</code>,
+<code>reasoningUse = DENY</code>)</li>
+<li><code>CONFIDENTIAL_FINANCIAL</code> (<code>COMPLIANCE</code>,
 <code>CONFIDENTIAL</code>, <code>FINANCIAL</code>, tags
 <code>{"LGPD", "FINANCIAL_CONFIDENTIAL"}</code>,
-<code>visibility = MASK</code>)</li>
+<code>exportable = false</code>, <code>visibility = MASK</code>)</li>
+<li><code>PUBLIC_TRANSPARENCY_REMUNERATION</code>
+(<code>COMPLIANCE</code>, <code>PUBLIC</code>, <code>FINANCIAL</code>,
+tags
+<code>{"LAI", "LGPD_ART_23", "PUBLIC_TRANSPARENCY_REMUNERATION"}</code>,
+<code>exportable = true</code>, <code>visibility = ALLOW</code>)</li>
 <li><code>SECURITY_CREDENTIAL</code> (<code>SECURITY</code>,
 <code>RESTRICTED</code>, <code>CREDENTIAL</code>, tags
 <code>{"SECURITY", "CREDENTIAL"}</code>,
 <code>exportable = false</code>, <code>visibility = DENY</code>,
-<code>ruleAuthoring = DENY</code>,
+<code>trainingUse = DENY</code>, <code>ruleAuthoring = DENY</code>,
 <code>reasoningUse = DENY</code>)</li>
-<li><code>INTERNAL_OPERATIONAL</code> (<code>SECURITY</code>,
-<code>INTERNAL</code>, <code>OPERATIONAL</code>)</li>
+<li><code>INTERNAL_OPERATIONAL</code> (<code>COMPLIANCE</code>,
+<code>INTERNAL</code>, <code>OPERATIONAL</code>, tags
+<code>{"INTERNAL_POLICY"}</code>, <code>exportable = true</code>,
+<code>visibility = ALLOW</code>)</li>
+<li><code>CONFIDENTIAL_OPERATIONAL</code> (<code>SECURITY</code>,
+<code>CONFIDENTIAL</code>, <code>OPERATIONAL</code>, tags
+<code>{"INTERNAL_POLICY", "OPERATIONAL_SECURITY"}</code>,
+<code>exportable = true</code>,
+<code>visibility = SUMMARIZE_ONLY</code>,
+<code>reasoningUse = REVIEW_REQUIRED</code>)</li>
 <li><code>LEGAL_COMPLIANCE</code> (<code>COMPLIANCE</code>,
 <code>INTERNAL</code>, <code>LEGAL</code>, tags
-<code>{"COMPLIANCE"}</code>)</li>
+<code>{"COMPLIANCE", "INTERNAL_POLICY", "REGULATORY"}</code>,
+<code>exportable = true</code>, <code>visibility = ALLOW</code>)</li>
 </ul>
-<p>Além disso, <code>@UISchema</code>, <code>@DomainGovernance</code> e
+<p>Além disso, <code>@UISchema</code>, <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>,
+<code>@UiWhen</code>, <code>@DomainGovernance</code> e
 <code>@MicroVisualization</code> suportam
 <code>@Target(ElementType.ANNOTATION_TYPE)</code>, permitindo compor
-meta-anotações reutilizáveis resolvidas recursivamente por
-<code>ResolverUtils</code>.</p>
+meta-anotações reutilizáveis resolvidas por <code>ResolverUtils</code>
+(veja <a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations
+Tipadas <code>x-ui</code></a>).</p>
 <p>Exemplo:</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Codigo operacional reconhecido pelo backend legado de folha para classificar eventos e rubricas.&quot;</span><span class="op">)</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Codigo&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_CODE</span><span class="op">)</span></span>
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Código operacional único utilizado para identificar a unidade organizacional nas integrações de orçamento.&quot;</span><span class="op">)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_CODE</span><span class="op">)</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">String</span> code<span class="op">;</span></span></code></pre></div>
 <p>O schema publicado inclui
 <code>x-ui.presentationPreset = "enterprise-code"</code> e a
@@ -533,15 +576,19 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao com gate P50 (cruzando campos RESTRICTED/SENSITIVE_PERSONAL/CREDENTIAL contra OptionSources e StatsFieldRegistry)</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport fullReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">review</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> optionSourceDescriptors<span class="op">,</span> statsFieldRegistry<span class="op">);</span></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao estrita (exige @DomainGovernance explicito em 100% dos campos expostos)</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport strictReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewStrictGovernance</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao completa do Controller e dos OptionSources:</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport ctrlReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewResourceController</span><span class="op">(</span>MeuController<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MeuResponseDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MeuFilterDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport regReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewOptionSourceRegistry</span><span class="op">(</span>optionSourceRegistry<span class="op">);</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao estrita (promove public-private-context-field-without-governance e</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">// sensitive-field-without-governance de </span><span class="al">WARNING</span><span class="co"> para ERROR bloqueante)</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport strictReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewStrictGovernance</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao de contrato de ordenacao fail-closed (ResponseDTO vs Entidade)</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport sortReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewSortContract</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MinhaEntidade<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao de fatos (@ResourceFact) e finalidade legal LGPD (@UiSurface / @WorkflowAction)</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport factsAndLegalReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewResourceFacts</span><span class="op">(</span>MeuControllerOuProvider<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span></code></pre></div>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao completa do Controller e dos OptionSources:</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport ctrlReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewResourceController</span><span class="op">(</span>MeuController<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MeuResponseDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MeuFilterDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport regReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewOptionSourceRegistry</span><span class="op">(</span>optionSourceRegistry<span class="op">);</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao de fatos (@ResourceFact) e finalidade legal LGPD (@UiSurface / @WorkflowAction)</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport factsAndLegalReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewResourceFacts</span><span class="op">(</span>MeuControllerOuProvider<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span></code></pre></div>
 <p>O reviewer aponta:</p>
 <ul>
 <li><strong>Qualidade Editorial de <code>@Schema</code> e
@@ -552,30 +599,66 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="
 <li><code>schema-description-derived-from-field-name</code></li>
 <li><code>preset-without-domain-description</code></li>
 </ul></li>
-<li><strong>Quick Filters, Opcoes Tipadas (<code>@UiOption</code> /
-<code>optionEnum</code>), Bulking, Determinacoes &amp; Calculo (Ondas
-1-3):</strong>
+<li><strong>Condicionais Tipadas (<code>@UiWhen</code> /
+<code>@UiCondition</code>) e JSON Logic em
+<code>@UISchema</code>:</strong>
 <ul>
-<li><code>quick-filter-legacy-filter-deprecated</code>,
-<code>quick-filter-field-not-filterable</code></li>
-<li><code>select-options-legacy-string-deprecated</code>,
-<code>select-options-mutual-exclusivity</code>,
-<code>ui-option-duplicate-value</code>,
-<code>ui-option-label-invalid</code>,
-<code>ui-option-icon-not-snake-case</code></li>
-<li><code>bulk-protected-field-conflicts-with-bulk-editable</code></li>
-<li><code>reactive-determination-output-redundant-explicit-pair</code></li>
-<li><code>calculation-trail-duplicate-parcel-expression</code></li>
+<li><code>uiwhen-field-unknown</code>,
+<code>uiwhen-value-type-incompatible</code>,
+<code>uiwhen-enum-value-unknown</code>,
+<code>uiwhen-option-value-unknown</code>,
+<code>uiwhen-operator-type-incompatible</code>,
+<code>uiwhen-operator-value-mismatch</code>,
+<code>uiwhen-self-reference</code>,
+<code>uiwhen-dependency-cycle</code></li>
+<li><code>uiwhen-legacy-conflict</code>,
+<code>uiwhen-extra-property-conflict</code>,
+<code>uiwhen-stacked-readonly-implicit-and</code>,
+<code>uiwhen-prefer-typed-annotation</code></li>
+<li><code>uischema-conditional-display-invalid</code>,
+<code>uischema-conditional-required-invalid</code>,
+<code>uischema-conditional-readonly-invalid</code>,
+<code>uischema-conditional-legacy-form-prefix</code></li>
+</ul></li>
+<li><strong>Quick Filters, Opcoes Tipadas (<code>@UiOption</code> /
+<code>optionEnum</code>), Bulking, Determinacoes &amp; Calculo:</strong>
+<ul>
+<li><code>quick-filter-target-field-not-filterable</code>,
+<code>quick-filter-criteria-and-filter-conflict</code>,
+<code>quick-filter-count-insufficient</code>,
+<code>quick-filter-single-field-concentration</code>,
+<code>quick-filter-label-sentence-like</code>,
+<code>quick-filter-icon-not-snake-case</code></li>
+<li><code>uischema-options-source-conflict</code>,
+<code>uischema-option-duplicate-value</code>,
+<code>uischema-option-label-blank</code>,
+<code>uischema-option-label-looks-like-sentence</code>,
+<code>uischema-option-icon-invalid</code>,
+<code>uischema-option-enum-invalid</code></li>
+<li><code>bulk-protected-field-conflicts-with-bulk-editable</code>,
+<code>bulk-editable-clear-requires-nullable-schema</code></li>
+<li><code>reactive-determination-duplicate-id</code>,
+<code>reactive-determination-input-field-unknown</code>,
+<code>reactive-determination-output-field-unknown</code>,
+<code>reactive-determination-scope-conflict</code></li>
+<li>Expressões SpEL / JSON Logic em
+<code>@CalculationTrail</code>/<code>@CalculationStep</code>,
+<code>@MicroVisualization</code> e na raiz de <code>x-ui</code>
+(<code>conditionalDisplay</code>, <code>conditionalRequired</code>,
+<code>conditionalReadOnly</code>) são validadas estaticamente por
+<code>PraxisExpressionStaticValidator</code>
+(<code>validateDtoClasses(...)</code> /
+<code>validateControllerSurfaces(...)</code>).</li>
 </ul></li>
 <li><strong>Governança, Sensibilidade, Linhagem
 (<code>@DomainLineage</code>) e Modo Estrito:</strong>
 <ul>
-<li><code>public-private-context-field-without-governance</code></li>
-<li><code>sensitive-field-without-governance</code></li>
+<li><code>public-private-context-field-without-governance</code> (ERROR
+em <code>reviewStrictGovernance</code>)</li>
+<li><code>sensitive-field-without-governance</code> (ERROR em
+<code>reviewStrictGovernance</code>)</li>
 <li><code>sensitive-field-public-classification</code></li>
 <li><code>sensitive-field-allows-ai-training</code></li>
-<li><code>missing-explicit-domain-governance</code> (em
-<code>reviewStrictGovernance</code>)</li>
 <li><code>lineage-governance-weakened</code> (quando a governança do DTO
 é menos restritiva que a origem declarada em
 <code>@DomainLineage</code>)</li>
@@ -602,16 +685,21 @@ um campo <code>RESTRICTED</code>, <code>CREDENTIAL</code> ou
 <li><code>legal-purpose-without-legal-basis-ref</code>
 (<code>legalPurpose</code> regulado como <code>LEGAL_OBLIGATION</code>
 ou <code>PUBLIC_POLICY</code> sem <code>legalBasisRef</code>)</li>
-<li><code>resource-fact-client-overridable-not-allowed</code>,
-<code>resource-fact-invalid-authority</code>,
-<code>resource-fact-invalid-evaluation-phase</code>,
-<code>resource-fact-invalid-missing-value-policy</code>,
-<code>resource-fact-invalid-scope</code></li>
+<li><code>resource-fact-authority-invalid</code>,
+<code>resource-fact-evaluation-phase-invalid</code>,
+<code>resource-fact-missing-value-policy-invalid</code>,
+<code>resource-fact-scope-invalid</code>,
+<code>resource-fact-duplicate-key</code>,
+<code>resource-fact-source-field-unknown</code>,
+<code>resource-fact-label-looks-like-sentence</code>,
+<code>resource-fact-icon-not-snake-case</code></li>
 </ul></li>
 </ul>
 <p>O reviewer nao gera descricoes. Ele apenas mostra onde a autoria
 humana ainda precisa decidir significado, limites, relacoes, impacto e
-governanca.</p>
+governanca. Combine-o com <code>XUiFieldSchemaRegistry</code> para
+validar as chaves publicadas em <code>x-ui</code> contra o
+<code>x-ui-field.schema.json</code> empacotado no starter.</p>
 <h2 id="microvisualization-e-precedência-efetiva">MicroVisualization e
 precedência efetiva</h2>
 <p><code>@MicroVisualization</code> publica a base de
@@ -679,6 +767,11 @@ canônicas de séries (<code>line</code>, <code>area</code>,
 vincular segmentos de <code>stackedBar</code>, etapas de
 <code>processFlow</code>, faixas de <code>thresholds</code> e textos
 acessíveis diretamente a propriedades ou expressões da linha.</li>
+<li><code>emptyText</code> e <code>emptyTextExpr</code>: texto exibido
+quando o campo é legitimamente nulo no domínio (ex.:
+<code>"Sem prazo"</code>), mantendo-se estritamente separado de
+<code>fallbackText</code> (protegido contra vazamento em células
+mascaradas).</li>
 </ul>
 <p>O Angular consome esse contrato efetivo; não deve corrigir schemas
 inválidos com texto ou regras locais. A prova do resolver não substitui

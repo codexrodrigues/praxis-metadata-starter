@@ -135,9 +135,9 @@ materializar a fronteira entre persistencia e contrato.
 > Consulte [`GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md`](./GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (e `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md` no classpath do `.jar`).
 > "Nao derivar mecanicamente da entidade" significa **organizar semanticamente os campos por grupos de UX (`@UISchema(group = ...)`), ocultar colunas secundarias na grade principal (`tableHidden = true` mantendo-as no formulario/ficha e preservando 5 a 10 colunas visiveis na tabela), proteger atributos controlados por transicoes de estado (`readOnly = true` no `ResponseDTO` e fora do `UpdateDTO` generico) e aplicar `@DomainGovernance`**.
 > **Jamais ampute 70%–80% das colunas de negocio de uma entidade corporativa nem gere `FilterDTO`s timidos com apenas 2 ou 3 campos!** O recurso Praxis deve ser executado em **3 Fases de Profundidade 100%** entregando os **20 Pilares**:
-> - **Fase 1:** 100% das colunas nos DTOs, `@UISchema` com `label` curto (≤ 35 chars, sem ponto final), `@MicroVisualization` + `@Threshold`, `@DomainGovernance` + `fieldAccess`, `@ResourceIdentity` completo (`subtitleField`, `metadataFields`), Quick View 360° (`quickViewVisible`/`quickViewOrder` em 4..8 campos + `@ResourceReference` com `previewSurfaceId` no titulo e em todas as FKs), `EntityLookupDescriptor` rico (`LookupSelectionPolicy`, `LookupDetailDescriptor`, `LookupDisplayDescriptor`, `LookupFilteringDescriptor`, `dependsOn`/`dependencyFilterMap`), `FilterDTO` exaustivo + `@QuickFilter` + `ResourceFilterAccessScope`;
-> - **Fase 2:** `@UiSurface` (`READ_PROJECTION` para Quick View 360° e colecoes filhas `relatedChildResourceKey`, `PARTIAL_FORM` e `VIEW`), `@ResourceIntent` (`PATCH`), `@WorkflowAction` com `If-Match`/`Idempotency-Key`, **Operacoes em Lote Governadas (Bulking)** (`@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation` para `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`), `@ResourceFact`, Analytics (`StatsFieldRegistry` + `@UiAnalytics`/`@AnalyticsProjection`) e `CollectionExport` (`CSV`/`JSON`/`EXCEL` com `CollectionExportFieldPresentation`);
-> - **Fase 3:** Invariantes de negocio transacionais (`409`/`422`), `ReactiveDeterminationDefinitionProvider` (`ReactiveDeterminationTriggerMode.ON_CHANGE`, `ReactiveDeterminationFormMode.CREATE | EDIT`), `praxis-rules-engine`, `/praxis/cockpit`, orcamento N+1 e Gate JUnit Nativo (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationInventory`).
+> - **Fase 1:** 100% das colunas nos DTOs, `@UISchema` com `label` curto (≤ 35 chars, sem ponto final), annotations tipadas `@UiFormat`/`@UiRange`/`@UiPresentation`/`@UiDateRange`/`@UiInlineOverlay`, `@TableView`/`@FormLayout`, `@MicroVisualization` + `@Threshold`, `@DomainGovernance` + `_fieldAccess` / `ResourceGovernanceInterceptor`, `@ResourceIdentity` completo (`subtitleField`, `metadataFields`), Quick View 360° (`quickViewVisible`/`quickViewOrder` em 4..8 campos + `@ResourceReference` com `previewSurfaceId` no titulo e em todas as FKs), `EntityLookupDescriptor` rico (`LookupSelectionPolicy`, `LookupDetailDescriptor`, `LookupDisplayDescriptor`, `LookupFilteringDescriptor`, `dependsOn`/`dependencyFilterMap`), `FilterDTO` exaustivo + `@QuickFilter` + `ResourceFilterAccessScope`;
+> - **Fase 2:** `@UiSurface` (`READ_PROJECTION` para Quick View 360° e colecoes filhas `relatedChildResourceKey`, `PARTIAL_FORM` e `VIEW`), `@ResourceIntent` (`PATCH`), `@WorkflowAction` com `If-Match`/`Idempotency-Key`, **Operacoes em Lote Governadas (Bulking)** (`@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation` para `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND` e guarda fail-closed via `BulkAuthorizationGuard`), `@ResourceFact`, Analytics (`StatsFieldRegistry` + `@UiAnalytics`/`@AnalyticsProjection`) e `CollectionExport` (`CSV`/`JSON`/`EXCEL` com `CollectionExportFieldPresentation`);
+> - **Fase 3:** Invariantes de negocio transacionais (`409`/`422`), `ReactiveDeterminationDefinitionProvider` (`ReactiveDeterminationTriggerMode.ON_CHANGE`, `ReactiveDeterminationFormMode.CREATE | EDIT`), `praxis-rules-engine`, `ResourceSortRegistry` (*fail-closed* para `?sort=`), `/praxis/cockpit`, orcamento N+1 e Gate JUnit Nativo (`SemanticMetadataReviewer` incl. `reviewSortContract`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `FilterableIndexAdvisor` e `OptionSourcePublicationInventory`).
 
 ## Repository minimo
 
@@ -546,6 +546,10 @@ Antes de concluir:
 
 ## Referencias
 
-- `docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md`
-- `docs/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md`
-- `docs/architecture-overview.md`
+- [Guia 00 — Blueprint Completo (20 Pilares)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
+- [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
+- [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+- [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
+- [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
+- [Hub de Conceitos Fundamentais](../concepts/index.md)
+- [Visão Arquitetural](../architecture-overview.md)

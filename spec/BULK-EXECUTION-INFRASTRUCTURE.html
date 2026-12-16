@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -350,8 +351,9 @@ banco, registra beans, cria tabelas ou inicia workers. Cada callback
 valida o binding durável namespace→deployment sob lock compartilhado
 antes da operação. É a base de integração de
 <code>JdbcBulkProposalStore</code>, descrito em <a
-href="BULK-PROPOSAL-STORAGE.md">Persistência protegida de propostas</a>.
-A infraestrutura em si não publica endpoint nem readiness.</p>
+href="BULK-PROPOSAL-STORAGE.html">Persistência protegida de
+propostas</a>. A infraestrutura em si não publica endpoint nem
+readiness.</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Datasource, manager, namespace, deployment e roles vêm explicitamente do host/provisionamento.</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> infrastructure <span class="op">=</span> <span class="kw">new</span> <span class="fu">BulkExecutionInfrastructure</span><span class="op">(</span></span>

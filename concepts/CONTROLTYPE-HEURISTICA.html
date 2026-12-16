@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Heurística de ControlType (INPUT vs TEXTAREA)</title>
+  <title>Heurística de `FieldControlType` e Catálogo Canônico de Controles</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,148 +273,437 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Heurística de ControlType (INPUT vs TEXTAREA)</h1>
+<h1 class="title">Heurística de `FieldControlType` e Catálogo Canônico
+de Controles</h1>
 </header>
-<h1 id="heurística-de-controltype-input-vs-textarea">Heurística de
-ControlType (INPUT vs TEXTAREA)</h1>
-<p>Esta página documenta a heurística que determina
-<code>controlType</code> para campos <code>string</code>, combinando
-tamanho (maxLength) e nome do campo.</p>
-<h2 id="regras-atualizadas">Regras Atualizadas</h2>
-<ul>
-<li>Threshold para <code>textarea</code>:
-<ul>
-<li>Antes: <code>maxLength &gt; 100</code></li>
-<li>Agora: <code>maxLength &gt; 300</code></li>
-</ul></li>
-<li>Detecção por nome (maior precedência que detecção por tamanho):
-<ul>
-<li>Força <code>INPUT</code> para: <code>nome</code>, <code>name</code>,
-<code>titulo</code>, <code>title</code>, <code>assunto</code>,
-<code>subject</code></li>
-<li>Força <code>TEXTAREA</code> para: <code>descricao</code>,
-<code>observacao</code>, <code>description</code>,
-<code>comment</code></li>
-</ul></li>
-</ul>
-<h3 id="enums-string">Enums (string)</h3>
-<ul>
-<li>Cardinalidade controla o tipo de UI:
-<ul>
-<li>Pequeno (≤5) → <code>radio</code></li>
-<li>Médio (6–25) → <code>select</code></li>
-<li>Grande (&gt;25) → <code>autoComplete</code></li>
-</ul></li>
-</ul>
-<h3 id="booleanos">Booleanos</h3>
-<ul>
-<li>Padrão → <code>checkbox</code> (ou <code>toggle</code>).</li>
-<li>Enum textual binária (ex.: “Sim/Não”, “Yes/No”) →
-<code>radio</code>.</li>
-</ul>
-<h3 id="arrays-de-enums">Arrays de enums</h3>
-<ul>
-<li>Itens enum pequenos (≤5) → <code>chipInput</code></li>
-<li>Itens médios/grandes → <code>multiSelect</code></li>
-</ul>
-<h3 id="família-inline_">Família <code>INLINE_*</code></h3>
-<ul>
-<li>A heurística automática não promove variantes <code>INLINE_*</code>
-por conta própria.</li>
-<li>Quando a superfície canônica exigir um controle compacto, declare
-explicitamente
-<code>@UISchema(controlType = FieldControlType.INLINE_...)</code>.</li>
-<li>As variantes base <code>SEARCHABLE_SELECT</code> e
-<code>ASYNC_SELECT</code> também devem ser declaradas explicitamente
-quando o backend precisar publicar esses componentes dedicados para o
-Angular.</li>
-<li><code>BUTTON_TOGGLE</code> e <code>SELECTION_LIST</code> devem ser
-declarados explicitamente; a heurística automática não deve inferi-los
-por convenção implícita.</li>
-<li>Quando esses controles consumirem catálogos remotos, o backend
-continua publicando <code>endpoint</code>, <code>displayField</code> e
-<code>valueField</code>; a UI Praxis normaliza esses campos para
-<code>resourcePath</code>, <code>optionLabelKey</code> e
-<code>optionValueKey</code>.</li>
-<li>Exemplos frequentes:
-<ul>
-<li><code>SEARCHABLE_SELECT</code></li>
-<li><code>ASYNC_SELECT</code></li>
-<li><code>BUTTON_TOGGLE</code></li>
-<li><code>SELECTION_LIST</code></li>
-<li><code>COLOR_INPUT</code></li>
-<li><code>INLINE_SELECT</code></li>
-<li><code>INLINE_SEARCHABLE_SELECT</code></li>
-<li><code>INLINE_MULTISELECT</code></li>
-<li><code>INLINE_DATE</code></li>
-<li><code>INLINE_DATE_RANGE</code></li>
-<li><code>INLINE_RATING</code></li>
-<li><code>INLINE_RELATIVE_PERIOD</code></li>
-</ul></li>
-<li>O contrato canônico do starter publica apenas
-<code>controlType</code> com paridade dinâmica no Angular; novas
-superfícies compactas devem usar o vocabulário
-<code>INLINE_*</code>.</li>
-<li><code>COLOR_INPUT</code> deve ser usado para captura direta de uma
-cor única; a heurística automática do starter também o infere para
-<code>format=color</code> e nomes contendo <code>cor/color</code>.</li>
-<li><code>COLOR_PICKER</code> permanece a opção rica quando o contrato
-exigir paleta, presets ou picker expandido, e deve ser declarado
-explicitamente nesses casos.</li>
-<li><code>SELECTION_LIST</code> já existe no runtime Angular, mas ainda
-tem maturidade parcial de superfície; use-o quando a lista visível for
-realmente a UX desejada e não depender de cobertura completa de
-<code>searchable</code>/<code>selectAll</code>.</li>
-<li><code>INLINE_RELATIVE_PERIOD</code> é normalizado semanticamente no
-starter antes da desserialização do DTO. O timezone padrão é
-<code>UTC</code>, com override via
-<code>praxis.filter.relative-period.zone-id</code>.</li>
-</ul>
-<h3 id="percentnuméricos">Percent/Numéricos</h3>
-<ul>
-<li><code>format="percent"</code> → <code>numericStep=0.01</code>,
-<code>placeholder="0–100%"</code>, <code>numericMin=0</code>,
-<code>numericMax=100</code> (se ausentes)</li>
-<li><code>@Digits(fraction=n)</code> → <code>numericStep</code> = passo
-a partir das casas decimais (ex.: 2 → <code>0.01</code>, se
-ausente)</li>
-</ul>
-<h2 id="precedência-geral">Precedência Geral</h2>
+<h1
+id="heurística-de-fieldcontroltype-e-catálogo-canônico-de-controles">Heurística
+de <code>FieldControlType</code> e Catálogo Canônico de Controles</h1>
+<p>Esta página documenta como o <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/extension/CustomOpenApiResolver.html"><code>CustomOpenApiResolver</code></a>
+e o <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/util/OpenApiUiUtils.html"><code>OpenApiUiUtils</code></a>
+inferem <code>x-ui.controlType</code> a partir do schema OpenAPI, de
+formatos, de <code>@Filterable</code> e do nome do campo, além de
+apresentar o catálogo completo dos <strong>79 valores</strong> de <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/FieldControlType.html"><code>FieldControlType</code></a>.</p>
+<hr />
+<h2 id="precedência-geral-de-resolução">1. Precedência Geral de
+Resolução</h2>
 <ol type="1">
-<li>Valor explícito em <code>@UISchema</code> (vence tudo)</li>
-<li>Heurística por nome (INPUT/TEXTAREA acima de detecção por
-tamanho)</li>
-<li>Detecção por schema (type/format/enum)</li>
-<li>Defaults</li>
-</ol>
-<blockquote>
-<p>Observação: formatos especiais e enum (ex.: <code>email</code>,
-<code>password</code>, <code>url</code>, <code>date/time</code>,
-<code>enum → select</code>) continuam tendo precedência e não são
-sobrescritos pela heurística de nome.</p>
-</blockquote>
-<h2 id="exemplos">Exemplos</h2>
+<li><strong>Escolha explícita em
+<code>@UISchema(controlType != FieldControlType.AUTO)</code></strong> —
+vence todas as heurísticas e promoções automáticas (inclusive declarar
+explicitamente <code>FieldControlType.INPUT</code> quando quiser
+suprimir uma inferência para <code>textarea</code> ou
+<code>currency</code>).</li>
+<li><strong>Preset em
+<code>@UISchema(preset != UISchemaPreset.NONE)</code></strong> — aplica
+o controle canônico do preset corporativo escolhido (como
+<code>ENTITY_LOOKUP</code>, <code>MONETARY_AMOUNT</code>,
+<code>LOCAL_DATE</code>, <code>CPF_CNPJ</code>), ainda passível de
+override por atributo explícito.</li>
+<li><strong>Promoções pós-resolução quando
+<code>controlType = AUTO</code>:</strong>
 <ul>
-<li><code>nomeCompleto</code> com <code>@Size(max=200)</code> →
-<code>controlType = input</code></li>
-<li><code>descricao</code> com <code>@Size(max=1000)</code> →
-<code>controlType = textarea</code></li>
-<li><code>email</code> com <code>format=email</code> →
-<code>controlType = email-input</code> (não alterado)</li>
-<li><code>status</code> com 3 valores → <code>radio</code></li>
-<li><code>pais</code> com 10 valores → <code>select</code></li>
-<li><code>cidade</code> com 100 valores → <code>autoComplete</code></li>
-<li><code>habilitado</code> boolean (sem enum) →
-<code>checkbox</code></li>
-<li><code>roles</code> como <code>array&lt;string enum[...]&gt;</code>
-com 50 valores → <code>multiSelect</code></li>
+<li>Em <code>applyFilterableMetadata</code>
+(<code>@Filterable(operation = IN | NOT_IN)</code> em <code>array</code>
+com <code>options</code> ou <code>endpoint</code> presente) →
+<code>promoteArrayMultiSelectIfDefaulted</code> promove para
+<code>multiSelect</code>.</li>
+<li>Em campos escalares (<code>input</code>,
+<code>numericTextBox</code>, <code>email</code>, <code>phone</code>,
+<code>url</code>) com <code>optionItems</code> / <code>optionEnum</code>
+(sem <code>endpoint</code> nem <code>optionSource</code>) →
+<code>promoteScalarSelectIfDefaulted</code> promove para
+<code>select</code>.</li>
+</ul></li>
+<li><strong>Detecção por schema OpenAPI + <code>@Filterable</code> de
+faixa + heurística por nome
+(<code>applySchemaBasedDetection</code>):</strong>
+<ul>
+<li>Formatos e <code>enum</code> OpenAPI são avaliados primeiro
+(incluindo arrays <code>BETWEEN</code> para <code>dateRange</code>,
+<code>dateTimeRange</code>, <code>priceRange</code> e
+<code>rangeSlider</code> com <code>mode = "range"</code> e contrato
+<code>oneOf</code>).</li>
+<li>A heurística por nome
+(<code>OpenApiUiUtils.determineSmartControlTypeByFieldName</code>) atua
+<strong>somente</strong> quando o controle corrente ainda é ausente,
+<code>input</code> ou <code>textarea</code> — portanto formatos
+explícitos (<code>email</code>, <code>password</code>, <code>url</code>,
+<code>date/date-time</code>, <code>color</code>, <code>phone</code>) e
+<code>enum</code> têm precedência e não são sobrescritos pelo nome.</li>
+</ul></li>
+<li><strong>Defaults do tipo base.</strong></li>
+</ol>
+<hr />
+<h2 id="regras-de-detecção-automática-código-real">2. Regras de Detecção
+Automática (Código Real)</h2>
+<h3 id="strings-type-string">Strings (<code>type = "string"</code>)</h3>
+<ul>
+<li><strong>Formatos OpenAPI prioritários:</strong>
+<ul>
+<li><code>format = "date"</code> → <code>date</code>
+(<code>DATE_PICKER</code>)</li>
+<li><code>format = "date-time"</code> → <code>dateTime</code>
+(<code>DATE_TIME_PICKER</code>)</li>
+<li><code>format = "time"</code> → <code>timePicker</code>
+(<code>TIME_PICKER</code>)</li>
+<li><code>format = "email"</code> → <code>email</code>
+(<code>EMAIL_INPUT</code>)</li>
+<li><code>format = "password"</code> → <code>password</code>
+(<code>PASSWORD</code>)</li>
+<li><code>format = "uri"</code> / <code>"url"</code> /
+<code>"uri-reference"</code> → <code>url</code>
+(<code>URL_INPUT</code>)</li>
+<li><code>format = "binary"</code> / <code>"byte"</code> →
+<code>upload</code> (<code>FILE_UPLOAD</code>)</li>
+<li><code>format = "color"</code> → <code>color</code>
+(<code>COLOR_INPUT</code>)</li>
+<li><code>format = "phone"</code> → <code>phone</code>
+(<code>PHONE</code>)</li>
+<li><code>format = "composite-id"</code>
+(<code>CompositeResourceId</code>) → <code>input</code> com
+<code>x-ui.compositeIdComponents</code> e
+<code>x-ui.compositeIdSeparator</code></li>
+</ul></li>
+<li><strong>Tamanho (<code>@Size(max = ...)</code>):</strong> se
+<code>maxLength &gt; 300</code>, promove <code>input</code> para
+<code>textarea</code> (<code>TEXTAREA</code>).</li>
+<li><strong>Heurísticas por nome do campo
+(<code>determineSmartControlTypeByFieldName</code>, sobre
+<code>input</code>/<code>textarea</code>/ausente):</strong>
+<ul>
+<li><code>nome</code>, <code>name</code>, <code>titulo</code>,
+<code>title</code>, <code>assunto</code>, <code>subject</code> →
+<strong><code>input</code></strong> (prevalece até sobre
+<code>maxLength &gt; 300</code>, evitando que títulos virem
+<code>textarea</code>)</li>
+<li><code>descricao</code>, <code>observacao</code>,
+<code>description</code>, <code>comment</code> →
+<strong><code>textarea</code></strong></li>
+<li><code>valor</code>, <code>preco</code>, <code>price</code>,
+<code>amount</code>, <code>salario</code>, <code>salary</code> →
+<strong><code>currency</code></strong></li>
+<li><code>url</code>, <code>link</code>, <code>website</code>,
+<code>site</code> → <strong><code>url</code></strong></li>
+<li><code>cor</code>, <code>color</code> →
+<strong><code>color</code></strong></li>
+<li><code>senha</code>, <code>password</code> →
+<strong><code>password</code></strong></li>
+<li><code>email</code> → <strong><code>email</code></strong></li>
+<li><code>data</code>, <code>date</code> →
+<strong><code>date</code></strong></li>
+<li><code>imagem</code>, <code>foto</code>, <code>image</code>,
+<code>photo</code>, <code>arquivo</code>, <code>file</code> →
+<strong><code>upload</code></strong></li>
+</ul></li>
 </ul>
+<h3 id="enums-booleanos-numéricos-e-arrays">Enums, Booleanos, Numéricos
+e Arrays</h3>
+<ul>
+<li><strong>Enums em string (<code>type = "string"</code> com
+<code>enum</code>):</strong> o <code>CustomOpenApiResolver</code> aplica
+diretamente
+<code>OpenApiUiUtils.determineEnumControlBySize(count)</code>: <strong>≤
+5</strong> opções → <code>radio</code>, <strong>6–25</strong> opções →
+<code>select</code>, <strong>&gt; 25</strong> opções →
+<code>autoComplete</code>.</li>
+<li><strong>Enums numéricos (<code>number</code> / <code>integer</code>
+com <code>enum</code>):</strong> resolvem diretamente para
+<code>select</code>.</li>
+<li><strong>Opções tipadas em escalares (<code>optionItems</code> /
+<code>optionEnum</code> com <code>controlType = AUTO</code>, sem
+<code>endpoint</code> nem <code>optionSource</code>):</strong>
+promovidas automaticamente para <code>select</code> via
+<code>promoteScalarSelectIfDefaulted</code>.</li>
+<li>Sempre que desejar garantir <code>radio</code>,
+<code>buttonToggle</code>, <code>select</code>,
+<code>searchable-select</code> ou <code>autoComplete</code>
+independentemente da cardinalidade, declare o <code>controlType</code>
+explicitamente em <code>@UISchema</code>.</li>
+<li><strong>Booleanos (<code>type = "boolean"</code>):</strong>
+<ul>
+<li>Padrão → <code>checkbox</code> (<code>CHECKBOX</code>), ou
+<code>toggle</code> (<code>TOGGLE</code>) quando declarado
+explicitamente.</li>
+<li>Enum binário (2 valores, ex.: <code>"Sim"</code> /
+<code>"Não"</code>) → <code>radio</code> (<code>RADIO</code>).</li>
+</ul></li>
+<li><strong>Numéricos (<code>number</code> /
+<code>integer</code>):</strong>
+<ul>
+<li>Padrão → <code>numericTextBox</code>
+(<code>NUMERIC_TEXT_BOX</code>).</li>
+<li><code>format = "currency"</code> (ou nome monetário) →
+<code>currency</code> (<code>CURRENCY_INPUT</code>).</li>
+<li><code>format = "percent"</code> → <code>numericTextBox</code> com
+<code>numericFormat = "percent"</code>,
+<code>numericStep = "0.01"</code>, <code>numericMin = "0"</code>,
+<code>numericMax = "100"</code> e <code>placeholder = "0–100%"</code>
+(quando ausentes).</li>
+<li><code>@Digits(fraction = n)</code> → calcula
+<code>numericStep</code> automaticamente (<code>fraction = 2</code> →
+<code>"0.01"</code>).</li>
+</ul></li>
+<li><strong>Arrays (<code>type = "array"</code>):</strong>
+<ul>
+<li>Array de objetos (<code>items</code> com propriedades ou
+<code>$ref</code> de objeto) → <code>array</code> (<code>ARRAY</code>)
+publicando <code>x-ui.array</code> (<code>itemType = "object"</code>,
+<code>mode = "cards"</code>,
+<code>deleteMode = "removeFromPayload"</code>).</li>
+<li>Array de enums (<code>determineArrayEnumControlBySize</code>):
+<strong>≤ 5</strong> itens → <code>chipInput</code>
+(<code>CHIP_INPUT</code>), <strong>&gt; 5</strong> itens →
+<code>multiSelect</code> (<code>MULTI_SELECT</code>).</li>
+<li>Array livre (sem enum) → <code>chipInput</code>
+(<code>CHIP_INPUT</code>), ou <code>multiSelect</code> quando anotado
+com <code>@Filterable(operation = IN | NOT_IN)</code> e dotado de
+<code>options</code>/<code>endpoint</code>.</li>
+<li>Array com <code>@Filterable(operation = BETWEEN)</code> →
+<code>dateRange</code> (<code>items.format = date</code>),
+<code>dateTimeRange</code> (<code>items.format = date-time</code>),
+<code>priceRange</code> (faixa monetária) ou <code>rangeSlider</code>
+(demais faixas numéricas, com <code>mode = "range"</code>).</li>
+</ul></li>
+<li><strong>Objetos puros (<code>type = "object"</code>):</strong> não
+recebem <code>controlType</code> visual automático
+(<code>null</code>).</li>
+</ul>
+<hr />
+<h2 id="catálogo-completo-dos-79-valores-de-fieldcontroltype">3.
+Catálogo Completo dos 79 Valores de <code>FieldControlType</code></h2>
+<p>O contrato canônico do starter publica apenas valores de
+<code>FieldControlType</code> que possuem paridade no runtime dinâmico
+Angular (<code>@praxisui/*</code>):</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Família</th>
+<th>Constantes <code>FieldControlType</code>
+(<code>valor wire</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Texto &amp; Documentos</strong></td>
+<td><code>AUTO</code> (<code>"auto"</code>), <code>INPUT</code>
+(<code>"input"</code>), <code>TEXTAREA</code> (<code>"textarea"</code>),
+<code>EMAIL_INPUT</code> (<code>"email"</code>), <code>PASSWORD</code>
+(<code>"password"</code>), <code>URL_INPUT</code> (<code>"url"</code>),
+<code>PHONE</code> (<code>"phone"</code>), <code>CPF_CNPJ_INPUT</code>
+(<code>"cpfCnpjInput"</code>), <code>SEARCH_INPUT</code>
+(<code>"search"</code>)</td>
+</tr>
+<tr>
+<td><strong>Numéricos &amp; Faixas</strong></td>
+<td><code>NUMERIC_TEXT_BOX</code> (<code>"numericTextBox"</code>),
+<code>CURRENCY_INPUT</code> (<code>"currency"</code>),
+<code>SLIDER</code> (<code>"slider"</code>), <code>RANGE_SLIDER</code>
+(<code>"rangeSlider"</code>), <code>PRICE_RANGE</code>
+(<code>"priceRange"</code>)</td>
+</tr>
+<tr>
+<td><strong>Temporais &amp; Agendamento</strong></td>
+<td><code>DATE_PICKER</code> (<code>"date"</code>),
+<code>DATE_INPUT</code> (<code>"dateInput"</code>),
+<code>DATE_RANGE</code> (<code>"dateRange"</code>),
+<code>DATE_TIME_PICKER</code> (<code>"dateTime"</code>),
+<code>DATE_TIME_RANGE</code> (<code>"dateTimeRange"</code>),
+<code>DATETIME_LOCAL_INPUT</code> (<code>"dateTimeLocal"</code>),
+<code>TIME_INPUT</code> (<code>"time"</code>), <code>TIME_PICKER</code>
+(<code>"timePicker"</code>), <code>TIME_RANGE</code>
+(<code>"timeRange"</code>), <code>MONTH_INPUT</code>
+(<code>"month"</code>), <code>WEEK_INPUT</code> (<code>"week"</code>),
+<code>YEAR_INPUT</code> (<code>"year"</code>), <code>CRON_BUILDER</code>
+(<code>"cronBuilder"</code>)</td>
+</tr>
+<tr>
+<td><strong>Seleção, Lookups &amp; Árvores</strong></td>
+<td><code>SELECT</code> (<code>"select"</code>),
+<code>SEARCHABLE_SELECT</code> (<code>"searchable-select"</code>),
+<code>ASYNC_SELECT</code> (<code>"async-select"</code>),
+<code>AUTO_COMPLETE</code> (<code>"autoComplete"</code>),
+<code>ENTITY_LOOKUP</code> (<code>"entityLookup"</code>),
+<code>MULTI_SELECT</code> (<code>"multiSelect"</code>),
+<code>MULTI_SELECT_TREE</code> (<code>"multiSelectTree"</code>),
+<code>TREE_SELECT</code> (<code>"treeSelect"</code>),
+<code>TREE_VIEW</code> (<code>"treeView"</code>), <code>RADIO</code>
+(<code>"radio"</code>), <code>CHECKBOX</code> (<code>"checkbox"</code>),
+<code>TOGGLE</code> (<code>"toggle"</code>), <code>BUTTON_TOGGLE</code>
+(<code>"buttonToggle"</code>), <code>SELECTION_LIST</code>
+(<code>"selectionList"</code>), <code>TRANSFER_LIST</code>
+(<code>"transferList"</code>), <code>CHIP_INPUT</code>
+(<code>"chipInput"</code>), <code>CHIP_LIST</code>
+(<code>"chipList"</code>)</td>
+</tr>
+<tr>
+<td><strong>Mídia, Visual, Ação &amp; Coleções</strong></td>
+<td><code>FILE_UPLOAD</code> (<code>"upload"</code>),
+<code>AVATAR</code> (<code>"avatar"</code>), <code>COLOR_INPUT</code>
+(<code>"color"</code>), <code>COLOR_PICKER</code>
+(<code>"colorPicker"</code>), <code>RATING</code>
+(<code>"rating"</code>), <code>BUTTON</code> (<code>"button"</code>),
+<code>ARRAY</code> (<code>"array"</code>)</td>
+</tr>
+<tr>
+<td><strong>Família Compacta <code>INLINE_*</code> (28
+controles)</strong></td>
+<td><code>INLINE_SELECT</code> (<code>"inlineSelect"</code>),
+<code>INLINE_SEARCHABLE_SELECT</code>
+(<code>"inlineSearchableSelect"</code>),
+<code>INLINE_ASYNC_SELECT</code> (<code>"inlineAsyncSelect"</code>),
+<code>INLINE_ENTITY_LOOKUP</code> (<code>"inlineEntityLookup"</code>),
+<code>INLINE_AUTOCOMPLETE</code> (<code>"inlineAutocomplete"</code>),
+<code>INLINE_INPUT</code> (<code>"inlineInput"</code>),
+<code>INLINE_NUMBER</code> (<code>"inlineNumber"</code>),
+<code>INLINE_CURRENCY</code> (<code>"inlineCurrency"</code>),
+<code>INLINE_CURRENCY_RANGE</code> (<code>"inlineCurrencyRange"</code>),
+<code>INLINE_MULTISELECT</code> (<code>"inlineMultiSelect"</code>),
+<code>INLINE_TOGGLE</code> (<code>"inlineToggle"</code>),
+<code>INLINE_RANGE</code> (<code>"inlineRange"</code>),
+<code>INLINE_DATE</code> (<code>"inlineDate"</code>),
+<code>INLINE_DATE_RANGE</code> (<code>"inlineDateRange"</code>),
+<code>INLINE_PERIOD_RANGE</code> (<code>"inlinePeriodRange"</code>),
+<code>INLINE_YEAR_RANGE</code> (<code>"inlineYearRange"</code>),
+<code>INLINE_MONTH_RANGE</code> (<code>"inlineMonthRange"</code>),
+<code>INLINE_TIME</code> (<code>"inlineTime"</code>),
+<code>INLINE_TIME_RANGE</code> (<code>"inlineTimeRange"</code>),
+<code>INLINE_TREE_SELECT</code> (<code>"inlineTreeSelect"</code>),
+<code>INLINE_RATING</code> (<code>"inlineRating"</code>),
+<code>INLINE_DISTANCE_RADIUS</code>
+(<code>"inlineDistanceRadius"</code>),
+<code>INLINE_PIPELINE_STATUS</code>
+(<code>"inlinePipelineStatus"</code>),
+<code>INLINE_SCORE_PRIORITY</code> (<code>"inlineScorePriority"</code>),
+<code>INLINE_RELATIVE_PERIOD</code>
+(<code>"inlineRelativePeriod"</code>), <code>INLINE_SENTIMENT</code>
+(<code>"inlineSentiment"</code>), <code>INLINE_COLOR_LABEL</code>
+(<code>"inlineColorLabel"</code>), <code>INLINE_PHONE</code>
+(<code>"inlinePhone"</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><em>(Observação: o enum totaliza 79 constantes ao incluir
+<code>AUTO</code>, os controles padrão e os 28 controles da família
+<code>INLINE_*</code>.)</em></p>
+<h3
+id="regras-específicas-da-família-inline_-e-controles-explícitos">Regras
+Específicas da Família <code>INLINE_*</code> e Controles Explícitos</h3>
+<ul>
+<li><strong>Nunca inferidos automaticamente:</strong> a heurística
+automática não promove variantes <code>INLINE_*</code>,
+<code>SEARCHABLE_SELECT</code>, <code>ASYNC_SELECT</code>,
+<code>BUTTON_TOGGLE</code>, <code>SELECTION_LIST</code>,
+<code>TRANSFER_LIST</code> nem <code>ENTITY_LOOKUP</code> de forma
+implícita — declare-os explicitamente com
+<code>@UISchema(controlType = ...)</code>.</li>
+<li><strong>Overlays inline (<code>@UiInlineOverlay</code>):</strong>
+qualquer controle <code>INLINE_*</code> (em barras de filtro com
+<code>@Filterable(inline = true)</code> ou edição inline) pode ser
+configurado de modo ortogonal por
+<code>@UiInlineOverlay(applyMode = ..., applyAction = ..., cancelAction = ..., clearAction = ...)</code>.</li>
+<li><strong><code>INLINE_RELATIVE_PERIOD</code>:</strong> normalizado
+semanticamente no starter antes da desserialização do
+<code>FilterDTO</code>, usando timezone padrão <code>UTC</code> com
+override via <code>praxis.filter.relative-period.zone-id</code>.</li>
+<li><strong><code>COLOR_INPUT</code> vs
+<code>COLOR_PICKER</code>:</strong> <code>COLOR_INPUT</code> captura uma
+cor única (e é inferido para <code>format = "color"</code> ou nomes com
+<code>cor</code>/<code>color</code>); <code>COLOR_PICKER</code>
+permanece para paletas ricas e presets expandidos mediante declaração
+explícita.</li>
+<li><strong>Lookups remotos:</strong> para entidades de negócio com
+diálogo de pesquisa, seleção condicional e detalhe 360°, prefira
+<code>ENTITY_LOOKUP</code> (ou <code>INLINE_ENTITY_LOOKUP</code>)
+vinculado ao <code>OptionSourceRegistry</code>
+(<code>x-ui.optionSource</code>).</li>
+</ul>
+<hr />
+<h2 id="exemplos-práticos-de-resolução">4. Exemplos Práticos de
+Resolução</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Declaração no DTO</th>
+<th>Resultado em <code>x-ui.controlType</code></th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String fullName;</code> (<code>@Size(max = 200)</code>)</td>
+<td><code>"input"</code></td>
+<td>Nome contém <code>name</code> e
+<code>maxLength &lt;= 300</code></td>
+</tr>
+<tr>
+<td><code>String title;</code> (<code>@Size(max = 500)</code>)</td>
+<td><code>"input"</code></td>
+<td>Heurística de nome (<code>title</code>) mantém single-line acima de
+<code>maxLength &gt; 300</code></td>
+</tr>
+<tr>
+<td><code>String description;</code>
+(<code>@Size(max = 1000)</code>)</td>
+<td><code>"textarea"</code></td>
+<td>Heurística por nome e <code>maxLength &gt; 300</code></td>
+</tr>
+<tr>
+<td><code>String email;</code> (<code>@Email</code> /
+<code>format = "email"</code>)</td>
+<td><code>"email"</code></td>
+<td>Formato <code>email</code>
+(<code>FieldControlType.EMAIL_INPUT</code>)</td>
+</tr>
+<tr>
+<td><code>BigDecimal baseSalary;</code></td>
+<td><code>"currency"</code></td>
+<td>Nome contém <code>salary</code> (<code>CURRENCY_INPUT</code>)</td>
+</tr>
+<tr>
+<td><code>Boolean active;</code></td>
+<td><code>"checkbox"</code></td>
+<td>Padrão booleano sem enum</td>
+</tr>
+<tr>
+<td><code>List&lt;LocalDate&gt; hiredBetween;</code>
+(<code>@Filterable(BETWEEN)</code>)</td>
+<td><code>"dateRange"</code></td>
+<td>Array <code>date</code> com operador de intervalo</td>
+</tr>
+<tr>
+<td><code>@UISchema(controlType = ENTITY_LOOKUP)</code></td>
+<td><code>"entityLookup"</code></td>
+<td>Escolha explícita do domínio associada a
+<code>x-ui.optionSource</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="referências">Referências</h2>
 <ul>
+<li><a href="ui-schema.html">Conceito: <code>@UISchema</code>,
+Annotations Tipadas e Metadados <code>x-ui</code></a></li>
+<li><a href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de
+Annotations Tipadas <code>x-ui</code></a></li>
 <li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/util/OpenApiUiUtils.html"><code>OpenApiUiUtils</code></a></li>
-<li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/extension/CustomOpenApiResolver.html"><code>CustomOpenApiResolver</code></a></li>
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/FieldControlType.html"><code>FieldControlType</code></a>
+· <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/util/OpenApiUiUtils.html"><code>OpenApiUiUtils</code></a>
+· <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/extension/CustomOpenApiResolver.html"><code>CustomOpenApiResolver</code></a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

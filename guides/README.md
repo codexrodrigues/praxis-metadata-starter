@@ -61,7 +61,7 @@ Use após a implementação para validar build, endpoints, schemas, exportação
 ## Guias complementares
 
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
-- [Ordenação Padrão](ORDEM-PADRAO.md)
+- [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
 - [Options e Option-Sources](OPTIONS-ENDPOINT.md)
 - [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)
 - [Exportação de Coleções](COLLECTION-EXPORT.md)
@@ -86,5 +86,6 @@ Use após a implementação para validar build, endpoints, schemas, exportação
 
 ## Papel desta pasta
 
+- [Conceitos Fundamentais da Plataforma Praxis](../concepts/index.md) reúne os 17 artigos conceituais que fundamentam o modelo semântico da plataforma.
 - [Ecossistema Praxis Platform e Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md) apresenta os sete planos da plataforma e a extensão poliglota `praxis.intelligence/v1`.
 - [`docs/README.md`](../README.md) é o hub geral da documentação.

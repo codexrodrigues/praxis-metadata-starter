@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Conceito: @UISchema e Metadados x-ui</title>
+  <title>Conceito: `@UISchema`, Annotations Tipadas e Metadados `x-ui`</title>
   <style>
     html {
       color: #1a1a1a;
@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -337,211 +338,484 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Conceito: @UISchema e Metadados x-ui</h1>
+<h1 class="title">Conceito: `@UISchema`, Annotations Tipadas e Metadados
+`x-ui`</h1>
 </header>
-<h1 id="conceito-uischema-e-metadados-x-ui">Conceito: <span
-class="citation" data-cites="UISchema">@UISchema</span> e Metadados
-x-ui</h1>
-<p>A anotação <code>@UISchema</code> é o ponto de entrada para descrever
-<strong>como a UI deve renderizar</strong> campos definidos em DTOs ou
-entidades. Ela trabalha em conjunto com
-<code>FieldConfigProperties</code>, <code>ValidationProperties</code> e
-o <code>CustomOpenApiResolver</code> para produzir um
-<code>OpenAPI</code> enriquecido com metadados <code>x-ui</code>.</p>
-<h2 id="por-que-usar-uischema">Por que usar <span class="citation"
-data-cites="UISchema">@UISchema</span>?</h2>
+<h1
+id="conceito-uischema-annotations-tipadas-e-metadados-x-ui">Conceito:
+<code>@UISchema</code>, Annotations Tipadas e Metadados
+<code>x-ui</code></h1>
+<p>A anotação <code>@UISchema</code> é a porta de entrada no Java para
+descrever <strong>a intenção de apresentação e interação na UI</strong>
+de campos definidos em DTOs (Create, Update, Response, Filter, Draft ou
+Command). Em conjunto com a família de annotations tipadas
+(<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>, <code>@UiWhen</code>),
+<code>@MicroVisualization</code>, <code>@FormLayout</code>,
+<code>@TableView</code>, <code>@DomainGovernance</code> e Bean
+Validation, ela é processada pelo <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/extension/CustomOpenApiResolver.html"><code>CustomOpenApiResolver</code></a>
+para enriquecer o OpenAPI 3.0 com metadados <code>x-ui</code> publicados
+em <code>/schemas/filtered</code>.</p>
+<blockquote>
+<p><strong>Fronteira fundamental:</strong> <code>@UISchema</code>
+descreve apresentação, controle visual, ordenação, agrupamento e
+interações de campo. A <strong>semântica real de negócio</strong>
+pertence a <code>@Schema(description = ...)</code>, a
+<strong>classificação LGPD/IA</strong> pertence a
+<code>@DomainGovernance</code> e <code>@DomainLineage</code>, e o
+<strong>enforcement de acesso</strong> pertence ao backend do host (ou
+<code>praxis-authz-starter</code>).</p>
+</blockquote>
+<hr />
+<h2 id="por-que-usar-uischema-e-o-vocabulário-x-ui">Por que usar
+<code>@UISchema</code> e o vocabulário <code>x-ui</code>?</h2>
 <ul>
-<li><strong>Documentação viva</strong>: os mesmos metadados alimentam a
-documentação OpenAPI, a UI dinâmica e a indexação em mecanismos de
-busca.</li>
-<li><strong>Coerência visual</strong>: todos os campos seguem um
-vocabulário único (<code>controlType</code>, <code>group</code>,
-<code>order</code>, etc.).</li>
-<li><strong>Validações sincronizadas</strong>: anotações Jakarta
-(<code>@NotBlank</code>, <code>@Size</code>, <code>@Pattern</code>) são
-convertidas em mensagens e flags <code>x-ui.validation</code>
-automaticamente.</li>
+<li><strong>Contrato único e vivo:</strong> os mesmos metadados
+alimentam interfaces tradicionais (<code>@praxisui/*</code>), interfaces
+generativas (<code>A2UI v1.0</code>), o <code>/praxis/cockpit</code>,
+catálogos de descoberta e agentes de IA.</li>
+<li><strong>Zero duplicação de validações:</strong> anotações Jakarta
+Bean Validation (<code>@NotNull</code>, <code>@NotBlank</code>,
+<code>@Size</code>, <code>@Min</code>, <code>@Max</code>,
+<code>@DecimalMin</code>, <code>@DecimalMax</code>,
+<code>@Pattern</code>, <code>@Email</code>, <code>@Digits</code>) são
+convertidas automaticamente em <code>x-ui.validation</code>.</li>
+<li><strong>Segurança de tipos em compilação:</strong> opções estáticas
+(<code>@UiOption</code> / <code>optionEnum</code>), formatação
+(<code>@UiFormat</code>), faixas (<code>@UiRange</code>), apresentação
+(<code>@UiPresentation</code>), calendários (<code>@UiDateRange</code>),
+overlays inline (<code>@UiInlineOverlay</code>) e regras condicionais
+(<code>@UiWhen</code> / <code>@UiCondition</code>) usam annotations
+tipadas em vez de JSON escapado em string.</li>
+<li><strong>Validação estrutural contra JSON Schema:</strong> todo bloco
+<code>x-ui</code> publicado pode ser verificado em build e JUnit contra
+<a
+href="../spec/x-ui-field.schema.json"><code>x-ui-field.schema.json</code></a>
+por meio de <code>XUiFieldSchemaRegistry</code>.</li>
 </ul>
-<h2 id="estrutura-resumida">Estrutura resumida</h2>
+<hr />
+<h2 id="estrutura-canônica-da-anotação-uischema">Estrutura Canônica da
+Anotação <code>@UISchema</code></h2>
+<p>Os valores padrão reais declarados em <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/extension/annotation/UISchema.html"><code>UISchema.java</code></a>
+privilegiam inferência segura (<em>opt-in</em> por atributo
+explícito):</p>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">FIELD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">METHOD</span><span class="op">})</span></span>
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span>FIELD<span class="op">,</span> METHOD<span class="op">,</span> PARAMETER<span class="op">,</span> TYPE<span class="op">,</span> ANNOTATION_TYPE<span class="op">,</span> RECORD_COMPONENT<span class="op">})</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> UISchema <span class="op">{</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">label</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    FieldDataType <span class="fu">type</span><span class="op">()</span> <span class="kw">default</span> FieldDataType<span class="op">.</span><span class="fu">TEXT</span><span class="op">;</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    FieldControlType <span class="fu">controlType</span><span class="op">()</span> <span class="kw">default</span> FieldControlType<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">group</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> <span class="fu">order</span><span class="op">()</span> <span class="kw">default</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">readOnly</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">hidden</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">tableHidden</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">formHidden</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    NumericFormat <span class="fu">numericFormat</span><span class="op">()</span> <span class="kw">default</span> NumericFormat<span class="op">.</span><span class="fu">INTEGER</span><span class="op">;</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    ExtensionProperty<span class="op">[]</span> <span class="fu">extraProperties</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<p><em>Campos numericos podem usar <code>NumericFormat</code> quando a
-informacao for uma medida matematica. Codigos, documentos fiscais,
-telefones, CEPs e identificadores nao devem ser tratados como numero
-apenas porque o legado usa coluna numerica.</em></p>
-<h2 id="ordem-de-precedência-aplicada-pelo-customopenapiresolver">Ordem
-de precedência aplicada pelo <code>CustomOpenApiResolver</code></h2>
-<ol type="1">
-<li><strong>Valores padrão da anotação</strong> — garantem consistência
-mínima mesmo sem configuração explícita.</li>
-<li><strong>Detecção automática</strong> — examina tipo/format OpenAPI e
-nomes de campo (<code>descricao</code>, <code>observacao</code>
-etc.).</li>
-<li><strong>Valores definidos na anotação</strong> — sobrepõem
-heurísticas com decisões do desenvolvedor.</li>
-<li><strong>Validações Jakarta</strong> — convertem restrições em
-propriedades <code>x-ui.validation</code> (mensagens amigáveis
-incluídas).</li>
-<li><strong><code>extraProperties</code></strong> — recebem prioridade
-máxima para cenários específicos ou integrações customizadas.</li>
-</ol>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    UISchemaPreset <span class="fu">preset</span><span class="op">()</span> <span class="kw">default</span> UISchemaPreset<span class="op">.</span><span class="fu">NONE</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Identificação e semântica visual</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">label</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    FieldDataType <span class="fu">type</span><span class="op">()</span> <span class="kw">default</span> FieldDataType<span class="op">.</span><span class="fu">TEXT</span><span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    FieldControlType <span class="fu">controlType</span><span class="op">()</span> <span class="kw">default</span> FieldControlType<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">placeholder</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">defaultValue</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">helpText</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">hint</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">tooltipOnHover</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Layout, ordenação e visibilidade contextual</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">group</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> <span class="fu">order</span><span class="op">()</span> <span class="kw">default</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> <span class="fu">colSpan</span><span class="op">()</span> <span class="kw">default</span> <span class="dv">0</span><span class="op">;</span> <span class="co">// 1..12 no grid de formulário; 0 = automático</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">readOnly</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">disabled</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">hidden</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">tableHidden</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">formHidden</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> <span class="fu">quickViewVisible</span><span class="op">()</span> <span class="kw">default</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> <span class="fu">quickViewOrder</span><span class="op">()</span> <span class="kw">default</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Ordenação segura e acesso contextual</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">sortPath</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span> <span class="co">// somente servidor; nunca publicado em x-ui</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span><span class="op">[]</span> <span class="fu">visibleForAuthorities</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span><span class="op">[]</span> <span class="fu">editableForAuthorities</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">fieldAccessReason</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Regras condicionais em JSON Logic canônico</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">conditionalDisplay</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">conditionalRequired</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">conditionalReadOnly</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Ícones, tons e atalhos booleanos na raiz</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">icon</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span> <span class="co">// ligadura Material Icons em snake_case minúsculo</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">tone</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">labelTrue</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">labelFalse</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">toneTrue</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">toneFalse</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">iconTrue</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    <span class="bu">String</span> <span class="fu">iconFalse</span><span class="op">()</span> <span class="kw">default</span> <span class="st">&quot;&quot;</span><span class="op">;</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Opções estáticas tipadas (substituem o legado options = &quot;...&quot; @Deprecated)</span></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>    UiOption<span class="op">[]</span> <span class="fu">optionItems</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Class</span><span class="op">&lt;?&gt;</span> <span class="fu">optionEnum</span><span class="op">()</span> <span class="kw">default</span> <span class="bu">Void</span><span class="op">.</span><span class="fu">class</span><span class="op">;</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Formatação numérica e granularidade temporal</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    NumericFormat <span class="fu">numericFormat</span><span class="op">()</span> <span class="kw">default</span> NumericFormat<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>    DateGranularity <span class="fu">defaultGranularity</span><span class="op">()</span> <span class="kw">default</span> DateGranularity<span class="op">.</span><span class="fu">AUTO</span><span class="op">;</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Escape controlado para chaves especializadas</span></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>    ExtensionProperty<span class="op">[]</span> <span class="fu">extraProperties</span><span class="op">()</span> <span class="kw">default</span> <span class="op">{};</span></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <blockquote>
-<p>Consulte o diagrama completo de precedência em <a
-href="../architecture-overview.md#fluxo-de-enriquecimento-x-ui">docs/architecture-overview.md</a>.</p>
+<p><strong>Atenção ao <code>NumericFormat.AUTO</code>:</strong> o padrão
+real de <code>@UISchema.numericFormat()</code> é
+<code>NumericFormat.AUTO</code> (e não <code>INTEGER</code>). Declare
+<code>NumericFormat.INTEGER</code> explicitamente para
+contadores/inteiros sem casas decimais, <code>NumericFormat.YEAR</code>
+para anos civis sem separador de milhar (e exportação <code>"0"</code>),
+<code>NumericFormat.FRACTION</code> para promover automaticamente
+<code>x-ui.valuePresentation.type = "percentage"</code>, ou
+<code>NumericFormat.CURRENCY</code> / <code>PERCENT</code> /
+<code>DECIMAL</code> conforme a grandeza matemática. Códigos, documentos
+fiscais (<code>CPF</code>/<code>CNPJ</code>), telefones e CEPs devem
+declarar <code>type = FieldDataType.TEXT</code> mesmo quando armazenados
+em colunas numéricas legadas.</p>
 </blockquote>
-<h2 id="convenções-recomendadas">Convenções recomendadas</h2>
-<ul>
-<li><p><strong>Ordenação (<code>order</code>)</strong>: sempre defina
-para manter consistência nos formulários.</p></li>
-<li><p><strong>Agrupamento (<code>group</code>)</strong>: organize
-campos em blocos semânticos (por exemplo, <code>dadosPessoais</code>,
-<code>endereco</code>).</p></li>
-<li><p><strong>Somente leitura</strong>: use
-<code>readOnly = true</code> para campos calculados, espelhos de
-relacionamento, valores preenchidos pelo backend ou DTOs de resposta. O
-padrão é <code>false</code>, preservando formulários de criação/edição
-como editáveis salvo decisão explícita de plataforma.</p></li>
-<li><p><strong>Visibilidade</strong>: use <code>hidden</code> apenas
-quando o campo deve sumir de todas as superfícies metadata-driven. Para
-intenção contextual, prefira <code>formHidden</code> em formulários e
-<code>tableHidden</code> em listagens.</p></li>
-<li><p><strong>Migração de legado</strong>: não use
-<code>extraProperties</code> com chaves como <code>readonly</code> ou
-<code>hidden</code> para modelar estado básico de campo. A forma
-canônica é <code>readOnly</code>, <code>hidden</code>,
-<code>tableHidden</code> e <code>formHidden</code> diretamente em
-<code>@UISchema</code>.</p></li>
-<li><p><strong>Filtros</strong>: <code>@Filterable</code> descreve a
-semântica de busca/filtro. Ele não deve ser usado para inferir se um
-campo é editável, somente leitura ou oculto em formulários de
-criação/edição; essa decisão continua em
-<code>@UISchema</code>.</p></li>
-<li><p><strong>Mensagens</strong>: personalize
-<code>requiredMessage</code>, <code>rangeMessage</code> via
-<code>ValidationProperties</code> quando necessário.</p></li>
-<li><p><strong>Apresentação de valor
-(<code>valuePresentation</code>)</strong>: trate este bloco como o
-contrato canônico de display/read-only. O starter publica
-<code>x-ui.valuePresentation</code> automaticamente a partir de
-<code>type</code>, <code>format</code>, <code>controlType</code> e
-<code>numericFormat</code>; quando precisar sobrescrever, prefira
-<code>extraProperties</code> com chaves aninhadas, como
-<code>valuePresentation.type</code>.</p></li>
-<li><p><strong>Apresentacao rica de leitura/lista
-(<code>presentation</code>)</strong>: use este bloco para descrever o
-involucro visual de campos read-only ou de tabela, como
-<code>chip</code>, <code>badge</code>, <code>status</code> e
-<code>iconValue</code>. Prefixos e sufixos em <code>presentation</code>
-sao somente visuais e nao alteram o valor bruto usado por filtros,
-ordenacao, exportacao ou persistencia. Nao use <code>icon</code> sozinho
-como renderer de celula; ele continua sendo metadado de
-campo/label.</p></li>
-<li><p><strong>Identificadores e documentos</strong>: quando o
-transporte OpenAPI for numerico por legado, mas a informacao for
-codigo/documento/identificador, declare
-<code>@UISchema(type = FieldDataType.TEXT, controlType = FieldControlType.INPUT)</code>
-ou um controle textual especifico, como <code>CPF_CNPJ_INPUT</code>.
-Mascaras textuais tambem preservam <code>x-ui.type=text</code> e evitam
-<code>valuePresentation</code> numerico automatico.</p></li>
-</ul>
-<h2 id="validations-validationproperties">Validations &amp;
-<code>ValidationProperties</code></h2>
-<p><code>ValidationProperties</code> define o vocabulário aceito em
-<code>x-ui.validation</code>. Exemplos:</p>
+<hr />
+<h2 id="ordem-de-precedência-no-customopenapiresolver">Ordem de
+Precedência no <code>CustomOpenApiResolver</code></h2>
+<p>Em <code>CustomOpenApiResolver.resolveSchemaWithPrecedence</code>,
+cada etapa sobrescreve ou enriquece a anterior nesta sequência exata (do
+menor para o maior peso):</p>
+<pre class="mermaid"><code>flowchart LR
+    E1[&quot;1. Defaults @UISchema\n(applyUISchemaDefaults)&quot;] --&gt; E2[&quot;2. Detecção OpenAPI + @Filterable\n+ Heurística por Nome&quot;]
+    E2 --&gt; E25[&quot;2.5. Presets (UISchemaPreset)\n+ @MicroVisualization&quot;]
+    E25 --&gt; E3[&quot;3. Atributos Explícitos @UISchema\n(controlType != AUTO, label, order, mask)&quot;]
+    E3 --&gt; E4[&quot;4. Bean Validation &amp; Tipadas\n(Jakarta -&gt; 4.2 @UiFormat/Range/\nPresentation/DateRange/InlineOverlay/UiWhen)&quot;]
+    E4 --&gt; E5[&quot;5. extraProperties\n(precedência máxima; proibido duplicar tipadas)&quot;]</code></pre>
+<ol type="1">
+<li><strong>Etapa 1 — Defaults de <code>@UISchema</code>
+(<code>applyUISchemaDefaults</code>):</strong> aplica valores padrão não
+explícitos da anotação.</li>
+<li><strong>Etapa 2 — Detecção OpenAPI, <code>@Filterable</code> de
+faixa e heurística por nome (<code>applySchemaBasedDetection</code> +
+<code>OpenApiUiUtils</code>):</strong> analisa <code>type</code>,
+<code>format</code>, <code>enum</code>, <code>maxLength</code>,
+intervalos <code>BETWEEN</code> em listas e nome do campo.</li>
+<li><strong>Etapa 2.5 — Presets e micro-visualizações
+(<code>applyUISchemaPreset</code> +
+<code>applyMicroVisualization</code>):</strong> aplica
+<code>UISchemaPreset</code> e metadados de
+<code>@MicroVisualization</code>.</li>
+<li><strong>Etapa 3 — Valores explícitos de <code>@UISchema</code>
+(<code>applyUISchemaExplicitValues</code> +
+<code>applyTextualPresentationOverrides</code>):</strong> decisões
+explícitas do desenvolvedor vencem detecções e presets (e garantem
+<code>type = "text"</code> quando há máscara ou semântica textual
+explícita).</li>
+<li><strong>Etapa 4 e 4.2–4.6 — Jakarta Validation, Annotations Tipadas,
+<code>valuePresentation</code> e
+<code>@ResourceReference</code>:</strong> converte restrições Bean
+Validation em <code>x-ui.validation.*</code>, aplica
+<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code> e <code>@UiWhen</code> (com merge por
+atributo ou composição via <code>and</code> sobre estereótipos compostos
+e detecção <em>fail-closed</em> de conflito contra
+<code>@UISchema(conditional*)</code> e <code>extraProperties</code> no
+mesmo efeito), publica <code>x-ui.valuePresentation</code> e resolve
+<code>@ResourceReference</code>. <em>(Em seguida,
+<code>applyFilterableMetadata</code> trata <code>@Filterable</code> e
+promoções <code>IN</code>/<code>NOT_IN</code> quando
+<code>controlType = AUTO</code>.)</em></li>
+<li><strong>Etapa 5 — <code>extraProperties</code>
+(<code>applyExtraProperties</code>):</strong> mantém prioridade máxima
+apenas para extensões especializadas não cobertas por atributos tipados
+(como <code>presentationRules</code> e <code>inlineDistribution</code>).
+Declarar a mesma chave em annotation tipada e em
+<code>extraProperties</code> é bloqueado pelo
+<code>SemanticMetadataReviewer</code>.</li>
+</ol>
+<hr />
+<h2 id="família-de-annotations-tipadas-x-ui-sem-json-escapado">Família
+de Annotations Tipadas <code>x-ui</code> (Sem JSON Escapado)</h2>
+<p>Todas as seis annotations abaixo possuem
+<code>@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})</code>
+e suportam <strong>estereótipos compostos</strong> no host (por exemplo,
+<code>@BrlCurrency</code> anotada com
+<code>@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)</code>
+com override seletivo no DTO, ou <code>@OnlyForLegalEntity</code>
+anotada com <code>@UiWhen</code>):</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
-<th>Propriedade</th>
-<th>Uso</th>
+<th>Annotation</th>
+<th>Propósito</th>
+<th>O que publica em <code>x-ui</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>required</code></td>
-<td>Campo obrigatório</td>
+<td><strong><code>@UiFormat</code></strong></td>
+<td>Formatação escalar monetária, numérica e temporal (com herança
+automática para <code>FilterDTO</code> compatível)</td>
+<td><code>currency</code>, <code>locale</code>,
+<code>currencyPosition</code>, <code>showCurrencySymbol</code>,
+<code>decimalPlaces</code>, <code>allowNegative</code>,
+<code>displayFormat</code> + promoção automática de
+<code>valuePresentation.type = "currency"</code></td>
 </tr>
 <tr>
-<td><code>minLength</code> / <code>maxLength</code></td>
-<td>Limites de tamanho para texto</td>
+<td><strong><code>@UiRange</code></strong></td>
+<td>Sliders contínuos e popovers monetários/numéricos
+(<code>PRICE_RANGE</code>, <code>INLINE_CURRENCY_RANGE</code>,
+<code>RANGE_SLIDER</code>, <code>INLINE_RANGE</code>,
+<code>SLIDER</code>)</td>
+<td><code>quickPresets</code> (<code>@UiRangePreset</code>),
+<code>marks</code> (<code>@UiRangeMark</code>),
+<code>semanticBands</code> (<code>@UiRangeBand</code>),
+<code>operatorModes</code>, <code>defaultOperatorMode</code>,
+<code>showAnchors</code>, <code>sliderStep</code>,
+<code>inlinePanelTitle</code>, <code>inlinePanelIcon</code></td>
 </tr>
 <tr>
-<td><code>pattern</code></td>
-<td>Expressão regular aplicada pelo frontend</td>
+<td><strong><code>@UiPresentation</code></strong></td>
+<td>Apresentação rica em leitura, fichas 360° e células de tabela (com
+merge não destrutivo sobre <code>@MicroVisualization</code>)</td>
+<td><code>presentation.presenter</code> (<code>badge</code>,
+<code>chip</code>, <code>status</code>, <code>iconValue</code>, etc.),
+<code>appearance</code> (<code>PresentationAppearance</code>),
+<code>tone</code> (<code>PresentationTone</code>), <code>icon</code>,
+<code>prefix</code>, <code>suffix</code>,
+<code>labelTrue</code>/<code>False</code>,
+<code>toneTrue</code>/<code>False</code>,
+<code>iconTrue</code>/<code>False</code>, <code>copyable</code>,
+<code>details</code>, <code>expandable</code>,
+<code>linkable</code></td>
 </tr>
 <tr>
-<td><code>fileTypeMessage</code></td>
-<td>Mensagem customizada para validação de upload</td>
+<td><strong><code>@UiDateRange</code></strong></td>
+<td>Atalhos estáticos e exibição rápida em controles temporais de
+intervalo</td>
+<td><code>shortcuts</code> (built-ins + <code>@UiDateRangePreset</code>)
+e <code>inlineQuickPresets</code></td>
+</tr>
+<tr>
+<td><strong><code>@UiInlineOverlay</code></strong></td>
+<td>Comportamento ortogonal de confirmação/limpeza para qualquer
+controle <code>INLINE_*</code></td>
+<td><code>inlineOverlay.applyMode</code>, <code>actions.apply</code>,
+<code>actions.cancel</code>, <code>actions.clear</code>
+(<code>@UiOverlayAction</code>)</td>
+</tr>
+<tr>
+<td><strong><code>@UiWhen</code> / <code>@UiCondition</code></strong>
+(<code>@Repeatable(UiWhens.class)</code>)</td>
+<td>Condicionais declarativas tipadas em compilação para visibilidade,
+obrigatoriedade e somente leitura (com composição em estereótipos e
+suporte a múltiplos efeitos sem duplicação)</td>
+<td><code>conditionalDisplay</code>, <code>conditionalRequired</code>,
+<code>conditionalReadOnly</code> (compilados para o mesmo JSON Logic
+canônico de <code>@UISchema</code>)</td>
 </tr>
 </tbody>
 </table>
-<p>Essas chaves são preenchidas automaticamente pelo resolver, mas podem
-ser sobrescritas via <code>extraProperties</code>.</p>
-<h2 id="integrações-avançadas">Integrações avançadas</h2>
+<h3
+id="atalhos-dinâmicos-de-data-por-requisição-daterangeshortcutprovider">Atalhos
+Dinâmicos de Data por Requisição
+(<code>DateRangeShortcutProvider</code>)</h3>
+<p>Atalhos que dependem da data civil corrente, do fuso horário
+operacional ou do tenant <strong>nunca</strong> pertencem ao cache
+estático do <code>CustomOpenApiResolver</code>. Implemente a SPI
+<code>DateRangeShortcutProvider</code>
+(<code>context.referenceDate(ZoneId)</code>,
+<code>withOrder(...)</code>, <code>withPlacement(...)</code>): o
+<code>DateRangeShortcutSchemaEnricher</code> injeta os atalhos por
+requisição em <code>/schemas/filtered</code>, incorpora o fingerprint no
+<code>ETag</code>/<code>X-Schema-Hash</code> e responde com
+<code>Cache-Control: private</code> e cabeçalho <code>Vary</code>
+consistente entre <code>200</code> e <code>304</code>.</p>
+<hr />
+<h2
+id="uischemapreset-e-opções-tipadas-uioption-optionenum"><code>UISchemaPreset</code>
+e Opções Tipadas (<code>@UiOption</code> / <code>optionEnum</code>)</h2>
 <ul>
-<li><strong>Schemas externos</strong>: use <code>dataEndpoint</code>
-para conectar combos a endpoints <code>/options</code>
-padronizados.</li>
-<li><strong>Condicionais</strong>: publique
-<code>conditionalDisplay</code> e <code>conditionalRequired</code> como
-Json Logic canônico; o backend valida operador, aridade e shape básico
-de argumentos literais contra a matriz do runtime Angular antes de expor
-<code>x-ui</code>. <code>dependentField</code> é legado/condicional e
-não substitui <code>x-ui.optionSource.dependsOn</code> em cascatas de
-option-source.</li>
-<li><strong>Validação condicional</strong>: publique
-<code>conditionalValidation[]</code> como contrato <code>x-ui</code>
-JSON/config-driven, com <code>condition</code> em Json Logic
-serializável e <code>validators</code> declarativos. Esse contrato é
-consumido pelo runtime Angular e validado no backend; DSL textual e
-condicionais JSON Schema são rejeitados cedo. No backend Java,
-<code>extraProperties</code> estruturado pode materializá-lo, mas regras
-complexas devem ser authoradas pela camada canônica de
-decisão/configuração, não por uma nova DSL local em annotation.</li>
-<li><strong>Dependências de options</strong>: use <code>dependsOn</code>
-para publicar cascatas de LOV/options. O resolver materializa o valor em
-<code>x-ui.optionSource.dependsOn</code>; valores separados por vírgula
-viram lista, e literais JSON de lista/mapa são preservados.</li>
-<li><strong>Internacionalização</strong>: preencha labels com
-<code>MessageSource</code> e resolva em runtime usando
-<code>LocaleUtils</code>.</li>
+<li><strong><code>UISchemaPreset</code> (18 presets
+corporativos):</strong> <code>ENTERPRISE_ID</code>,
+<code>ENTERPRISE_CODE</code>, <code>ENTERPRISE_NAME</code>,
+<code>ENTERPRISE_STATUS</code>, <code>DATE_RANGE</code>,
+<code>MONETARY_AMOUNT</code>, <code>BOOLEAN_FLAG</code>,
+<code>LEGAL_DOCUMENT_REFERENCE</code>, <code>TENANT_LABEL</code>,
+<code>AUDIT_TIMESTAMP</code>, <code>CPF_CNPJ</code>,
+<code>EMAIL_CONTACT</code>, <code>PHONE_CONTACT</code>,
+<code>INTEGER_COUNTER</code>, <code>PERCENTAGE_RATE</code>,
+<code>LOCAL_DATE</code>, <code>LOCAL_DATE_TIME</code> e
+<code>ENTITY_LOOKUP</code>. Presets configuram exclusivamente
+apresentação, controle, formato e ícone — <strong>jamais</strong> geram
+<code>@Schema(description)</code> nem substituem
+<code>@DomainGovernance</code>.</li>
+<li><strong>Domínios fechados tipados:</strong> declare
+<code>optionItems = {@UiOption(value = "...", label = "...", icon = "...", tone = QuickFilterTone.*)}</code>
+ou <code>optionEnum = MeuEnum.class</code> (incluindo enums que
+implementam <code>PraxisUiOptionEnum</code> com <code>label</code>,
+<code>icon</code>, <code>tone</code>, <code>selectableInLookup()</code>
+e <code>workflowInitial()</code>). Ambos são mutuamente exclusivos,
+substituem <code>@UISchema(options = "...")</code>
+(<code>@Deprecated(since = "2.1.0")</code>) e promovem automaticamente
+campos escalares com <code>controlType = AUTO</code> (sem
+<code>endpoint</code>/<code>optionSource</code>) para
+<code>select</code>.</li>
 </ul>
-<p>Exemplo corporativo mínimo:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="st">&quot;Email corporativo&quot;</span><span class="op">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    conditionalDisplay <span class="op">=</span> <span class="st">&quot;{</span><span class="sc">\&quot;</span><span class="st">==</span><span class="sc">\&quot;</span><span class="st">:[{</span><span class="sc">\&quot;</span><span class="st">var</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">form.tipoPessoa</span><span class="sc">\&quot;</span><span class="st">},</span><span class="sc">\&quot;</span><span class="st">PJ</span><span class="sc">\&quot;</span><span class="st">]}&quot;</span><span class="op">,</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    conditionalRequired <span class="op">=</span> <span class="st">&quot;{</span><span class="sc">\&quot;</span><span class="st">==</span><span class="sc">\&quot;</span><span class="st">:[{</span><span class="sc">\&quot;</span><span class="st">var</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">form.tipoPessoa</span><span class="sc">\&quot;</span><span class="st">},</span><span class="sc">\&quot;</span><span class="st">PJ</span><span class="sc">\&quot;</span><span class="st">]}&quot;</span><span class="op">,</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    extraProperties <span class="op">=</span> <span class="at">@ExtensionProperty</span><span class="op">(</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        name <span class="op">=</span> <span class="st">&quot;conditionalValidation&quot;</span><span class="op">,</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;[{</span><span class="sc">\&quot;</span><span class="st">condition</span><span class="sc">\&quot;</span><span class="st">:{</span><span class="sc">\&quot;</span><span class="st">==</span><span class="sc">\&quot;</span><span class="st">:[{</span><span class="sc">\&quot;</span><span class="st">var</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">form.tipoPessoa</span><span class="sc">\&quot;</span><span class="st">},</span><span class="sc">\&quot;</span><span class="st">PJ</span><span class="sc">\&quot;</span><span class="st">]},</span><span class="sc">\&quot;</span><span class="st">validators</span><span class="sc">\&quot;</span><span class="st">:{</span><span class="sc">\&quot;</span><span class="st">required</span><span class="sc">\&quot;</span><span class="st">:true,</span><span class="sc">\&quot;</span><span class="st">requiredMessage</span><span class="sc">\&quot;</span><span class="st">:</span><span class="sc">\&quot;</span><span class="st">Email corporativo é obrigatório para pessoa jurídica</span><span class="sc">\&quot;</span><span class="st">}}]&quot;</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">String</span> emailCorporativo<span class="op">;</span></span></code></pre></div>
-<p>Esse exemplo publica objetos Json Logic em <code>x-ui</code> e falha
-cedo no backend se alguém trocar por DSL textual, operador desconhecido,
-aridade inválida ou condicional JSON Schema.</p>
+<hr />
+<h2
+id="lookups-governados-optionsourcedescriptor-vs-atributos-legados">Lookups
+Governados (<code>OptionSourceDescriptor</code>) vs Atributos
+Legados</h2>
+<p>Para seletores remotos, autocompletes e buscas corporativas
+(<code>ENTITY_LOOKUP</code>), o contrato canônico é registrado no
+<strong><code>OptionSourceRegistry</code></strong> do host por meio de
+<code>OptionSourceDescriptor</code> (com
+<code>EntityLookupDescriptor</code>, política de seleção, detalhe 360° e
+cascata declarativa via <code>dependsOn</code> +
+<code>dependencyFilterMap</code>). O starter materializa o bloco
+completo em <code>x-ui.optionSource</code>, incluindo
+<code>filterEndpoint</code> e <code>byIdsEndpoint</code>.</p>
+<p>Os atributos legados
+<code>@UISchema(endpoint = ..., valueField = ..., displayField = ...)</code>
+existem apenas para compatibilidade com endpoints <code>OptionDTO</code>
+preexistentes. Novos recursos devem publicar
+<code>x-ui.optionSource</code> via <code>OptionSourceRegistry</code> e
+centralizar caminhos em <code>ApiPaths</code>, sem concatenar URLs
+manualmente no DTO nem no frontend.</p>
+<hr />
+<h2 id="regras-condicionais-em-x-ui-json-logic-canônico">Regras
+Condicionais em <code>x-ui</code> (JSON Logic Canônico)</h2>
+<ul>
+<li>A superfície primária em DTOs Java para condicionais declarativas de
+UX é <strong><code>@UiWhen</code> / <code>@UiCondition</code></strong>
+(<code>@Repeatable(UiWhens.class)</code>), que compila no
+<code>CustomOpenApiResolver</code> para exatamente os mesmos metadados
+JSON Logic canônicos na raiz:
+<strong><code>conditionalDisplay</code></strong>,
+<strong><code>conditionalRequired</code></strong> e
+<strong><code>conditionalReadOnly</code></strong>.</li>
+<li>Os atributos
+<strong><code>@UISchema(conditionalDisplay, conditionalRequired, conditionalReadOnly)</code></strong>
+permanecem como <em>escape hatch</em> suportado para JSON Logic composto
+avançado (ex.: <code>yearsSince</code>, aritmética, <code>if</code>,
+árvores mistas <code>and</code>/<code>or</code>), mas é proibido
+declarar o mesmo efeito simultaneamente em <code>@UiWhen</code> e em
+<code>@UISchema(conditional*)</code> ou <code>extraProperties</code>
+(<em>fail-closed</em>). Já
+<strong><code>conditionalValidation[]</code></strong> e
+<strong><code>presentationRules</code></strong> são contratos
+JSON/config-driven ou de <code>extraProperties</code> estruturado.</li>
+<li>O starter valida operadores, aridade, referências de propriedades
+contra o DTO (sempre nomes planos na raiz do DTO, como
+<code>"personType"</code>, nunca <code>"form.personType"</code>) e
+compatibilidade de tipos/enums no startup
+(<code>SemanticMetadataReviewer</code>,
+<code>JsonLogicExpressionValidator</code> e
+<code>PraxisExpressionStaticValidator</code>), rejeitando cedo DSLs
+textuais ambíguas ou condicionais proprietárias.</li>
+<li>Como <code>@UiWhen</code> é repetível e possui
+<code>@Target(ElementType.ANNOTATION_TYPE)</code>, você pode declarar
+múltiplos efeitos (<code>DISPLAY</code> + <code>REQUIRED</code>) sem
+duplicar a condição nem sombrear o <code>@UISchema</code> do campo
+quando encapsulada em um estereótipo de domínio. Para regras de UX
+editadas visualmente em runtime por tenant sem alterar código Java,
+utilize <code>@praxisui/visual-builder</code> persistido via
+<code>praxis-config-starter</code>; para invariantes autoritativas de
+negócio, utilize <code>praxis-rules-engine</code>.</li>
+<li>O mesmo dialeto JSON Logic é compartilhado entre
+<code>@praxisui/core</code> (frontend) e
+<code>praxis-rules-engine</code> (backend).</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Documented</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">FIELD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">METHOD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">RECORD_COMPONENT</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">ANNOTATION_TYPE</span><span class="op">})</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">@UiWhen</span><span class="op">(</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    effects <span class="op">=</span> <span class="op">{</span>UiConditionEffect<span class="op">.</span><span class="fu">DISPLAY</span><span class="op">,</span> UiConditionEffect<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">},</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    field <span class="op">=</span> <span class="st">&quot;personType&quot;</span><span class="op">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> <span class="st">&quot;LEGAL_ENTITY&quot;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> OnlyForLegalEntity <span class="op">{}</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;E-mail corporativo utilizado para comunicações formais de pessoa jurídica.&quot;</span><span class="op">)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">@OnlyForLegalEntity</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="st">&quot;E-mail corporativo&quot;</span><span class="op">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">EMAIL_INPUT</span><span class="op">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;mail&quot;</span><span class="op">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    group <span class="op">=</span> <span class="st">&quot;contato&quot;</span><span class="op">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    order <span class="op">=</span> <span class="dv">20</span><span class="op">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    colSpan <span class="op">=</span> <span class="dv">6</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">String</span> corporateEmail<span class="op">;</span></span></code></pre></div>
+<hr />
+<h2
+id="convenções-editoriais-acesso-de-campo-e-projeções-estruturais-no-dto">Convenções
+Editoriais, Acesso de Campo e Projeções Estruturais no DTO</h2>
+<ul>
+<li><strong><code>label</code> vs <code>helpText</code> vs
+<code>@Schema(description)</code>:</strong> <code>label</code> é curto
+(1 a 4 palavras, máx. ~35 caracteres, sem ponto final);
+<code>helpText</code> orienta o preenchimento;
+<code>@Schema(description)</code> documenta o significado de negócio,
+limites e efeitos reais no domínio.</li>
+<li><strong>Ícones Material:</strong> sempre em <code>snake_case</code>
+minúsculo (<code>"assured_workload"</code>,
+<code>"account_balance"</code>), nunca <code>PascalCase</code>.</li>
+<li><strong>Somente leitura e visibilidade:</strong> use
+<code>readOnly = true</code> para campos calculados, espelhos e
+<code>ResponseDTO</code>. Use <code>hidden</code> apenas para ocultar de
+todas as superfícies; prefira <code>tableHidden</code> (mantendo 5 a 10
+colunas escaneáveis na tabela) ou <code>formHidden</code> para intenção
+contextual.</li>
+<li><strong>Ordenação segura (<code>sortPath</code>):</strong> traduza
+campos de projeção pública para caminhos JPA internos via
+<code>sortPath</code> (servidor-only, nunca publicado em
+<code>x-ui</code>) combinado com <code>ResourceSortRegistry</code>.</li>
+<li><strong>Acesso contextual (<code>x-ui.fieldAccess</code>):</strong>
+<code>visibleForAuthorities</code>, <code>editableForAuthorities</code>
+e <code>fieldAccessReason</code> orientam a UI e assistentes; quando
+combinado com <code>FilteredSchemaAuthorizationEnricher</code> ou
+<code>praxis-authz-starter</code>, o host aplica enforcement real no
+servidor e projeta <code>_fieldAccess</code> no payload.</li>
+<li><strong>Projeções especializadas no mesmo contrato:</strong>
+<ul>
+<li><strong><code>@TableView</code></strong>: projeção tabular
+declarativa (<code>columns</code>, <code>pinnedStart</code>,
+<code>pinnedEnd</code>).</li>
+<li><strong><code>@MicroVisualization</code> +
+<code>@Threshold</code></strong>: micro-visualizações in-cell
+(<code>BULLET</code>, <code>RADIAL</code>, <code>HARVEY_BALL</code>,
+<code>STACKED_BAR</code>, <code>COMPARISON</code>, <code>DELTA</code>,
+<code>PROCESS_FLOW</code>) com separação entre <code>emptyText</code>
+(valor nulo legítimo) e <code>fallbackText</code> (acessibilidade e
+proteção contra mascaramento).</li>
+<li><strong><code>@CalculationMemory</code> +
+<code>@CalculationTrail</code> + <code>@CalculationStep</code></strong>:
+memória de cálculo explicável publicada em
+<code>x-ui.calculationMemory</code> exclusivamente em
+<code>schemaType=response</code>.</li>
+<li><strong><code>@CustomFields</code></strong>: container dinâmico de
+campos por tenant em JSONB
+(<code>x-ui.customFieldsContainer = true</code>).</li>
+</ul></li>
+</ul>
+<hr />
 <h2
 id="organização-estrutural-do-formulário-formlayout-e-x-ui.formlayout">Organização
 Estrutural do Formulário (<code>@FormLayout</code> e
 <code>x-ui.formLayout</code>)</h2>
 <p>Para fluxos cadastrais com múltiplas seções, o DTO de comando/detalhe
 (ou método específico do controller) pode declarar opcionalmente
-<code>@FormLayout</code> (e <code>@FormLayoutSection[]</code>),
-materializado por <code>FormLayoutMetadataResolver</code> em
+<code>@FormLayout</code> (<code>@FormLayoutSection[]</code> e
+<code>@FormLayoutStep[]</code>), materializado por
+<code>FormLayoutMetadataResolver</code> em
 <code>x-ui.formLayout</code>:</p>
 <ul>
 <li><strong>Opt-in estrito:</strong> DTOs e endpoints sem
@@ -550,93 +824,90 @@ alteram <code>X-Schema-Hash</code> / <code>ETag</code>. Em endpoints de
 filtro (<code>GenericFilterDTO</code>, <code>/filter</code>,
 <code>/filter/cursor</code>, <code>/by-ids</code>), listagens de coleção
 (<code>GET /{resource}</code>), analíticos (<code>/stats/*</code>),
-opções (<code>/options/*</code>) e exportação (<code>/export</code>), o
-bloco <code>formLayout</code> é automaticamente suprimido em
+opções (<code>/options/*</code>) e exportação (<code>/export</code>),
+<code>formLayout</code> é automaticamente suprimido em
 <code>/schemas/filtered</code>.</li>
-<li><strong>Forma compacta, heurística automática (<code>AUTO</code>)
-vs. seções/etapas explícitas e flags das Fases 1–3:</strong>
+<li><strong>Compacta, <code>AUTO</code> ou explícita:</strong>
 <ul>
-<li>Compacta: <code>@FormLayout(FormLayoutMode.STEPPER)</code> deriva as
-seções/etapas pela ordem de aparição dos valores de
+<li><strong>Compacta (<code>FormLayoutMode.STEPPER</code>,
+<code>TABS</code>, <code>ACCORDION</code>, <code>FLAT</code>):</strong>
+deriva as seções pela ordem de aparição dos grupos de
 <code>@UISchema(group = ...)</code>.</li>
-<li>Heurística automática
-(<code>@FormLayout(FormLayoutMode.AUTO)</code>):
-<code>FormLayoutMetadataResolver</code> seleciona automaticamente
-<code>stepper</code> quando <code>steps.length &gt;= 2</code>,
+<li><strong>Heurística <code>FormLayoutMode.AUTO</code>:</strong>
+seleciona <code>stepper</code> quando <code>steps.length &gt;= 2</code>,
 <code>effectiveGroupCount &gt;= 4</code> ou
 <code>effectiveGroupCount &gt;= 3</code> com <code>&gt;= 12</code>
 campos (ativando automaticamente <code>stepperReviewStep = true</code> e
 <code>draftPersistence = true</code> quando
 <code>effectiveGroupCount &gt;= 4</code> ou
-<code>steps.length &gt;= 3</code>), <code>tabs</code> (quando
+<code>steps.length &gt;= 3</code>); <code>tabs</code> quando
 <code>effectiveGroupCount &gt;= 2</code> com <code>&gt;= 6</code> campos
-ou <code>sections.length &gt;= 2</code>) ou <code>flat</code> (demais
-casos).</li>
-<li>Explícita: combina
-<code>sections = {@FormLayoutSection(id = "...", title = "...", subtitle = "...", icon = "...", order = 1, optional = UiBoolean.TRUE, groups = {"..."})}</code>
-e opcionalmente
-<code>steps = {@FormLayoutStep(id = "...", label = "...", description = "...", icon = "...", sectionIds = {"..."}, optional = UiBoolean.TRUE)}</code>
-com flags opcionais de comportamento visual e governança
-(<code>defaultTabId</code>,
-<code>tabsAppearance = FormLayoutTabsAppearance.UNDERLINE</code>,
-<code>accordionMulti = UiBoolean.TRUE</code>,
-<code>hideSectionHeaderInTabs = UiBoolean.TRUE</code>,
-<code>hideSectionHeaderInStepper = UiBoolean.FALSE</code>,
-<code>stepperInReadMode = FormLayoutStepperReadMode.PRESENTATION</code>,
-<code>stepperReviewStep = UiBoolean.TRUE</code>,
-<code>draftPersistence = UiBoolean.TRUE</code>).</li>
+ou <code>sections.length &gt;= 2</code>; ou <code>flat</code> nos demais
+casos.</li>
+<li><strong>Explícita:</strong> combina <code>sections</code>
+(<code>id</code>, <code>title</code>, <code>subtitle</code>,
+<code>icon</code>, <code>order</code>, <code>optional</code>,
+<code>groups</code>) e <code>steps</code> (<code>id</code>,
+<code>label</code>, <code>description</code>, <code>icon</code>,
+<code>sectionIds</code>, <code>optional</code>) com flags como
+<code>defaultTabId</code>, <code>tabsAppearance</code>,
+<code>accordionMulti</code>, <code>hideSectionHeaderInTabs</code>,
+<code>hideSectionHeaderInStepper</code>, <code>stepperInReadMode</code>,
+<code>stepperReviewStep</code> e <code>draftPersistence</code>.</li>
 </ul></li>
 <li><strong>Precedência ponta a ponta:</strong> no backend,
 <code>@FormLayout</code> no método do controller (<code>request</code>
 ou <code>GET</code> unitário <code>response</code>) sobrepõe o
-<code>@FormLayout</code> do DTO e desembrulha proxies AOP Spring (JDK
-dinâmicos e CGLIB). No frontend <code>@praxisui/dynamic-form</code>,
-<code>x-ui.formLayout</code> atua apenas como fallback transitório de 4º
-nível (<code>[layoutMode]</code> &gt; <code>[formLayout]</code> &gt;
-<code>FormConfig.layout</code> &gt; <code>x-ui.formLayout</code> &gt;
-<code>'vertical'</code>), preservando overrides de usuário em
-configurações salvas (<code>LOCAL_CONFIG</code> ou
-<code>HOST_CONFIG</code>).</li>
-<li><strong>Validação estática no startup:</strong>
-<code>FormLayoutMetadataResolver</code> rejeita
-<code>id</code>/<code>title</code> em branco, <code>id</code> duplicado
-de seção ou etapa, <code>defaultTabId</code> inexistente e
-<code>steps[*].sectionIds</code> órfãos;
-<code>PraxisExpressionStaticValidator</code> (e
-<code>PraxisExpressionValidationOpenApiCustomizer</code>) valida os
-valores de <code>mode</code> (<code>flat</code>, <code>vertical</code>,
-<code>tabs</code>, <code>accordion</code>, <code>stepper</code>),
-<code>tabsAppearance</code> (<code>pills</code>, <code>underline</code>,
-<code>buttons</code>), <code>stepperInReadMode</code>
-(<code>presentation</code>, <code>all</code>, <code>none</code>),
-referências em <code>sections[*].groups</code> contra os valores reais
-de <code>x-ui.group</code> (incluindo DTOs aninhados via
-<code>@Valid</code>/<code>$ref</code>), referências de
-<code>steps[*].sectionIds</code> e emite aviso quando
-<code>mode = "stepper"</code> possui menos de 2 seções (degradando para
-vertical em runtime).</li>
+<code>@FormLayout</code> do DTO mesmo sob proxies Spring AOP. No
+<code>@praxisui/dynamic-form</code>, <code>x-ui.formLayout</code> atua
+como fallback de 4º nível (<code>[layoutMode]</code> &gt;
+<code>[formLayout]</code> &gt; <code>FormConfig.layout</code> &gt;
+<code>x-ui.formLayout</code> &gt; <code>'vertical'</code>), preservando
+preferências salvas do usuário.</li>
+<li><strong>Validação no startup:</strong>
+<code>FormLayoutMetadataResolver</code> e
+<code>PraxisExpressionStaticValidator</code> rejeitam IDs duplicados ou
+em branco, <code>defaultTabId</code> inexistente,
+<code>steps[*].sectionIds</code> órfãos e
+<code>sections[*].groups</code> inexistentes (incluindo DTOs aninhados
+via <code>$ref</code>).</li>
 </ul>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@FormLayout</span><span class="op">(</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    mode <span class="op">=</span> FormLayoutMode<span class="op">.</span><span class="fu">STEPPER</span><span class="op">,</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    hideSectionHeaderInStepper <span class="op">=</span> UiBoolean<span class="op">.</span><span class="fu">FALSE</span><span class="op">,</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    sections <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">@FormLayoutSection</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;identificacao&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Identificação&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;badge&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> groups <span class="op">=</span> <span class="op">{</span><span class="st">&quot;dadosPessoais&quot;</span><span class="op">}),</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">@FormLayoutSection</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;contato&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Contato&quot;</span><span class="op">,</span> subtitle <span class="op">=</span> <span class="st">&quot;Canais corporativos&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;mail&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">2</span><span class="op">,</span> groups <span class="op">=</span> <span class="op">{</span><span class="st">&quot;contato&quot;</span><span class="op">})</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> CreateEmployeeDTO <span class="op">{</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Nome completo&quot;</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;dadosPessoais&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">)</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> name<span class="op">;</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;E-mail corporativo&quot;</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;contato&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">)</span></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> email<span class="op">;</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h2 id="referências-cruzadas">Referências cruzadas</h2>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@FormLayout</span><span class="op">(</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    mode <span class="op">=</span> FormLayoutMode<span class="op">.</span><span class="fu">STEPPER</span><span class="op">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    hideSectionHeaderInStepper <span class="op">=</span> UiBoolean<span class="op">.</span><span class="fu">FALSE</span><span class="op">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    sections <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="at">@FormLayoutSection</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;identificacao&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Identificação&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;badge&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> groups <span class="op">=</span> <span class="op">{</span><span class="st">&quot;dadosPessoais&quot;</span><span class="op">}),</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="at">@FormLayoutSection</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;contato&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Contato&quot;</span><span class="op">,</span> subtitle <span class="op">=</span> <span class="st">&quot;Canais corporativos&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;mail&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">2</span><span class="op">,</span> groups <span class="op">=</span> <span class="op">{</span><span class="st">&quot;contato&quot;</span><span class="op">})</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> CreateEmployeeDTO <span class="op">{</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Nome civil completo do colaborador registrado no contrato.&quot;</span><span class="op">)</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Nome completo&quot;</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;dadosPessoais&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> name<span class="op">;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Endereço de e-mail corporativo principal para comunicações.&quot;</span><span class="op">)</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;E-mail corporativo&quot;</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;contato&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> email<span class="op">;</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
 <ul>
-<li><a href="../architecture-overview.md">Visão arquitetural</a></li>
-<li><a href="../packages-overview.md">Visão de pacotes</a></li>
-<li><a href="../examples/spring-integration.md">Exemplo de DTO</a></li>
+<li><a href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático de
+Annotations Tipadas <code>x-ui</code></a></li>
+<li><a
+href="../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.html">RFC
+(<code>PLAT-EVO-H</code>) — Typed Conditional UI Annotations
+(<code>@UiWhen</code> / <code>@UiCondition</code>)</a></li>
+<li><a href="CONTROLTYPE-HEURISTICA.html">Heurística de
+<code>FieldControlType</code> e Catálogo de Controles</a></li>
+<li><a href="ui-schema-vs-data-schema.html">Data Schema, Domain
+Governance Schema e UI Schema</a></li>
+<li><a href="../guides/SEMANTIC-METADATA-AUTHORING.html">Authoring
+Semântico de Metadata</a></li>
+<li><a href="semantic-contract-verification.html">Verificação Estática e
+Qualidade Semântica</a></li>
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

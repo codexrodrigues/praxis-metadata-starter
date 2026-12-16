@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -352,10 +353,19 @@ por IA</strong>, interfaces tradicionais, interfaces generativas e
 integracoes.</p>
 <p>Ele complementa:</p>
 <ul>
-<li><code>GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</code></li>
-<li><code>GUIA-02-AI-BACKEND-CRUD-METADATA.md</code></li>
-<li><code>GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md</code></li>
-<li><code>GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md</code></li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Backend:
+Recurso Semântico Metadata-Driven</a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
+Cadastro Básico ao Contrato Semântico</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos Fundamentais</a> e
+<a
+href="../concepts/ai-native-domain-ontology-and-grounding.html">Ontologia
+de Domínio e Grounding AI-Native</a></li>
 </ul>
 <p>O foco aqui nao e decidir se uma operacao deve existir. O foco e
 escrever os campos <code>summary</code>, <code>description</code>,
@@ -1265,12 +1275,24 @@ salario bruto, descontos e salario liquido para conferencia mensal e fechamento
 financeiro.</code></pre>
 <h2 id="relacao-com-os-demais-guias">Relacao com os demais guias</h2>
 <ul>
-<li>Use o Guia 01 para criar uma aplicacao nova.</li>
-<li>Use o Guia 02 para adicionar um recurso metadata-driven.</li>
-<li>Use o Guia 04 para decidir se algo e resource, surface, action ou
+<li>Use o <a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01</a>
+para criar uma aplicacao nova.</li>
+<li>Use o <a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a>
+para adicionar um recurso metadata-driven.</li>
+<li>Use o <a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04</a> para decidir se algo e resource, surface, action ou
 capability.</li>
-<li>Use o Guia 05 para explicar o contrato semantico completo alem de
-operacoes cadastrais basicas.</li>
+<li>Use o <a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia
+05</a> para explicar o contrato semantico completo alem de operacoes
+cadastrais basicas.</li>
+<li>Consulte o <a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a> e <a
+href="../concepts/ai-native-domain-ontology-and-grounding.html">Ontologia
+de Domínio e Grounding AI-Native</a> para entender como
+<code>@Schema</code>, <code>@DomainGovernance</code> e
+<code>@DomainLineage</code> alimentam <code>/schemas/domain</code> e o
+grounding semântico.</li>
 <li>Use este Guia 06 para escrever os textos que tornam esse contrato
 legivel por humanos, LLMs e consumidores documentais, incluindo o que
 flui para <code>/schemas/domain</code> e para snapshots de

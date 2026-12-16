@@ -5,6 +5,7 @@ Esta área concentra a referência técnica de engenharia do `praxis-metadata-st
 Para onboarding e narrativa pública atual, use primeiro:
 
 - [README principal](../../README.md)
+- [Conceitos fundamentais](../concepts/index.md)
 - [Hub dos guias](../guides/README.md)
 - [Visão arquitetural pública](../architecture-overview.md)
 
@@ -28,6 +29,7 @@ Para onboarding e narrativa pública atual, use primeiro:
 - [RFC (`PLAT-EVO-E`) - `VersionedAsyncCommandOrchestrator`](VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.md)
 - [RFC (`PLAT-EVO-F`) - Cross-OS Private File Custody (`PrivateFileCustody`)](PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.md)
 - [RFC (`PLAT-EVO-G`) - Typed Field-Level `x-ui` Annotations (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`)](TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md)
+- [RFC (`PLAT-EVO-H`) - Typed Conditional UI Annotations (`@UiWhen`, `@UiWhens` & `@UiCondition`)](TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md)
 
 ### Registros técnicos de rollout e piloto
 

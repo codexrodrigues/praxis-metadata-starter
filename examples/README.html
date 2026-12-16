@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -275,23 +276,42 @@
 <h1 class="title">Examples</h1>
 </header>
 <h1 id="examples">Examples</h1>
-<p>Esta pasta reune exemplos complementares para acelerar leitura humana
-e construcao de prompts.</p>
+<p>Esta pasta reúne exemplos complementares para acelerar leitura humana
+e construção de prompts sobre o
+<code>praxis-metadata-starter</code>.</p>
 <h2 id="como-usar-junto-com-os-guias">Como usar junto com os guias</h2>
 <ul>
-<li>primeiro siga a trilha principal em <code>docs/guides/</code></li>
-<li>depois use os exemplos desta pasta apenas como reforco local</li>
+<li>Primeiro siga a trilha principal em <a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00
+— Blueprint Completo (20 Pilares)</a>, <a
+href="../guides/README.html">Hub dos Guias</a> e <a
+href="../concepts/index.html">Hub de Conceitos</a>.</li>
+<li>Depois utilize os exemplos desta pasta apenas como reforço prático
+local.</li>
 </ul>
-<h2 id="arquivos-principais">Arquivos principais</h2>
+<h2 id="arquivos-disponíveis">Arquivos disponíveis</h2>
 <ul>
-<li><code>EXEMPLO-PROMPT-CRUD-BULK.md</code></li>
-<li><code>filter-dto.md</code></li>
-<li><code>spring-integration.md</code></li>
-<li><code>stats-multi-metric-examples.md</code></li>
+<li><a href="EXEMPLO-PROMPT-CRUD-BULK.html">Prompt de Recurso Completo e
+Lote (<code>EXEMPLO-PROMPT-CRUD-BULK.md</code>)</a></li>
+<li><a href="DTO-FILTROS-EXEMPLOS.html">DTO de Filtros — Todas as 27
+Operações e Filtros Inline
+(<code>DTO-FILTROS-EXEMPLOS.md</code>)</a></li>
+<li><a href="FILTER-CHEATSHEET.html">Cheat Sheet —
+<code>POST /{resource}/filter</code>, Cursor e Sort
+(<code>FILTER-CHEATSHEET.md</code>)</a></li>
+<li><a href="filter-dto.html">Filter DTO
+(<code>filter-dto.md</code>)</a></li>
+<li><a href="spring-integration.html">Integração Spring Boot Ponta a
+Ponta (<code>spring-integration.md</code>)</a></li>
+<li><a href="stats-multi-metric-examples.html">Exemplos de Analytics
+Multi-Métrica (<code>stats-multi-metric-examples.md</code>)</a></li>
 </ul>
 <h2 id="regra-de-uso-para-llm">Regra de uso para LLM</h2>
-<p>Os exemplos desta pasta nao devem substituir os guias principais nem
-exigir consulta a app externo para fechar o fluxo.</p>
+<p>Os exemplos desta pasta não substituem os guias principais nem os
+contratos publicados em <code>/schemas/filtered</code>,
+<code>/schemas/domain</code> e <code>/{resource}/capabilities</code>, e
+não devem exigir consulta a repositórios externos para fechar o
+fluxo.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

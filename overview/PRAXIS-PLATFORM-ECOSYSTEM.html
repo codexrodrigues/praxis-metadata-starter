@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -299,7 +300,7 @@ href="https://praxis-api-quickstart.onrender.com/praxis/cockpit">Abrir o
 Praxis Cockpit</a> · <strong>Portal Público:</strong> <a
 href="https://praxisui.dev/">praxisui.dev</a> · <strong>Visão
 Arquitetural Base:</strong> <a
-href="../architecture-overview.md">architecture-overview.md</a> ·
+href="../architecture-overview.html">architecture-overview.md</a> ·
 <strong>Índice para IAs:</strong> <a href="../llms.txt">llms.txt</a></p>
 <hr />
 <h2
@@ -377,15 +378,21 @@ Plataforma</th>
 style="text-align: left;"><strong><code>praxis-metadata-starter</code></strong>
 <em>(este repositório público)</em></td>
 <td style="text-align: left;">Publica <code>@ApiResource</code>,
-<code>@UISchema</code>, <code>@DomainGovernance</code>,
-<code>@DomainLineage</code>, <code>@CalculationMemory</code>,
-<code>@MicroVisualization</code>, <code>/schemas/filtered</code>,
-<code>/schemas/catalog</code>, <code>/schemas/domain</code>,
-<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
-<code>/{resource}/capabilities</code>, filtros JPA <em>SARGable</em>,
-<em>Option Sources</em>, Bulk SDK em 3 modos
-(<code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code>,
-<code>DOMAIN_COMMAND</code>), exportação governada e
+<code>@UISchema</code>, annotations tipadas (<code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>),
+<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
+<code>@CalculationMemory</code>, <code>@MicroVisualization</code>,
+<code>/schemas/filtered</code>
+(<code>FilteredSchemaAuthorizationEnricher</code>,
+<code>XUiFieldSchemaRegistry</code>), <code>/schemas/catalog</code>,
+<code>/schemas/domain</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>, <code>/{resource}/capabilities</code>,
+<code>_fieldAccess</code>, filtros JPA <em>SARGable</em>,
+<code>ResourceSortRegistry</code> <em>fail-closed</em>, <em>Option
+Sources</em>, Bulk SDK em 3 modos (<code>UNIFORM_UPDATE</code>,
+<code>PER_ITEM_UPDATE</code>, <code>DOMAIN_COMMAND</code> com
+<code>BulkAuthorizationGuard</code>), exportação governada e
 <code>/praxis/cockpit</code>.</td>
 </tr>
 <tr>
@@ -649,7 +656,7 @@ como <code>REVALIDATED_DRIFT_EXCEEDED</code> e, quando
 <em>fail-closed</em> com
 <strong><code>HTTP 409 DRIFT_CIRCUIT_OPEN</code></strong> (com
 preservação explícita em executores de comandos especificada na RFC <a
-href="../technical/INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.md"><code>PLAT-EVO-A</code></a>).</p>
+href="../technical/INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.html"><code>PLAT-EVO-A</code></a>).</p>
 <h4
 id="busca-contrafactual-validada-por-regras-post-resourcestatscounterfactual-e-statscounterfactualjobs">4.
 Busca Contrafactual Validada por Regras
@@ -768,7 +775,7 @@ de forma idempotente em supressão primária
 (<code>SUPPRESSED_SECONDARY_COMPLEMENTARY</code>), incluindo fechamento
 em ponto fixo em simulações e propostas específicas de extensão para
 views somente leitura (<a
-href="../technical/READ-ONLY-K-ANONYMITY-RFC.md"><code>PLAT-EVO-D</code></a>).
+href="../technical/READ-ONLY-K-ANONYMITY-RFC.html"><code>PLAT-EVO-D</code></a>).
 3. <strong>11 Códigos de Erro Semânticos e RFC 7807:</strong>
 <code>IntelligenceErrorCode</code> padroniza
 <code>INVALID_REQUEST (422)</code>,
@@ -784,7 +791,7 @@ href="../technical/READ-ONLY-K-ANONYMITY-RFC.md"><code>PLAT-EVO-D</code></a>).
 <code>JOB_TIMEOUT (504)</code> (com sanitização de borda pública para
 <code>503</code> em <code>INTERNAL_AUTH_FAILED</code> e preservação
 dedicada em executores de comandos especificadas na RFC <a
-href="../technical/INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.md"><code>PLAT-EVO-A</code></a>).</p>
+href="../technical/INTELLIGENCE-EXCEPTION-COMMAND-PRESERVATION-RFC.html"><code>PLAT-EVO-A</code></a>).</p>
 <hr />
 <h2
 id="jornada-ponta-a-ponta-todos-os-planos-colaborando-em-uma-decisão-corporativa">4.
@@ -898,24 +905,32 @@ Relacionadas neste Repositório</h2>
 href="https://github.com/codexrodrigues/praxis-metadata-starter#readme">Repositório
 Público no GitHub (README)</a> — Quickstart em 5 minutos, cinco pilares
 e mapa completo da documentação</li>
-<li><a href="../index.md">Home da Documentação</a> — Índice principal de
-guias, especificações e Javadoc</li>
-<li><a href="VISAO-GERAL.md">Visão Geral Funcional</a> — Resumo
+<li><a href="../concepts/index.html">Hub de Conceitos Fundamentais da
+Plataforma (17 Artigos)</a> — Fundação semântica, modelo de recursos,
+governança/authz Zero-Blueprint, ontologia AI-native, Bulk e
+inteligência epistêmica</li>
+<li><a href="../index.html">Home da Documentação</a> — Índice principal
+de guias, especificações e Javadoc</li>
+<li><a href="VISAO-GERAL.html">Visão Geral Funcional</a> — Resumo
 executivo e proposta de valor do starter</li>
-<li><a href="../architecture-overview.md">Visão Arquitetural
+<li><a href="../architecture-overview.html">Visão Arquitetural
 Detalhada</a> — Fluxos internos, auto-configurações e fronteiras do
 ecossistema</li>
+<li><a href="../guides/TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático de
+Annotations Tipadas <code>x-ui</code></a> — <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code> e <code>@UiInlineOverlay</code></li>
 <li><a
-href="../guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md">Receitas
+href="../guides/VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
 Analíticas Verificadas e Inteligência Estatística</a> — Guia operacional
 dos endpoints <code>/stats/recipes</code>,
 <code>/stats/inference</code>, <code>/stats/anomalies</code>,
 <code>/stats/simulation</code> e <code>/stats/counterfactual</code></li>
 <li><a
-href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md">Guia 00 —
-Blueprint Completo de um Recurso Praxis (20 Pilares)</a> — Referência
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00
+— Blueprint Completo de um Recurso Praxis (20 Pilares)</a> — Referência
 completa de modelagem de recursos</li>
-<li><a href="../technical/README.md">Índice Técnico e RFCs Pós-Onda-2
+<li><a href="../technical/README.html">Índice Técnico e RFCs Pós-Onda-2
 (<code>PLAT-EVO-A</code> a <code>PLAT-EVO-F</code>)</a> — Evoluções
 estruturais para preservação de erros analíticos, contexto em SPIs
 estatísticos, limiares dinâmicos, <em>k</em>-anonimato em views,

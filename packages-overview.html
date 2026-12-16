@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -307,8 +308,11 @@ contrato estrutural canônico.</p>
 (<code>@UiSurface</code>), intenções (<code>@ResourceIntent</code>),
 ações (<code>@WorkflowAction</code>), filtros rápidos
 (<code>@QuickFilter</code>), layout (<code>@FormLayout</code>,
-<code>@TableView</code>), memória de cálculo
-(<code>@CalculationMemory</code>), micro-visualizações
+<code>@TableView</code>), apresentação/formato tipados
+(<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>, <code>@UiOption</code>), memória de
+cálculo (<code>@CalculationMemory</code>), micro-visualizações
 (<code>@MicroVisualization</code>) e analytics
 (<code>@UiAnalytics</code>,
 <code>@VerifiedAnalyticalRecipe</code>).</td>
@@ -318,9 +322,11 @@ de um recurso ou DTO.</td>
 <tr>
 <td><code>extension</code></td>
 <td>Interpreta anotações (<code>@UISchema</code>,
-<code>UISchemaPreset</code>, Bean Validation, governança) via
-<code>CustomOpenApiResolver</code> para enriquecer o OpenAPI com
-<code>x-ui</code> e <code>x-domain-governance</code>.</td>
+<code>UISchemaPreset</code>,
+<code>@UiFormat</code>/<code>@UiRange</code>/<code>@UiPresentation</code>/<code>@UiDateRange</code>/<code>@UiInlineOverlay</code>,
+<code>FilterFieldMetadataInheritanceSupport</code>, Bean Validation,
+governança) via <code>CustomOpenApiResolver</code> para enriquecer o
+OpenAPI com <code>x-ui</code> e <code>x-domain-governance</code>.</td>
 <td>Ao evoluir o enriquecimento OpenAPI ou resolução de metadados de
 campo.</td>
 </tr>
@@ -335,11 +341,15 @@ OpenAPI por grupo (<code>OpenApiDocumentService</code>,
 (<code>FilteredSchemaProjection</code>,
 <code>SchemaReferenceResolver</code>,
 <code>FormLayoutMetadataResolver</code>,
-<code>CalculationMemoryMetadataResolver</code>) e calculam
+<code>CalculationMemoryMetadataResolver</code>,
+<code>DateRangeShortcutProvider</code> /
+<code>DateRangeShortcutSchemaEnricher</code>,
+<code>FilteredSchemaAuthorizationEnricher</code>) e calculam
 canonicalização/SHA-256 (<code>SchemaCanonicalizer</code>,
 <code>SchemaHashUtil</code>).</td>
 <td>Ao trabalhar em <code>/schemas/filtered</code>, referências de
-schema, grupos OpenAPI e <code>X-Schema-Hash</code>.</td>
+schema, atalhos dinâmicos por requisição, grupos OpenAPI e
+<code>X-Schema-Hash</code>.</td>
 </tr>
 <tr>
 <td><code>controller.docs</code> e <code>controller.cockpit</code></td>
@@ -373,6 +383,7 @@ transacionais (<code>AbstractBaseQueryResourceService</code>,
 <code>AbstractReadOnlyResourceService</code>,
 <code>VersionedCreateUpdateResourceService</code>,
 <code>ResourceFilterAccessScope</code>,
+<code>ResourceSortRegistry</code>,
 <code>EffectiveDatedResourceSupport</code>,
 <code>ResourceKeysetSupport</code>) e DTOs base
 (<code>CursorPage</code>, <code>LocateResponse</code>,
@@ -383,10 +394,10 @@ versionados ou com duplicação assistida.</td>
 <tr>
 <td><code>surface</code>, <code>action</code>, <code>capability</code> e
 <code>command</code></td>
-<td>Publicam experiências semânticas (<code>@UiSurface</code>), comandos
-explícitos de negócio (<code>@WorkflowAction</code>), snapshots
-contextuais agregados (<code>CapabilityService</code>,
-<code>DefaultCapabilityService</code>,
+<td>Publicam experiências semânticas (<code>@UiSurface</code>,
+<code>ContextualSurfaceRead</code>), comandos explícitos de negócio
+(<code>@WorkflowAction</code>), snapshots contextuais agregados
+(<code>CapabilityService</code>, <code>DefaultCapabilityService</code>,
 <code>DefaultResourceAvailabilityService</code>,
 <code>ResourceStateSnapshot</code>,
 <code>ResourceDecisionPointCatalogService</code>) e execução governada
@@ -399,7 +410,8 @@ comandos com <code>If-Match</code> / <code>Idempotency-Key</code>.</td>
 <td><code>bulk</code></td>
 <td>Implementa o protocolo declarativo, o contrato de capabilities
 (<code>BulkCapabilityContractProvider</code>,
-<code>BulkResourceController</code>) e a infraestrutura opcional de
+<code>BulkResourceController</code>),
+<code>BulkAuthorizationGuard</code> e a infraestrutura opcional de
 operações em lote (<code>JpaResourceBulkEngine</code>,
 <code>BulkMode</code>, <code>BulkOperationLifecycle</code>,
 <code>BulkDurableWorker</code>, <code>JdbcBulkProposalStore</code>,
@@ -457,13 +469,17 @@ e <code>governance</code></td>
 (<code>SemanticDomainCatalogService</code>,
 <code>DomainCatalogSemanticValidator</code>,
 <code>DomainRuleSetDescriptor</code>,
-<code>RuleDocumentationDescriptor</code>), validam qualidade e
-expressões em build/JUnit (<code>SemanticMetadataReviewer</code>,
+<code>RuleDocumentationDescriptor</code>), validam qualidade, JSON
+Schema e expressões em build/JUnit
+(<code>SemanticMetadataReviewer</code>,
 <code>PraxisExpressionStaticValidator</code>,
-<code>FilterableIndexAdvisor</code>) e definem guardas de admissão
-(<code>ResourceGovernanceInterceptor</code>).</td>
+<code>XUiFieldSchemaRegistry</code>,
+<code>FilterableIndexAdvisor</code>) e definem guardas centralizados
+(<code>ResourceGovernanceInterceptor</code> com
+<code>executeFilter</code>, options, <code>wrapStatsQueryExecutor</code>
+e <code>wrapResourceIntelligenceExecutor</code>).</td>
 <td>Ao auditar completude semântica, validar JSON Logic/expressões
-estaticamente ou publicar ontologia em
+estaticamente, aplicar interceptação governada ou publicar ontologia em
 <code>/schemas/domain</code>.</td>
 </tr>
 <tr>
@@ -493,15 +509,16 @@ condicionais do starter.</td>
 </tr>
 <tr>
 <td><code>rest</code>, <code>http</code> e <code>concurrency</code></td>
-<td>Padronizam o envelope HTTP (<code>RestApiResponse</code>,
-<code>RestApiResource</code>, <code>CustomProblemDetail</code>,
-<code>GlobalExceptionHandler</code>), utilitários de revalidação
-condicional (<code>IfNoneMatchUtils</code>) e concorrência otimista
-(<code>ResourceVersionEtagService</code>,
+<td>Padronizam o envelope HTTP (<code>RestApiResponse</code> com suporte
+a <code>_fieldAccess</code>, <code>RestApiResource</code>,
+<code>CustomProblemDetail</code>, <code>GlobalExceptionHandler</code>),
+utilitários de revalidação condicional (<code>IfNoneMatchUtils</code>) e
+concorrência otimista (<code>ResourceVersionEtagService</code>,
 <code>ResourceRepresentationResult</code>,
 <code>ResourceVersionPreconditions</code>).</td>
-<td>Ao trabalhar com <code>_links</code> HATEOAS, mapeamento global de
-exceções, <code>ETag</code> e <code>If-Match</code>.</td>
+<td>Ao trabalhar com <code>_links</code> HATEOAS,
+<code>_fieldAccess</code>, mapeamento global de exceções,
+<code>ETag</code> e <code>If-Match</code>.</td>
 </tr>
 <tr>
 <td><code>constants</code>, <code>id</code>, <code>mapper</code>,
@@ -532,8 +549,9 @@ recurso, <code>surface</code>, <code>action</code>,
 <code>analytics</code> e <code>domain</code> adicionam descoberta
 semântica e contexto operacional sem criar um segundo schema
 estrutural.</p>
-<p>Consulte também a <a href="architecture-overview.md">Visão
-Arquitetural</a>, o <a href="concepts/ui-schema.md">conceito de
+<p>Consulte também a <a href="architecture-overview.html">Visão
+Arquitetural</a>, o <a href="concepts/index.html">Hub de Conceitos
+Fundamentais</a>, o <a href="concepts/ui-schema.html">conceito de
 <code>@UISchema</code> e <code>x-ui</code></a> e o <a
 href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc
 público</a>.</p>

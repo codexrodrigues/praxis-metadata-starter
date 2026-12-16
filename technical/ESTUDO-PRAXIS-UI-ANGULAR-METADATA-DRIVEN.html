@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -278,8 +279,23 @@ metadata-driven</h1>
 <h1
 id="estudo-complementar-praxis-ui-angular-como-runtime-metadata-driven">Estudo
 complementar: Praxis UI Angular como runtime metadata-driven</h1>
-<p>Data: 2026-04-25</p>
+<p>Data original: 2026-04-25 | <strong>Atualizado em:</strong>
+2026-12-16 (<code>@praxisui/* 10.0.0-rc.*</code>, 22 pacotes /
+<code>praxis-metadata-starter 8.0.0-rc.225</code>)</p>
 <p>Classificacao da mudanca: <code>docs-apenas</code>.</p>
+<ul>
+<li>Estudo principal: <a
+href="ESTUDO-MERCADO-ROADMAP-METADATA-STARTER.html">Estudo de Mercado e
+Roadmap Competitivo</a></li>
+<li>Ecossistema completo (7 planos): <a
+href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis
+Platform</a></li>
+<li>Guia de consumo Angular: <a
+href="../guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Runtime
+Angular de Recursos Completo</a></li>
+<li>Hub conceitual: <a href="../concepts/index.html">Conceitos
+Fundamentais</a></li>
+</ul>
 <h2 id="objetivo">Objetivo</h2>
 <p>Este documento complementa o estudo de mercado do
 <code>praxis-metadata-starter</code> incluindo a proxima peca da
@@ -317,7 +333,8 @@ monolitica.</li>
 Salesforce e low-code: Praxis nao para no backend metadata-driven nem em
 um editor visual. Ela tem runtime, cockpit, configuracao remota,
 authoring, manifests, AI registry e provas E2E.</p>
-<h2 id="papel-canonico-na-plataforma">Papel canonico na plataforma</h2>
+<h2 id="papel-canonico-na-plataforma-7-planos">Papel canonico na
+plataforma (7 Planos)</h2>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -333,38 +350,60 @@ authoring, manifests, AI registry e provas E2E.</p>
 </thead>
 <tbody>
 <tr>
-<td>Contrato estrutural</td>
-<td><code>praxis-metadata-starter</code></td>
-<td><code>/schemas/filtered</code>, <code>x-ui</code>, schema hash,
-ETag</td>
+<td><strong>Plano 1 · Semântica &amp; Discovery</strong></td>
+<td><code>praxis-metadata-starter</code>
+(<code>8.0.0-rc.225</code>)</td>
+<td><code>/schemas/filtered</code>, <code>/schemas/domain</code>,
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
+<code>/capabilities</code>, <code>/praxis/cockpit</code>,
+<code>x-ui</code>, <code>ETag</code></td>
 </tr>
 <tr>
-<td>Discovery semantico</td>
-<td><code>praxis-metadata-starter</code></td>
-<td><code>/schemas/domain</code>, <code>/schemas/surfaces</code>,
-<code>/schemas/actions</code>, <code>/capabilities</code></td>
+<td><strong>Plano 2 · Inteligência Estatística</strong></td>
+<td><code>praxis-intelligence-*</code></td>
+<td><code>praxis.intelligence/v1</code>,
+<code>@VerifiedAnalyticalRecipe</code>, simulação estocástica e
+contrafactuais</td>
 </tr>
 <tr>
-<td>Authoring/governanca</td>
-<td><code>praxis-config-starter</code></td>
+<td><strong>Plano 3 · Motor de Regras</strong></td>
+<td><code>praxis-rules-engine</code></td>
+<td>Avaliação JSON Logic, 5 raízes (<code>PraxisFactTreeBuilder</code>),
+<code>DecisionSlot</code> / <code>RuleSetDefinition</code></td>
+</tr>
+<tr>
+<td><strong>Plano 4 · Autorização &amp; LGPD</strong></td>
+<td><code>praxis-authz-*</code></td>
+<td>PEP de 15 etapas, OPA/Rego v1, <code>DataScopePlan</code>,
+<code>_fieldAccess</code>, <code>BulkAuthorizationGuard</code></td>
+</tr>
+<tr>
+<td><strong>Plano 5 · Control Plane &amp; IA</strong></td>
+<td><code>praxis-config-contracts</code>,
+<code>praxis-config-starter</code></td>
 <td><code>/api/praxis/config/**</code>, <code>ai_registry</code>,
-<code>domain-rules</code>, materializacoes</td>
+<code>/domain-rules/**</code>, <code>/domain-360</code>, PAP 4-olhos,
+MCP, A2UI e SSE agêntico</td>
 </tr>
 <tr>
-<td>Runtime/cockpit</td>
-<td><code>praxis-ui-angular</code></td>
-<td>componentes, editors, page builder, assistant, persistence
-bridge</td>
+<td><strong>Plano 6 · Estúdio de Políticas</strong></td>
+<td><code>praxis-policy-studio</code></td>
+<td>Autoria visual, simulação pré-publicação e aprovação 4-olhos (regras
+de negócio e LGPD)</td>
 </tr>
 <tr>
-<td>Prova operacional</td>
-<td><code>praxis-api-quickstart</code></td>
-<td>host HTTP real, smokes, exemplos verticais</td>
+<td><strong>Plano 7 · Runtime Angular</strong></td>
+<td><code>praxis-ui-angular</code>
+(<code>@praxisui/* 10.0.0-rc.*</code>, 22 pacotes)</td>
+<td>Componentes em 4 níveis, editors, page builder, visual builders,
+dialog/Quick View 360°, AI assistant e storage bridge</td>
 </tr>
 <tr>
-<td>Publicacao comercial</td>
-<td><code>praxis-ui-landing-page</code></td>
-<td>docs, demos, playground, narrativa publica</td>
+<td><strong>Transversal · Provas &amp; Vitrine</strong></td>
+<td><code>praxis-api-quickstart</code>, <code>ui-quickstart</code>,
+<code>file-management</code>, <code>landing-page</code></td>
+<td>Host HTTP real, custódia de arquivos, smokes, demos verticais e
+narrativa pública</td>
 </tr>
 </tbody>
 </table>
@@ -420,40 +459,86 @@ route/modal/drawer;</li>
 <p>Comparacao com SAP/Fiori: SAP empacota floorplans fortes; Praxis
 entrega shell CRUD composavel, menos monolitico, mas ainda dirigido por
 contrato.</p>
-<h3 id="dynamic-form-e-dynamic-fields">Dynamic Form e Dynamic
-Fields</h3>
-<p><code>@praxisui/dynamic-form</code> e a superficie canonica de
-formularios schema-driven e edicao de configuracao. Ele materializa:</p>
+<h3 id="dynamic-form-dynamic-fields-e-determinações-reativas">Dynamic
+Form, Dynamic Fields e Determinações Reativas</h3>
+<p><code>@praxisui/dynamic-form</code> e
+<code>@praxisui/dynamic-fields</code> (<code>10.0.0-rc.*</code>)
+materializam integralmente os contratos tipados publicados pelo
+starter:</p>
 <ul>
-<li><code>FormConfig</code>;</li>
-<li>layout runtime;</li>
-<li>reconciliacao de metadata remota;</li>
-<li>hot metadata updates;</li>
-<li>editores de configuracao;</li>
-<li>campos locais/transientes com politica de submit;</li>
-<li>integracao com <code>dynamic-fields</code>,
-<code>settings-panel</code>, <code>metadata-editor</code> e visual
-builders.</li>
+<li><code>FormConfig</code> com
+<code>layoutPolicy.source = 'schema'</code> e <code>@FormLayout</code>
+(<code>FLAT</code>, <code>TABS</code>, <code>ACCORDION</code>,
+<code>STEPPER</code>, <code>AUTO</code>, etapa final de revisão e
+<em>draft persistence</em>);</li>
+<li><strong>79 <code>FieldControlType</code>s</strong> (incluindo
+<strong>28 controles <code>INLINE_*</code></strong> integrados a
+<code>@UiInlineOverlay</code>, <code>@UiRange</code>,
+<code>@UiDateRange</code>, <code>@UiFormat</code> e
+<code>@UiPresentation</code>);</li>
+<li><strong><code>ReactiveDeterminationRuntimeService</code>:</strong>
+execução encadeada de determinações reativas
+(<code>A -&gt; B -&gt; C</code>), cancelamento <em>stale</em>,
+autopreenchimento por FK/código e simulações de elegibilidade antes do
+submit;</li>
+<li><strong><code>FieldShell</code> governado:</strong> materialização
+de tons/aparências, mascaramento autoritativo via
+<code>_fieldAccess</code> (<code>maskReason</code> + supressão de
+badges/cópias), <strong><code>@MicroVisualization</code></strong> (com
+<code>scaleScope</code>, <code>thresholds</code> e distinção
+<code>emptyText</code> vs <code>fallbackText</code>) e
+<strong><code>@CalculationMemory</code></strong> (trilhas auditáveis de
+cálculo);</li>
+<li>reconciliação de metadata remota, hot metadata updates, editores
+visuais (<code>@praxisui/settings-panel</code>,
+<code>@praxisui/metadata-editor</code>),
+<code>EntityLookupDescriptor</code> (modal tabular, cascata
+<code>dependsOn</code> e reload por IDs) e visual builders
+(<code>@praxisui/visual-builder</code>,
+<code>@praxisui/table-rule-builder</code>).</li>
 </ul>
 <p><code>@praxisui/dynamic-fields</code> fornece o catalogo de campos e
 a cadeia de descoberta editorial. O ponto importante e que suporte
 runtime de campo nao basta: o campo precisa permanecer descobrivel,
 nomeado corretamente, editavel e coberto pelo tooling.</p>
-<h3 id="table-filters-e-analytics">Table, filters e analytics</h3>
-<p><code>@praxisui/table</code> e a superficie canonica de tabela
-enterprise:</p>
+<h3 id="table-quick-view-360-bulk-export-e-analytics">Table, Quick View
+360°, Bulk, Export e Analytics</h3>
+<p><code>@praxisui/table</code>, <code>@praxisui/crud</code>,
+<code>@praxisui/dialog</code> e <code>@praxisui/charts</code> fecham o
+fluxo operacional enterprise:</p>
 <ul>
-<li>filtros metadata-driven;</li>
-<li>schema especifico de <code>POST /filter</code>;</li>
-<li>dinamica local/remota com precedencia documentada;</li>
-<li>regras condicionais e JSON Logic;</li>
-<li>adapters de drawer;</li>
-<li>authoring visual e editores especializados.</li>
+<li>filtros metadata-driven com busca ampla <code>Omnibox</code>
+(<code>primarySearch</code>), filtros inline ricos e
+<code>@QuickFilter</code> tipados;</li>
+<li>ordenação clicável alinhada ao
+<strong><code>ResourceSortRegistry</code></strong> <em>fail-closed</em>
+(<code>x-ui.sortable</code> + <code>LEFT JOIN</code> sort);</li>
+<li><strong>Quick View 360° (<code>@praxisui/dialog</code>):</strong>
+abre qualquer <code>@ResourceReference</code> em drawer
+(<code>ContextualSurfaceSummaryProjector</code>) respeitando
+<code>_fieldAccess</code> e suprimindo seleções/ações bloqueadas;</li>
+<li><strong>Operações em Lote em duas fases (<code>@praxisui/crud</code>
+/ <code>@praxisui/table</code>):</strong> suporte a
+<code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code> (edição em
+grade) e <code>DOMAIN_COMMAND</code>, com prévia <code>dryRun</code>,
+paginação por cursor dos resultados, replay idempotente e
+cancelamento;</li>
+<li><strong>Exportação e Analytics:</strong>
+<code>CSV</code>/<code>JSON</code>/<code>XLSX</code> com alertas
+<code>X-Export-Truncated</code> e <code>X-Export-Warnings</code>, além
+de <code>@praxisui/charts</code> consumindo <code>x-ui.analytics</code>,
+<code>x-ui.chart</code>, <code>praxis.stats</code> e
+<code>@VerifiedAnalyticalRecipe</code>;</li>
+<li><strong>Suíte completa de 22 pacotes
+<code>@praxisui/*</code>:</strong> além dos núcleos acima, cobre
+<code>list</code>, <code>page-builder</code>, <code>ai</code>,
+<code>settings-panel</code>, <code>metadata-editor</code>,
+<code>visual-builder</code>, <code>table-rule-builder</code>,
+<code>rich-content</code>, <code>tabs</code>, <code>stepper</code>,
+<code>expansion</code>, <code>manual-form</code>,
+<code>editorial-forms</code>, <code>cron-builder</code> e
+<code>files-upload</code>.</li>
 </ul>
-<p>Junto de <code>x-ui.analytics</code>, <code>x-ui.chart</code> e libs
-de charts, a tabela deixa de ser apenas grid e passa a ser
-materializacao de leitura operacional, filtros, exports, stats e
-dashboards.</p>
 <h3 id="remote-config-storage">Remote Config Storage</h3>
 <p>O Angular ja possui a ponte para
 <code>praxis-config-starter</code>:</p>
@@ -564,78 +649,47 @@ authoring, AI e governance</td>
 </tr>
 </tbody>
 </table>
-<h2 id="gaps-reais-do-angular-como-fechamento-da-plataforma">Gaps reais
-do Angular como fechamento da plataforma</h2>
-<h3 id="narrativa-publica-ainda-pode-parecer-component-library">1.
-Narrativa publica ainda pode parecer “component library”</h3>
-<p>O README ainda abre com “suite completa de componentes UI Angular”.
-Isso e verdade, mas fraco para a plataforma. A narrativa comercial
-deveria abrir com:</p>
+<h2 id="status-das-pontas-no-angular-10.0.0-rc.-vs.-roadmap">Status das
+pontas no Angular (<code>10.0.0-rc.*</code>) vs. Roadmap</h2>
+<h3 id="já-consolidado-no-ecossistema-de-22-pacotes">Já consolidado no
+ecossistema de 22 pacotes</h3>
 <ul>
-<li>runtime metadata-driven;</li>
-<li>cockpit de decisoes materializadas;</li>
-<li>composicao governada;</li>
-<li>AI-assisted authoring sobre backend canonico;</li>
-<li>componentes enterprise como materializadores, nao como widgets
-isolados.</li>
+<li><strong>Builders visuais &amp; Policy Studio:</strong>
+<code>@praxisui/visual-builder</code>,
+<code>@praxisui/table-rule-builder</code> e o
+<code>Praxis Policy Studio</code> fecham a autoria sem código manual de
+JSON Logic.</li>
+<li><strong>Registry AI &amp; Ingestion
+(<code>tools/ai-registry</code>):</strong> geração, validação e
+sincronização automática de manifestos
+(<code>ComponentAuthoringManifest</code>) para
+<code>/api/praxis/config/ai/**</code>.</li>
+<li><strong>Contratos visuais ricos em runtime:</strong>
+<code>@MicroVisualization</code>, <code>@CalculationMemory</code>,
+<code>Quick View 360°</code>,
+<code>ReactiveDeterminationRuntimeService</code>,
+<code>_fieldAccess</code> masking e bulk em 2 fases estão integrados aos
+schemas do starter.</li>
 </ul>
-<h3 id="readiness-por-componente-precisa-virar-produto">2. Readiness por
-componente precisa virar produto</h3>
-<p>Cada componente importante deveria ter um score ou matriz:</p>
-<ul>
-<li>schema-driven support;</li>
-<li>remote config support;</li>
-<li>config editor support;</li>
-<li>AI capabilities;</li>
-<li>authoring manifest;</li>
-<li>domain-rule diagnostics projection;</li>
-<li>E2E coverage;</li>
-<li>public docs synced;</li>
-<li>registry ingestion ready.</li>
-</ul>
-<p>Isso facilita vender maturidade e priorizar roadmap.</p>
-<h3 id="decision-cockpit-precisa-ficar-mais-visivel">3. Decision cockpit
-precisa ficar mais visivel</h3>
-<p>O config starter ja governa domain rules, materializacoes e
-diagnostics. O Angular precisa expor isso como cockpit comercial:</p>
-<ul>
-<li>decisao proposta;</li>
-<li>grounding usado;</li>
-<li>simulacao;</li>
-<li>materializacoes previstas;</li>
-<li>publicacao;</li>
-<li>materializacoes aplicadas/bloqueadas;</li>
-<li>source hash;</li>
-<li>impacto em components/runtime.</li>
-</ul>
-<p>Se essa experiencia ficar escondida em docs tecnicos, o mercado nao
-percebe o diferencial.</p>
-<h3 id="o-round-trip-editorruntime-e-o-principal-risco-de-produto">4. O
-round-trip editor/runtime e o principal risco de produto</h3>
-<p>O workspace ja tem regras fortes: alterou config, precisa revisar
-editor visual. Esse risco deve virar criterio comercial:</p>
-<ul>
-<li>um componente nao esta “enterprise-ready” se suporta JSON mas nao
-editor;</li>
-<li>nao esta “AI-ready” se tem editor mas nao
-manifesto/capabilities;</li>
-<li>nao esta “governance-ready” se materializa rule sem
-diagnostics/source hash;</li>
-<li>nao esta “platform-ready” se quebra storage remoto, ETag ou
-round-trip.</li>
-</ul>
-<h3
-id="documentacao-derivada-precisa-convergir-com-a-historia-integrada">5.
-Documentacao derivada precisa convergir com a historia integrada</h3>
-<p>Ha docs excelentes, mas espalhados por libs. A plataforma precisa de
-uma trilha unificada:</p>
+<h3 id="frentes-estratégicas-ainda-abertas-como-produto">Frentes
+estratégicas ainda abertas como produto</h3>
 <ol type="1">
-<li>recurso backend publica schema/domain/actions/capabilities;</li>
-<li>config starter ingere e governa decisions;</li>
-<li>Angular materializa em CRUD/form/table/page;</li>
-<li>Page Builder e AI assistant authoram mudancas;</li>
-<li>settings/storage persistem;</li>
-<li>landing mostra demo vertical por dominio.</li>
+<li><strong>Narrativa pública unificada:</strong> consolidar na vitrine
+pública (docs + landing + quickstart) o posicionamento de
+<em>runtime/cockpit de decisões semânticas</em>, acima de “suíte de
+componentes”.</li>
+<li><strong>Component Readiness Matrix pública:</strong> expor matriz
+verificável por pacote (<code>@praxisui/*</code>) cobrindo schema,
+storage remoto, editor, manifesto AI, round-trip, acessibilidade e
+cobertura E2E.</li>
+<li><strong>Materialization Inspector (Decision Handoff UI):</strong>
+painel padrão em runtime mostrando de qual
+<code>domain_rule_definition</code> / <code>sourceHash</code> e
+diagnóstico veio cada projeção aplicada em tela.</li>
+<li><strong>Certificação aberta de runtimes alternativos:</strong>
+manter a trilha sem dependência proprietária para certificar
+hosts/frontends além do Angular sobre a mesma spec
+<code>x-ui</code>.</li>
 </ol>
 <h2 id="roadmap-recomendado-para-fechar-as-pontas">Roadmap recomendado
 para fechar as pontas</h2>

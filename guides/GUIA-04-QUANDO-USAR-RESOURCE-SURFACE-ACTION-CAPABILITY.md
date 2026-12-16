@@ -269,4 +269,5 @@ deve sintetizar links, copiar regras de availability nem injetar o controller fi
 fallbacks válidos.
 
 Para adocao corporativa, metadata publica segura e criterios de aceite, siga
-[Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md).
+[Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md) e consulte
+[Conceito: Modelo Semântico de Recursos](../concepts/semantic-resource-model.md).

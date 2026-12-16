@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Configuration-driven Development</title>
+  <title>Configuration-driven Development &amp; Clean Core</title>
   <style>
     html {
       color: #1a1a1a;
@@ -265,6 +265,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -272,80 +273,135 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Configuration-driven Development</h1>
+<h1 class="title">Configuration-driven Development &amp; Clean Core</h1>
 </header>
-<h1 id="configuration-driven-development">Configuration-driven
-Development</h1>
+<h1
+id="configuration-driven-development-clean-core">Configuration-driven
+Development &amp; Clean Core</h1>
 <h2 id="definição">Definição</h2>
 <p><strong>Configuration-driven Development</strong> permite adaptar
-comportamento, apresentação, layouts e regras operacionais por ambiente,
-tenant ou perfil de usuário por meio de configurações governadas e
-versionadas, sem recompilar o código-fonte do domínio base.</p>
-<h2 id="como-a-plataforma-praxis-separa-código-vs-configuração">Como a
-plataforma Praxis separa Código vs Configuração</h2>
-<p>Na arquitetura da <strong>Praxis Platform</strong> — em que recursos,
-regras, ações, dados e políticas são descritos uma vez para serem
-operados por interfaces tradicionais, interfaces generativas, agentes de
-IA e integrações —, existe uma fronteira canônica estrita entre o que
-nasce no contrato do recurso e o que é governado e configurado em
-runtime:</p>
+comportamento, formulários, layouts, extensões de schema e regras
+operacionais por ambiente, tenant ou usuário através de configurações
+governadas e versionadas, <strong>sem fork de código-fonte nem
+recompilação do domínio base</strong>.</p>
+<p>Na <strong>Praxis Platform</strong>, esse princípio sustenta o modelo
+<strong><em>Clean Core</em></strong>: o código Java publica uma base
+semântica universal e estável, enquanto variações por cliente, tenant,
+unidade organizacional ou preferência individual se sobrepõem em camadas
+auditáveis com concorrência otimista (<code>ETag</code>) e aprovação
+humana.</p>
+<hr />
+<h2
+id="modelo-em-5-camadas-código-canônico-vs-configuração-governada">Modelo
+em 5 Camadas: Código Canônico vs Configuração Governada</h2>
+<pre class="mermaid"><code>flowchart TB
+    L1[&quot;1. Contrato Canônico em Código (praxis-metadata-starter)\n@ApiResource, DTOs, @UISchema, @DomainGovernance, propriedades praxis.*&quot;] --&gt; L2[&quot;2. Extensibilidade de Esquema por Tenant (@CustomFields)\nCampos JSONB dinâmicos + validação JSON Logic + filtro e exportação&quot;]
+    L2 --&gt; L3[&quot;3. Baseline Clean Core + Overlay de Tenant (praxis-config-starter + praxis-policy-studio)\nRegras BUSINESS (praxis-rules-engine) e políticas AUTHORIZATION (OPA Rego v1)\nSnapshots imutáveis com fluxo maker-checker 4-olhos&quot;]
+    L3 --&gt; L4[&quot;4. Personalização de UI e Preferências Pessoais (ui_user_config + Page Builder)\nLayouts por tenant/ambiente/usuário com ETag forte e lock de widgets&quot;]
+    L4 --&gt; L5[&quot;5. Contexto Corporativo e Multi-Realm (/api/praxis/runtime/**)\nTenantRealmContext, @ContextScopeBinding, ai_registry e api_metadata&quot;]</code></pre>
 <table>
 <colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
 </colgroup>
 <thead>
 <tr>
-<th style="text-align: left;">Camada</th>
-<th style="text-align: left;">Módulo Canônico</th>
-<th style="text-align: left;">O que governa</th>
+<th>Camada</th>
+<th>Módulo Canônico</th>
+<th>O Que Governa</th>
+<th>Garantia Arquitetural</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><strong>Contrato base e semântica do
-recurso</strong></td>
-<td style="text-align: left;"><code>praxis-metadata-starter</code></td>
-<td style="text-align: left;">Recursos (<code>@ApiResource</code>),
-DTOs, <code>@Schema</code>, <code>@UISchema</code>,
-<code>@Filterable</code>, <code>@UiSurface</code>,
-<code>@WorkflowAction</code>, <code>/schemas/filtered</code>,
-<code>/schemas/domain</code>, capabilities e propriedades
-<code>praxis.*</code> do Spring Boot.</td>
+<td><strong>1. Contrato Base do Recurso</strong></td>
+<td><code>praxis-metadata-starter</code></td>
+<td>Recursos (<code>@ApiResource</code>), DTOs, <code>x-ui</code>,
+<code>/schemas/filtered</code>, <code>/schemas/domain</code>,
+<code>@UiSurface</code>, <code>@WorkflowAction</code>,
+<code>capabilities</code> e <code>praxis.*</code>.</td>
+<td>O host Spring Boot funciona imediatamente sem banco de configuração
+obrigatório.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong>Configuração persistida,
-personalização e IA governada</strong></td>
-<td style="text-align: left;"><code>praxis-config-starter</code></td>
-<td style="text-align: left;">Estado persistido por
-tenant/usuário/ambiente (<code>ui_user_config</code> com ETag forte),
-catálogo de componentes (<code>ai_registry</code>), ingestão de catálogo
-(<code>api_metadata</code>), regras de domínio
-(<code>domain-rules</code>) e fluxos de authoring assistido por IA em
-<code>/api/praxis/config/**</code>.</td>
+<td><strong>2. Campos Dinâmicos por Tenant</strong></td>
+<td><code>praxis-metadata-starter</code>
+(<code>@CustomFields</code>)</td>
+<td>Propriedades JSONB definidas por tenant
+(<code>CustomFieldDefinitionProvider</code>), projetadas no container
+<code>customFields</code> em <code>/schemas/filtered</code> e filtráveis
+em consulta.</td>
+<td>Zero alteração de DDL a cada novo atributo específico de
+cliente.</td>
+</tr>
+<tr>
+<td><strong>3. Regras &amp; Políticas <em>Clean Core</em></strong></td>
+<td><code>praxis-config-starter</code> +
+<code>praxis-policy-studio</code></td>
+<td>Baseline oficial de produto preservado + overlays por tenant/unidade
+para regras (<code>decisionKind = BUSINESS</code>) e autorização
+(<code>decisionKind = AUTHORIZATION</code>), aprovados em
+<strong>4-olhos</strong> e reconciliados para
+<code>praxis-rules-engine</code> e OPA.</td>
+<td>Customizações normativas sem ramificar código Java ou Rego no
+repositório principal.</td>
+</tr>
+<tr>
+<td><strong>4. Layout &amp; Preferências de UI</strong></td>
+<td><code>praxis-config-starter</code> (<code>ui_user_config</code>) +
+<code>@praxisui/page-builder</code></td>
+<td>Configurações JSON por tenant/ambiente/usuário com <code>ETag</code>
+forte, precedência de layout (<code>[layoutMode]</code> &gt;
+<code>[formLayout]</code> &gt; <code>FormConfig.layout</code> &gt;
+<code>x-ui.formLayout</code>) e preferências pessoais isoladas do
+usuário.</td>
+<td>Sobrepõe apresentação sem corromper o contrato estrutural nem
+permitir escalação de escopo.</td>
+</tr>
+<tr>
+<td><strong>5. Contexto Corporativo &amp; Catálogo de IA</strong></td>
+<td><code>praxis-config-starter</code> + <code>multitenancy</code></td>
+<td><code>/api/praxis/runtime/{context,tenants,navigation}</code>,
+<code>@ContextScopeBinding</code>, <code>ai_registry</code> (manifestos
+de autoria) e <code>api_metadata</code> (RAG).</td>
+<td>Mantém <code>resourceKey</code> semântico desacoplado de
+<code>resourcePath</code> e isola sessões multi-tenant/multi-realm.</td>
 </tr>
 </tbody>
 </table>
-<p>Essa separação garante que: 1. O host Spring Boot funcione
-imediatamente apenas com <code>praxis-metadata-starter</code> (zero
-configuração persistida obrigatória). 2. Quando
-<code>praxis-config-starter</code> está presente, personalizações de
-layout, variantes por tenant e decisões governadas por IA se sobreponham
-de forma auditável sobre a base semântica publicada pelo metadata
-starter.</p>
-<h2 id="referências-internas">Referências internas</h2>
+<hr />
+<h2 id="fronteira-estrita-entre-os-starters">Fronteira Estrita entre os
+Starters</h2>
+<ol type="1">
+<li><strong>Autonomia de partida:</strong> qualquer serviço Spring Boot
+com <code>praxis-metadata-starter</code> sobe e publica todos os
+contratos sem exigir <code>praxis-config-starter</code>.</li>
+<li><strong>Fonte única da verdade por responsabilidade:</strong>
+<code>praxis-metadata-starter</code> é autoritativo para estrutura de
+recurso, <code>x-ui</code>, <code>/schemas/filtered</code> e
+<code>capabilities</code>; <code>praxis-config-starter</code> é
+autoritativo para persistência de configuração, PAP 4-olhos,
+<code>ai_registry</code>, <code>api_metadata</code> e orquestração de
+autoria.</li>
+<li><strong>Sem estado implícito:</strong> overrides de layout ou regra
+aprovada no PAP nunca alteram silenciosamente o
+<code>X-Schema-Hash</code> estrutural sem trilha explícita de
+revisão.</li>
+</ol>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
 <ul>
-<li><a href="../architecture-overview.md">Visão geral da
-arquitetura</a></li>
-<li><a href="ui-schema.md">Conceito: <code>@UISchema</code> e metadados
-<code>x-ui</code></a></li>
-</ul>
-<h2 id="referências-públicas">Referências públicas</h2>
-<ul>
-<li><a href="https://12factor.net/config">The Twelve-Factor App —
-Config</a></li>
-<li><a
+<li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
+<li><a href="domain-governance-lineage-and-authz.html">Governança de
+Domínio, Linhagem e Autorização Zero-Blueprint</a></li>
+<li><a href="rules-engines-and-specifications.html">Motores de Regras,
+Especificações JPA e Determinações Reativas</a></li>
+<li><a href="../spec/custom-fields-and-resource-facts.html">Campos
+Customizados por Tenant e Fatos de Domínio</a></li>
+<li><a href="https://12factor.net/config">Referências públicas: The
+Twelve-Factor App — Config</a> · <a
 href="https://docs.spring.io/spring-boot/reference/features/external-config.html">Spring
 Boot Externalized Configuration</a></li>
 </ul>

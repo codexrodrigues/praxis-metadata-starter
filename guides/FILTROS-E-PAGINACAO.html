@@ -330,6 +330,7 @@
 <nav class="praxis-topnav" aria-label="Praxis Navigation">
   <strong>Praxis Metadata Starter</strong>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
   <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -419,9 +420,24 @@ de metadados de UI (<code>FilterDTO</code> -&gt;
 <code>filterSchemaInheritanceOpenApiCustomizer</code>) herdam
 automaticamente metadados omitidos — como <code>icon</code>,
 <code>endpoint</code>, <code>valueField</code>,
-<code>displayField</code> e <code>options</code> — a partir da
-propriedade correspondente do <code>ResponseDTO</code>, preservando
+<code>displayField</code> e <code>options</code> — além da herança
+tipada via <code>FilterFieldMetadataInheritanceSupport</code> para
+chaves de <code>@UiFormat</code> (<code>currency</code>,
+<code>locale</code>, <code>decimalPlaces</code>,
+<code>currencyPosition</code>, <code>showCurrencySymbol</code>,
+<code>allowNegative</code>, <code>displayFormat</code>) em filtros
+compatíveis (sem propagar moeda para <code>LIKE</code>, booleanos,
+<code>SIZE_*</code> ou
+<code>IN_LAST_DAYS</code>/<code>IN_NEXT_DAYS</code>), preservando
 qualquer declaração explícita no <code>FilterDTO</code>.</li>
+<li><strong>Filtros inline ricos:</strong> use
+<code>@Filterable(inline = true)</code> combinado com
+<code>@UiInlineOverlay</code>, <code>@UiRange</code>
+(<code>PRICE_RANGE</code>/<code>INLINE_CURRENCY_RANGE</code>) e
+<code>@UiDateRange</code>
+(<code>DATE_RANGE</code>/<code>INLINE_DATE_RANGE</code>) — veja o <a
+href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations Tipadas
+<code>x-ui</code></a>.</li>
 <li><strong>Busca ampla primária
 (<code>@Filterable(primarySearch = true)</code>):</strong> sinaliza o
 campo de busca textual unificada (<code>relations = {...}</code>) com
@@ -472,17 +488,29 @@ publicadas.</li>
 <a id="ordenacao-com-filtros"></a>
 <details>
 <summary>
-<strong>Ordenação com filtros</strong>
+<strong>Ordenação com filtros (<code><span class="citation"
+data-cites="DefaultSortColumn">@DefaultSortColumn</span></code> e
+<code>ResourceSortRegistry</code>)</strong>
 </summary>
 <ul>
 <li>Se o parâmetro <code>sort</code> não for informado, aplica-se a
 ordenação padrão definida pela entidade
 (<code>@DefaultSortColumn</code>).</li>
-<li>Para ordenar explicitamente:
-<code>?sort=nome,asc&amp;sort=departamento,desc</code>.</li>
-<li>Direcao de sort diferente de <code>asc</code> ou <code>desc</code> e
-rejeitada como erro de cliente; ela nao e convertida silenciosamente
-para <code>asc</code>.</li>
+<li>Para ordenar explicitamente, envie o nome público da propriedade do
+<code>ResponseDTO</code>:
+<code>?sort=nome,asc&amp;sort=departamentoNome,desc</code>.</li>
+<li>O <strong><code>ResourceSortRegistry</code></strong> valida e traduz
+ordenações em modo <strong><em>fail-closed</em></strong> (priorizando
+<code>@UISchema(sortable = false)</code>, identidade canônica, aliases
+do service, <code>@UISchema(sortPath = ...)</code>,
+<code>DtoEntityPathResolver</code> e <code>relation</code> do
+<code>FilterDTO</code>, com suporte a <strong><code>LEFT JOIN</code>
+sort</strong> para associações opcionais).</li>
+<li>Direção de sort diferente de <code>asc</code> ou <code>desc</code>,
+ou propriedade não registrada como ordenável, é rejeitada como erro de
+cliente; ela não é convertida silenciosamente para <code>asc</code>.
+Consulte <a href="ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a>.</li>
 </ul>
 </details>
 <a id="boas-praticas"></a>
@@ -523,8 +551,9 @@ produção)</strong>
 <ul>
 <li>Expressivo e seguro: você declara no DTO e o Starter gera a
 Specification JPA correta.</li>
-<li>Cobertura completa (26 operações): de LIKE/IN/BETWEEN a datas
-relativas (últimos/próximos N dias) e tamanho de coleções.</li>
+<li>Cobertura completa (27 operações): de LIKE/IN/BETWEEN a datas
+relativas (últimos/próximos N dias), <code>EFFECTIVE_ON_DATE</code> e
+tamanho de coleções.</li>
 <li>Relações sem dor: use <code>relation="a.b.campo"</code> para navegar
 por joins de forma legível.</li>
 <li>Ordem previsível: integrado à ordenação padrão e ao
@@ -557,16 +586,20 @@ canônico.</li>
 <li>Para <code>array</code> de <code>enum</code>, o schema é “array de
 enum” e a UI renderiza multi‑select automaticamente.</li>
 <li>Use <code>endpoint</code> (<code>/options/filter</code>) apenas para
-catálogos dinâmicos/relacionais (<code>id/label</code>), não para
-<code>enum</code> estático.</li>
-<li>No Angular, <code>endpoint</code> é normalizado para
-<code>resourcePath</code>, e
-<code>displayField</code>/<code>valueField</code> são normalizados para
-<code>optionLabelKey</code>/<code>optionValueKey</code>.</li>
-<li>Para catálogos remotos enterprise, prefira publicar
-<code>endpoint=/{resource}/options/filter</code>,
-<code>valueField="id"</code> e <code>displayField="label"</code> de
-forma explícita.</li>
+compatibilidade com catálogos dinâmicos legados
+(<code>OptionDTO</code>); para novos recursos corporativos, registre a
+fonte no <code>OptionSourceRegistry</code>
+(<code>OptionSourceDescriptor</code> +
+<code>EntityLookupDescriptor</code>) para publicar o contrato governado
+<code>x-ui.optionSource</code>
+(<code>/option-sources/{sourceKey}/options/filter</code> e
+<code>/by-ids</code>), nunca para <code>enum</code> estático.</li>
+<li>No Angular, contratos legados com
+<code>endpoint</code>/<code>displayField</code>/<code>valueField</code>
+continuam normalizados para <code>resourcePath</code>,
+<code>optionLabelKey</code> e <code>optionValueKey</code>, enquanto
+<code>x-ui.optionSource</code> entrega o contrato completo de pesquisa,
+reload por IDs, diálogo e cascata.</li>
 </ul>
 </details>
 <a id="operacoes-suportadas"></a>
@@ -909,7 +942,7 @@ sem <code>OFFSET</code> linear e sem <code>COUNT(*)</code> global.</li>
 e PostgreSQL GIN (<code>FilterableIndexAdvisor</code>):</strong>
 <ul>
 <li>A classe
-<code>org.praxisplatform.uischema.filter.index.FilterableIndexAdvisor</code>
+<code>org.praxisplatform.uischema.authoring.FilterableIndexAdvisor</code>
 inspeciona estaticamente a entidade JPA, o <code>FilterDTO</code>
 (<code>@Filterable</code>) e o <code>StatsFieldRegistry</code>
 (<code>analyze(Entity.class, FilterDTO.class, statsFieldRegistry)</code>),
@@ -936,7 +969,7 @@ B-Tree para chaves e intervalos.</li>
 <strong>Vantagem competitiva (por números)</strong>
 </summary>
 <ul>
-<li>26 operações prontas de filtro — sem escrever Specifications na
+<li>27 operações prontas de filtro — sem escrever Specifications na
 mão</li>
 <li>Até 18 operações públicas por recurso — manutenção, filtros,
 paginação por cursor, options id/label, option-sources, stats e
@@ -1022,7 +1055,7 @@ href="../apidocs/org/praxisplatform/uischema/filter/annotation/Filterable.html">
 href="../apidocs/org/praxisplatform/uischema/filter/specification/GenericSpecificationsBuilder.html"><code>GenericSpecificationsBuilder</code></a></li>
 <li><a
 href="../apidocs/org/praxisplatform/uischema/util/PageableBuilder.html"><code>PageableBuilder</code></a></li>
-<li><a href="ORDEM-PADRAO.md">Ordenação Padrão</a></li>
+<li><a href="ORDEM-PADRAO.html">Ordenação Padrão</a></li>
 </ul>
 </details>
 <script type="module">

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modelo Semântico de Recursos (`Resource`, `Intent`, `Surface`, `Action`, `Capability` &amp; `HATEOAS`)</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111827;
+      --muted: #4b5563;
+      --surface: #f9fafb;
+      --border: #e5e7eb;
+      --accent: #0284c7;
+      --code-bg: #1e293b;
+      --code-fg: #e2e8f0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --fg: #e5e7eb;
+        --muted: #9ca3af;
+        --surface: #151921;
+        --border: #2a2f3a;
+        --accent: #38bdf8;
+        --code-bg: #181c24;
+        --code-fg: #e5e7eb;
+      }
+    }
+    body {
+      font: 16px/1.65 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+    }
+    h1, h2, h3, h4 { line-height: 1.3; margin-top: 1.6rem; margin-bottom: 0.6rem; }
+    h1 { border-bottom: 1px solid var(--border); padding-bottom: 0.45rem; }
+    h2 { border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+    }
+    pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface); font-weight: 600; }
+    blockquote {
+      margin: 1rem 0;
+      padding: 0.65rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+    }
+    hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+    .praxis-topnav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .praxis-topnav strong { margin-right: 0.4rem; }
+  </style>
+</head>
+<body>
+<nav class="praxis-topnav" aria-label="Praxis Navigation">
+  <strong>Praxis Metadata Starter</strong>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+  <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
+  <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
+  <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
+</nav>
+<header id="title-block-header">
+<h1 class="title">Modelo Semântico de Recursos (`Resource`, `Intent`,
+`Surface`, `Action`, `Capability` &amp; `HATEOAS`)</h1>
+</header>
+<h1
+id="modelo-semântico-de-recursos-resource-intent-surface-action-capability-hateoas">Modelo
+Semântico de Recursos (<code>Resource</code>, <code>Intent</code>,
+<code>Surface</code>, <code>Action</code>, <code>Capability</code> &amp;
+<code>HATEOAS</code>)</h1>
+<h2 id="definição">Definição</h2>
+<p>Na <strong>Praxis Platform</strong>, um recurso corporativo não é um
+controlador REST genérico nem um simples CRUD de tabela. Ele é modelado
+como um <strong>contrato semântico completo</strong> articulado em cinco
+pilares — <strong><code>resource</code> + <code>surface</code> +
+<code>action</code> + <code>capability</code> +
+<code>HATEOAS</code></strong> — capaz de expressar ciclo de vida,
+identidade visual 360°, manutenções parciais, comandos de workflow,
+concorrência otimista, duplicação assistida e navegação relacional sem
+código repetitivo no cliente.</p>
+<hr />
+<h2
+id="matriz-de-decisão-resource-intent-surface-action-e-capability">1.
+Matriz de Decisão: <code>Resource</code>, <code>Intent</code>,
+<code>Surface</code>, <code>Action</code> e <code>Capability</code></h2>
+<pre class="mermaid"><code>flowchart LR
+    res[&quot;@ApiResource\nCiclo canônico + filtros + cursor + export + stats&quot;] --&gt; intent[&quot;@ResourceIntent (PATCH)\nManutenção parcial especializada\n(PartialUpdateInput)&quot;]
+    res --&gt; surf[&quot;@UiSurface\nProjeções 360°, VIEW, CHART,\nPARTIAL_FORM e relatedResource&quot;]
+    res --&gt; act[&quot;@WorkflowAction\nComandos explícitos de domínio\n(If-Match + Idempotency-Key)&quot;]
+    intent --&gt; caps[&quot;/{resource}/capabilities\ne /{resource}/{id}/capabilities&quot;]
+    surf --&gt; caps
+    act --&gt; caps
+    res --&gt; caps
+    caps --&gt; links[&quot;RestApiResponse (_links HATEOAS)\nSincronizados com disponibilidade real&quot;]</code></pre>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Conceito</th>
+<th>Quando Usar</th>
+<th>Exemplo Neutro Canônico</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>@ApiResource</code></strong></td>
+<td>Operações estruturais do ciclo principal do recurso (consulta,
+listagem, <code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code>, criação, atualização, exclusão, exportação,
+stats).</td>
+<td><code>POST /api/workforce/employees/filter</code></td>
+</tr>
+<tr>
+<td><strong><code>@ResourceIntent</code></strong></td>
+<td>Um <code>PATCH</code> de manutenção parcial de subdomínio sobre o
+mesmo recurso, com DTO específico e suporte a
+<code>PartialUpdateInput</code> (distinguindo campo omitido de
+<code>null</code> explícito), ligado a uma <code>@UiSurface</code> do
+tipo <code>PARTIAL_FORM</code>.</td>
+<td><code>PATCH /api/workforce/employees/{id}/bank-and-contact</code></td>
+</tr>
+<tr>
+<td><strong><code>@UiSurface</code></strong></td>
+<td>Experiências semânticas descobertas por UI, Cockpit e agentes:
+fichas 360° (<code>READ_PROJECTION</code> / <code>VIEW</code>),
+formulários parciais (<code>PARTIAL_FORM</code>), gráficos
+(<code>CHART</code>) e sub-coleções master-detail
+(<code>relatedResource</code>).</td>
+<td><code>GET /api/workforce/employees/{id}/institutional-summary</code></td>
+</tr>
+<tr>
+<td><strong><code>@WorkflowAction</code></strong></td>
+<td>Comandos explícitos de transição de estado, aprovação, homologação
+ou atos destrutivos/coletivos com regras, nível de risco e pré-condições
+próprias.</td>
+<td><code>POST /api/workforce/employees/{id}/actions/approve</code></td>
+</tr>
+<tr>
+<td><strong><code>Capabilities</code></strong></td>
+<td>Snapshot agregado que responde em uma chamada o que o recurso
+suporta estruturalmente (<code>canonicalOperations</code>) e o que está
+permitido <em>agora</em> (<code>operations</code>,
+<code>surfaces</code>, <code>actions</code>, <code>stats</code>) para a
+coleção ou item.</td>
+<td><code>GET /api/workforce/employees/{id}/capabilities</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="resourcekey-vs-resourcepath-e-hierarquia-de-controllers">2.
+<code>resourceKey</code> vs <code>resourcePath</code> e Hierarquia de
+Controllers</h2>
+<ul>
+<li><strong><code>resourcePath</code> (<code>path</code>)</strong>:
+endereço de transporte HTTP (ex.:
+<code>/api/workforce/employees</code>).</li>
+<li><strong><code>resourceKey</code></strong>: identidade semântica
+estável na plataforma (ex.: <code>workforce.employees</code>), usada
+para indexar <code>/schemas/domain</code>,
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
+<code>/capabilities</code> e <code>@ResourceReference</code>.</li>
+</ul>
+<p>Conforme a semântica real do recurso, o controller e o service
+escolhem a classe base adequada: - <strong>Mutável completo:</strong>
+<code>AbstractResourceController</code> +
+<code>AbstractBaseResourceService</code> (ou
+<code>BaseResourceService</code> para adaptadores não-JPA). -
+<strong>Somente leitura (projeções, visões consolidadas e
+radares):</strong> <code>AbstractReadOnlyResourceController</code> +
+<code>AbstractReadOnlyResourceService</code>
+(<code>x-ui.resource.readOnly = true</code>). - <strong>Escrita
+restrita:</strong> <code>AbstractCreateResourceController</code>,
+<code>AbstractCreateUpdateResourceController</code>,
+<code>AbstractUnitDeleteResourceController</code>
+(<code>DELETE /{id}</code> sem <code>DELETE /batch</code>). -
+<strong>Duplicação assistida (<code>duplicate-draft</code>):</strong>
+<code>AbstractDuplicateDraftResourceController</code> +
+<code>DuplicateDraftResourceService</code>. - <strong>Operações em lote
+e comandos de coleção:</strong>
+<code>AbstractBulkGovernedResourceController</code> e
+<code>AbstractCollectionCommandResourceController</code>. -
+<strong>Chaves compostas determinísticas:</strong> identidades
+multi-campo implementam <code>CompositeResourceId</code>
+(<code>CompositeIdConverter</code>,
+<code>CompositeIdJacksonModule</code>).</p>
+<hr />
+<h2
+id="identidade-rica-resourceidentity-e-visão-360-resourcereference">3.
+Identidade Rica (<code>@ResourceIdentity</code>) e Visão 360°
+(<code>@ResourceReference</code>)</h2>
+<p>Para que tabelas, lookups e gavetas gerem cartões executivos
+<strong>Quick View 360°</strong> sem código manual no frontend: -
+<strong><code>@ResourceIdentity</code></strong> (declarada no
+<code>ResponseDTO</code> e, se presente no <code>@ApiResource</code>,
+idêntica) define <code>keyField</code>, <code>titleField</code>,
+<code>subtitleField</code> e <code>metadataFields</code> (2 a 3
+atributos executivos de enquadramento imediato, sem repetir título/chave
+nem usar IDs brutos). - <strong><code>@ResourceReference</code></strong>
+anota o título do recurso e os campos de exibição de chaves estrangeiras
+(<code>departmentName</code>, <code>positionTitle</code>,
+<code>managerName</code>), apontando <code>resourceKey</code>,
+<code>valueField</code>, <code>surfaceId</code> /
+<code>previewSurfaceId</code> e
+<code>detailPresentation = "drawer"</code>. - <strong>Curadoria
+executiva (<code>quickViewVisible</code> /
+<code>quickViewOrder</code>):</strong> destaca de 4 a 8 campos
+prioritários no corpo do Quick View. - <strong>Coleções filhas
+master-detail:</strong> <code>relatedChildResourceKey</code>,
+<code>relatedChildResourcePath</code> e
+<code>relatedChildParentField</code> em <code>@UiSurface</code> conectam
+o pai às coleções filhas usando
+<code>filterRelatedChildResource(...)</code> e
+<code>ResourceRepresentationMaterializer</code> (preservando
+<code>_links</code>, <code>actions</code> e <code>capabilities</code>
+dos itens filhos).</p>
+<hr />
+<h2
+id="concorrência-otimista-idempotência-e-duplicate-draft-vs-deep-clone">4.
+Concorrência Otimista, Idempotência e <code>duplicate-draft</code> vs
+Deep Clone</h2>
+<ul>
+<li><strong>Concorrência em recursos versionados
+(<code>VersionedCreateUpdateResourceService</code> +
+<code>ResourceRepresentationResult</code>):</strong> <code>GET</code> e
+<code>PUT</code> emitem o <code>ETag</code> forte da revisão persistida
+(distinto do <code>ETag</code> estrutural de
+<code>/schemas/filtered</code>). Atualizações e comandos exigem
+<code>If-Match</code>, respondendo
+<code>428 Precondition Required</code> quando ausente e
+<code>412 Precondition Failed</code> quando divergente.</li>
+<li><strong>Idempotência de comandos
+(<code>GovernedResourceCommandExecutor</code> +
+<code>JdbcResourceCommandReceiptStore</code>):</strong> ações críticas
+exigem <code>Idempotency-Key</code> e podem gravar recibo na mesma
+transação do efeito de domínio.</li>
+<li><strong>Estado e disponibilidade contextual
+(<code>@ResourceState</code> +
+<code>ResourceStateSnapshotProvider</code>):</strong> avalia
+elegibilidade de operações, surfaces e ações por estado e autoridade em
+um único snapshot por chamada, falhando fechado quando o snapshot é
+inválido e sincronizando <code>_links</code> HATEOAS.</li>
+<li><strong>Duplicação assistida vs clonagem profunda:</strong>
+<code>POST /{resource}/{id}/duplicate-draft</code> devolve um
+<code>DuplicateDraftDTO</code> não persistente (zerando atributos
+marcados com <code>@DraftCleared</code> e protegendo campos
+únicos/estado) para que o usuário revise antes do <code>POST</code>
+final; clonagem profunda transacional (<code>1:N</code>) permanece uma
+<code>@WorkflowAction</code> explícita.</li>
+</ul>
+<hr />
+<h2 id="paginação-keyset-filtercursor-e-localização-locate">5. Paginação
+Keyset (<code>/filter/cursor</code>) e Localização
+(<code>/locate</code>)</h2>
+<p>Além da paginação por offset em <code>POST /filter</code>, o starter
+oferece <code>POST /{resource}/filter/cursor</code> (keyset pagination
+determinística vinculada ao <code>@DefaultSortColumn</code> e à
+ordenação efetiva) e <code>POST /{resource}/locate</code> para
+posicionar exatamente um registro em grandes listagens, sempre sob a
+proteção de <code>ResourceFilterAccessScope</code>.</p>
+<hr />
+<h2 id="referências-cruzadas">Referências Cruzadas</h2>
+<ul>
+<li><a
+href="../guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00
+— Blueprint Completo de um Recurso Praxis (20 Pilares)</a></li>
+<li><a
+href="../guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="../guides/QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick
+View 360° e Curadoria Executiva Inteligente</a></li>
+<li><a href="../guides/DUPLICATE-DRAFT-ADOPTION.html">Adoção de Preparo
+de Rascunho (<code>duplicate-draft</code>)</a></li>
+<li><a
+href="../guides/ENTERPRISE-AVAILABILITY-ADOPTION.html">Disponibilidade
+Contextual Corporativa</a></li>
+<li><a href="../guides/CORE-RESOURCE-SERVICE.html">Core Resource
+Service, Exportação e Comandos Versionados</a></li>
+</ul>
+<script type="module">
+  const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+  if (blocks.length > 0) {
+    const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs');
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({ startOnLoad: false, theme: isDark ? 'dark' : 'default' });
+    const nodes = [];
+    blocks.forEach((el) => {
+      const pre = el.tagName === 'PRE' ? el : el.parentElement;
+      const container = document.createElement('div');
+      container.className = 'mermaid';
+      container.textContent = el.textContent;
+      pre.replaceWith(container);
+      nodes.push(container);
+    });
+    await mermaid.run({ nodes });
+  }
+</script>
+</body>
+</html>
