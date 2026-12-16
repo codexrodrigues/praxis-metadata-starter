@@ -49,9 +49,9 @@ Nos DTOs de consulta (`implements GenericFilterDTO`), `@Filterable` e `GenericSp
 
 ---
 
-## 4. Condicionais Locais em `x-ui` (JSON Logic Canônico)
+## 4. Condicionais Locais em `x-ui` (JSON Logic Canônico & `@UiWhen`)
 
-Propriedades como `conditionalDisplay`, `conditionalRequired`, `conditionalReadOnly`, `conditionalValidation[]` e `presentationRules` usam o mesmo dialeto **JSON Logic** compartilhado entre `@praxisui/core` e `praxis-rules-engine`. O starter valida operadores, aridade e referências no startup (`PraxisExpressionStaticValidator`), rejeitando DSLs textuais ambíguas antes da publicação em `/schemas/filtered`.
+Propriedades como `conditionalDisplay`, `conditionalRequired`, `conditionalReadOnly`, `conditionalValidation[]` e `presentationRules` usam o mesmo dialeto **JSON Logic** compartilhado entre `@praxisui/core` e `praxis-rules-engine`. Em DTOs Java, declare condições de visibilidade, obrigatoriedade e somente leitura preferencialmente via **`@UiWhen` / `@UiCondition`**, que compila no `CustomOpenApiResolver` para o mesmo JSON Logic canônico com zero quebra de contrato. O starter audita operadores, aridade, referências de campo e tipos/enums no startup via `SemanticMetadataReviewer` (`uiwhen-*`) e `PraxisExpressionStaticValidator` (`validateDtoClasses`), rejeitando DSLs textuais ambíguas antes da publicação em `/schemas/filtered`.
 
 ---
 
@@ -67,6 +67,8 @@ Quando um formulário precisa de cálculo prévio ou autopreenchimento autoritat
 ## Referências Cruzadas
 
 - [Governança de Domínio, Linhagem e Autorização Zero-Blueprint](domain-governance-lineage-and-authz.md)
+- [Guia Prático de Annotations Tipadas `x-ui`](../guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
+- [RFC (`PLAT-EVO-H`) — Annotations Condicionais Tipadas (`@UiWhen`)](../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md)
 - [Guia da Ponte de Regras Governadas (`decisionKind = BUSINESS`)](../guides/GOVERNED-RULE-BRIDGE.md)
 - [Determinações Reativas de Formulário](../spec/reactive-determinations.md)
 - [Filtros e Paginação](../guides/FILTROS-E-PAGINACAO.md)

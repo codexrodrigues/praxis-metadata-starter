@@ -2,8 +2,11 @@ package org.praxisplatform.uischema.extension;
 
 import java.lang.annotation.*;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -90,6 +93,84 @@ public class ResolverUtils {
             }
         }
         return List.copyOf(ordered);
+    }
+
+    /**
+     * Coleta todas as instâncias de uma anotação repetível (incluindo containers {@code @Repeatable}
+     * e meta-anotações de estereótipos) em busca em largura por nível, ordenadas da menor
+     * precedência (estereótipos mais profundos) para a maior precedência (anotações diretas).
+     *
+     * <p>Diferentemente de {@link #getAnnotationsInPrecedenceOrder(Class, Annotation...)}, preserva
+     * a ordem direta de declaração dentro de cada nível e dentro de containers desempacotados,
+     * deduplicando instâncias idênticas propagadas pelo compilador entre componentes de {@code record},
+     * campos e accessors.</p>
+     *
+     * @param annotationType tipo da anotação repetível alvo
+     * @param containerType tipo da anotação container correspondente (ou {@code null})
+     * @param containerExtractor extrator do array contido na anotação container
+     * @param annotations anotações a inspecionar
+     * @return lista imutável deduplicada preservando a ordem direta de declaração
+     */
+    public static <A extends Annotation, C extends Annotation> List<A> getRepeatableAnnotationsInPrecedenceOrder(
+            Class<A> annotationType,
+            Class<C> containerType,
+            Function<C, A[]> containerExtractor,
+            Annotation... annotations
+    ) {
+        if (annotationType == null || annotations == null || annotations.length == 0) {
+            return List.of();
+        }
+        Objects.requireNonNull(containerExtractor, "containerExtractor must not be null");
+        Set<Class<?>> visited = buildVisitedSet();
+        List<Annotation> currentLevel = new ArrayList<>(annotations.length);
+        for (Annotation annotation : annotations) {
+            if (annotation != null) {
+                currentLevel.add(annotation);
+            }
+        }
+
+        List<List<A>> levels = new ArrayList<>();
+        while (!currentLevel.isEmpty()) {
+            List<A> levelMatches = new ArrayList<>();
+            List<Annotation> nextLevel = new ArrayList<>();
+            for (Annotation annotation : currentLevel) {
+                if (annotationType.isInstance(annotation)) {
+                    levelMatches.add(annotationType.cast(annotation));
+                } else if (containerType != null && containerType.isInstance(annotation)) {
+                    A[] extracted = containerExtractor.apply(containerType.cast(annotation));
+                    if (extracted != null) {
+                        for (A item : extracted) {
+                            if (item != null) {
+                                levelMatches.add(item);
+                            }
+                        }
+                    }
+                }
+                Class<? extends Annotation> metaOwner = annotation.annotationType();
+                if (visited.add(metaOwner)) {
+                    for (Annotation meta : metaOwner.getAnnotations()) {
+                        if (meta != null) {
+                            nextLevel.add(meta);
+                        }
+                    }
+                }
+            }
+            if (!levelMatches.isEmpty()) {
+                levels.add(levelMatches);
+            }
+            currentLevel = nextLevel;
+        }
+
+        if (levels.isEmpty()) {
+            return List.of();
+        }
+        Set<A> deduplicated = new LinkedHashSet<>();
+        for (int idx = levels.size() - 1; idx >= 0; idx--) {
+            for (A match : levels.get(idx)) {
+                deduplicated.add(match);
+            }
+        }
+        return List.copyOf(deduplicated);
     }
 
     private static Set<Class<?>> buildVisitedSet() {

@@ -44,7 +44,7 @@ Presets canonicos disponiveis:
 ### Anotações Estruturais Zero-Duplicação (`Table`, `Form`, `State`, `Workflow`, `Calculo`, `Contexto`)
 
 - **Projeção Tabular (`@TableView`):** declara `columns`, `pinnedStart` e `pinnedEnd` no `ResponseDTO`, ocultando automaticamente (`tableHidden = true`) todas as demais propriedades e atribuindo `tableOrder`/`pinned`.
-- **Layout & Visibilidade de Formulário (`@FormLayout` / `@FormLayoutSection` / `@FormLayoutStep`, `@UiFormLayout`, `@UiSection`, `@UISchema`):** `@FormLayout` (incluindo `FormLayoutMode.AUTO`, `stepperReviewStep`, `draftPersistence` e flags de exibição por modo) organiza seções e etapas em `x-ui.formLayout`; `@UISchema` aceita `colSpan` (`1..12`), `sortPath` (servidor-only) e `conditionalReadOnly` (JSON Logic validado estaticamente).
+- **Layout, Condicionais & Visibilidade de Formulário (`@FormLayout` / `@FormLayoutSection` / `@FormLayoutStep`, `@UiFormLayout`, `@UiSection`, `@UiWhen`, `@UISchema`):** `@FormLayout` (incluindo `FormLayoutMode.AUTO`, `stepperReviewStep`, `draftPersistence` e flags de exibição por modo) organiza seções e etapas em `x-ui.formLayout`; `@UiWhen` / `@UiCondition` declara condicionais tipadas (`DISPLAY`, `REQUIRED`, `READ_ONLY`) em compilação sem duplicar JSON Logic em `@UISchema`; e `@UISchema` aceita `colSpan` (`1..12`), `sortPath` (servidor-only) e atributos condicionais legados como *escape hatch* para expressões complexas.
 - **Ciclo de Vida, Draft, Contexto e Visões Temporais:** `@ResourceState` identifica o campo de estado e `initialStates`/`putMutableStates`; `@DraftCleared` zera campos protegidos/únicos automaticamente em `duplicate-draft` (`x-ui.draftCleared = true`); `@ContextScopeBinding` vincula campo ou recurso a `ScopeDimension` (`x-ui.contextBinding`); `@ResourceProgression`, `@ResourceTimeline` e `@ResourceSchedule` publicam `x-ui.progression`, `x-ui.timeline` e `x-ui.schedule` apenas em `schemaType=response`.
 - **Ergonomia de Ações, Analytics, Ordenação, Bulking & Cálculo:** `@UiAnalytics` aceita nível de classe (`ElementType.TYPE`, anexando a `/stats/group-by` ou `/filter`); `@BulkEditable` e `@DefaultSortColumn` aceitam getters e componentes de `record`; `@WorkflowAction` suporta `icon`, `tone`, `modifiedFields` e `disallowedStateReason`; e `@CalculationTrail#steps` aceita etapas arbitrárias `@CalculationStep` validadas por `PraxisExpressionStaticValidator`.
 
@@ -63,7 +63,7 @@ Para evitar repetição de atributos LGPD/segurança e políticas de IA em cada 
 - `CONFIDENTIAL_OPERATIONAL` (`SECURITY`, `CONFIDENTIAL`, `OPERATIONAL`, tags `{"INTERNAL_POLICY", "OPERATIONAL_SECURITY"}`, `exportable = true`, `visibility = SUMMARIZE_ONLY`, `reasoningUse = REVIEW_REQUIRED`)
 - `LEGAL_COMPLIANCE` (`COMPLIANCE`, `INTERNAL`, `LEGAL`, tags `{"COMPLIANCE", "INTERNAL_POLICY", "REGULATORY"}`, `exportable = true`, `visibility = ALLOW`)
 
-Além disso, `@UISchema`, `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`, `@DomainGovernance` e `@MicroVisualization` suportam `@Target(ElementType.ANNOTATION_TYPE)`, permitindo compor meta-anotações reutilizáveis resolvidas com merge por atributo por `ResolverUtils` (veja [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)).
+Além disso, `@UISchema`, `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`, `@UiWhen`, `@DomainGovernance` e `@MicroVisualization` suportam `@Target(ElementType.ANNOTATION_TYPE)`, permitindo compor meta-anotações reutilizáveis resolvidas por `ResolverUtils` (veja [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)).
 
 Exemplo:
 
@@ -112,12 +112,16 @@ O reviewer aponta:
   - `schema-description-copies-ui-label`
   - `schema-description-derived-from-field-name`
   - `preset-without-domain-description`
+- **Condicionais Tipadas (`@UiWhen` / `@UiCondition`) e JSON Logic em `@UISchema`:**
+  - `uiwhen-field-unknown`, `uiwhen-value-type-incompatible`, `uiwhen-enum-value-unknown`, `uiwhen-option-value-unknown`, `uiwhen-operator-type-incompatible`, `uiwhen-operator-value-mismatch`, `uiwhen-self-reference`, `uiwhen-dependency-cycle`
+  - `uiwhen-legacy-conflict`, `uiwhen-extra-property-conflict`, `uiwhen-stacked-readonly-implicit-and`, `uiwhen-prefer-typed-annotation`
+  - `uischema-conditional-display-invalid`, `uischema-conditional-required-invalid`, `uischema-conditional-readonly-invalid`, `uischema-conditional-legacy-form-prefix`
 - **Quick Filters, Opcoes Tipadas (`@UiOption` / `optionEnum`), Bulking, Determinacoes & Calculo:**
   - `quick-filter-target-field-not-filterable`, `quick-filter-criteria-and-filter-conflict`, `quick-filter-count-insufficient`, `quick-filter-single-field-concentration`, `quick-filter-label-sentence-like`, `quick-filter-icon-not-snake-case`
   - `uischema-options-source-conflict`, `uischema-option-duplicate-value`, `uischema-option-label-blank`, `uischema-option-label-looks-like-sentence`, `uischema-option-icon-invalid`, `uischema-option-enum-invalid`
   - `bulk-protected-field-conflicts-with-bulk-editable`, `bulk-editable-clear-requires-nullable-schema`
   - `reactive-determination-duplicate-id`, `reactive-determination-input-field-unknown`, `reactive-determination-output-field-unknown`, `reactive-determination-scope-conflict`
-  - Expressões SpEL / JSON Logic em `@CalculationTrail`/`@CalculationStep`, `@MicroVisualization` e `conditionalReadOnly` são validadas estaticamente por `PraxisExpressionStaticValidator` (`validateDtoClasses(...)` / `validateControllerSurfaces(...)`).
+  - Expressões SpEL / JSON Logic em `@CalculationTrail`/`@CalculationStep`, `@MicroVisualization` e na raiz de `x-ui` (`conditionalDisplay`, `conditionalRequired`, `conditionalReadOnly`) são validadas estaticamente por `PraxisExpressionStaticValidator` (`validateDtoClasses(...)` / `validateControllerSurfaces(...)`).
 - **Governança, Sensibilidade, Linhagem (`@DomainLineage`) e Modo Estrito:**
   - `public-private-context-field-without-governance` (ERROR em `reviewStrictGovernance`)
   - `sensitive-field-without-governance` (ERROR em `reviewStrictGovernance`)
