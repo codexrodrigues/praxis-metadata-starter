@@ -1,6 +1,6 @@
 # Conceito: `@UISchema`, Annotations Tipadas e Metadados `x-ui`
 
-A anotação `@UISchema` é a porta de entrada no Java para descrever **a intenção de apresentação e interação na UI** de campos definidos em DTOs (Create, Update, Response, Filter, Draft ou Command). Em conjunto com a família de annotations tipadas (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`), `@MicroVisualization`, `@FormLayout`, `@TableView`, `@DomainGovernance` e Bean Validation, ela é processada pelo [`CustomOpenApiResolver`](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/extension/CustomOpenApiResolver.html) para enriquecer o OpenAPI 3.0 com metadados `x-ui` publicados em `/schemas/filtered`.
+A anotação `@UISchema` é a porta de entrada no Java para descrever **a intenção de apresentação e interação na UI** de campos definidos em DTOs (Create, Update, Response, Filter, Draft ou Command). Em conjunto com a família de annotations tipadas (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`, `@UiWhen`), `@MicroVisualization`, `@FormLayout`, `@TableView`, `@DomainGovernance` e Bean Validation, ela é processada pelo [`CustomOpenApiResolver`](https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/extension/CustomOpenApiResolver.html) para enriquecer o OpenAPI 3.0 com metadados `x-ui` publicados em `/schemas/filtered`.
 
 > **Fronteira fundamental:** `@UISchema` descreve apresentação, controle visual, ordenação, agrupamento e interações de campo. A **semântica real de negócio** pertence a `@Schema(description = ...)`, a **classificação LGPD/IA** pertence a `@DomainGovernance` e `@DomainLineage`, e o **enforcement de acesso** pertence ao backend do host (ou `praxis-authz-starter`).
 
@@ -10,7 +10,7 @@ A anotação `@UISchema` é a porta de entrada no Java para descrever **a inten�
 
 - **Contrato único e vivo:** os mesmos metadados alimentam interfaces tradicionais (`@praxisui/*`), interfaces generativas (`A2UI v1.0`), o `/praxis/cockpit`, catálogos de descoberta e agentes de IA.
 - **Zero duplicação de validações:** anotações Jakarta Bean Validation (`@NotNull`, `@NotBlank`, `@Size`, `@Min`, `@Max`, `@DecimalMin`, `@DecimalMax`, `@Pattern`, `@Email`, `@Digits`) são convertidas automaticamente em `x-ui.validation`.
-- **Segurança de tipos em compilação:** opções estáticas (`@UiOption` / `optionEnum`), formatação (`@UiFormat`), faixas (`@UiRange`), apresentação (`@UiPresentation`), calendários (`@UiDateRange`) e overlays inline (`@UiInlineOverlay`) usam annotations tipadas em vez de JSON escapado em string.
+- **Segurança de tipos em compilação:** opções estáticas (`@UiOption` / `optionEnum`), formatação (`@UiFormat`), faixas (`@UiRange`), apresentação (`@UiPresentation`), calendários (`@UiDateRange`), overlays inline (`@UiInlineOverlay`) e regras condicionais (`@UiWhen` / `@UiCondition`) usam annotations tipadas em vez de JSON escapado em string.
 - **Validação estrutural contra JSON Schema:** todo bloco `x-ui` publicado pode ser verificado em build e JUnit contra [`x-ui-field.schema.json`](../spec/x-ui-field.schema.json) por meio de `XUiFieldSchemaRegistry`.
 
 ---
@@ -94,7 +94,7 @@ flowchart LR
     E1["1. Defaults @UISchema\n(applyUISchemaDefaults)"] --> E2["2. Detecção OpenAPI + @Filterable\n+ Heurística por Nome"]
     E2 --> E25["2.5. Presets (UISchemaPreset)\n+ @MicroVisualization"]
     E25 --> E3["3. Atributos Explícitos @UISchema\n(controlType != AUTO, label, order, mask)"]
-    E3 --> E4["4. Bean Validation & Tipadas\n(Jakarta -> 4.2 @UiFormat/Range/\nPresentation/DateRange/InlineOverlay)"]
+    E3 --> E4["4. Bean Validation & Tipadas\n(Jakarta -> 4.2 @UiFormat/Range/\nPresentation/DateRange/InlineOverlay/UiWhen)"]
     E4 --> E5["5. extraProperties\n(precedência máxima; proibido duplicar tipadas)"]
 ```
 
@@ -102,14 +102,14 @@ flowchart LR
 2. **Etapa 2 — Detecção OpenAPI, `@Filterable` de faixa e heurística por nome (`applySchemaBasedDetection` + `OpenApiUiUtils`):** analisa `type`, `format`, `enum`, `maxLength`, intervalos `BETWEEN` em listas e nome do campo.
 3. **Etapa 2.5 — Presets e micro-visualizações (`applyUISchemaPreset` + `applyMicroVisualization`):** aplica `UISchemaPreset` e metadados de `@MicroVisualization`.
 4. **Etapa 3 — Valores explícitos de `@UISchema` (`applyUISchemaExplicitValues` + `applyTextualPresentationOverrides`):** decisões explícitas do desenvolvedor vencem detecções e presets (e garantem `type = "text"` quando há máscara ou semântica textual explícita).
-5. **Etapa 4 e 4.2–4.6 — Jakarta Validation, Annotations Tipadas, `valuePresentation` e `@ResourceReference`:** converte restrições Bean Validation em `x-ui.validation.*`, aplica `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange` e `@UiInlineOverlay` (com merge por atributo sobre estereótipos compostos), publica `x-ui.valuePresentation` e resolve `@ResourceReference`. *(Em seguida, `applyFilterableMetadata` trata `@Filterable` e promoções `IN`/`NOT_IN` quando `controlType = AUTO`.)*
+5. **Etapa 4 e 4.2–4.6 — Jakarta Validation, Annotations Tipadas, `valuePresentation` e `@ResourceReference`:** converte restrições Bean Validation em `x-ui.validation.*`, aplica `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay` e `@UiWhen` (com merge por atributo ou composição via `and` sobre estereótipos compostos e detecção *fail-closed* de conflito contra `@UISchema(conditional*)` e `extraProperties` no mesmo efeito), publica `x-ui.valuePresentation` e resolve `@ResourceReference`. *(Em seguida, `applyFilterableMetadata` trata `@Filterable` e promoções `IN`/`NOT_IN` quando `controlType = AUTO`.)*
 6. **Etapa 5 — `extraProperties` (`applyExtraProperties`):** mantém prioridade máxima apenas para extensões especializadas não cobertas por atributos tipados (como `presentationRules` e `inlineDistribution`). Declarar a mesma chave em annotation tipada e em `extraProperties` é bloqueado pelo `SemanticMetadataReviewer`.
 
 ---
 
 ## Família de Annotations Tipadas `x-ui` (Sem JSON Escapado)
 
-Todas as cinco annotations abaixo possuem `@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})` e suportam **estereótipos compostos** no host (por exemplo, `@BrlCurrency` anotada com `@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)` com override seletivo no DTO):
+Todas as seis annotations abaixo possuem `@Target({FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})` e suportam **estereótipos compostos** no host (por exemplo, `@BrlCurrency` anotada com `@UiFormat(currency = "BRL", locale = "pt-BR", decimalPlaces = 2)` com override seletivo no DTO, ou `@OnlyForLegalEntity` anotada com `@UiWhen`):
 
 | Annotation | Propósito | O que publica em `x-ui` |
 | --- | --- | --- |
@@ -118,6 +118,7 @@ Todas as cinco annotations abaixo possuem `@Target({FIELD, METHOD, RECORD_COMPON
 | **`@UiPresentation`** | Apresentação rica em leitura, fichas 360° e células de tabela (com merge não destrutivo sobre `@MicroVisualization`) | `presentation.presenter` (`badge`, `chip`, `status`, `iconValue`, etc.), `appearance` (`PresentationAppearance`), `tone` (`PresentationTone`), `icon`, `prefix`, `suffix`, `labelTrue`/`False`, `toneTrue`/`False`, `iconTrue`/`False`, `copyable`, `details`, `expandable`, `linkable` |
 | **`@UiDateRange`** | Atalhos estáticos e exibição rápida em controles temporais de intervalo | `shortcuts` (built-ins + `@UiDateRangePreset`) e `inlineQuickPresets` |
 | **`@UiInlineOverlay`** | Comportamento ortogonal de confirmação/limpeza para qualquer controle `INLINE_*` | `inlineOverlay.applyMode`, `actions.apply`, `actions.cancel`, `actions.clear` (`@UiOverlayAction`) |
+| **`@UiWhen` / `@UiCondition`** (`@Repeatable(UiWhens.class)`) | Condicionais declarativas tipadas em compilação para visibilidade, obrigatoriedade e somente leitura (com composição em estereótipos e suporte a múltiplos efeitos sem duplicação) | `conditionalDisplay`, `conditionalRequired`, `conditionalReadOnly` (compilados para o mesmo JSON Logic canônico de `@UISchema`) |
 
 ### Atalhos Dinâmicos de Data por Requisição (`DateRangeShortcutProvider`)
 
@@ -142,22 +143,20 @@ Os atributos legados `@UISchema(endpoint = ..., valueField = ..., displayField =
 
 ## Regras Condicionais em `x-ui` (JSON Logic Canônico)
 
-- **`conditionalDisplay`**, **`conditionalRequired`** e **`conditionalReadOnly`** em `@UISchema`, além de **`conditionalValidation[]`** e **`presentationRules`** (via `extraProperties` tipado estruturalmente em JSON), utilizam exclusivamente **JSON Logic** canônico.
-- O starter valida operadores, aridade, referências e shape básico no startup (`JsonLogicExpressionValidator` e `PraxisExpressionStaticValidator`), rejeitando cedo DSLs textuais ambíguas ou condicionais proprietárias.
-- Como `@UISchema` suporta `@Target(ElementType.ANNOTATION_TYPE)`, evite espalhar strings JSON escapadas com `\"` pelos DTOs: encapsule a condição **uma única vez** em uma meta-anotação composta com **Java 21 Text Blocks (`"""..."""`)** (resolvida por `ResolverUtils`) e reutilize-a nos campos afetados. Para regras de UX editadas visualmente em runtime sem alterar código Java, utilize `@praxisui/visual-builder` persistido via `praxis-config-starter`.
+- A superfície primária em DTOs Java para condicionais declarativas de UX é **`@UiWhen` / `@UiCondition`** (`@Repeatable(UiWhens.class)`), que compila no `CustomOpenApiResolver` para exatamente os mesmos metadados JSON Logic canônicos na raiz: **`conditionalDisplay`**, **`conditionalRequired`** e **`conditionalReadOnly`**.
+- Os atributos **`@UISchema(conditionalDisplay, conditionalRequired, conditionalReadOnly)`** permanecem como *escape hatch* suportado para JSON Logic composto avançado (ex.: `yearsSince`, aritmética, `if`, árvores mistas `and`/`or`), mas é proibido declarar o mesmo efeito simultaneamente em `@UiWhen` e em `@UISchema(conditional*)` ou `extraProperties` (*fail-closed*). Já **`conditionalValidation[]`** e **`presentationRules`** são contratos JSON/config-driven ou de `extraProperties` estruturado.
+- O starter valida operadores, aridade, referências de propriedades contra o DTO (sempre nomes planos na raiz do DTO, como `"personType"`, nunca `"form.personType"`) e compatibilidade de tipos/enums no startup (`SemanticMetadataReviewer`, `JsonLogicExpressionValidator` e `PraxisExpressionStaticValidator`), rejeitando cedo DSLs textuais ambíguas ou condicionais proprietárias.
+- Como `@UiWhen` é repetível e possui `@Target(ElementType.ANNOTATION_TYPE)`, você pode declarar múltiplos efeitos (`DISPLAY` + `REQUIRED`) sem duplicar a condição nem sombrear o `@UISchema` do campo quando encapsulada em um estereótipo de domínio. Para regras de UX editadas visualmente em runtime por tenant sem alterar código Java, utilize `@praxisui/visual-builder` persistido via `praxis-config-starter`; para invariantes autoritativas de negócio, utilize `praxis-rules-engine`.
 - O mesmo dialeto JSON Logic é compartilhado entre `@praxisui/core` (frontend) e `praxis-rules-engine` (backend).
 
 ```java
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.FIELD, ElementType.METHOD, ElementType.RECORD_COMPONENT})
-@UISchema(
-    conditionalDisplay = """
-        {"==": [{"var": "form.personType"}, "LEGAL_ENTITY"]}
-        """,
-    conditionalRequired = """
-        {"==": [{"var": "form.personType"}, "LEGAL_ENTITY"]}
-        """
+@Target({ElementType.FIELD, ElementType.METHOD, ElementType.RECORD_COMPONENT, ElementType.ANNOTATION_TYPE})
+@UiWhen(
+    effects = {UiConditionEffect.DISPLAY, UiConditionEffect.REQUIRED},
+    field = "personType",
+    values = "LEGAL_ENTITY"
 )
 public @interface OnlyForLegalEntity {}
 ```
@@ -230,6 +229,7 @@ public class CreateEmployeeDTO {
 ## Referências Cruzadas
 
 - [Guia Prático de Annotations Tipadas `x-ui`](../guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
+- [RFC (`PLAT-EVO-H`) — Typed Conditional UI Annotations (`@UiWhen` / `@UiCondition`)](../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md)
 - [Heurística de `FieldControlType` e Catálogo de Controles](CONTROLTYPE-HEURISTICA.md)
 - [Data Schema, Domain Governance Schema e UI Schema](ui-schema-vs-data-schema.md)
 - [Authoring Semântico de Metadata](../guides/SEMANTIC-METADATA-AUTHORING.md)

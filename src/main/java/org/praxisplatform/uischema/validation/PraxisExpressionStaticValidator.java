@@ -319,6 +319,27 @@ public class PraxisExpressionStaticValidator {
                 validateRuleExpressionOrLogic("required", rules.get("required"), validPropNames, schemaName, propName, schemaErrors);
                 validateRuleExpressionOrLogic("computed", rules.get("computed"), validPropNames, schemaName, propName, schemaErrors);
             }
+
+            // Inspeciona condicionais de topo (x-ui.conditionalDisplay, conditionalRequired, conditionalReadOnly)
+            for (String conditionalKey : List.of("conditionalDisplay", "conditionalRequired", "conditionalReadOnly")) {
+                if (uiMap.get(conditionalKey) instanceof Map<?, ?> condMap) {
+                    ValidationResult res = validateJsonLogic(
+                            condMap,
+                            validPropNames,
+                            schemaName + "." + propName + "." + conditionalKey
+                    );
+                    schemaErrors.addAll(res.errors());
+                }
+            }
+            if (uiMap.get("validation") instanceof Map<?, ?> validationMap
+                    && validationMap.get("conditionalRequired") instanceof Map<?, ?> valCondMap) {
+                ValidationResult res = validateJsonLogic(
+                        valCondMap,
+                        validPropNames,
+                        schemaName + "." + propName + ".validation.conditionalRequired"
+                );
+                schemaErrors.addAll(res.errors());
+            }
         }
 
         // Inspeciona x-ui.calculationMemory e x-ui.formLayout no nivel raiz do DTO (PLAT-EVO-20)

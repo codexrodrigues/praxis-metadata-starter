@@ -47,9 +47,9 @@
   - Estado/Validacao: `disabled`, `readOnly`, `editable`, `unique`, `mask`, `sortable`, `filterable`
   - Visibilidade: `hidden`, `tableHidden`, `formHidden`
   - Acesso contextual: `fieldAccess{ visibleForAuthorities?, editableForAuthorities?, reason? }` declara politica de leitura/edicao por authority canonica para renderizacao runtime e validacao backend do host; `reason` e explicativo e nao e politica suficiente sozinho
-  - Dependencias/Condicionais: `conditionalDisplay`, `conditionalValidation[]`, `dependentField`, `resetOnDependentChange`
+  - Dependencias/Condicionais: `conditionalDisplay`, `conditionalRequired`, `conditionalReadOnly`, `conditionalValidation[]`, `dependentField`, `resetOnDependentChange`
     - `dependentField` e legado/condicional; cascata de option-source deve usar `optionSource.dependsOn`.
-    - `conditionalDisplay`, `conditionalRequired` e `conditionalValidation[].condition` publicam Json Logic canonico, validado no backend contra a matriz de operadores do runtime Angular, incluindo aridade e shape basico de argumentos literais. DSL textual e condicionais JSON Schema nao fazem parte do contrato `x-ui`.
+    - `conditionalDisplay`, `conditionalRequired`, `conditionalReadOnly` e `conditionalValidation[].condition` publicam Json Logic canonico, validado no backend contra a matriz de operadores do runtime Angular, incluindo aridade e shape basico de argumentos literais. DSL textual e condicionais JSON Schema nao fazem parte do contrato `x-ui`. No Java, `@UiWhen` / `@UiCondition` (`PLAT-EVO-H`, ver [RFC de Annotations Condicionais Tipadas](../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md)) compilam para exatamente esse mesmo contrato wire JSON Logic e sao auditados estaticamente por `SemanticMetadataReviewer` e `PraxisExpressionStaticValidator`.
     - `conditionalValidation[]` e contrato `x-ui` JSON/config-driven: cada regra publica `condition` em Json Logic serializavel e `validators` declarativos. DTOs Java podem materializar esse contrato por `extraProperties` estruturado, mas o starter nao promove uma annotation Java rica como fonte primaria para regras Json Logic complexas.
     - Eventos de campo nao devem virar callbacks genericos ou scripts locais no `x-ui`.
       Quando a mudanca de um campo precisa recarregar opcoes de outro, publique a

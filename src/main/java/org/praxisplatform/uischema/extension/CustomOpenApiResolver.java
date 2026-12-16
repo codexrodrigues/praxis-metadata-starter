@@ -18,6 +18,7 @@ import org.praxisplatform.uischema.annotation.PresentationTone;
 import org.praxisplatform.uischema.annotation.RangeOperatorMode;
 import org.praxisplatform.uischema.annotation.ResourceReference;
 import org.praxisplatform.uischema.annotation.Threshold;
+import org.praxisplatform.uischema.annotation.UiConditionEffect;
 import org.praxisplatform.uischema.annotation.UiDateRange;
 import org.praxisplatform.uischema.annotation.UiDateRangePreset;
 import org.praxisplatform.uischema.annotation.UiFormat;
@@ -28,6 +29,8 @@ import org.praxisplatform.uischema.annotation.UiRange;
 import org.praxisplatform.uischema.annotation.UiRangeBand;
 import org.praxisplatform.uischema.annotation.UiRangeMark;
 import org.praxisplatform.uischema.annotation.UiRangePreset;
+import org.praxisplatform.uischema.annotation.UiWhen;
+import org.praxisplatform.uischema.annotation.UiWhens;
 import org.praxisplatform.uischema.*;
 import org.praxisplatform.uischema.extension.annotation.UISchema;
 import org.praxisplatform.uischema.extension.annotation.UISchemaPreset;
@@ -346,6 +349,7 @@ public class CustomOpenApiResolver extends ModelResolver {
             applyUiPresentation(property, annotations);
             applyUiDateRange(property, annotations);
             applyUiInlineOverlay(property, annotations);
+            applyUiWhen(property, annotations, null);
             applyResourceReference(property, annotations);
         }
 
@@ -437,12 +441,13 @@ public class CustomOpenApiResolver extends ModelResolver {
         // Adiciona validações baseadas em @NotNull, @Size, etc.
         processJakartaValidationAnnotations(property, annotations, uiExtension);
 
-        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange, @UiPresentation, @UiDateRange, @UiInlineOverlay) ===
+        // === ETAPA 4.2: Anotações tipadas ortogonais (@UiFormat, @UiRange, @UiPresentation, @UiDateRange, @UiInlineOverlay, @UiWhen) ===
         applyUiFormat(property, annotations);
         applyUiRange(property, annotations);
         applyUiPresentation(property, annotations);
         applyUiDateRange(property, annotations);
         applyUiInlineOverlay(property, annotations);
+        Set<UiConditionEffect> uiWhenEffects = applyUiWhen(property, annotations, annotation);
 
         // === ETAPA 4.5: Semântica canônica de apresentação de valor ===
         // Publica `x-ui.valuePresentation` a partir do contrato efetivo resolvido.
@@ -453,7 +458,7 @@ public class CustomOpenApiResolver extends ModelResolver {
 
         // === ETAPA 5: extraProperties (precedência MÁXIMA) ===
         // Sobrescreve tudo com propriedades customizadas
-        applyExtraProperties(annotation, uiExtension);
+        applyExtraProperties(annotation, uiExtension, uiWhenEffects, fieldName);
     }
 
 
@@ -2283,11 +2288,19 @@ public class CustomOpenApiResolver extends ModelResolver {
     /**
      * ETAPA 5: Aplica extraProperties (precedência MÁXIMA)
      */
-    private void applyExtraProperties(UISchema annotation, Map<String, Object> uiExtension) {
+    private void applyExtraProperties(
+            UISchema annotation,
+            Map<String, Object> uiExtension,
+            Set<UiConditionEffect> uiWhenEffects,
+            String fieldName
+    ) {
         if (annotation.extraProperties() != null && annotation.extraProperties().length > 0) {
+            String fieldLabel = (fieldName == null || fieldName.isBlank()) ? "<unnamed>" : fieldName.trim();
             for (ExtensionProperty p : annotation.extraProperties()) {
+                String rawKey = p.name() != null ? p.name().trim() : null;
+                assertNoUiWhenExtraPropertyConflict(rawKey, uiWhenEffects, fieldLabel);
                 Object parsedValue = parseXuiExtraPropertyValue(p.name(), p.value());
-                String key = p.name() != null ? p.name().trim() : null;
+                String key = rawKey;
                 // extraProperties sobrescreve TUDO (precedência máxima)
                 if (key != null && key.contains(".")) {
                     putNestedExtraProperty(uiExtension, key, parsedValue);
@@ -2313,6 +2326,27 @@ public class CustomOpenApiResolver extends ModelResolver {
                 }
                 uiExtension.put(key, parsedValue);
             }
+        }
+    }
+
+    private void assertNoUiWhenExtraPropertyConflict(
+            String rawKey,
+            Set<UiConditionEffect> uiWhenEffects,
+            String fieldLabel
+    ) {
+        if (rawKey == null || rawKey.isEmpty() || uiWhenEffects == null || uiWhenEffects.isEmpty()) {
+            return;
+        }
+        UiConditionEffect conflicting = switch (rawKey) {
+            case "conditionalDisplay" -> UiConditionEffect.DISPLAY;
+            case "conditionalRequired", "validation.conditionalRequired" -> UiConditionEffect.REQUIRED;
+            case "conditionalReadOnly" -> UiConditionEffect.READ_ONLY;
+            default -> null;
+        };
+        if (conflicting != null && uiWhenEffects.contains(conflicting)) {
+            throw new IllegalArgumentException(
+                    "Field '" + fieldLabel + "' cannot declare both @UiWhen(effects = "
+                            + conflicting + ") and @UISchema.extraProperties('" + rawKey + "').");
         }
     }
 
@@ -3036,6 +3070,46 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
     }
 
+    private Set<UiConditionEffect> applyUiWhen(Schema<?> property, Annotation[] annotations, UISchema legacyUiSchema) {
+        List<UiWhen> rules = ResolverUtils.getRepeatableAnnotationsInPrecedenceOrder(
+                UiWhen.class, UiWhens.class, UiWhens::value, annotations);
+        if (rules.isEmpty()) {
+            return Set.of();
+        }
+        String fieldName = property != null ? property.getName() : null;
+        String fieldLabel = (fieldName == null || fieldName.isBlank()) ? "<unnamed>" : fieldName.trim();
+        Map<UiConditionEffect, Map<String, Object>> compiled =
+                UiWhenConditionCompiler.compile(rules, fieldLabel, JSON_LOGIC_VALIDATOR);
+        if (compiled.isEmpty()) {
+            return Set.of();
+        }
+
+        if (legacyUiSchema != null) {
+            if (compiled.containsKey(UiConditionEffect.DISPLAY) && !legacyUiSchema.conditionalDisplay().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Field '" + fieldLabel + "' cannot declare both @UISchema(conditionalDisplay) and @UiWhen(effects = DISPLAY).");
+            }
+            if (compiled.containsKey(UiConditionEffect.REQUIRED) && !legacyUiSchema.conditionalRequired().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Field '" + fieldLabel + "' cannot declare both @UISchema(conditionalRequired) and @UiWhen(effects = REQUIRED).");
+            }
+            if (compiled.containsKey(UiConditionEffect.READ_ONLY) && !legacyUiSchema.conditionalReadOnly().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Field '" + fieldLabel + "' cannot declare both @UISchema(conditionalReadOnly) and @UiWhen(effects = READ_ONLY).");
+            }
+        }
+
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (fieldName != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, fieldName);
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), fieldName);
+        }
+        for (Map.Entry<UiConditionEffect, Map<String, Object>> entry : compiled.entrySet()) {
+            uiExtension.put(entry.getKey().wireKey(), entry.getValue());
+        }
+        return Set.copyOf(compiled.keySet());
+    }
+
     private LocalDate parseStrictIsoDate(String raw, String fieldPath) {
         String trimmed = asTrimmedString(raw);
         if (trimmed == null) {
@@ -3668,6 +3742,7 @@ public class CustomOpenApiResolver extends ModelResolver {
     private boolean isJsonLogicConditionProperty(String propertyName) {
         return FieldConfigProperties.CONDITIONAL_DISPLAY.getValue().equals(propertyName)
                 || FieldConfigProperties.CONDITIONAL_REQUIRED.getValue().equals(propertyName)
+                || FieldConfigProperties.CONDITIONAL_READ_ONLY.getValue().equals(propertyName)
                 || ValidationProperties.CONDITIONAL_REQUIRED.getValue().equals(propertyName)
                 || ("validation." + ValidationProperties.CONDITIONAL_REQUIRED.getValue()).equals(propertyName);
     }

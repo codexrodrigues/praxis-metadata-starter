@@ -341,6 +341,7 @@ public class SemanticMetadataReviewer {
         );
         reviewUiFormLayout(targetType, issues);
         reviewDomainVisualizers(targetType, allPropertyNames, issues);
+        UiWhenStaticReviewer.review(targetType, isFilterDto, JSON_MAPPER, JSON_LOGIC_VALIDATOR, issues);
         var eligibility = new OptionSourceEligibility();
         for (OptionSourceDescriptor source : sources) {
             try {
@@ -5647,22 +5648,70 @@ public class SemanticMetadataReviewer {
                     "@UISchema(colSpan=" + colSpan + ") must be 0 (auto) or between 1 and 12."
             ));
         }
-        String conditionalReadOnly = normalize(uiSchema.conditionalReadOnly());
-        if (!conditionalReadOnly.isBlank()) {
-            try {
-                Object parsed = JSON_MAPPER.readValue(conditionalReadOnly, Object.class);
-                JSON_LOGIC_VALIDATOR.validateCondition(parsed, "conditionalReadOnly", true);
-            } catch (Exception ex) {
+        reviewLegacyConditionalAttribute(
+                targetType,
+                propertyName,
+                "conditionalDisplay",
+                "uischema-conditional-display-invalid",
+                uiSchema.conditionalDisplay(),
+                true,
+                issues
+        );
+        reviewLegacyConditionalAttribute(
+                targetType,
+                propertyName,
+                "conditionalRequired",
+                "uischema-conditional-required-invalid",
+                uiSchema.conditionalRequired(),
+                true,
+                issues
+        );
+        reviewLegacyConditionalAttribute(
+                targetType,
+                propertyName,
+                "conditionalReadOnly",
+                "uischema-conditional-readonly-invalid",
+                uiSchema.conditionalReadOnly(),
+                true,
+                issues
+        );
+        reviewDefaultGranularity(targetType, propertyName, memberGenericType, uiSchema, issues);
+    }
+
+    private void reviewLegacyConditionalAttribute(
+            Class<?> targetType,
+            String propertyName,
+            String attributeName,
+            String errorCode,
+            String rawCondition,
+            boolean checkLegacyFormPrefix,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String normalized = normalize(rawCondition);
+        if (normalized.isBlank()) {
+            return;
+        }
+        try {
+            Object parsed = JSON_MAPPER.readValue(normalized, Object.class);
+            JSON_LOGIC_VALIDATOR.validateCondition(parsed, attributeName, true);
+            if (checkLegacyFormPrefix && UiWhenStaticReviewer.containsLegacyFormPrefix(parsed)) {
                 issues.add(new SemanticMetadataReviewIssue(
-                        SemanticMetadataIssueSeverity.ERROR,
-                        "uischema-conditional-readonly-invalid",
+                        SemanticMetadataIssueSeverity.WARNING,
+                        "uischema-conditional-legacy-form-prefix",
                         targetType.getName(),
                         propertyName,
-                        "@UISchema(conditionalReadOnly) must be a valid Json Logic expression: " + ex.getMessage()
+                        "@UISchema(" + attributeName + ") references 'form.<field>', which resolves to undefined against PraxisDynamicForm's flat evaluationData; migrate to @UiWhen or bare '{\"var\": \"<field>\"}'."
                 ));
             }
+        } catch (Exception ex) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    errorCode,
+                    targetType.getName(),
+                    propertyName,
+                    "@UISchema(" + attributeName + ") must be a valid Json Logic expression: " + ex.getMessage()
+            ));
         }
-        reviewDefaultGranularity(targetType, propertyName, memberGenericType, uiSchema, issues);
     }
 
     private void reviewDefaultGranularity(
