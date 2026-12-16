@@ -30,6 +30,7 @@ Material técnico e de engenharia do `praxis-metadata-starter`.
 - [RFC (`PLAT-EVO-E`) - `VersionedAsyncCommandOrchestrator`](VERSIONED-ASYNC-COMMAND-ORCHESTRATOR-RFC.md)
 - [RFC (`PLAT-EVO-F`) - Cross-OS Private File Custody (`PrivateFileCustody`)](PRIVATE-FILE-CUSTODY-CROSS-OS-RFC.md)
 - [RFC (`PLAT-EVO-G`) - Typed Field-Level `x-ui` Annotations (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`)](TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md)
+- [RFC (`PLAT-EVO-H`) - Typed Conditional UI Annotations (`@UiWhen`, `@UiWhens` & `@UiCondition`)](TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md)
 
 ## Registros de rollout e piloto
 
