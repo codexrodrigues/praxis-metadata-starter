@@ -49,6 +49,7 @@ O baseline canônico atual da plataforma organiza cada recurso sobre cinco pilar
 
 ### 1. Quero entender a arquitetura e os conceitos da plataforma
 
+- [Apresentação Técnica da Plataforma Praxis (6 Módulos / 26 Slides)](overview/APRESENTACAO-PLATAFORMA-PRAXIS.md) · [Slides HTML Interativos](overview/apresentacao-plataforma-praxis-slides.html)
 - [Ecossistema Completo da Praxis Platform e Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
 - [Visão Geral Funcional](overview/VISAO-GERAL.md)
 - [Visão Arquitetural](architecture-overview.md)

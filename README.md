@@ -8,6 +8,7 @@
 
 **Links Rápidos:**
 [Praxis Cockpit (Live Demo)](https://praxis-api-quickstart.onrender.com/praxis/cockpit) ·
+[Apresentação Técnica (26 Slides)](docs/overview/APRESENTACAO-PLATAFORMA-PRAXIS.md) ([Slides Interativos](https://codexrodrigues.github.io/praxis-metadata-starter/overview/apresentacao-plataforma-praxis-slides.html)) ·
 [Ecossistema Praxis & Inteligência Estatística](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md) ·
 [Conceitos Fundamentais (17 Artigos)](docs/concepts/index.md) ·
 [Blueprint Completo (20 Pilares)](docs/guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) ·

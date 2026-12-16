@@ -26,6 +26,7 @@ Thumbs.db
 
 # Docs generated locally (CI publica em gh-pages)
 docs/**/*.html
+!docs/overview/apresentacao-plataforma-praxis-slides.html
 
 # Signatures and temporary
 *.asc
