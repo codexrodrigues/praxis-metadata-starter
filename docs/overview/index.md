@@ -7,6 +7,7 @@ plataforma antes de entrar nos guias detalhados.
 
 ## Comece aqui
 
+- [Apresentação Técnica da Plataforma Praxis (Documento-Mestre)](APRESENTACAO-PLATAFORMA-PRAXIS.md) · [Slides HTML Interativos](apresentacao-plataforma-praxis-slides.html)
 - [Ecossistema Praxis Platform e Inteligência Estatística](PRAXIS-PLATFORM-ECOSYSTEM.md)
 - [Visão geral rápida](VISAO-GERAL.md)
 - [Home da documentação](../index.md)
