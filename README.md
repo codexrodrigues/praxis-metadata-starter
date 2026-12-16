@@ -9,7 +9,9 @@
 **Links Rápidos:**
 [Praxis Cockpit (Live Demo)](https://praxis-api-quickstart.onrender.com/praxis/cockpit) ·
 [Ecossistema Praxis & Inteligência Estatística](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md) ·
+[Conceitos Fundamentais (17 Artigos)](docs/concepts/index.md) ·
 [Blueprint Completo (20 Pilares)](docs/guides/GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) ·
+[Annotations Tipadas `x-ui`](docs/guides/TYPED-XUI-ANNOTATIONS-GUIDE.md) ·
 [Documentação (GitHub Pages)](https://codexrodrigues.github.io/praxis-metadata-starter/) ·
 [Guia 01: Nova Aplicação](docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) ·
 [Visão Arquitetural](docs/architecture-overview.md) ·
@@ -84,7 +86,7 @@ Adicione a dependência no seu `pom.xml`:
 <dependency>
     <groupId>io.github.codexrodrigues</groupId>
     <artifactId>praxis-metadata-starter</artifactId>
-    <version>8.0.0-rc.207</version>
+    <version>8.0.0-rc.225</version>
 </dependency>
 ```
 
@@ -301,11 +303,12 @@ duplicação e faz o endpoint responder `404`. O controller base padrão de cicl
 ### 1. Contrato Estrutural (`/schemas/filtered`), Layout e Determinações Reativas
 
 `/schemas/filtered` é a superfície estrutural canônica consumida pelo runtime de UI. Ela entrega:
-- Propriedades enriquecidas com `properties.*.x-ui` (tipos, controles, máscaras, validações Jakarta convertidas em `x-ui.validation`, apresentações visuais e `@MicroVisualization`)
+- Propriedades enriquecidas com `properties.*.x-ui` (tipos, controles, máscaras, validações Jakarta convertidas em `x-ui.validation`, `DateGranularity`, `NumericFormat.YEAR`/`FRACTION`, promoção automática de escalares com `optionItems`/`optionEnum` para `select`, `CompositeResourceId`, apresentações visuais e `@MicroVisualization`)
+- **Família de annotations tipadas `x-ui`** (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange` e `@UiInlineOverlay`) com suporte a estereótipos compostos (`@Target(ANNOTATION_TYPE)`), herança automática de formato para `FilterDTO` (`FilterFieldMetadataInheritanceSupport`) e atalhos dinâmicos de data por requisição via `DateRangeShortcutProvider` SPI (`Cache-Control: private`)
 - `x-ui.resource.idField`, `x-ui.resource.readOnly` e `x-ui.resource.capabilities`
 - `x-ui.formLayout` (`@FormLayout`, `@FormLayoutSection`, `@FormLayoutStep`) para agrupamento declarativo em abas, acordeão ou stepper
 - `x-ui.calculationMemory` (`@CalculationMemory`, `@CalculationTrail`, `@CalculationStep`) em variantes `schemaType=response` para explicabilidade de cálculos
-- Metadata da operação e headers de cache/revalidação condicional (`ETag` e `X-Schema-Hash`)
+- Metadata da operação, enriquecimento contextual por `FilteredSchemaAuthorizationEnricher` SPI, headers de cache/revalidação condicional (`ETag`, `X-Schema-Hash` e `Vary` consistente entre `200` e `304`), e validação estrutural contra `x-ui-field.schema.json` via `XUiFieldSchemaRegistry`
 - `x-ui.reactiveDeterminations` (`@ReactiveDetermination`) em schemas de request exatos quando o host registra bindings estruturais para capabilities backend `POST`
 
 **Reactive Determinations** são bindings estáveis e neutros de tenant, não regras de negócio serializadas no schema. O starter resolve `operationId`, `href` e schemas, valida JSON Pointers, writers e ciclos, e mantém tenant, usuário, fatos e decisões aplicadas fora do schema público. Veja [docs/spec/reactive-determinations.md](docs/spec/reactive-determinations.md).
@@ -351,16 +354,16 @@ Declara classificação semântica e política de uso por IA em campos de DTOs, 
 - `DomainClassification`: `public`, `internal`, `confidential`, `restricted`
 - `DomainDataCategory`: `credential`, `sensitive_personal`, `personal`, `financial`, `operational`, `legal`
 - `AiVisibilityMode`, `AiTrainingUseMode` e `AiControlledUseMode` (via `@AiUsagePolicy` em `aiUsage = @AiUsagePolicy(visibility = ..., trainingUse = ..., ruleAuthoring = ..., reasoningUse = ...)`; no catálogo `/schemas/domain`, `aiUsage` publica `valueEnforcementScope = "runtime_payload_only"` e `catalogMetadataDiscoverable = true`)
-- `DomainGovernancePreset` (`preset = DomainGovernancePreset.LGPD_PERSONAL_ID | LGPD_PERSONAL_CONTACT | LGPD_SENSITIVE_DATA | CONFIDENTIAL_FINANCIAL | SECURITY_CREDENTIAL | INTERNAL_OPERATIONAL | LEGAL_COMPLIANCE`), suportando também herança monotônica em nível de classe/interface (`@Target(ElementType.TYPE)`) e validação fail-closed via `GET /schemas/domain?strict=true`
+- `DomainGovernancePreset` (`preset = DomainGovernancePreset.LGPD_PERSONAL_ID | LGPD_PERSONAL_CONTACT | LGPD_PERSONAL_DATA | LGPD_SENSITIVE_DATA | CONFIDENTIAL_FINANCIAL | PUBLIC_TRANSPARENCY_REMUNERATION | CONFIDENTIAL_OPERATIONAL | SECURITY_CREDENTIAL | INTERNAL_OPERATIONAL | LEGAL_COMPLIANCE`), suportando também herança monotônica em nível de classe/interface (`@Target(ElementType.TYPE)`) e validação fail-closed via `GET /schemas/domain?strict=true`
 - `@DomainLineage(attributeId = "...", sourceClass = ..., sourcePaths = {...}, transformation = ...)`: publica `x-domain-governance.lineage` no OpenAPI e arestas de linhagem (`same_as`, `materializes`, `depends_on`) em `/schemas/domain`, validado por `SemanticMetadataReviewer` (`lineage-governance-weakened` e gate `P50` `restricted-field-in-analytics-or-option-source`)
 - `LegalTreatmentPurpose` (`legalPurpose` e `legalBasisRef` em `@UiSurface` e `@WorkflowAction`): publica a finalidade e a base legal LGPD (`HUMAN_RESOURCES_ADMINISTRATION`, `PAYROLL_AND_TAX_COMPLIANCE`, `OFFICIAL_HEALTH_EXPERTISE`, `SOCIAL_SECURITY_AND_BENEFITS`, `ACTIVE_PUBLIC_TRANSPARENCY_LAI`, `EXTERNAL_AUDIT_CONTROL`, `EMPLOYEE_SELF_SERVICE`, `STATUTORY_LEGAL_OBLIGATION`) em `/schemas/surfaces`, `/schemas/actions` e `/schemas/domain`
 
-#### Acesso Contextual em Nível de Campo (`x-ui.fieldAccess`)
-`@UISchema` pode declarar `visibleForAuthorities`, `editableForAuthorities` e `fieldAccessReason` para orientar runtimes e assistentes de IA sobre políticas corporativas de visibilidade e edição (ao menos uma lista de authorities deve existir quando `x-ui.fieldAccess` for publicado). O backend consumidor continua responsável por aplicar o enforcement real em services/filtros de segurança.
+#### Acesso Contextual em Nível de Campo (`x-ui.fieldAccess`, `_fieldAccess` e `ResourceGovernanceInterceptor`)
+`@UISchema` pode declarar `visibleForAuthorities`, `editableForAuthorities` e `fieldAccessReason` para orientar runtimes e assistentes de IA sobre políticas corporativas de visibilidade e edição (ao menos uma lista de authorities deve existir quando `x-ui.fieldAccess` for publicado). Em runtime, `FilteredSchemaAuthorizationEnricher` permite ajustar o schema por autoridade e `RestApiResponse` / `ContextualSurfaceRead` suportam a projeção top-level **`_fieldAccess`**, enquanto `ResourceGovernanceInterceptor` oferece hooks dedicados (`executeFilter`, interceptação de options, `wrapStatsQueryExecutor` e `wrapResourceIntelligenceExecutor`) para enforcement centralizado no servidor.
 
 #### Presets de Apresentação, `@MicroVisualization` e `SemanticMetadataReviewer`
-- `@UISchema(preset = ...)` acelera metadados visuais repetitivos (código, status, valor monetário, booleano, documento legal, tenant, timestamp), publicando `x-ui.presentationPreset` sem substituir `@Schema(description=...)` nem `@DomainGovernance`.
-- `@MicroVisualization` materializa `x-ui.presentation` após os presets (preservando a precedência final de `@UISchema.extraProperties`) e exige `visualization.fallbackText` textual não vazio para acessibilidade. Veja o [Guia de Authoring Semântico](docs/guides/SEMANTIC-METADATA-AUTHORING.md).
+- `@UISchema(preset = ...)` acelera metadados visuais repetitivos (código, status, valor monetário, booleano, documento legal, tenant, timestamp, data/hora, lookup), publicando `x-ui.presentationPreset` sem substituir `@Schema(description=...)` nem `@DomainGovernance`.
+- `@MicroVisualization` materializa `x-ui.presentation` após os presets (preservando a precedência final de `@UISchema.extraProperties`) e exige `visualization.fallbackText` textual não vazio para acessibilidade, distinguindo `emptyText` (quando o valor de domínio é legitimamente nulo) de `fallbackText` (protegido contra mascaramento). Veja o [Guia de Authoring Semântico](docs/guides/SEMANTIC-METADATA-AUTHORING.md).
 - Use `SemanticMetadataReviewer` em testes ou pipelines para detectar descrições ausentes, textos copiados de `label` ou derivados de *camelCase*, e campos sensíveis (`tenantId`, `userId`, `sessionId`) sem governança explícita.
 
 ### 5. `capabilities.operations`, Disponibilidade Contextual e Delete Canônico
@@ -419,6 +422,7 @@ enviado pelo cliente ([especificação de atualização parcial](docs/spec/PARTI
   - `ResourceRepresentationResult` pareia corpo e revisão persistida na mesma transação para emitir o `ETag` de `GET`/`PUT` sem reconsulta tardia ([detalhes no Guia 03](docs/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md#concorrencia-em-recursos-versionados)).
 - **SDK de Operações em Lote (Bulk) e Lifecycle Governado**:
   - O starter fornece fundação declarativa HTTP/JPA (`AbstractBulkGovernedResourceController`, `JpaResourceBulkEngine`, `@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation`) e infraestrutura transacional PostgreSQL para operações em lote nos modos `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`.
+  - A governança em lote inclui `BulkAuthorizationGuard` SPI, guarda de coorte `QUERY` aplicado antes do carregamento de versões correntes, verificação multi-réplica (`proposalGuardAttributes` + `authorizeItemExecution`) e preview não persistente (`dryRun`) com mascaramento e mapeamento canônico de `attributeId`.
   - A composição inclui captura transacional de propostas sob locks ([BULK-PROPOSAL-STORAGE](docs/spec/BULK-PROPOSAL-STORAGE.md)), seleção por filtro ou explícita ([BULK-COMPOSITION-GUIDE](docs/technical/BULK-COMPOSITION-GUIDE.md)), núcleo durável com reservas, recibos e *fencing* ([BULK-DURABLE-EXECUTION](docs/spec/BULK-DURABLE-EXECUTION.md)), *read model* protegido com cursores autenticados AEAD ([BULK-H1B-READ-MODEL](docs/spec/BULK-H1B-READ-MODEL.md)), projeção de actions bulk ([BULK-ACTION-PROJECTION](docs/spec/BULK-ACTION-PROJECTION.md)), composição estrutural em lote ([BULK-CRUD-STRUCTURE](docs/spec/BULK-CRUD-STRUCTURE.md), [BULK-CRUD-OPERATIONS](docs/spec/BULK-CRUD-OPERATIONS.md)) e fotografia imutável de OpenAPI no [Lifecycle Governado](docs/spec/BULK-OPERATION-LIFECYCLE.md).
   - Consulte o [guia de operações em lote](docs/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md) para adoção e o [Status Técnico do SDK Bulk](docs/technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md) para histórico detalhado e limites operacionais.
 
@@ -435,7 +439,7 @@ enviado pelo cliente ([especificação de atualização parcial](docs/spec/PARTI
 - **Prewarm Opcional (`praxis.openapi.prewarm.enabled=true`)**: Aquece os grupos OpenAPI em background após `ApplicationReadyEvent` (padrão `false`), ideal para hosts que exibem o Cockpit ou catálogo semântico logo na primeira tela. Como executa fora de uma requisição Servlet ativa, exige `app.openapi.internal-base-url` configurado no host.
 - **Base Interna e Timeouts**: Os resolvedores internos (`/schemas/filtered`, `/schemas/catalog`, `/schemas/surfaces`, `/schemas/actions`) consultam `app.openapi.internal-base-url` (quando a aplicação roda atrás de proxy/container com porta interna distinta, ex.: `http://localhost:4003`) ou o contexto HTTP atual, respeitando `praxis.openapi.http.connect-timeout` (padrão `1s`), `praxis.openapi.http.read-timeout` (padrão `10s`) e `praxis.openapi.bulk-composition-timeout` (padrão `60s`). Quando o lifecycle governado de publicação bulk está ativo, a publicação utiliza o produtor local atestado e exige `springdoc.cache.disabled=true`.
 - **Escopo de Verificação de Identidade Bulk (`praxis.openapi.bulk-identity-verification-scope`)**: Padrão `ALL_PUBLISHED_GROUPS` (inspeciona todos os grupos OpenAPI registrados). Em hosts multi-grupo de grande porte sem lifecycle governado instalado (e sem customizers que reescrevam `operationId` de forma divergente em grupos agregados `@ApiGroup`), defina `TARGET_GROUP` para verificar apenas o grupo-alvo do recurso e evitar cascatas frias em mega-grupos; quando o lifecycle governado está instalado (inclusive suspenso sob `BULK_SCOPED`), todos os grupos publicados continuam sendo verificados.
-- **Segurança, Multitenancy e Validadores Estáticos**: `PraxisMetadataRequestMatchers` fornece matchers seguros para `PathPatternParser` distinguindo `POST`s de consulta de `POST`s que criam jobs; `multitenancy` apoia roteamento e validação de escopo por tenant/realm; e `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor` e `DomainCatalogSemanticValidator` permitem validar os contratos estaticamente no JUnit.
+- **Segurança, Ordenação *Fail-Closed*, Multitenancy e Validadores Estáticos**: `PraxisMetadataRequestMatchers` fornece matchers seguros para `PathPatternParser` distinguindo `POST`s de consulta de `POST`s que criam jobs; `ResourceSortRegistry` garante ordenação *fail-closed* com `sortPath` e suporte a `LEFT JOIN`; `multitenancy` apoia roteamento e validação de escopo por tenant/realm; e `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor` e `DomainCatalogSemanticValidator` permitem validar os contratos estaticamente no JUnit.
 
 ---
 
@@ -471,9 +475,9 @@ Quando arquitetos ou LLMs avaliam a **Praxis Platform** pela primeira vez apenas
 ### 4. Co-localização Semântica Intencional, Presets e Meta-Anotações (Contra *"Annotation Hell"*)
 - **Mito comum:** *"Um atributo de DTO chega a ter 10 a 15 linhas de anotações acima dele, poluindo visualmente a classe."*
 - **Fato canônico:** A densidade de um DTO Praxis é **co-localização semântica intencional** que substitui a fragmentação em **7 arquivos separados** (OpenAPI manual, HTML do form, TypeScript do `FormBuilder`/colunas, JSON de i18n, política RBAC/LGPD, allowlist de edição em lote e catálogo RAG de IA) e entrega **100% do contexto em uma única leitura** para agentes de IA (evitando alucinações entre camadas). Além disso, o starter oferece compressão nativa:
-  - **`@DomainGovernance(preset = ...)` (`DomainGovernancePreset`):** Comprime 8 linhas de classificação LGPD/segurança e política de IA em 1 linha (`LGPD_PERSONAL_ID`, `LGPD_PERSONAL_CONTACT`, `LGPD_SENSITIVE_DATA`, `CONFIDENTIAL_FINANCIAL`, `SECURITY_CREDENTIAL`, `INTERNAL_OPERATIONAL`, `LEGAL_COMPLIANCE`).
-  - **`@UISchema(preset = ...)` (`UISchemaPreset`):** Preenche automaticamente `type`, `controlType`, `numericFormat`, `mask` e alinhamento para `MONETARY_AMOUNT`, `PERCENTAGE_RATE`, `CPF_CNPJ`, `EMAIL_CONTACT`, `PHONE_CONTACT`, `INTEGER_COUNTER`, `ENTERPRISE_ID`, `ENTERPRISE_CODE`, `ENTERPRISE_NAME`, `ENTERPRISE_STATUS`, `DATE_RANGE`, `BOOLEAN_FLAG`, `LEGAL_DOCUMENT_REFERENCE`, `TENANT_LABEL` e `AUDIT_TIMESTAMP`.
-  - **Meta-Anotações Compostas (`ResolverUtils`):** Como `@UISchema`, `@DomainGovernance` e `@MicroVisualization` suportam `@Target({FIELD, METHOD, PARAMETER, ANNOTATION_TYPE})`, o projeto pode criar anotações de domínio de 1 linha (ex.: `@CampoCpfPessoal`, `@CampoMoedaConfidencial`) que são resolvidas recursivamente pelo starter.
+  - **`@DomainGovernance(preset = ...)` (`DomainGovernancePreset`):** Comprime 8 linhas de classificação LGPD/segurança e política de IA em 1 linha (`LGPD_PERSONAL_ID`, `LGPD_PERSONAL_CONTACT`, `LGPD_PERSONAL_DATA`, `LGPD_SENSITIVE_DATA`, `CONFIDENTIAL_FINANCIAL`, `PUBLIC_TRANSPARENCY_REMUNERATION`, `CONFIDENTIAL_OPERATIONAL`, `SECURITY_CREDENTIAL`, `INTERNAL_OPERATIONAL`, `LEGAL_COMPLIANCE`).
+  - **`@UISchema(preset = ...)` (`UISchemaPreset`):** Preenche automaticamente `type`, `controlType`, `numericFormat`, `mask` e alinhamento nos 18 presets corporativos (`MONETARY_AMOUNT`, `PERCENTAGE_RATE`, `CPF_CNPJ`, `EMAIL_CONTACT`, `PHONE_CONTACT`, `INTEGER_COUNTER`, `ENTERPRISE_ID`, `ENTERPRISE_CODE`, `ENTERPRISE_NAME`, `ENTERPRISE_STATUS`, `DATE_RANGE`, `BOOLEAN_FLAG`, `LEGAL_DOCUMENT_REFERENCE`, `TENANT_LABEL`, `AUDIT_TIMESTAMP`, `LOCAL_DATE`, `LOCAL_DATE_TIME` e `ENTITY_LOOKUP`).
+  - **Meta-Anotações Compostas (`ResolverUtils`):** Como `@UISchema`, `@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`, `@DomainGovernance` e `@MicroVisualization` suportam `@Target({..., ANNOTATION_TYPE})`, o projeto pode criar anotações de domínio de 1 linha (ex.: `@CampoCpfPessoal`, `@BrlCurrency`) que são resolvidas com merge atributo a atributo pelo starter.
 
 ### 5. Por que a Praxis NÃO é um "Gerador de Telas Básicas" ou Scaffold Estático (Diferença para Grandes Sistemas Corporativos)
 - **Mito comum:** *"Frameworks orientados a metadados servem apenas para gerar tabelas e formulários cadastrais simples."*
@@ -541,11 +545,13 @@ Ao parear o `praxis-metadata-starter` com a família **`praxis-authz-*`**, a mes
 
 ### Quero entender a arquitetura e os conceitos
 - [Ecossistema Completo da Praxis Platform e Inteligência Estatística (`docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md`)](docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Hub de Conceitos Fundamentais — 17 Artigos (`docs/concepts/index.md`)](docs/concepts/index.md)
+  - [Modelo Semântico de Recursos](docs/concepts/semantic-resource-model.md) · [`@UISchema` e `x-ui`](docs/concepts/ui-schema.md) · [Governança & Autorização Zero-Blueprint](docs/concepts/domain-governance-lineage-and-authz.md) · [Ontologia AI-Native (MCP & A2UI)](docs/concepts/ai-native-domain-ontology-and-grounding.md) · [Bulk Governado](docs/concepts/governed-bulk-operations.md) · [Inteligência Epistêmica](docs/concepts/analytics-explainability-and-epistemic-intelligence.md)
 - [Home da Documentação (`docs/index.md`)](docs/index.md)
 - [Visão Geral Funcional (`docs/overview/VISAO-GERAL.md`)](docs/overview/VISAO-GERAL.md)
 - [Visão Arquitetural (`docs/architecture-overview.md`)](docs/architecture-overview.md)
 - [Mapa de Pacotes Java (`docs/packages-overview.md`)](docs/packages-overview.md)
-- [Conceito de `@UISchema` e `x-ui` (`docs/concepts/ui-schema.md`)](docs/concepts/ui-schema.md)
+- [Guia de Annotations Tipadas `x-ui` (`docs/guides/TYPED-XUI-ANNOTATIONS-GUIDE.md`)](docs/guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Índice Estruturado para Crawlers e LLMs (`docs/llms.txt`)](docs/llms.txt)
 
 ### Quero criar ou evoluir um backend Spring Boot

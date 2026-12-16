@@ -116,7 +116,9 @@ As classes abaixo são registradas em `META-INF/spring/org.springframework.boot.
 ### Enriquecimento e Resolução de Contrato OpenAPI e Schema
 
 - **Enriquecimento OpenAPI (`extension`, `analytics`, `openapi`, `validation`)**:
-  - `CustomOpenApiResolver` traduz `@UISchema`, `UISchemaPreset`, `@UiOption`, `@MicroVisualization`, `@DomainGovernance`, `@DomainLineage`, `@Filterable`, `@CustomFields`, `@BulkEditable` e Bean Validation em `x-ui` e `x-domain-governance`.
+  - `CustomOpenApiResolver` traduz `@UISchema`, `UISchemaPreset`, `@UiOption`, annotations tipadas (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`), `@MicroVisualization`, `@DomainGovernance`, `@DomainLineage`, `@Filterable`, `@CustomFields`, `@BulkEditable` e Bean Validation em `x-ui` e `x-domain-governance`.
+  - `FilterFieldMetadataInheritanceSupport` propaga automaticamente formatação numérica, monetária e temporal para filtros compatíveis em `FilterDTO`.
+  - `DateRangeShortcutSchemaEnricher` (via `DateRangeShortcutProvider` SPI) e `FilteredSchemaAuthorizationEnricher` SPI aplicam enriquecimentos dinâmicos por requisição sobre `/schemas/filtered`.
   - `UiAnalyticsOpenApiCustomizer`, `RelatedResourceResponseSchemaCustomizer`, `BulkResourceOperationIdCustomizer` e `PraxisExpressionValidationOpenApiCustomizer` completam o documento com projeções analíticas, sub-coleções, IDs de lote e validação estática de expressões.
 - **Leitura, Cache e Prewarm (`openapi`, `util`)**:
   - `OpenApiDocumentService` (`CachedOpenApiDocumentService`) e `OpenApiDocumentReaders` realizam leituras *zero-copy* com tokens leves por grupo e época de publicação, preservando isolamento sob concorrência.
@@ -158,14 +160,14 @@ sequenceDiagram
 
 `/schemas/filtered` é a única fonte estrutural da verdade consumida por renderizadores dinâmicos e clientes tipados. Cada payload entrega:
 
-- **Metadados de campo (`properties.*.x-ui`)**: tipo, `FieldControlType`, `UISchemaPreset`, opções estáticas (`@UiOption` ou `optionEnum` com `PraxisUiOptionEnum`), restrições Jakarta convertidas em `x-ui.validation`, `x-ui.optionSource`, `x-ui.fieldAccess`, `@MicroVisualization` + `@Threshold` e `presentationRules`.
+- **Metadados de campo (`properties.*.x-ui`)**: tipo, `FieldControlType`, `UISchemaPreset`, `DateGranularity`, `NumericFormat` (`YEAR` sem separador, `FRACTION` promovendo `percentage`, `INTEGER`, `CURRENCY`), opções estáticas (`@UiOption` ou `optionEnum` com promoção automática de escalares para `select`), `CompositeResourceId` (`compositeIdComponents`/`compositeIdSeparator`), restrições Jakarta convertidas em `x-ui.validation`, `x-ui.optionSource`, `x-ui.fieldAccess`, `@MicroVisualization` (`emptyText` separado de `fallbackText`) + `@Threshold`, annotations tipadas (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`) e `presentationRules`.
 - **Metadados do recurso (`x-ui.resource`)**: `idField`, `idFieldValid`, `readOnly`, `capabilities`, identidade `@ResourceIdentity`, ligações `@ResourceReference` (para Quick View 360° e drawers) e `@QuickFilter`.
 - **Projeções estruturais especializadas**:
   - `x-ui.formLayout` (`@FormLayout`, `@FormLayoutSection`, `@FormLayoutStep`) em schemas de comando ou leitura unitária.
   - `x-ui.calculationMemory` (`@CalculationMemory`, `@CalculationTrail`, `@CalculationStep`) exclusivamente em `schemaType=response` para explicabilidade de cálculos.
   - `x-ui.reactiveDeterminations` exclusivamente no schema de request exato, mantendo tenant, fatos e regras fora do schema público.
   - `x-ui.customFieldsContainer` (`@CustomFields`) para campos dinâmicos por tenant.
-- **Revalidação condicional**: `ETag` forte, `X-Schema-Hash` determinístico e suporte a `If-None-Match`.
+- **Revalidação condicional**: `ETag` forte, `X-Schema-Hash` determinístico, suporte a `If-None-Match` e cabeçalho `Vary` consistente entre `200` e `304` (com `Cache-Control: private` quando há atalhos dinâmicos via `DateRangeShortcutProvider` ou enriquecimento por autorização).
 
 ---
 
@@ -215,7 +217,7 @@ Produzido por `SemanticDomainCatalogService` e verificado por `DomainCatalogSema
 
 ### Filtros Dinâmicos, Paginação Keyset e Lookups Governados
 
-- **Motor de filtros JPA (`filter`)**: `GenericSpecificationsBuilder` compila `GenericFilterDTO` e `@Filterable` de forma *lazy* (apenas campos preenchidos entram no `WHERE`), reutiliza `LEFT JOIN` em caminhos aninhados (`JpaCriteriaPathSupport` com `reuseLeftJoins = true`), compila subqueries correlacionadas `EXISTS` para coleções `@OneToMany` / `@ManyToMany` sem produto cartesiano, gera predicados temporais *SARGable* preservando índices B-Tree e suporta busca ampla multi-atributo (`relations`) e `@QuickFilter` tipado (`@FilterCriterion` / `QuickFilterDescriptor`).
+- **Motor de filtros JPA e ordenação *fail-closed* (`filter`, `service.base`)**: `GenericSpecificationsBuilder` compila `GenericFilterDTO` e `@Filterable` de forma *lazy* (apenas campos preenchidos entram no `WHERE`), reutiliza `LEFT JOIN` em caminhos aninhados (`JpaCriteriaPathSupport` com `reuseLeftJoins = true`), compila subqueries correlacionadas `EXISTS` para coleções `@OneToMany` / `@ManyToMany` sem produto cartesiano, gera predicados temporais *SARGable* preservando índices B-Tree e suporta busca ampla multi-atributo (`relations`) e `@QuickFilter` tipado (`@FilterCriterion` / `QuickFilterDescriptor`). Para ordenação segura, `ResourceSortRegistry` aplica resolução *fail-closed* com tradução de `sortPath` e suporte a `LEFT JOIN` sort.
 - **Paginação por cursor e escopo (`ResourceKeysetSupport`, `ResourceFilterAccessScope`)**: `POST /{resource}/filter/cursor` e `POST /{resource}/locate` entregam navegação *keyset* determinística vinculada ao `Sort` efetivo e protegida por `ResourceFilterAccessScope`, além de limites configuráveis (`praxis.pagination.max-size`, `praxis.query.by-ids.max`).
 - **Lookups governados (`options`)**: `OptionSourceRegistry`, SPI `OptionSourceProvider` (`CompositeOptionSourceQueryExecutor`) e `EntityLookupDescriptor` publicam `x-ui.optionSource` e servem `POST /{resource}/option-sources/{sourceKey}/options/filter` e `GET/POST .../options/by-ids`. Suportam `LookupSelectionPolicy`, `LookupDetailDescriptor`, `LookupDisplayDescriptor`, `LookupFilteringDescriptor`, `LookupDialogDescriptor` (`x-ui.optionSource.dialog`), cascata (`dependsOn` / `dependencyFilterMap`) e normalização server-side sem expor SQL ou detalhes internos do provider.
 
@@ -235,7 +237,7 @@ O pacote `bulk` e seus auto-configuradores estruturam operações em lote em dua
 - **`PER_ITEM_UPDATE`**: edição individualizada em lote de múltiplos itens na mesma confirmação.
 - **`DOMAIN_COMMAND`**: execução coletiva de comandos explícitos de negócio (`@WorkflowAction(scope = COLLECTION)` + `@BulkOperation`).
 
-Sobre a fundação JPA (`JpaResourceBulkEngine`, `@BulkEditable`, `@BulkResourceOperations`, marcador `BulkResourceController`), o starter também suporta `BulkCapabilityContractProvider` para projetar contratos descritivos de execução bulk em `/capabilities` e `/schemas/actions`. Hosts que optam pela infraestrutura PostgreSQL durável ativam armazenamento de propostas sob locks, recibos e *fencing* por unidade, *read model* protegido com cursores autenticados AEAD, *worker* durável e ciclo de vida governado de publicação OpenAPI (`BulkOperationLifecycle` com fotografia imutável e `BulkPublicationAdminController`).
+Sobre a fundação JPA (`JpaResourceBulkEngine`, `@BulkEditable`, `@BulkResourceOperations`, marcador `BulkResourceController`), o starter suporta `BulkCapabilityContractProvider` para projetar contratos descritivos de execução bulk em `/capabilities` e `/schemas/actions`, além de `BulkAuthorizationGuard` SPI, guarda de coorte `QUERY` antes da carga de versões correntes, verificação multi-réplica (`proposalGuardAttributes` + `authorizeItemExecution`) e preview não persistente (`dryRun`) com mascaramento e mapeamento canônico de `attributeId`. Hosts que optam pela infraestrutura PostgreSQL durável ativam armazenamento de propostas sob locks, recibos e *fencing* por unidade, *read model* protegido com cursores autenticados AEAD, *worker* durável e ciclo de vida governado de publicação OpenAPI (`BulkOperationLifecycle` com fotografia imutável e `BulkPublicationAdminController`).
 
 ### Reatividade, Campos Customizados, Fatos e Ponte de Regras
 
@@ -248,8 +250,9 @@ Sobre a fundação JPA (`JpaResourceBulkEngine`, `@BulkEditable`, `@BulkResource
 
 - **`security` (`PraxisMetadataRequestMatchers`)**: gera padrões compatíveis com `PathPatternParser` do Spring Security 6.5 para distinguir `POST`s de consulta somente leitura (`readOnlyPostPatterns`) de rotas *stateful* de submissão e consulta de jobs (`intelligenceJobPostPatterns`, `intelligenceJobPollAndCancelPatterns`).
 - **`multitenancy`**: oferece `TenantRealmContext`, `TenantRealmRoutingDataSource`, `MultiOrganizationAccessScopeResolver` e `TenantRequestValidationInterceptor` para isolamento de escopo e roteamento por realm/organização.
+- **Governança de acesso e projeção `_fieldAccess` (`governance`, `rest`, `surface`)**: `ResourceGovernanceInterceptor` centraliza hooks de admissão e leitura para filtros (`executeFilter`), options, analytics (`wrapStatsQueryExecutor`) e inteligência (`wrapResourceIntelligenceExecutor`), enquanto `RestApiResponse` e `ContextualSurfaceRead` expõem a projeção top-level `_fieldAccess`.
 - **Inventário de pontos de decisão (`ResourceDecisionPointCatalogService`)**: deriva automaticamente descritores de operação, ação, surface, lote e projeção/escrita de campos a partir das anotações do starter para consumo por camadas de autorização.
-- **Validadores estáticos para JUnit e CI (`authoring`, `validation`, `domain`)**: `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor` e `DomainCatalogSemanticValidator` permitem detectar regressões de contrato, expressões inválidas, índices ausentes e lacunas de governança durante o build local.
+- **Validadores estáticos para JUnit e CI (`authoring`, `validation`, `domain`)**: `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor` e `DomainCatalogSemanticValidator` permitem detectar regressões de contrato, expressões inválidas, índices ausentes e lacunas de governança durante o build local.
 
 ---
 
@@ -296,7 +299,9 @@ O `praxis-metadata-starter` opera em composição modular e *opt-in* com os sete
 ## 9. Referências
 
 - [README do Repositório](../README.md)
+- [Hub de Conceitos Fundamentais (17 Artigos)](concepts/index.md)
 - [Ecossistema Completo da Praxis Platform e Inteligência Estatística](overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Guia de Annotations Tipadas `x-ui`](guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Índice da Documentação](README.md)
 - [Índice Estruturado para Crawlers e LLMs (`llms.txt`)](llms.txt)
 - [Visão Geral Funcional](overview/VISAO-GERAL.md)

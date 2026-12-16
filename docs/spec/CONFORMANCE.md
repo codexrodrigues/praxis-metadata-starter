@@ -87,15 +87,16 @@
   - `label` -> rotulagem de inputs e colunas
   - `placeholder`, `hint`, `helpText` -> renderizacao de formulario
   - `readOnly`, `disabled` -> `field-state.util.ts` e componentes
-  - `fieldAccess` -> UX condicional de leitura/edicao quando houver evaluator confiavel e evidencia para validacao backend corporativa
+  - `sortable` -> governado de forma *fail-closed* no servidor pelo `ResourceSortRegistry` (`sortPath` permanece server-only; suporte a `LEFT JOIN` sort; colunas não ordenáveis falham com `400 INVALID_SORT_FIELD`)
+  - `fieldAccess` e `_fieldAccess` -> UX condicional de leitura/edição e projeção/mascaramento autoritativo em runtime via `ResourceGovernanceInterceptor` + evidência para validação backend corporativa
   - validacoes (`required`, `minLength`, `maxLength`, `pattern`, `min`, `max`, `range`, `*Message`) -> helpers de validacao
   - selecao (`options`, `endpoint`, `valueField`, `displayField`, `multiple`, `emptyOptionText`) -> componentes de selecao
   - atalhos de periodo (`shortcuts`, `inlineQuickPresets`, `inlineOverlay`) -> `dateRange` e `inlineDateRange`; o backend publica ids built-in ou periodos corporativos estaticos ja resolvidos, e o runtime Angular materializa sem executar `calculateRange` vindo de JSON
   - granularidade temporal (`defaultGranularity`: `"day" | "month" | "year"`, via `@UISchema(defaultGranularity = DateGranularity.*)`) -> `date`, `dateRange`, `inlineDate` e `inlineDateRange` (abertura direta no seletor de mes/ano `MM/yyyy` ou ano `yyyy` preservando payloads ISO de data)
   - numerico (`numericFormat`, `numeric*`) -> componentes numericos
   - faixas monetarias (`currency`, `inlinePanelTitle`, `inlinePanelIcon`, `inlinePanelIconColor`, `showAnchors`, `operatorModes`, `defaultOperatorMode`, `marks`, `semanticBands`, `inlineDistribution`, `quickPresets`) -> `priceRange` e `inlineCurrencyRange` com ancora clicavel, histograma opcional e seletores tipados de operador
-  - `valuePresentation` -> formatacao escalar readonly/display
-  - `presentation` -> materializacao visual readonly/list/table-cell; no runtime Angular oficial, `presenter: chip|badge|status|iconValue|microVisualization` pode virar renderer de coluna sem alterar o valor bruto da linha
+  - `valuePresentation` -> formatacao escalar readonly/display (`NumericFormat.YEAR` sem separador de milhar; `NumericFormat.FRACTION` promove `type = "percentage"`)
+  - `presentation` -> materializacao visual readonly/list/table-cell; no runtime Angular oficial, `presenter: chip|badge|status|iconValue|microVisualization` pode virar renderer de coluna sem alterar o valor bruto da linha; `emptyText`/`emptyTextExpr` (estado legitimamente nulo no domínio) permanece distinto de `fallbackText` (acessibilidade/fallback protegido contra vazamento em células mascaradas)
 - x-ui por operacao
   - `displayColumns` -> padrao de colunas iniciais
   - `operationExamples.<schemaType>` -> exemplos operacionais para catalogo, playgrounds e documentacao contextual
@@ -276,4 +277,10 @@ publicadas em `x-domain-governance` e reaplicadas à curadoria do host. Ver
 
 ### Kernel declarativo HTTP/JPA de lote
 
-`BulkDeclarativeProtocolTest` cobre auto-configuração, override do host, parser estrito, normalização de filtro e bindings herdados. `BulkDeclarativeJpaHttpTest` cobre o documento Springdoc e o ciclo HTTP com PostgreSQL/JPA, incluindo avaliação destacada, confirmações por modo, replays, conflitos e rollback junto ao recibo. Consulte [adoção e limites](../guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md).
+`BulkDeclarativeProtocolTest` cobre auto-configuração, override do host, parser estrito, normalização de filtro e bindings herdados. `BulkDeclarativeJpaHttpTest` cobre o documento Springdoc e o ciclo HTTP com PostgreSQL/JPA, incluindo avaliação destacada, confirmações por modo, replays, conflitos e rollback junto ao recibo, além de guarda *fail-closed* via `BulkAuthorizationGuard` (`attachDefaultAuthorizationGuards`, guarda de coorte `QUERY` pré-carga, validação multi-réplica de `proposalGuardAttributes`/`authorizeItemExecution` e *preview* `dryRun` mascarado). Consulte [adoção e limites](../guides/BULK-DECLARATIVE-RESOURCE-ENGINE.md).
+
+## Referências
+
+- [Especificação `x-ui` — Visão Geral](README.md)
+- [Guia de Annotations Tipadas `x-ui`](../guides/TYPED-XUI-ANNOTATIONS-GUIDE.md)
+- [Hub de Conceitos Fundamentais](../concepts/index.md)

@@ -527,11 +527,11 @@ Use ferramentas como Postman ou curl para testar endpoints:
 
 - **Filtro de Opções**:
   ```bash
-  curl -X POST "http://localhost:8080/api/resource/option-sources/universo/options/filter" \
+  curl -X POST "http://localhost:8080/api/resource/option-sources/universo/options/filter?page=0&size=10" \
     -H "Content-Type: application/json" \
-    -d '{"search": "Empresa", "page": 0, "size": 10}'
+    -d '{"search": "Empresa", "filter": {}}'
   ```
-  Esperado: `Page<OptionDTO>` com `id`, `label`.
+  Esperado: `Page<OptionDTO>` com `id`, `label` (`page`, `size` e `sort` são parâmetros de query; `filter`, `filters`, `search`, `searchStrategy`, `sort` e `includeIds` compõem `OptionSourceFilterRequest`).
 
 - **Reidratação por IDs**:
   ```bash
@@ -563,35 +563,32 @@ Use ferramentas como Postman ou curl para testar endpoints:
 
 ## Exemplos Avançados
 
-### Integrando com StatsFieldRegistry
+### Integrando com `StatsFieldRegistry`
 
-Para `DISTINCT_DIMENSION`, o executor pode usar `StatsFieldRegistry` como backend:
+Para `DISTINCT_DIMENSION`, o `StatsFieldRegistry` imutável do recurso fornece os caminhos estatísticos elegíveis que alimentam o executor de option-sources:
 
 ```java
-// No service, registre no StatsFieldRegistry primeiro
-statsFieldRegistry.register(VwAnalyticsFolhaPagamento.class, "universo");
+// No service, construa o StatsFieldRegistry via builder imutável
+@Override
+public StatsFieldRegistry getStatsFieldRegistry() {
+    return StatsFieldRegistry.builder()
+            .categoricalGroupByBucket("universo", "universo")
+            .build();
+}
 
-// Depois, no OptionSourceRegistry
-OptionSourceDescriptor descriptor = new OptionSourceDescriptor(
-    "universo",
-    OptionSourceType.DISTINCT_DIMENSION,
-    // ... outros campos
-);
+// Em seguida, registre a fonte no OptionSourceRegistry com OptionSourceType.DISTINCT_DIMENSION
 ```
 
-Isso permite reaproveitar lógica de stats para options.
+Isso reaproveita a governança e os mapeamentos de caminho definidos para stats nas opções filtradas.
 
-### Customizando OptionDTO com Extra
+### Customizando `OptionDTO` com `extra`
 
-Para adicionar metadados (ex.: count de ocorrências):
+O contrato `OptionDTO<ID>(ID id, String label, Map<String, Object> extra)` é um `record` Java imutável. Para enriquecer opções com metadados adicionais (ex.: `count` de ocorrências), construa um novo `OptionDTO` dentro de um `OptionSourceProvider` customizado (consulte [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)):
 
 ```java
-// No service, sobrescreva filterOptionSourceOptions
-@Override
-public Page<OptionDTO> filterOptionSourceOptions(String sourceKey, GenericFilterDTO filter, Pageable pageable) {
-    // Lógica customizada
-    return options.map(option -> option.withExtra(Map.of("count", 42)));
-}
+// Em um OptionSourceProvider customizado, retorne OptionDTO com extra preenchido:
+Page<OptionDTO<Object>> enriched = options.map(option ->
+        new OptionDTO<>(option.id(), option.label(), Map.of("count", 42)));
 ```
 
 ### `optionSource` Como Contrato Canonico

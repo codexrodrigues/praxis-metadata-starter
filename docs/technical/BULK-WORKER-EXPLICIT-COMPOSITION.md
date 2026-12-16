@@ -58,7 +58,7 @@ A prova de grants off-request do host é separada e qualificada pelo seu baselin
 não equivale a comprovar um endpoint assíncrono operacional.
 
 As nove coordenadas vêm do provisionamento governado descrito em
-[BULK-CAPACITY-INSTALLATION](../spec/BULK-CAPACITY-INSTALLATION.html), fora de headers
+[BULK-CAPACITY-INSTALLATION](../spec/BULK-CAPACITY-INSTALLATION.md), fora de headers
 e de cópias restauradas. UUIDs não devem ser inventados pelo consumidor; geração do
 binding, epoch da autoridade e epoch de controle da unidade são identidades distintas.
 

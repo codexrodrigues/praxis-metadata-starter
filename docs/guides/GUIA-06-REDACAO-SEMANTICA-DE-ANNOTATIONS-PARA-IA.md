@@ -10,10 +10,11 @@ IA**, interfaces tradicionais, interfaces generativas e integracoes.
 
 Ele complementa:
 
-- `GUIA-01-AI-BACKEND-APLICACAO-NOVA.md`
-- `GUIA-02-AI-BACKEND-CRUD-METADATA.md`
-- `GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md`
-- `GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md`
+- [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
+- [Guia 02 — Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
+- [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+- [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
+- [Hub de Conceitos Fundamentais](../concepts/index.md) e [Ontologia de Domínio e Grounding AI-Native](../concepts/ai-native-domain-ontology-and-grounding.md)
 
 O foco aqui nao e decidir se uma operacao deve existir. O foco e escrever os
 campos `summary`, `description`, `title`, `intent`, `tags`, `@Schema` e
@@ -966,10 +967,11 @@ financeiro.
 
 ## Relacao com os demais guias
 
-- Use o Guia 01 para criar uma aplicacao nova.
-- Use o Guia 02 para adicionar um recurso metadata-driven.
-- Use o Guia 04 para decidir se algo e resource, surface, action ou capability.
-- Use o Guia 05 para explicar o contrato semantico completo alem de operacoes cadastrais basicas.
+- Use o [Guia 01](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) para criar uma aplicacao nova.
+- Use o [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md) para adicionar um recurso metadata-driven.
+- Use o [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) para decidir se algo e resource, surface, action ou capability.
+- Use o [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) para explicar o contrato semantico completo alem de operacoes cadastrais basicas.
+- Consulte o [Hub de Conceitos Fundamentais](../concepts/index.md) e [Ontologia de Domínio e Grounding AI-Native](../concepts/ai-native-domain-ontology-and-grounding.md) para entender como `@Schema`, `@DomainGovernance` e `@DomainLineage` alimentam `/schemas/domain` e o grounding semântico.
 - Use este Guia 06 para escrever os textos que tornam esse contrato legivel por
   humanos, LLMs e consumidores documentais, incluindo o que flui para
   `/schemas/domain` e para snapshots de `capabilities` sem substituir o

@@ -124,11 +124,12 @@ um cursor incompatível é payload inválido, sem reinterpretar sua posição.
 
 ## 3. Gate JUnit Nativo de Completude (Para Todo Projeto Host — Interno ou Externo)
 
-Todo projeto Java que utiliza `praxis-metadata-starter` deve incluir um teste JUnit executando os **4 validadores nativos embarcados no próprio JAR do starter**:
-1. `org.praxisplatform.uischema.authoring.SemanticMetadataReviewer` (`review`, `reviewResourceController` e `reviewOptionSourceRegistry`)
+Todo projeto Java que utiliza `praxis-metadata-starter` deve incluir um teste JUnit executando os **5 validadores nativos embarcados no próprio JAR do starter**:
+1. `org.praxisplatform.uischema.authoring.SemanticMetadataReviewer` (`review`, `reviewResourceController`, `reviewSortContract`, `reviewResourceFacts` e `reviewOptionSourceRegistry`)
 2. `org.praxisplatform.uischema.validation.PraxisExpressionStaticValidator`
 3. `org.praxisplatform.uischema.options.diagnostics.OptionSourcePublicationInventory` + `OptionSourcePublicationDiagnostics`
 4. `org.praxisplatform.uischema.authoring.FilterableIndexAdvisor`
+5. `org.praxisplatform.uischema.authoring.XUiFieldSchemaRegistry` (`findUnknownTopLevelKeys(xuiMap)` / `allowedTopLevelKeys()` contra `META-INF/praxis/spec/x-ui-field.schema.json`)
 
 ```java
 package com.example.host.architecture;
@@ -139,6 +140,7 @@ import org.praxisplatform.uischema.authoring.FilterableIndexAdvisor;
 import org.praxisplatform.uischema.authoring.SemanticMetadataIssueSeverity;
 import org.praxisplatform.uischema.authoring.SemanticMetadataReviewReport;
 import org.praxisplatform.uischema.authoring.SemanticMetadataReviewer;
+import org.praxisplatform.uischema.authoring.XUiFieldSchemaRegistry;
 import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.options.diagnostics.OptionSourcePublicationCandidate;
 import org.praxisplatform.uischema.options.diagnostics.OptionSourcePublicationDiagnostics;
@@ -178,6 +180,8 @@ class PraxisMetadataCompletenessTest {
         // Valide também cada OptionSourceRegistry (garantindo RESOURCE_ENTITY com subcontratos completos e detail kind="surface"):
         // SemanticMetadataReviewReport regReport = reviewer.reviewOptionSourceRegistry(optionSourceRegistry);
         // assertThat(regReport.issues()).noneMatch(issue -> issue.severity() == SemanticMetadataIssueSeverity.ERROR);
+        // Valide também as chaves top-level emitidas em x-ui contra o contrato empacotado no starter:
+        // assertThat(XUiFieldSchemaRegistry.findUnknownTopLevelKeys(xuiMap)).isEmpty();
     }
 
     @Test
@@ -277,7 +281,12 @@ O agente nunca deve escolher apenas 2 ou 3 campos óbvios para `@BulkEditable`. 
 
 Para `SYNC`/`PER_ITEM`, herdar `AbstractBulkGovernedResourceController<R, ID, F, C, U>`:
 a base publica as nove rotas de avaliação, confirmação, propostas, execuções,
-resultados e cancelamento no envelope `RestApiResponse.data`/`_links`. Declarar
+resultados e cancelamento no envelope `RestApiResponse.data`/`_links` e anexa
+automaticamente os beans `BulkAuthorizationGuard` via `attachDefaultAuthorizationGuards(...)`
+(executando em modo *fail-closed* nas etapas `authorizeProposalAdmission`,
+`authorizeCohortSelection` — incluindo guarda pré-carga de coortes `QUERY` —,
+`authorizeConfirmation` e `authorizeItemExecution`, além de captura `rawTree` para
+*preview* `dryRun` não persistente mascarado). Declarar
 `@BulkResourceOperations` e o PUT unitário `UPDATE_SOURCE` com `operationId`
 explícito, preservando campos protegidos. Compor `JpaResourceBulkEngine` com
 `AbstractBaseResourceService.bulkDomainAdapter`, infraestrutura e política de
@@ -346,7 +355,7 @@ Inspirada na arquitetura de **Ontology & Knowledge Graph + SHACL Shapes** do SAP
    - Mantenha um helper declarativo compacto por módulo (`*RuleSetSupport`, ~100–130 LOC) que conecte automaticamente o código do `*RuleErrorCatalog` ao `DecisionSlot` e ao `DecisionBinding`, permitindo que cada `*RuleSet.java` tenha entre **50 e 140 linhas** e funcione como uma especificação ontológica limpa e auditável.
 
 ### 4.6. Critérios de Completude (17 Checks) e Hidratação em Lote Anti-N+1
-Todo recurso Java implementado ou evoluído na plataforma deve satisfazer os **17 critérios de completude** abaixo, validados no projeto consumidor pelo **Gate JUnit Nativo** (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `OptionSourcePublicationDiagnostics` e `FilterableIndexAdvisor`):
+Todo recurso Java implementado ou evoluído na plataforma deve satisfazer os **17 critérios de completude** abaixo, validados no projeto consumidor pelo **Gate JUnit Nativo** (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `OptionSourcePublicationDiagnostics` e `FilterableIndexAdvisor`, além da aplicação de governança/mascaramento em runtime via `_fieldAccess` / `ResourceGovernanceInterceptor`):
 1. **Checks 1 a 3 (`Entity-to-DTO Coverage`, `5..10 Table Columns`, `@UISchema` Editorial):** 100% das colunas de negócio da `@Entity` mapeadas no `ResponseDTO`; entre **5 e 10 colunas** visíveis (`tableHidden = false`) na grade principal (inclusive em recursos read-only `Radar*`); `label` curto (≤ 35 chars, sem ponto final e distinto de `@Schema.description`); `controlType`, `icon` (sempre `snake_case` minúsculo válido no Material Icons, ex.: `"assured_workload"`, nunca `"Assured_Workload"`), alinhamento exato `1:1` entre colunas adjacentes da `@Entity` e propriedades de classes `*Dados`, e `@MicroVisualization` + `@Threshold` / `@CalculationMemory` / `@FormLayout` validados por `PraxisExpressionStaticValidator.validateDtoClasses(dtoClasses, true)`.
 2. **Checks 4 a 7 (`Quick View 360°`, `@ResourceReference`, `EntityLookupDescriptor`, `@Filterable` Matrix):** `@ResourceIdentity` idêntico no Controller e no `ResponseDTO` com `subtitleField` e 2–3 `metadataFields` (sem repetir `keyField`/`titleField`/`subtitleField`); **4 a 8 campos** `quickViewVisible = true`; `@ResourceReference(previewSurfaceId = ...)` no título do próprio recurso e em todos os campos de exibição de FK; `EntityLookupDescriptor` completo em todo `RESOURCE_ENTITY`; e `FilterDTO` exaustivo (busca ampla `Omnibox` com `relations = {...}`, múltiplos operadores por atributo, `IS_NULL`/`IS_NOT_NULL`, `IN_LAST_DAYS`/`IN_NEXT_DAYS`, navegação relacional humana `relation = "a.b"`).
 3. **Checks 8 a 12 (`@UiSurface`, `@WorkflowAction`, Bulking nos 3 Modos, `@ResourceFact`, `CollectionExport`):** `@UiSurface` para projeções 360° e coleções filhas `1:N` (`relatedChildResourceKey`); `@WorkflowAction` para todo o ciclo de vida com `If-Match` + `Idempotency-Key`; `@BulkEditable` (`UNIFORM_UPDATE` e `PER_ITEM_UPDATE`) + `@WorkflowAction(scope = ActionScope.COLLECTION)` (`DOMAIN_COMMAND`); `@ResourceFact`s (com `label` ≤ 35 chars); e `CollectionExport` (`CSV`/`JSON`/`EXCEL`).

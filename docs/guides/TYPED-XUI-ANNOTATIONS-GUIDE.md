@@ -189,3 +189,9 @@ private List<Long> departmentIds;
 
 - Declarar `@UiInlineOverlay` em controle não-inline (como `INPUT` ou `DATE_RANGE`) acusa `ERROR` (`uiinlineoverlay-incompatible-control`).
 - Em `@UiDateRange`, os atributos `overlayApplyMode`, `applyAction`, `cancelAction` e `clearAction` seguem suportados por compatibilidade, mas prefira `@UiInlineOverlay` como superfície ortogonal para qualquer controle `INLINE_*`.
+
+## Referências
+
+- [Conceito: UI Schema (`x-ui`)](../concepts/ui-schema.md)
+- [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md)
+- [RFC (`PLAT-EVO-G`) — Typed Field-Level `x-ui` Annotations](../technical/TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md)

@@ -181,6 +181,7 @@ jobs:
           <nav class="praxis-topnav" aria-label="Praxis Navigation">
             <strong>Praxis Metadata Starter</strong>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/">Docs Home</a>
+            <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
@@ -208,15 +209,138 @@ jobs:
             }
           </script>
           EOF
+          cat <<'EOF' > /tmp/praxis-rewrite-md-links.lua
+          local doc_dir = os.getenv("PRAXIS_DOC_DIR") or ""
+          local repo_blob_base = os.getenv("PRAXIS_REPO_BLOB_BASE") or "https://github.com/codexrodrigues/praxis-metadata-starter/blob/main"
+          repo_blob_base = repo_blob_base:gsub("/+$", "")
+
+          local function split_segments(path)
+            local segs = {}
+            for part in path:gmatch("[^/]+") do
+              if part ~= "" and part ~= "." then
+                table.insert(segs, part)
+              end
+            end
+            return segs
+          end
+
+          function Link(el)
+            local target = el.target
+            if not target or target == "" then
+              return nil
+            end
+            if target:match("^#") or target:match("^/") or target:match("^//") or target:match("^[A-Za-z][A-Za-z0-9+.-]*:") then
+              return nil
+            end
+
+            local path_and_query, frag = target:match("^([^#]*)(#.*)$")
+            if not path_and_query then
+              path_and_query = target
+              frag = ""
+            end
+            local path_only, query = path_and_query:match("^([^?]*)(%?.*)$")
+            if not path_only then
+              path_only = path_and_query
+              query = ""
+            end
+            if path_only == "" then
+              return nil
+            end
+
+            local base_segs = split_segments(doc_dir)
+            local repo_segs = {}
+            local escaped = false
+            local escaped_above_repo = false
+
+            for part in path_only:gmatch("[^/]+") do
+              if part == "" or part == "." then
+                -- no-op
+              elseif part == ".." then
+                if not escaped then
+                  if #base_segs > 0 then
+                    table.remove(base_segs)
+                  else
+                    escaped = true
+                  end
+                else
+                  if #repo_segs > 0 then
+                    table.remove(repo_segs)
+                  else
+                    escaped_above_repo = true
+                  end
+                end
+              else
+                if escaped then
+                  table.insert(repo_segs, part)
+                else
+                  table.insert(base_segs, part)
+                end
+              end
+            end
+
+            if escaped then
+              if not escaped_above_repo and #repo_segs > 0 then
+                el.target = repo_blob_base .. "/" .. table.concat(repo_segs, "/") .. query .. frag
+                return el
+              end
+              return nil
+            end
+
+            if path_only:match("%.[Mm][Dd]$") then
+              local rewritten = path_only:gsub("%.[Mm][Dd]$", ".html")
+              el.target = rewritten .. query .. frag
+              return el
+            end
+
+            return nil
+          end
+          EOF
+          repo_blob_base="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-codexrodrigues/praxis-metadata-starter}/blob/main"
           while IFS= read -r -d '' md; do
             title=$(grep -m1 '^# ' "$md" | sed 's/^# \+//')
             if [ -z "$title" ]; then title=$(basename "$md" .md); fi
-            pandoc "$md" -o "${md%.md}.html" --standalone \
-              --metadata title="$title" \
-              --include-in-header=/tmp/praxis-docs-head.html \
-              --include-before-body=/tmp/praxis-docs-before.html \
-              --include-after-body=/tmp/praxis-docs-after.html
+            rel_md="${md#docs/}"
+            doc_dir=$(dirname "$rel_md")
+            if [ "$doc_dir" = "." ]; then doc_dir=""; fi
+            PRAXIS_DOC_DIR="$doc_dir" PRAXIS_REPO_BLOB_BASE="$repo_blob_base" \
+              pandoc "$md" -o "${md%.md}.html" --standalone \
+                --lua-filter=/tmp/praxis-rewrite-md-links.lua \
+                --metadata title="$title" \
+                --include-in-header=/tmp/praxis-docs-head.html \
+                --include-before-body=/tmp/praxis-docs-before.html \
+                --include-after-body=/tmp/praxis-docs-after.html
           done < <(find docs -name '*.md' -print0)
+          python3 -c '
+          import pathlib, re, sys
+          docs_dir = pathlib.Path("docs").resolve()
+          href_re = re.compile(r"<a\b[^>]*\bhref=\"([^\"]+)\"", re.I)
+          errors = []
+          for html in sorted(docs_dir.rglob("*.html")):
+              rel = html.relative_to(docs_dir).as_posix()
+              if rel.startswith("apidocs/"):
+                  continue
+              text = html.read_text(encoding="utf-8", errors="replace")
+              for m in href_re.finditer(text):
+                  href = m.group(1).strip()
+                  if not href or href.startswith(("#", "/", "//", "http://", "https://", "mailto:", "tel:", "javascript:", "data:")):
+                      continue
+                  path_part = href.split("#", 1)[0].split("?", 1)[0]
+                  if not path_part:
+                      continue
+                  if path_part.lower().endswith(".md"):
+                      errors.append(f"{rel}: unrewritten .md link -> {href}")
+                      continue
+                  try:
+                      resolved = (html.parent / path_part).resolve()
+                      resolved.relative_to(docs_dir)
+                  except ValueError:
+                      errors.append(f"{rel}: link escapes docs/ root -> {href}")
+          if errors:
+              for err in errors:
+                  print("ERROR:", err)
+              sys.exit(1)
+          print("Post-conversion HTML link gate passed.")
+          '
       - name: Generate sitemap.xml from published HTML pages
         run: |
           python3 -c '
@@ -239,7 +363,7 @@ jobs:
               sitemap.append(f"    <loc>{base_url}{path}</loc>")
               sitemap.append("  </url>")
           sitemap.append("</urlset>")
-          (docs_dir / "sitemap.xml").write_text("\\n".join(sitemap) + "\\n", encoding="utf-8")
+          (docs_dir / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
           '
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4.1.0

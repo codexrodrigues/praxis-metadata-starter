@@ -1,24 +1,38 @@
-# Dynamic Component Rendering
+# Dynamic Component Rendering (Renderização Dinâmica em Runtime)
 
 ## Definição
 
-**Dynamic Component Rendering** é a capacidade do cliente de selecionar, instanciar e configurar componentes visuais em tempo de execução a partir de metadados abstratos do contrato (`controlType`, `type`, `valuePresentation`, `optionSource`), sem templates HTML estáticos acoplados a cada campo.
+**Dynamic Component Rendering** é a capacidade de o cliente selecionar, instanciar, hidratar e compor componentes visuais em tempo de execução a partir de contratos semânticos (`controlType`, `valuePresentation`, `presentation`, `presentationRules`, `optionSource`, `microVisualization`, `calculationMemory`, `x-ui.chart`), sem templates HTML estáticos acoplados a cada campo de cada entidade.
 
-## Como o `praxis-metadata-starter` suporta a renderização dinâmica
+---
 
-O starter publica em `/schemas/filtered` todos os sinais necessários para que qualquer runtime escolha o componente correto:
+## Como o `praxis-metadata-starter` Alimenta a Renderização Dinâmica
 
-- **Controles de formulário (`FieldControlType`)**: mapeia intenções como `INPUT`, `TEXTAREA`, `SELECT`, `AUTOCOMPLETE`, `DATE_PICKER`, `DATE_TIME_PICKER`, `CURRENCY_INPUT`, `CPF_CNPJ_INPUT`, `SWITCH`, `CHECKBOX` e `FILE_UPLOAD`.
-- **Apresentação de leitura e células de tabela (`valuePresentation` e `presentation`)**: informa ao cliente como formatar valores read-only (moeda, data, booleano, texto mascarado) e como aplicar invólucros visuais (`badge`, `chip`, `status`, `iconValue`) sem alterar o valor bruto usado em ordenação ou filtro.
-- **Fontes dinâmicas de opções (`optionSource`)**: conecta campos de seleção e filtros a endpoints `/options/filter` e `/options/by-ids` ou a `OptionSourceProvider` dedicados, incluindo cascatas declarativas via `dependsOn`.
-- **Prova imediata no backend**: o **`/praxis/cockpit`** utiliza exatamente esses metadados para renderizar filtros, tabelas, formulários de criação/edição e diálogos de `@WorkflowAction` em tempo real.
+O starter publica em `/schemas/filtered`, `/schemas/surfaces`, `/schemas/actions` e `/{resource}/capabilities` todos os sinais necessários para múltiplos renderizadores em runtime:
 
-## Referências internas
+### 1. Controles de Entrada Especializados (79 `FieldControlType`)
+- **Formulários e diálogos:** mapeia intenções como `INPUT`, `TEXTAREA`, `SELECT`, `SEARCHABLE_SELECT`, `ASYNC_SELECT`, `AUTO_COMPLETE`, `DATE_PICKER`, `DATE_TIME_PICKER`, `CURRENCY_INPUT`, `CPF_CNPJ_INPUT`, `PHONE`, `TOGGLE`, `CHECKBOX`, `BUTTON_TOGGLE`, `CRON_BUILDER` e `FILE_UPLOAD`.
+- **Lookups corporativos (`ENTITY_LOOKUP` + `EntityLookupDescriptor`):** conecta seletores a `x-ui.optionSource` com `/options/filter` e `/options/by-ids`, diálogo de busca com colunas configuradas (`LookupDialogDescriptor`), regras de elegibilidade (`LookupSelectionPolicy`), pré-visualização em drawer 360° (`LookupDetailDescriptor`) e cascatas declarativas (`dependsOn` + `dependencyFilterMap`).
+- **Família compacta `INLINE_*` (`@UiInlineOverlay` + `@UiDateRange` + `@UiRange`):** resolve filtros inline em barras de pesquisa (`INLINE_ENTITY_LOOKUP`, `INLINE_CURRENCY_RANGE` com histograma `inlineDistribution` e `operatorModes`, `INLINE_DATE_RANGE` com atalhos dinâmicos via `DateRangeShortcutProvider`, `INLINE_RELATIVE_PERIOD`, `INLINE_MULTISELECT`, etc.).
 
-- [Conceito: `@UISchema` e metadados `x-ui`](ui-schema.md)
-- [Exemplos de DTOs e Filtros](../examples/DTO-FILTROS-EXEMPLOS.md)
+### 2. Renderizadores de Leitura, Tabela e Explicabilidade
+- **Formatação escalar (`valuePresentation` + `@UiFormat`):** formata moeda, percentual, data, ano sem separador de milhar (`NumericFormat.YEAR`), inteiro (`NumericFormat.INTEGER`), booleano e texto mascarado preservando o valor bruto para ordenação e exportação.
+- **Invólucros e regras visuais (`@UiPresentation` + `presentationRules`):** materializa `badge`, `chip`, `status`, `iconValue` e regras visuais dinâmicas em JSON Logic (*first-match* avaliado em runtime).
+- **Micro-visualizações in-cell (`@MicroVisualization` + `@Threshold`):** renderiza `BULLET`, `RADIAL`, `HARVEY_BALL`, `STACKED_BAR`, `COMPARISON`, `DELTA` e `PROCESS_FLOW` dentro de células e cartões, respeitando `emptyText` (quando nulo legítimo) separado de `fallbackText` (protegido contra vazamento em células mascaradas).
+- **Memória de cálculo (`@CalculationMemory`):** hidrata automaticamente a gaveta analítica com decomposição passo a passo em waterfall (`@CalculationTrail` + `@CalculationStep`).
 
-## Referências públicas
+### 3. Gráficos, Superfícies Compostas, Interfaces Generativas e Cockpit
+- **Gráficos declarativos (`x-ui.chart` + `@UiAnalytics`):** `@praxisui/charts` renderiza séries conectadas a `praxis.stats` com *cross-filter* tipado e abertura de detalhe (`recordOpen`).
+- **Composição de páginas e master-detail:** `@praxisui/page-builder` conecta widgets por portas declaradas, enquanto `relatedResource` renderiza coleções filhas em abas e drawers 360°.
+- **Interfaces generativas (`A2UI v1.0`) e badges epistêmicos:** o plano de controle (`praxis-config-starter`) projeta interfaces incrementais para agentes de IA usando o mesmo vocabulário, exibindo badges epistêmicos (`EpistemicKind`) sobre resultados estatísticos e contrafactuais.
+- **Prova imediata no backend (`/praxis/cockpit`):** o Cockpit embarcado utiliza esses metadados em tempo real para materializar tabelas, filtros, formulários, gráficos e diálogos de `@WorkflowAction` sem frontend dedicado.
 
-- [Angular Dynamic Component Loader](https://angular.dev/guide/components/programmatic-rendering)
-- [Web Components Specification](https://developer.mozilla.org/en-US/docs/Web/API/Web_components)
+---
+
+## Referências Cruzadas
+
+- [Conceito: `@UISchema`, Annotations Tipadas e Metadados `x-ui`](ui-schema.md)
+- [Heurística de `FieldControlType` e Catálogo de Controles](CONTROLTYPE-HEURISTICA.md)
+- [Headless UI, Tokens Semânticos e Design Systems](headless-ui-and-design-systems.md)
+- [Schema-driven UI](schema-driven-ui.md)
+- [Referências públicas: Angular Dynamic Component Loader](https://angular.dev/guide/components/programmatic-rendering) · [Web Components](https://developer.mozilla.org/en-US/docs/Web/API/Web_components)
