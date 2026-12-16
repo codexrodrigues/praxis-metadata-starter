@@ -744,14 +744,16 @@ public abstract class AbstractBaseResourceService<
                 if (!getResourceGovernanceInterceptors().isEmpty()) {
                     E previousSnapshot = snapshotBeforeMutation(existing);
                     MutationContext governanceCtx = buildUpdateGovernanceContext(existing, context, dto);
-                    invokeVerifyBulkCandidateMutation(governanceCtx, candidate, previousSnapshot);
+                    boolean dryRun = context.stage() != ResourceMutationContext.Stage.CONFIRMATION;
+                    invokeVerifyBulkCandidateMutation(governanceCtx, candidate, previousSnapshot, dryRun);
                 }
                 requireCleanVersionedContext();
                 com.fasterxml.jackson.databind.node.ObjectNode resourceFactsNode = current;
                 if (!getResourceGovernanceInterceptors().isEmpty()) {
                     var rawResponse = getResourceMapper().toResponse(existing);
-                    var maskedResponse = applySingleResponseGovernance(existing, rawResponse, "bulk-preview");
+                    // Capture pre-governance snapshot before decorateResponse so in-place mutations are still detected.
                     var rawTree = mapper.valueToTree(rawResponse);
+                    var maskedResponse = applySingleResponseGovernance(existing, rawResponse, "bulk-preview");
                     var maskedTree = mapper.valueToTree(maskedResponse);
                     if (rawTree != null && rawTree.isObject() && maskedTree != null && maskedTree.isObject()) {
                         var sanitizedCurrent = mapper.createObjectNode();
@@ -1425,9 +1427,14 @@ public abstract class AbstractBaseResourceService<
         }
     }
 
-    private void invokeVerifyBulkCandidateMutation(MutationContext context, E candidate, E previous) {
+    private void invokeVerifyBulkCandidateMutation(
+            MutationContext context,
+            E candidate,
+            E previous,
+            boolean dryRun
+    ) {
         for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
-            interceptor.verifyBulkCandidateMutation(this, context, candidate, previous);
+            interceptor.verifyBulkCandidateMutation(this, context, candidate, previous, dryRun);
         }
     }
 
