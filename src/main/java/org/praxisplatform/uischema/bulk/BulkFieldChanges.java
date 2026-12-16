@@ -34,24 +34,39 @@ public final class BulkFieldChanges {
             throw new IllegalArgumentException("Clearable fields must be a subset of writable fields.");
         }
         if (changes == null || changes.isEmpty()) {
-            throw new BulkFieldChangeValidationException("At least one bulk field change is required.");
+            throw new BulkFieldChangeValidationException(
+                    BulkFieldChangeValidationException.Reason.EMPTY_CHANGES,
+                    null,
+                    "At least one bulk field change is required.");
         }
 
         Set<String> changedFields = new HashSet<>();
         for (BulkFieldChange change : changes) {
             if (change == null) {
-                throw new BulkFieldChangeValidationException("Bulk field changes must not contain null entries.");
+                throw new BulkFieldChangeValidationException(
+                        BulkFieldChangeValidationException.Reason.NULL_CHANGE,
+                        null,
+                        "Bulk field changes must not contain null entries.");
             }
 
             String field = change.field();
             if (!changedFields.add(field)) {
-                throw new BulkFieldChangeValidationException("Bulk field changes must not repeat fields.");
+                throw new BulkFieldChangeValidationException(
+                        BulkFieldChangeValidationException.Reason.DUPLICATE_FIELD,
+                        writableFields.contains(field) ? field : null,
+                        "Bulk field changes must not repeat fields.");
             }
             if (!writableFields.contains(field)) {
-                throw new BulkFieldChangeValidationException("Bulk field is not writable.");
+                throw new BulkFieldChangeValidationException(
+                        BulkFieldChangeValidationException.Reason.NOT_WRITABLE,
+                        null,
+                        "Bulk field is not writable.");
             }
             if (change.operator() == BulkChangeOperator.CLEAR && !clearableFields.contains(field)) {
-                throw new BulkFieldChangeValidationException("Bulk field is not clearable.");
+                throw new BulkFieldChangeValidationException(
+                        BulkFieldChangeValidationException.Reason.NOT_CLEARABLE,
+                        field,
+                        "Bulk field is not clearable.");
             }
         }
     }

@@ -195,9 +195,43 @@ class BulkFieldChangeValidationTest {
     void diagnosticsDoNotEchoBusinessPayloadOrUntrustedFieldNames() {
         BulkFieldChange change = BulkFieldChange.set("secret-field", mapper.getNodeFactory().textNode("secret-value"));
         assertFalse(change.toString().contains("secret"));
-        var failure = assertThrows(IllegalArgumentException.class,
+        var failure = assertThrows(BulkFieldChangeValidationException.class,
                 () -> BulkFieldChanges.validate(List.of(change), Set.of("allowed"), Set.of()));
         assertFalse(failure.getMessage().contains("secret"));
+        assertEquals(BulkFieldChangeValidationException.Reason.NOT_WRITABLE, failure.reason());
+        assertEquals("BULK_FIELD_NOT_EDITABLE", failure.errorCode());
+        assertNull(failure.field());
+    }
+
+    @Test
+    void structuredMetadataPreservesAllowlistedFieldNameAndSanitizesUnsafeNames() {
+        var notClearable = assertThrows(BulkFieldChangeValidationException.class,
+                () -> BulkFieldChanges.validate(List.of(BulkFieldChange.clear("title")), Set.of("title"), Set.of()));
+        assertEquals(BulkFieldChangeValidationException.Reason.NOT_CLEARABLE, notClearable.reason());
+        assertEquals("BULK_FIELD_NOT_CLEARABLE", notClearable.errorCode());
+        assertEquals("title", notClearable.field());
+
+        var duplicate = assertThrows(BulkFieldChangeValidationException.class,
+                () -> BulkFieldChanges.validate(
+                        List.of(
+                                BulkFieldChange.set("title", mapper.getNodeFactory().textNode("A")),
+                                BulkFieldChange.set("title", mapper.getNodeFactory().textNode("B"))),
+                        Set.of("title"),
+                        Set.of()));
+        assertEquals(BulkFieldChangeValidationException.Reason.DUPLICATE_FIELD, duplicate.reason());
+        assertEquals("BULK_FIELD_DUPLICATE", duplicate.errorCode());
+        assertEquals("title", duplicate.field());
+
+        var legacy = new BulkFieldChangeValidationException("legacy message");
+        assertNull(legacy.reason());
+        assertNull(legacy.field());
+        assertEquals("BULK_TARGET_INVALID", legacy.errorCode());
+
+        var unsafe = new BulkFieldChangeValidationException(
+                BulkFieldChangeValidationException.Reason.INVALID_TYPE,
+                "bad field\nwith spaces",
+                "Bulk field value has an invalid type.");
+        assertNull(unsafe.field());
     }
 
     @Test
