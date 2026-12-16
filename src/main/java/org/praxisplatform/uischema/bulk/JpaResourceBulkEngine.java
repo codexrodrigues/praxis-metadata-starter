@@ -279,7 +279,11 @@ public final class JpaResourceBulkEngine<ID, F> {
                 proposals.findEvaluation(context, UUID.fromString(request.proposalId())).orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Bulk proposal is unavailable")));
         BulkGuardContext confirmationContext = buildConfirmationGuardContext(retained);
-        enforceAuthorizationGuard("CONFIRMATION", confirmationContext, BulkAuthorizationGuard::authorizeConfirmation);
+        Map<String, Object> confirmationGuardAttributes = enforceAuthorizationGuard(
+                "CONFIRMATION", confirmationContext, BulkAuthorizationGuard::authorizeConfirmation);
+        BulkGuardContext itemExecutionContext = confirmationGuardAttributes.isEmpty()
+                ? confirmationContext
+                : withMergedGuardAttributes(confirmationContext, confirmationGuardAttributes);
         var reservation = executions.reserve(context, UUID.fromString(request.proposalId()), idempotencyKey,
                 infrastructure.deploymentId(), retained.proposal().controlExpectation().structuralRevision(),
                 () -> Instant.now().plusSeconds(Math.min(120L, Math.max(30L, 15L * retained.targets().size()))));
@@ -314,7 +318,7 @@ public final class JpaResourceBulkEngine<ID, F> {
         }, unit -> {
             var target = unit.targetEvidence();
             @SuppressWarnings("unchecked") ID id = codec.decode(target.target().id());
-            enforceAuthorizationGuard("ITEM_EXECUTION", confirmationContext,
+            enforceAuthorizationGuard("ITEM_EXECUTION", itemExecutionContext,
                     (guard, ctx) -> guard.authorizeItemExecution(ctx, id));
             try {
                 if (unit.originalIntent().mode() == BulkMode.DOMAIN_COMMAND)
@@ -498,15 +502,16 @@ public final class JpaResourceBulkEngine<ID, F> {
     private BulkGuardContext buildAdmissionGuardContext(BulkIntentSnapshot snapshot) {
         var ctx = snapshot.context();
         List<Object> targetIdentities = extractAdmissionTargetIdentities(snapshot);
+        Set<String> targetFields = extractTargetFields(snapshot);
         return new BulkGuardContext(
                 ctx.resourceKey(),
                 ctx.operationRef().operationId(),
                 snapshot.mode(),
                 null,
-                extractTargetFields(snapshot),
+                targetFields,
                 targetIdentities.size(),
                 targetIdentities,
-                Map.of()
+                mergeCanonicalTargetFieldAttributes(Map.of(), targetFields)
         );
     }
 
@@ -520,15 +525,16 @@ public final class JpaResourceBulkEngine<ID, F> {
         List<Object> identities = resolvedIdentities == null || resolvedIdentities.isEmpty()
                 ? List.of()
                 : resolvedIdentities.stream().filter(Objects::nonNull).map(id -> (Object) id).toList();
+        Set<String> targetFields = extractTargetFields(snapshot);
         return new BulkGuardContext(
                 ctx.resourceKey(),
                 ctx.operationRef().operationId(),
                 snapshot.mode(),
                 proposal.id().toString(),
-                extractTargetFields(snapshot),
+                targetFields,
                 identities.size(),
                 identities,
-                admissionAttributes
+                mergeCanonicalTargetFieldAttributes(admissionAttributes, targetFields)
         );
     }
 
@@ -545,16 +551,73 @@ public final class JpaResourceBulkEngine<ID, F> {
                 identities.add(decoded);
             }
         }
+        Set<String> targetFields = extractTargetFields(snapshot);
         return new BulkGuardContext(
                 ctx.resourceKey(),
                 ctx.operationRef().operationId(),
                 snapshot.mode(),
                 proposal.id().toString(),
-                extractTargetFields(snapshot),
+                targetFields,
                 retained.targets().size(),
                 identities,
-                retained.guardAttributes()
+                mergeCanonicalTargetFieldAttributes(retained.guardAttributes(), targetFields)
         );
+    }
+
+    private static BulkGuardContext withMergedGuardAttributes(
+            BulkGuardContext base,
+            Map<String, Object> extraAttributes
+    ) {
+        return new BulkGuardContext(
+                base.resourceKey(),
+                base.operationId(),
+                base.mode(),
+                base.proposalId(),
+                base.targetFields(),
+                base.targetCount(),
+                base.targetIdentities(),
+                mergeGuardAttributes(base.proposalGuardAttributes(), extraAttributes)
+        );
+    }
+
+    private Map<String, Object> mergeCanonicalTargetFieldAttributes(
+            Map<String, Object> baseAttributes,
+            Set<String> targetFields
+    ) {
+        if (targetFields == null || targetFields.isEmpty()) {
+            return baseAttributes;
+        }
+        Map<String, String> allCanonical = fields.canonicalAttributeIdsByWireField();
+        if (allCanonical.isEmpty()) {
+            return baseAttributes;
+        }
+        List<String> mappings = new ArrayList<>();
+        for (String wireField : targetFields) {
+            String canonical = allCanonical.get(wireField);
+            if (canonical != null && !canonical.isBlank() && !canonical.equals(wireField)) {
+                mappings.add(wireField + "=" + canonical);
+            }
+        }
+        if (mappings.isEmpty()) {
+            return baseAttributes;
+        }
+        Map<String, Object> packed = new TreeMap<>();
+        StringBuilder chunk = new StringBuilder();
+        int chunkIdx = 0;
+        for (String pair : mappings) {
+            if (chunk.length() > 0 && chunk.length() + 1 + pair.length() > 960) {
+                packed.put("praxis.bulk.fieldMap." + (chunkIdx++), chunk.toString());
+                chunk.setLength(0);
+            }
+            if (chunk.length() > 0) {
+                chunk.append(',');
+            }
+            chunk.append(pair);
+        }
+        if (chunk.length() > 0) {
+            packed.put("praxis.bulk.fieldMap." + chunkIdx, chunk.toString());
+        }
+        return mergeGuardAttributes(baseAttributes, packed);
     }
 
     private List<Object> extractAdmissionTargetIdentities(BulkIntentSnapshot snapshot) {

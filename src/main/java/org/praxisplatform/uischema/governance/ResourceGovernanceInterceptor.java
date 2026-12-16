@@ -236,6 +236,18 @@ public interface ResourceGovernanceInterceptor {
     }
 
     /**
+     * Validacao nao persistente executada durante avaliacao ou pre-checagem de mutacao em lote
+     * antes da persistencia definitiva.
+     */
+    default <E> void verifyBulkCandidateMutation(
+            BaseResourceQueryService<?, ?, ?> service,
+            MutationContext mutationContext,
+            E candidate,
+            E previous
+    ) {
+    }
+
+    /**
      * Executado na mesma transacao apos persistencia/hooks e antes do commit final.
      */
     default <E> void afterMutationBeforeCommit(

@@ -751,10 +751,42 @@ public abstract class AbstractBaseResourceService<
                 if (coalesceNullCustomFieldsContainer()) {
                     org.praxisplatform.uischema.customfields.CustomFieldSupport.ensureInitializedContainer(candidate);
                 }
+                if (!getResourceGovernanceInterceptors().isEmpty()) {
+                    E previousSnapshot = snapshotBeforeMutation(existing);
+                    MutationContext governanceCtx = buildUpdateGovernanceContext(existing, context, dto);
+                    invokeVerifyBulkCandidateMutation(governanceCtx, candidate, previousSnapshot);
+                }
                 requireCleanVersionedContext();
-                com.fasterxml.jackson.databind.JsonNode facts = current;
+                com.fasterxml.jackson.databind.node.ObjectNode resourceFactsNode = current;
+                if (!getResourceGovernanceInterceptors().isEmpty()) {
+                    var rawResponse = getResourceMapper().toResponse(existing);
+                    var maskedResponse = applySingleResponseGovernance(existing, rawResponse, "bulk-preview");
+                    var rawTree = mapper.valueToTree(rawResponse);
+                    var maskedTree = mapper.valueToTree(maskedResponse);
+                    if (rawTree != null && rawTree.isObject() && maskedTree != null && maskedTree.isObject()) {
+                        var sanitizedCurrent = mapper.createObjectNode();
+                        current.fields().forEachRemaining(entry -> {
+                            String fieldName = entry.getKey();
+                            if (!maskedTree.has(fieldName)) {
+                                if (!rawTree.has(fieldName)) {
+                                    sanitizedCurrent.set(fieldName, entry.getValue().deepCopy());
+                                }
+                            } else {
+                                var rawRespVal = rawTree.get(fieldName);
+                                var maskedRespVal = maskedTree.get(fieldName);
+                                if (!Objects.equals(rawRespVal, maskedRespVal)) {
+                                    sanitizedCurrent.set(fieldName, maskedRespVal.deepCopy());
+                                } else {
+                                    sanitizedCurrent.set(fieldName, entry.getValue().deepCopy());
+                                }
+                            }
+                        });
+                        resourceFactsNode = sanitizedCurrent;
+                    }
+                }
+                com.fasterxml.jackson.databind.JsonNode facts = resourceFactsNode;
                 if (admissionEvidence != null) {
-                    facts = mapper.createObjectNode().set("resource", current);
+                    facts = mapper.createObjectNode().set("resource", resourceFactsNode);
                     ((com.fasterxml.jackson.databind.node.ObjectNode) facts).set("admission", admissionEvidence.deepCopy());
                 }
                 com.fasterxml.jackson.databind.JsonNode planNode = mapper.valueToTree(dto);
@@ -1436,6 +1468,12 @@ public abstract class AbstractBaseResourceService<
     private void invokeBeforeMutation(MutationContext context, E candidate, E previous) {
         for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
             interceptor.beforeMutation(this, context, candidate, previous);
+        }
+    }
+
+    private void invokeVerifyBulkCandidateMutation(MutationContext context, E candidate, E previous) {
+        for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
+            interceptor.verifyBulkCandidateMutation(this, context, candidate, previous);
         }
     }
 
