@@ -49,7 +49,9 @@ class PublicDocumentationEntryPointsTest {
                         "README.md must introduce the project value proposition before technical release candidate logs"
                 ),
                 () -> assertTrue(
-                        docsIndex.contains("comece por objetivo") && docsIndex.contains("technical/bulk-and-release-candidates-status.html"),
+                        docsIndex.contains("comece por objetivo")
+                                && (docsIndex.contains("technical/bulk-and-release-candidates-status.md")
+                                || docsIndex.contains("technical/bulk-and-release-candidates-status.html")),
                         "docs/index.md should organize entry points by goal and link to the consolidated technical status page"
                 ),
                 () -> assertFalse(
