@@ -727,8 +727,18 @@ public abstract class AbstractBaseResourceService<
                 UpdateDTO dto;
                 try { dto = updateMapper.convertValue(plan, updateType); }
                 catch (IllegalArgumentException invalid) {
-                    if (invalid.getCause() instanceof com.fasterxml.jackson.databind.exc.MismatchedInputException)
-                        throw new org.praxisplatform.uischema.bulk.BulkFieldChangeValidationException("Bulk field value has an invalid type",invalid);
+                    if (invalid.getCause() instanceof com.fasterxml.jackson.databind.exc.MismatchedInputException mismatch) {
+                        String invalidField = org.praxisplatform.uischema.bulk.BulkFieldChangeValidationException
+                                .sanitizeField(extractBulkMismatchField(mismatch, fields.writableFields(mode)));
+                        String safeMessage = invalidField != null
+                                ? "Bulk field '" + invalidField + "' has an invalid value type."
+                                : "Bulk field value has an invalid type.";
+                        throw new org.praxisplatform.uischema.bulk.BulkFieldChangeValidationException(
+                                org.praxisplatform.uischema.bulk.BulkFieldChangeValidationException.Reason.INVALID_TYPE,
+                                invalidField,
+                                safeMessage,
+                                invalid);
+                    }
                     throw invalid;
                 }
                 validateBulkCandidate(dto);
@@ -760,6 +770,42 @@ public abstract class AbstractBaseResourceService<
             private void validateBulkCandidate(UpdateDTO dto) {
                 var violations = validator.validate(dto);
                 if (!violations.isEmpty()) throw new jakarta.validation.ConstraintViolationException(violations);
+            }
+            private String extractBulkMismatchField(
+                    com.fasterxml.jackson.databind.exc.MismatchedInputException mismatch,
+                    Set<String> writableFields
+            ) {
+                var path = mismatch.getPath();
+                if (path == null || path.isEmpty() || writableFields == null || writableFields.isEmpty()) {
+                    return null;
+                }
+                String rootSegment = null;
+                StringBuilder joined = new StringBuilder();
+                for (var ref : path) {
+                    if (ref == null) {
+                        continue;
+                    }
+                    Object from = ref.getFrom();
+                    if (from instanceof java.util.Map<?, ?>
+                            || (from instanceof Class<?> cls && java.util.Map.class.isAssignableFrom(cls))) {
+                        break;
+                    }
+                    String name = ref.getFieldName();
+                    if (name != null && !name.isBlank()) {
+                        String trimmed = name.trim();
+                        if (rootSegment == null) {
+                            rootSegment = trimmed;
+                        }
+                        if (!joined.isEmpty()) {
+                            joined.append('.');
+                        }
+                        joined.append(trimmed);
+                    }
+                }
+                if (rootSegment == null || !writableFields.contains(rootSegment)) {
+                    return null;
+                }
+                return joined.isEmpty() ? null : joined.toString();
             }
             public void update(ID id, String expected, com.fasterxml.jackson.databind.JsonNode plan, ResourceMutationContext context) {
                 PreparedConfirmation<ID, E, UpdateDTO> prepared = preparedConfirmation.get();

@@ -77,8 +77,12 @@ class BulkDecimalAdapterTest {
         assertEquals("old", row.note);
         verify(rows, never()).save(any());
         var invalid = BulkFieldChange.set("amount", host.getNodeFactory().numberNode(5));
-        assertThrows(BulkFieldChangeValidationException.class,
+        var typeFailure = assertThrows(BulkFieldChangeValidationException.class,
                 () -> strictAdapter.evaluate(1L, version, List.of(invalid), evaluation, fields));
+        assertEquals(BulkFieldChangeValidationException.Reason.INVALID_TYPE, typeFailure.reason());
+        assertEquals("BULK_FIELD_INVALID_TYPE", typeFailure.errorCode());
+        assertEquals("amount", typeFailure.field());
+        assertFalse(typeFailure.getMessage().contains("Write"));
         strictAdapter.update(1L, version, candidate.plan(), confirmation);
         assertEquals(PREVIOUS, row.amount);
         assertEquals("revised", row.note);
