@@ -1,48 +1,53 @@
 # Options (id/label) e option-sources
 
-> **Autoria de caminhos:** use constantes de compilação do `ApiPaths` do host em
-> controllers, DTOs/FilterDTOs, comandos e registro de fontes; não espalhe caminhos
-> de lookup. Consulte [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md).
+> **Autoria de caminhos:** centralize os caminhos reutilizados em constantes de compilação do `ApiPaths` do host (controllers, DTOs/FilterDTOs, comandos e registro de fontes); não espalhe URLs de lookup pelo projeto. Consulte [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md).
 
+Guia canônico para publicar seletores, combos dependentes e *entity lookups* metadata-driven no `praxis-metadata-starter`.
 
-Guia canonico para publicar selects metadata-driven no
-`praxis-metadata-starter`.
+O padrão de **options** e **option-sources** resolve um problema recorrente em aplicações corporativas: alimentar componentes de seleção (`select`, `multiselect`, `autocomplete`, filtros inline e `entityLookup`) com projeções leves (`OptionDTO`), busca governada, reidratação segura de valores salvos e controle de acesso no servidor — sem expor o DTO completo da entidade nem criar endpoints ad hoc por tela.
 
-## Estratégias de busca
+## Como ler este guia
 
-Lookups que aceitam mais de uma intenção podem publicar
-`filtering.searchStrategies` e, opcionalmente, `filtering.defaultSearchStrategy`.
-Cada item tem uma `key` única, um `kind` e o limite mínimo. O cliente envia a
-intenção em `searchStrategy`:
+| Se você precisa... | Vá direto para |
+| --- | --- |
+| Decidir entre opções estáticas, `/{resource}/options/*` e `option-sources` | [1. Quando usar cada superfície](#1-quando-usar-cada-superfície) |
+| Consultar rotas, payloads JSON, reidratação `by-ids` e códigos HTTP | [2. Contrato público HTTP](#2-contrato-público-http) |
+| Aplicar escopo de linha (`row scope`) e segurança no servidor | [3. Segurança, escopo de linha e fronteira de provider](#3-segurança-escopo-de-linha-e-fronteira-de-provider) |
+| Definir `@OptionLabel` e registrar fontes no `OptionSourceRegistry` | [4. Definindo o rótulo e registrando option-sources](#4-definindo-o-rótulo-e-registrando-option-sources) |
+| Entender o que sai em `/schemas/filtered`, `/schemas/domain` e `capabilities` | [5. Publicação em `/schemas/filtered`, `/schemas/domain` e capabilities](#5-publicação-em-schemasfiltered-schemasdomain-e-capabilities) |
+| Ver quais tipos de `OptionSourceType` o executor JPA suporta hoje | [6. Matriz de suporte dos tipos de option-source](#6-matriz-de-suporte-dos-tipos-de-option-source) |
+| Montar um *entity lookup* rico (`RESOURCE_ENTITY`), display e modal tabular | [7. Entity Lookup rico (`RESOURCE_ENTITY`), display e modal tabular](#7-entity-lookup-rico-resource_entity-display-e-modal-tabular) |
+| Configurar `searchStrategies`, `inputFormat=digits`, documentos e Omnibox | [8. Estratégias de busca e tokenização Omnibox](#8-estratégias-de-busca-e-tokenização-omnibox) |
+| Entender exatamente o que o `praxis-ui-angular` consome hoje | [9. Consumo no runtime Angular (`praxis-ui-angular`)](#9-consumo-no-runtime-angular-praxis-ui-angular) |
+| Depurar erros comuns ou testar com `curl` | [10. Boas práticas, troubleshooting e testes manuais](#10-boas-práticas-troubleshooting-e-testes-manuais) |
+| Integrar com `StatsFieldRegistry` ou enriquecer `OptionDTO.extra` | [11. Exemplos avançados](#11-exemplos-avançados) |
+| Revisar um PR ou consultar definições rápidas | [12. Checklist de revisão e glossário](#12-checklist-de-revisão-e-glossário) |
 
-- com uma única estratégia declarada, o runtime a seleciona automaticamente;
-- com duas ou mais estratégias, se `filtering.defaultSearchStrategy` estiver
-  declarada no contrato, o servidor e o runtime a assumem como intenção padrão;
-  se `defaultSearchStrategy` for omitida, a escolha explícita continua
-  obrigatória (o runtime nunca infere código, nome ou documento a partir do texto).
+---
 
-Uma estratégia pode declarar `inputFormat=digits` quando o código de negócio é
-estritamente numérico. O runtime rejeita outros caracteres antes de resolver o
-provider. O default compatível é `text`; o formato público não revela coluna,
-parâmetro, SQL nem binding interno.
+## 1. Quando usar cada superfície
 
-Na busca textual descritiva (`searchMode` diferente de `exact`/`none` e estratégias
-que não sejam `normalized-document`, `inputFormat=digits` ou `business-code`), o
-executor JPA aplica tokenização Omnibox multi-token por espaço (até 5 tokens com
-escape de `%`, `_` e `\`), exigindo que todos os tokens combinem em pelo menos um
-dos `searchPropertyPaths`. Estratégias `normalized-document` (`CPF`/`CNPJ` sem
-pontuação), `inputFormat=digits` e `business-code` preservam o termo íntegro sem
-divisão por espaços.
+Antes de criar uma fonte remota, escolha a superfície adequada à natureza do dado:
 
-`normalized-document` aceita dígitos com separadores visuais e encaminha apenas
-os dígitos ao provider; o mínimo é avaliado depois da normalização. A validação
-de checksum ou de documentos aceitos pelo domínio continua no provider. Nenhum
-documento, argumento interno, SQL ou contexto de execução pode ser publicado
-em metadata ou em `OptionDTO.extra`.
+| Cenário | Superfície canônica | Exemplos típicos |
+| --- | --- | --- |
+| Domínio fechado e pequeno (sem consulta remota) | `@UISchema(optionItems = { @UiOption(...) })` ou `@UISchema(optionEnum = ...)` | Modalidade de contrato, status fixos de enum |
+| Catálogo com recurso próprio e ciclo de vida estável | `/{resource}/options/filter` e `/{resource}/options/by-ids` | Funcionários, cargos, departamentos |
+| Dimensão derivada do recurso atual ou lookup governado (com cascata, política de seleção, display rico ou provider externo) | `/{resource}/option-sources/{sourceKey}/options/*` | *Distinct values* governados, buckets categóricos, lookups de entidade ricos (`RESOURCE_ENTITY`), catálogos externos |
 
-## Contrato publico
+**Regra prática:**
 
-Endpoints canonicos:
+- Não crie endpoint remoto apenas porque o campo usa um componente `SELECT` — se o domínio for fechado e estático, use `optionItems` ou `optionEnum`.
+- Se já existe um catálogo com recurso próprio e projeção simples `id/label`, prefira `/{resource}/options/*`.
+- Se a opção nasce de uma dimensão derivada do recurso atual, exige cascata governada (`dependsOn` / `dependencyFilterMap`), política de seleção, apresentação rica ou provider externo, publique uma `option-source`.
+
+---
+
+## 2. Contrato público HTTP
+
+### Endpoints canônicos
+
+Controllers base (`AbstractResourceController`, `AbstractReadOnlyResourceController` e `AbstractResourceQueryController`) expõem automaticamente cinco operações:
 
 - `POST /{resource}/options/filter`
 - `GET /{resource}/options/by-ids?ids=1&ids=2`
@@ -50,56 +55,27 @@ Endpoints canonicos:
 - `GET /{resource}/option-sources/{sourceKey}/options/by-ids?ids=a&ids=b`
 - `POST /{resource}/option-sources/{sourceKey}/options/by-ids`
 
-Para selected-value reload por IDs autossuficientes, use
-`GET .../options/by-ids?ids=...`. Quando a reidratacao precisar de contexto
-publico, dependencias declaradas ou filtro tipado, use
-`POST .../option-sources/{sourceKey}/options/by-ids` com
-`OptionSourceByIdsRequest<FilterDTO>`:
+### Forma pública de retorno
 
-```json
-{
-  "filter": {},
-  "filters": [
-    { "field": "status", "operator": "equals", "value": "ACTIVE" }
-  ],
-  "ids": ["1", "2"]
-}
-```
+Todas as rotas retornam a mesma projeção leve `OptionDTO<ID>(id, label, extra)` (um `record` Java imutável), sem envelope extra:
 
-O service base propaga esse `filter` e os `filters` estruturados para o executor
-JPA e para providers externos no mesmo nivel de extensao usado por
-`OptionSourceFilterRequest`, preservando a ordem dos IDs e omitindo valores que
-nao pertencem ao contexto solicitado.
+- Endpoints `.../options/filter` retornam `Page<OptionDTO<...>>`.
+- Endpoints `.../options/by-ids` retornam `List<OptionDTO<...>>` (array JSON *top-level*).
+- Quando o serviço expõe versão de dataset (`getDatasetVersion()` ou `getOptionSourceDatasetVersion(sourceKey)`), a resposta inclui o header `X-Data-Version`.
+- Limites globais de proteção configuráveis no host: `praxis.pagination.max-size` (padrão `200`) e `praxis.query.by-ids.max` (padrão `200`).
 
-Recursos JPA com row scope devem sobrescrever `normalizeOptionSourceFilter(...)`.
-O starter chama esse hook antes de construir a `Specification` em `filter`, GET
-`by-ids` e POST `by-ids`; `includeIds` tambem e resolvido pela mesma consulta
-governada. A normalizacao ocorre mesmo quando a lista de IDs esta vazia, para que
-autorizacao e escopo falhem fechado antes de qualquer retorno antecipado. O
-filtro recebido deve ser intersectado com o escopo resolvido no servidor, nunca
-ampliado nem derivado de labels ou headers controlados pelo cliente.
+### Envelope canônico de filtro (`OptionSourceFilterRequest`)
 
-Em sources `PROVIDER_REQUIRED`, o payload publico continua sendo apenas criterio
-de consulta. O provider deve aplicar tenant, principal e row scope a partir do
-`OptionSourceExecutionContext` privado produzido por `OptionSourceContextResolver`;
-nao trate `filterPayload`, `includeIds` ou `ids` como evidencia de autorizacao.
+Para `POST /{resource}/option-sources/{sourceKey}/options/filter`, o corpo canônico é modelado por `OptionSourceFilterRequest<FD>`:
 
-Para `option-sources/{sourceKey}/options/filter`, o contrato canônico de request
-agora é um envelope único que cobre:
+- `filter`: objeto do `FilterDTO` do recurso hospedeiro (incluindo dependências de cascata).
+- `filters`: lista de filtros estruturados do lookup (`LookupFilterRequest`: `field`, `operator`, `value`).
+- `search`: termo de busca rápida textual.
+- `searchStrategy`: chave da intenção de busca escolhida entre `filtering.searchStrategies`.
+- `sort`: chave metadata-driven de ordenação declarada em `filtering.sortOptions` (ou `id`/`label` em fontes simples sem `sortOptions`).
+- `includeIds`: lista de IDs extras para manter valores selecionados visíveis fora da página atual (quando permitido por `policy.allowIncludeIds`).
 
-- `filter`: filtro legado do recurso hospedeiro
-- `filters`: filtros estruturados do lookup
-- `search`: quick search textual
-- `sort`: chave metadata-driven de ordenação
-- `includeIds`: IDs extras para manter reidratação/seleção fora da página atual
-
-Forma publica de retorno:
-
-- `options/filter` retorna `Page<OptionDTO<...>>`
-- `options/by-ids` retorna `List<OptionDTO<...>>`
-- `option-sources/*` preserva a mesma forma publica de `OptionDTO{id,label,extra?}`
-
-Forma canônica de request para `option-sources/{sourceKey}/options/filter`:
+A paginação (`page` e `size`) vai na query string (`?page=0&size=20`).
 
 ```json
 {
@@ -107,59 +83,118 @@ Forma canônica de request para `option-sources/{sourceKey}/options/filter`:
     "companyId": 10
   },
   "filters": [
-    { "field": "status", "operator": "in", "values": ["ACTIVE", "APPROVED"] },
+    { "field": "status", "operator": "in", "value": ["ACTIVE", "APPROVED"] },
     { "field": "validUntil", "operator": "after", "value": "2026-05-01" }
   ],
   "search": "acme",
+  "searchStrategy": "descriptive",
   "sort": "validUntilDesc",
   "includeIds": ["sup_123"]
 }
 ```
 
-Compatibilidade transitória:
+> **Atenção ao campo `value`:** em `filters[]`, o contrato `LookupFilterRequest(field, operator, value)` usa sempre a propriedade **`value`** — inclusive para operadores multivalorados como `in`, que recebem um array JSON em `value` (nunca `values`).
 
-- payload legado puro do filtro do recurso ainda é aceito
-- o starter o normaliza internamente para `{ "filter": ... }`
-- `search`, `sort` e `includeIds` ainda podem entrar por query string, mas o alvo
-  canônico para Cut B é o envelope acima
+**Compatibilidade transitória:**
 
-- direcao invalida em `?sort=...` retorna `422`; o starter nao normaliza valores
-  desconhecidos silenciosamente para `ASC`
+- Um payload legado contendo apenas os campos planos do `FilterDTO` do recurso ainda é aceito e normalizado internamente para `{ "filter": ... }`.
+- Os parâmetros `search`, `searchStrategy`, `sort` e `includeIds` ainda podem ser enviados via query string, mas o formato canônico preferencial é o envelope JSON acima.
 
-## Quando usar cada superficie
+### Reidratação de valores selecionados (`GET` vs `POST .../by-ids`)
 
-- `/{resource}/options/*`
-  - use quando existe um recurso proprio para a selecao
-  - exemplos: `funcionarios`, `cargos`, `departamentos`
-- `/{resource}/option-sources/{sourceKey}/options/*`
-  - use quando a fonte e derivada do proprio recurso atual e nao possui endpoint ou ciclo de vida proprio de recurso
-  - exemplos tipicos: buckets categóricos, distinct values governados, dimensoes derivadas
+Quando um formulário ou filtro abre em modo de edição com IDs já salvos, o cliente precisa reidratar os rótulos (e metadados visuais) sem baixar toda a coleção:
 
-Regra pratica:
+- **IDs autossuficientes:** use `GET /{resource}/options/by-ids?ids=1&ids=2` ou `GET /{resource}/option-sources/{sourceKey}/options/by-ids?ids=a&ids=b`.
+- **Reidratação com contexto público, dependências ou filtros estruturados:** use `POST /{resource}/option-sources/{sourceKey}/options/by-ids` com `OptionSourceByIdsRequest<FD>`:
 
-- se existe um catalogo proprio e estavel, prefira `/{resource}/options/*`
-- se a opcao nasce de dimensao derivada, prefira `option-sources`
-
-## Definindo o label de options do proprio recurso
-
-```java
-public class Funcionario {
-  @Id
-  private Long id;
-
-  @OptionLabel
-  private String nomeCompleto;
+```json
+{
+  "filter": {
+    "companyId": 10
+  },
+  "filters": [
+    { "field": "status", "operator": "equals", "value": "ACTIVE" }
+  ],
+  "ids": ["1", "2"]
 }
 ```
 
-Se nao houver anotacao, o framework aplica heuristicas como `getLabel`,
-`getNomeCompleto` e `getNome`.
+O serviço base propaga `filter` e `filters` tanto para o executor JPA quanto para providers externos no mesmo padrão de `OptionSourceFilterRequest`:
 
-## Registrando option-sources no service
+- preserva a ordem dos IDs solicitados;
+- omite IDs inexistentes ou que não pertencem ao contexto solicitado (respostas `200` nunca contêm itens `null`).
 
-`option-sources` vem do `OptionSourceRegistry` exposto pelo service.
+### Códigos HTTP e regras de validação
 
-No baseline atual do starter, esse registry do proprio recurso e a fonte canonica da feature. Os controllers base, o enrich de `/schemas/filtered` e os endpoints `/{resource}/option-sources/{sourceKey}/options/*` usam a auto-configuracao padrao do starter; nao e necessario registrar `OptionSourceQueryExecutor` ou `OptionSourceEligibility` manualmente no host comum.
+As validações públicas são executadas pela camada de orquestração do Praxis antes de resolver ou invocar o provider:
+
+| Status | Quando ocorre |
+| --- | --- |
+| `200` | Opções retornadas sem envelope (`Page<OptionDTO>` ou `List<OptionDTO>`). |
+| `404` | `sourceKey` não registrada para o recurso (`UnknownOptionSourceException`). |
+| `422` | `size > maxPageSize` ou `size > paginationMaxSize`; `ids.size() > byIdsMax`; `field` fora de `filtering.availableFilters`; `operator` não suportado pelo campo; `sort` fora de `filtering.sortOptions` (ou direção inválida em `?sort=...`, que nunca sofre fallback silencioso para `ASC`); `search` com busca desabilitada ou menor que `minSearchChars`; `searchStrategy` obrigatória ausente ou inválida; `includeIds` desabilitado pela política. |
+| `501` | Tipo de fonte (`OptionSourceType`), operação ou provider não implementado (`UnsupportedOperationException`). |
+
+---
+
+## 3. Segurança, escopo de linha e fronteira de provider
+
+O starter separa claramente o critério de consulta enviado pelo cliente da decisão de autorização tomada no servidor.
+
+### Escopo de linha no recurso próprio (`POST /{resource}/filter` e `/options/filter`)
+
+Para restringir quais registros o usuário autenticado pode consultar em `POST /{resource}/filter` e `POST /{resource}/options/filter`, sobrescreva `resolveResourceFilterAccessScope()` no serviço do recurso retornando um `ResourceFilterAccessScope<E>` explícito:
+
+- `ResourceFilterAccessScope.unrestricted()` — apenas quando o recurso for intencionalmente global;
+- `ResourceFilterAccessScope.denied()` — falha fechada (*fail-closed*), retornando zero registros;
+- `ResourceFilterAccessScope.restricted(specification)` — aplica uma `Specification<E>` obrigatória resolvida no servidor.
+
+> **Importante:** endpoints independentes (`/by-ids`, `/all`, `/filter/cursor`, `/locate` e `stats`) mantêm seus próprios mecanismos de enforcement. Nunca derive o escopo a partir de campos do `FilterDTO`, `includeIds`, aliases ou headers controlados pelo cliente.
+
+### Escopo de linha em option-sources JPA (`normalizeOptionSourceFilter`)
+
+Recursos JPA com escopo de linha devem sobrescrever `normalizeOptionSourceFilter(OptionSourceDescriptor, OptionSourceOperation, FilterDTO)` no serviço:
+
+- o starter invoca esse hook antes de construir a `Specification` em `filter`, `GET by-ids` e `POST by-ids`;
+- `includeIds` também é resolvido sob essa mesma consulta governada;
+- a normalização é executada **mesmo quando a lista de IDs está vazia**, garantindo que autorização e escopo falhem fechado antes de qualquer retorno antecipado;
+- o filtro recebido do cliente deve sempre ser **intersectado** com o escopo resolvido no servidor, nunca ampliado.
+
+### Fronteira de autorização em fontes `PROVIDER_REQUIRED`
+
+Em option-sources com `OptionSourceExecutionMode.PROVIDER_REQUIRED`:
+
+- o payload público continua sendo exclusivamente critério de consulta;
+- o provider deve aplicar tenant, principal e escopo de linha a partir do `OptionSourceExecutionContext` privado produzido por `OptionSourceContextResolver`;
+- nunca trate `filterPayload`, `includeIds` ou `ids` como evidência de autorização.
+
+Para o guia completo de providers externos, consulte [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md).
+
+---
+
+## 4. Definindo o rótulo e registrando option-sources
+
+### Definindo o rótulo de options do próprio recurso (`@OptionLabel`)
+
+Nos endpoints `/{resource}/options/*`, marque o getter ou o atributo de rótulo na entidade com `@OptionLabel`:
+
+```java
+public class Funcionario {
+    @Id
+    private Long id;
+
+    @OptionLabel
+    private String nomeCompleto;
+}
+```
+
+Na ausência de `@OptionLabel` (verificado primeiro em getters e depois em campos), `AbstractBaseQueryResourceService.computeOptionLabel(...)` aplica heurísticas de fallback como `getLabel()`, `getNomeCompleto()`, `getNome()`, `getDescricao()` e `getTitle()`.
+
+### Registrando option-sources no serviço (`OptionSourceRegistry`)
+
+As `option-sources` nascem no `OptionSourceRegistry` exposto pelo serviço (ou via beans `OptionSourceRegistryContributor`).
+
+Na auto-configuração padrão do starter (`OpenApiUiSchemaAutoConfiguration`), o bean global `OptionSourceRegistry` agrega automaticamente os registries declarados nos serviços (`getOptionSourceRegistry()`) e os contributors registrados. Controllers base, enriquecimento de `/schemas/filtered`, `/schemas/domain` e execução em `/{resource}/option-sources/{sourceKey}/options/*` funcionam automaticamente — não é necessário registrar `OptionSourceQueryExecutor` ou `OptionSourceEligibility` manualmente no host comum.
 
 ```java
 private static final OptionSourceRegistry OPTION_SOURCES = OptionSourceRegistry.builder()
@@ -183,184 +218,139 @@ public OptionSourceRegistry getOptionSourceRegistry() {
 }
 ```
 
-Para lookups provider-backed configurados fora do registry publico, use
-`OptionSourcePublicationInventory` em testes ou startup diagnostics para declarar
-quais sourceKeys deveriam estar publicadas por qual resource owner. O
-`OptionSourcePublicationDiagnostics` auto-configurado compara esse inventario com
-o `OptionSourceRegistry` e aponta sources `UNPUBLISHED` ou
-`RESOURCE_MISMATCH`.
+> **Dica de `OptionSourcePolicy`:** o construtor recebe `(excludeSelfField, allowSearch, searchMode, minSearchChars, defaultPageSize, maxPageSize, allowIncludeIds, cacheable, defaultSort)`. Para padrões seguros (`excludeSelfField=false`, `allowSearch=true`, `searchMode="contains"`, `minSearchChars=0`, `defaultPageSize=25`, `maxPageSize=100`, `allowIncludeIds=true`, `cacheable=false`, `defaultSort="label"`), use `OptionSourcePolicy.defaults()`.
 
-Esse diagnostico nao substitui o registry. Se uma source configurada pelo
-provider nao aparecer em `/{resource}/option-sources/{sourceKey}/options/*`,
-corrija a publicacao no `OptionSourceRegistry` do recurso canonico, nao criando
-endpoint local paralelo.
+### Diagnóstico de publicação para fontes externas
 
-## O que vai para o schema em `/schemas/filtered`
+Para lookups *provider-backed* configurados fora do registry público, use `OptionSourcePublicationInventory` em testes ou diagnósticos de inicialização para declarar quais `sourceKey` devem estar publicadas por qual recurso dono (*resource owner*). O `OptionSourcePublicationDiagnostics` auto-configurado compara esse inventário com o `OptionSourceRegistry` e sinaliza inconsistências como `UNPUBLISHED` ou `RESOURCE_MISMATCH`.
 
-Quando o `ApiDocsController` encontra um campo cujo nome coincide com a source
-registrada para o `resourcePath`, ele enriquece o schema com `x-ui.optionSource`.
+Esse diagnóstico serve para garantir integridade contratual e não substitui o registry: se uma fonte não aparecer em `/{resource}/option-sources/{sourceKey}/options/*`, corrija a publicação no `OptionSourceRegistry` do recurso canônico em vez de criar um endpoint paralelo.
 
-Importante:
+---
 
-- `x-ui.optionSource.resourcePath` e o path base do recurso
-- `x-ui.optionSource.filterEndpoint` e `x-ui.optionSource.byIdsEndpoint` sao os endpoints canonicos quando publicados; runtimes antigos ainda podem compor `.../option-sources/{key}/options/filter`
-- `x-ui.optionSource.selectedReloadPolicy` declara se a reidratacao por IDs e obrigatoria, suportada, dispensada por waiver ou nao aplicavel
-- `x-ui.optionSource.invalidSortPolicy` declara se sort invalido deve ser rejeitado, ignorado ou tratado como nao suportado
-- quando `optionSource` existe, ele passa a ser a referencia canonica preferencial sobre o shape `endpoint`
-- dependencias de LOV/options devem ser publicadas em `x-ui.optionSource.dependsOn`; em DTOs, `@UISchema(dependsOn = "empresaId, filialId")` materializa essa chave automaticamente.
+## 5. Publicação em `/schemas/filtered`, `/schemas/domain` e capabilities
 
-Essa cascata e declarativa: o runtime observa os campos dependentes e recarrega
-as opcoes usando o contrato da option source. Nao modele esse fluxo como
-callback `onChange`, script local ou roteamento por nome de campo. Se a mudanca
-do campo aciona uma transicao real de negocio, publique uma operacao HTTP real
-e catalogue-a com `@WorkflowAction`.
+O starter mantém papéis distintos para projeção estrutural, catálogo semântico e capacidades operacionais.
 
-## Como descobrir catalogos amplos do resource owner
+### O que sai em `/schemas/filtered` (`x-ui.optionSource`)
 
-`/schemas/filtered` continua estritamente estrutural: ele publica
-`properties.*.x-ui.optionSource` somente quando uma propriedade real do schema
-referencia a source. Um `OptionSourceRegistry` tambem pode hospedar um catalogo
-amplo com sources operacionais que nao correspondem a campos do DTO ou do
-`FilterDTO` do recurso. Nesse caso, Praxis nao cria propriedades sinteticas.
+Quando o serviço de projeção de schema encontra um campo cujo nome coincide com o `effectiveFilterField()` de uma fonte registrada para o `resourcePath` (ou que referencia uma fonte de outro recurso), ele enriquece a propriedade com `x-ui.optionSource`.
 
-Use a projecao semantica existente:
+Principais chaves publicadas em `x-ui.optionSource`:
+
+- `key`, `type` e `resourcePath` (caminho base do recurso dono da fonte).
+- `filterEndpoint` e `byIdsEndpoint` — publicados por `OptionSourceRuntimeContract` (`/{resource}/option-sources/{key}/options/filter` e `.../by-ids` no contrato canônico).
+- `selectedReloadPolicy` — política de reidratação de valores selecionados: `required`, `supported`, `unsupported-with-waiver` ou `not-applicable`.
+- `invalidSortPolicy` — tratamento de chaves de ordenação inválidas: `reject`, `ignore` ou `unsupported`.
+- `dependsOn` e `dependencyFilterMap` — dependências de cascata (em DTOs, `@UISchema(dependsOn = "empresaId, filialId")` também materializa `x-ui.optionSource.dependsOn`).
+- Políticas operacionais: `excludeSelfField`, `searchMode`, `pageSize`, `includeIds`, `cachePolicy` (`request-scope` ou `none`).
+- Metadados ricos (quando presentes): `entityKey`, `filtering`, `selectionPolicy`, `capabilities`, `detail`, `display` e `dialog`.
+
+**Preferência sobre o formato legado de endpoint direto:**
+
+Forma legada (baseada em endpoint direto):
+
+```json
+{
+  "campo": {
+    "x-ui": {
+      "endpoint": "/api/campo/options/filter",
+      "valueField": "id",
+      "displayField": "label"
+    }
+  }
+}
+```
+
+Forma canônica com `x-ui.optionSource`:
+
+```json
+{
+  "campo": {
+    "x-ui": {
+      "optionSource": {
+        "key": "campo",
+        "type": "RESOURCE_ENTITY",
+        "resourcePath": "/api/campo",
+        "filterEndpoint": "/api/campo/option-sources/campo/options/filter",
+        "byIdsEndpoint": "/api/campo/option-sources/campo/options/by-ids",
+        "selectedReloadPolicy": "required",
+        "invalidSortPolicy": "reject"
+      }
+    }
+  }
+}
+```
+
+Quando `x-ui.optionSource` existe, ele é a referência canônica preferencial sobre `endpoint`/`valueField`/`displayField`.
+
+A cascata via `dependsOn` e `dependencyFilterMap` é estritamente declarativa: o runtime observa os campos dependentes e recarrega as opções usando o contrato publicado. Não modele esse fluxo como callback `onChange`, script local ou roteamento por nome de campo. Se a mudança de um campo disparar uma transição real de negócio, publique uma operação HTTP real e catalogue-a com `@WorkflowAction`.
+
+### Descoberta de catálogos amplos via `/schemas/domain`
+
+`/schemas/filtered` é estritamente estrutural: ele publica `properties.*.x-ui.optionSource` apenas quando uma propriedade real do schema referencia a fonte. Se um `OptionSourceRegistry` hospeda fontes operacionais adicionais que não correspondem diretamente a campos do DTO ou do `FilterDTO`, o Praxis não cria propriedades sintéticas em `/schemas/filtered`.
+
+Para descobrir todas as option-sources de um recurso dono, consulte a projeção semântica:
 
 ```http
 GET /schemas/domain?resource={resourceKey}
 ```
 
-Os nos `policy_hint` com binding `option_source` materializam os descriptors do
-resource owner, incluindo `key`, `type`, `resourcePath`, `dependsOn`,
-`dependencyFilterMap`, `filtering`, endpoints e politicas de reload/sort, e o
-no `concept` do recurso tambem agrega a colecao resumida em
-`metadata.optionSources` (em paridade com `metadata.readOnly` e
-`metadata.capabilities`). O owner e resolvido pelo `resourceKey` canonico ja
-publicado por surfaces/actions para o mesmo `resourcePath`; a derivacao pelo
-path existe apenas como fallback para recursos legados.
+No grafo semântico retornado por `SemanticDomainCatalogService`:
 
-Filtros obrigatorios sao aqueles com
-`filtering.availableFilters[].required=true`. Nao publique um segundo array
-`requiredFilters`, pois ele duplicaria a mesma regra. `executionMode`, nome do
-provider, SQL, datasource e contexto privado do host tambem nao fazem parte da
-projecao publica. Capabilities informam que as operacoes de option source
-existem, mas nao duplicam o descriptor estrutural ou semantico.
+- cada descritor registrado é materializado como um nó `policy_hint` (tags `option-source`, `lookup`, `selection-policy`) cujo campo `metadata` contém o resultado completo de `descriptor.toMetadataMap()` (`key`, `type`, `resourcePath`, `dependsOn`, `dependencyFilterMap`, `filtering`, endpoints e políticas de reload/sort);
+- o nó `concept` do recurso dono conecta-se a esse `policy_hint` por arestas `selectable_when`, `blocked_when` ou `governed_by`, e expõe `metadata.readOnly` e `metadata.capabilities` (incluindo o booleano `capabilities.optionSources`);
+- cada fonte gera ainda um `binding` (`type = "option_source"`) e um item em `evidence` (`type = "option_source"`).
 
-## Como o Angular consome isso
+O dono é resolvido pelo `resourceKey` canônico já publicado por `@ApiResource` / superfícies / ações para o mesmo `resourcePath`, usando a derivação pelo path apenas como fallback para recursos legados.
 
-O `praxis-ui-angular` ja tem consumo explicito para `option-sources`.
+Regras de fronteira da projeção pública:
 
-Fluxo real:
+- filtros obrigatórios são expressos por `filtering.availableFilters[].required = true` (não publique um segundo array `requiredFilters`);
+- `executionMode`, nome do provider, SQL, datasource e contexto privado do host **nunca** fazem parte da projeção pública.
 
-- o normalizador le `x-ui.optionSource`
-- o normalizador preserva `optionSource.dependsOn` e `optionSource.dependencyFilterMap`
-- o mapper normaliza `optionSource.resourcePath` e deriva `dependencyFields` para o runtime Angular quando nao houver `dependencyFields` explicito
-- o select remoto passa a chamar:
-  - `filterOptionSourceOptions(sourceKey, ...)`
-  - `getOptionSourceOptionsByIds(sourceKey, ids)` para IDs autossuficientes
-  - `POST .../option-sources/{sourceKey}/options/by-ids` quando a metadata exigir reload contextual
+### Capabilities (`capabilities.optionSources`)
 
-Exemplo real do quickstart:
+O `OpenApiCanonicalCapabilityResolver` publica `capabilities.optionSources = true` (em `/capabilities`, `/schemas/catalog`, `/schemas/domain` e `x-ui.resource.capabilities` no `/schemas/filtered`) **somente** quando o recurso hospeda ao menos uma fonte aplicável e possui executor e elegibilidade configurados — a simples herança dos mapeamentos HTTP do controller base não anuncia suporte automaticamente. Capabilities indicam que as operações existem, sem duplicar o descritor estrutural ou semântico.
 
-- campo de UI observado: `universo`
-- chave de filtro backend: `universoContexto`
-- endpoint: `POST /api/human-resources/vw-analytics-folha-pagamento/option-sources/payrollProfile/options/filter`
+---
 
-Payload efetivo depois da traducao por `dependencyFilterMap`:
+## 6. Matriz de suporte dos tipos de option-source
 
-```json
-{
-  "competenciaBetween": {
-    "start": "2026-01-01",
-    "end": "2026-12-31"
-  },
-  "universoContexto": "Marvel",
-  "search": "exec"
-}
-```
+O enum `OptionSourceType` define cinco tipos de fonte:
 
-## Request canônico para filtros ricos de entity lookup
+| `OptionSourceType` | Executor JPA padrão | Quando usar |
+| --- | --- | --- |
+| `DISTINCT_DIMENSION` | Suportado | Valores distintos governados de uma dimensão do próprio recurso (ex.: perfis, regiões, universos em views analíticas). |
+| `CATEGORICAL_BUCKET` | Suportado | Buckets categóricos derivados de agrupamento/classificação do recurso. |
+| `LIGHT_LOOKUP` | Suportado | Catálogos auxiliares leves com projeção `OptionDTO{id, label}`, busca e reidratação por IDs, sem `selectionPolicy`, `detail` ou `display` rico. Informe `propertyPath` (quando valor e rótulo são o mesmo campo) ou `valuePropertyPath` + `labelPropertyPath`. |
+| `RESOURCE_ENTITY` | Suportado (com `entityLookup`) | Entidades corporativas com busca rica, política de seleção, badges, `richFields[]`, link/superfície de detalhe 360° e modal tabular. Também amplamente usado com `PROVIDER_REQUIRED`. |
+| `STATIC_CANONICAL` | Ainda não implementado no executor JPA (`501`) | Reservado para fontes estáticas canônicas; para domínios fechados em DTOs, prefira `@UISchema(optionItems = ...)` ou `optionEnum = ...` (ou implemente um `OptionSourceProvider` dedicado). |
 
-Quando `optionSource.type=RESOURCE_ENTITY` e `optionSource.filtering` existe, a
-busca avançada e a busca inline usam o mesmo endpoint e o mesmo envelope.
+---
 
-Exemplo:
+## 7. Entity Lookup rico (`RESOURCE_ENTITY`), display e modal tabular
 
-```json
-{
-  "filter": {
-    "departmentId": 22
-  },
-  "filters": [
-    { "field": "status", "operator": "equals", "value": "ACTIVE" },
-    { "field": "department.id", "operator": "equals", "value": 22 }
-  ],
-  "search": "human",
-  "sort": "admissionDateDesc"
-}
-```
+### Projeção governada de `OptionDTO.extra`
 
-Regras operacionais:
+Quando `OptionSourceType.RESOURCE_ENTITY` é executado pelo executor JPA padrão com `EntityLookupDescriptor`, ele usa `valuePropertyPath` como `id`, `labelPropertyPath` como `label`, aplica busca nos `searchPropertyPaths`, suporta reidratação por IDs e projeta em `OptionDTO.extra` chaves governadas como:
 
-- `field` precisa existir em `optionSource.filtering.availableFilters`
-- `operator` precisa ser suportado por aquele campo
-- `sort` precisa corresponder a uma chave de `optionSource.filtering.sortOptions`
-- combinações inválidas retornam `422`
-- quando `sort` vier pela query string, a chave e a direcao sao validadas antes do
-  provider; providers externos nao recebem `Pageable.sort` nao governado
-- `unknown source` retorna `404`
+- `code`, `description`, `status`, `selectable`, `disabledReason`;
+- `detailHref`, `detailRoute`, `resourcePath`, `entityKey`;
+- `badges` (quando `display.badgePropertyPaths` estiver configurado);
+- `richFields[]` (quando `display.fields[]` existir), contendo `key`, `label`, `icon`, `presentation`, `tone`, `format`, `value` e, para campos booleanos quando configurados, `labelTrue`, `labelFalse`, `toneTrue` e `toneFalse`.
 
-Para fontes executadas por providers externos, veja tambem
-[Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md).
+O `EntityLookupOptionMapper` aplica automaticamente regras de governança de campo (`@DomainGovernance`), omitindo ou mascarando atributos sensíveis antes de montar `label`, `code`, `description`, `status`, `badges` e `richFields[]`.
 
-## Suporte atual e limites
+### Bloco `display` (`LookupDisplayDescriptor`)
 
-Cobertura confirmada hoje:
+O bloco `display` declara a intenção visual do lookup sem amarrar o contrato a um componente específico:
 
-- o starter expoe os endpoints em controllers base
-- o `ApiDocsController` publica `resource.capabilities.optionSources=true` somente quando o
-  resource hospeda ao menos uma source aplicavel e possui executor/eligibility configurados;
-  a mera presenca dos mappings herdados nao anuncia suporte
-- o runtime Angular ja consome `optionSource`
+- **`preset`**: `directory` (pessoas/colaboradores), `reference` (código + descrição), `status` (estado operacional em destaque), `rich` (leitura completa genérica), `compact` (filtros inline ou células densas) e `hierarchical` (definido no contrato para estruturas hierárquicas).
+- **`statusLabelMap` e `statusToneMap`**: mapeiam códigos canônicos de status para rótulos legíveis e tons semânticos (`success`, `warning`, `danger`, `neutral`) sem alterar o código canônico usado em `selectionPolicy`.
+- **`fields[]` (`LookupDisplayFieldDescriptor`)**: use `LookupDisplayDescriptor.fieldsFromDto(dtoClass, paths)` ou `LookupDisplayFieldDescriptor.fromDtoField(dtoClass, dtoField[, entityPropertyPath])` para derivar rótulo, ícone, tom, `labelTrue`/`labelFalse`, `toneTrue`/`toneFalse` e inferir automaticamente apresentação/formato (`currency`/`BRL`, `date`/`dd/MM/yyyy`, `datetime`/`dd/MM/yyyy HH:mm` para `LocalDateTime`, `OffsetDateTime`, `Instant` e `ZonedDateTime`, ou `badge`/`boolean` para `Boolean`).
 
-Execucao atualmente implementada no starter:
-
-- `DISTINCT_DIMENSION`
-- `CATEGORICAL_BUCKET`
-- `LIGHT_LOOKUP` quando o descriptor informa `propertyPath` ou o par
-  `valuePropertyPath`/`labelPropertyPath`
-- `RESOURCE_ENTITY` com `entityLookup` rico
-
-Tipos ainda nao implementados de ponta a ponta no executor JPA:
-
-- `STATIC_CANONICAL`
-
-`LIGHT_LOOKUP` usa a mesma projecao leve `OptionDTO{id,label}` dos endpoints de
-options comuns. Use esse tipo para catalogos auxiliares que precisam de uma fonte
-nomeada, busca e reidratacao por IDs, mas nao precisam de `selectionPolicy`,
-`detail`, `display` rico nem metadados de entidade corporativa. Para executar via
-JPA compartilhado, publique `propertyPath` quando valor e label sao o mesmo campo,
-ou `valuePropertyPath` e `labelPropertyPath` quando o ID e o texto vêm de campos
-distintos.
-
-`RESOURCE_ENTITY` com `entityLookup` tambem e executado pelo executor JPA padrao. Ele
-usa `valuePropertyPath` como identificador, `labelPropertyPath` como label, aplica busca
-nos `searchPropertyPaths`, reidrata por IDs e projeta `OptionDTO.extra` com chaves
-governadas como `code`, `description`, `status`, `selectable`, `disabledReason`,
-`detailHref`, `detailRoute`, `resourcePath`, `entityKey` e, quando `display.badgePropertyPaths`
-estiver configurado, `badges`. Quando `display.fields[]` existir, o executor tambem
-materializa `OptionDTO.extra.richFields[]` com `key`, `label`, `icon`, `presentation`,
-`tone`, `format` e `value`, preservando a semantica rica para listas e valores
-selecionados sem exigir convencao local no host.
-
-O bloco `display` e a forma canonica de publicar a UX preferencial do lookup sem
-amarrar a option-source a um componente especifico. Use `preset=directory` para
-pessoas/funcionarios, `reference` para codigo + descricao, `status` quando o
-estado operacional for central, `hierarchical` para arvores/caminhos, `rich` para
-leitura completa generica e `compact` para filtros inline ou celulas densas.
-Use `display.fields[]` para atributos que merecem tratamento visual proprio, como
-cargo com icone, departamento como chip, status como badge ou uma data formatada.
-
-Contrato minimo recomendado para Entity Lookup:
+### Contrato JSON recomendado para Entity Lookup
 
 ```json
 {
@@ -406,7 +396,7 @@ Contrato minimo recomendado para Entity Lookup:
       ],
       "defaultSort": "legalNameAsc",
       "quickFilterFields": ["code", "legalName", "documentNumber"],
-      "searchPlaceholder": "Buscar fornecedor por codigo, nome ou documento"
+      "searchPlaceholder": "Buscar fornecedor por código, nome ou documento"
     },
     "selectionPolicy": {
       "selectablePropertyPath": "selectable",
@@ -449,19 +439,23 @@ Contrato minimo recomendado para Entity Lookup:
       "statusLabelMap": {
         "ACTIVE": "Ativa",
         "BLOCKED": "Bloqueada"
+      },
+      "statusToneMap": {
+        "ACTIVE": "success",
+        "BLOCKED": "danger"
       }
     }
   }
 }
 ```
 
-### Derivação por DTO, Linhagem JPA e Modal Tabular (`x-ui.optionSource.dialog`)
+### Derivação por DTO, linhagem JPA e modal tabular (`x-ui.optionSource.dialog`)
 
-Para evitar duplicação entre `ResponseDTO`, entidade JPA e `FilterDTO`, utilize:
+Para evitar duplicação entre `ResponseDTO`, entidade JPA e `FilterDTO`, o starter oferece builders derivativos:
 
-- **`EntityLookupDescriptor.directoryBuilderFromDto(entityKey, EmployeeResponseDTO.class, Employee.class)`**: resolve campos achatados do DTO para caminhos JPA reais via `DtoEntityPathResolver` (promove `@DomainLineage.sourcePaths[0]` na entidade raiz apenas quando `sourcePaths.length == 1` e `transformation != DERIVED`, e resolve FKs relacionadas via `@ResourceReference.valueField` -> `@JoinColumn`, falhando fechado em ambiguidade);
-- **`LookupFilteringDescriptor.builderFromFilterDto(EmployeeFilterDTO.class, registrySnapshot)`**: deriva `availableFilters` exclusivamente de campos `@Filterable` reais (preenchendo opções estáticas `enum` e `optionSource` + `dependsOn` + `dependencyFilterMap` em filtros `reference`, validados pelo gate `P50` contra vazamento de campos restritos);
-- **`LookupDialogDescriptor` + `LookupResultColumnDescriptor`**: publica o contrato tabular do modal avançado sob `x-ui.optionSource.dialog`.
+- **`EntityLookupDescriptor.directoryBuilderFromDto(entityKey, EmployeeResponseDTO.class, Employee.class)`**: resolve campos achatados do DTO para caminhos JPA reais via `DtoEntityPathResolver` (promove `@DomainLineage.sourcePaths[0]` na entidade raiz quando há caminho único não derivado `transformation != DERIVED`, e resolve FKs relacionadas via `@ResourceReference.valueField` → `@JoinColumn`, falhando fechado em caso de ambiguidade).
+- **`LookupFilteringDescriptor.builderFromFilterDto(EmployeeFilterDTO.class, referenceRegistry)`**: deriva `availableFilters` exclusivamente de campos anotados com `@Filterable` (preenchendo opções estáticas de `enum` e referências com `optionSource`, `dependsOn` e `dependencyFilterMap`). O `SemanticMetadataReviewer` valida contra exposição de campos restritos em option-sources e analytics (`restricted-field-in-analytics-or-option-source`).
+- **`LookupDialogDescriptor` + `LookupResultColumnDescriptor`**: publica o contrato tabular do modal avançado sob `x-ui.optionSource.dialog` (tamanhos aceitos: `sm`, `md`, `lg`, `xl`, `full`; tipos de coluna: `code`, `label`, `description`, `status`, `disabledReason`, `custom`).
 
 ```java
 var filtering = LookupFilteringDescriptor
@@ -474,13 +468,13 @@ var filtering = LookupFilteringDescriptor
     .defaultSort("name")
     .searchStrategies(List.of(
         new LookupSearchStrategyDefinition("text", "descriptive-text", 2),
-        new LookupSearchStrategyDefinition("code", "business-code", 1)))
+        new LookupSearchStrategyDefinition("code", "business-code", 1, "digits")))
     .defaultSearchStrategy("text")
     .build();
 
 var dialog = LookupDialogDescriptor.builder()
     .enabled(true)
-    .title("Diretório de colaboradores (Workforce)")
+    .title("Diretório de colaboradores")
     .size("lg")
     .previewPanel(true)
     .resultColumns(List.of(
@@ -497,126 +491,205 @@ var lookup = EntityLookupDescriptor
     .build();
 ```
 
-## Boas praticas
+---
 
-- use `option-sources` para dimensoes derivadas
-- mantenha `filterField` explicito quando necessario
-- use `dependsOn` para cascata
-- use `dependencyFilterMap` quando o nome do campo dependente nao for a chave de filtro esperada pelo executor
-- use `excludeSelfField=true` quando a source nao deve se autofiltrar
-- para `OptionDTO`, mantenha `optionLabelKey=label` e `optionValueKey=id`
-- publique `display.statusLabelMap` quando o estado canônico precisar de rótulo localizado;
-  não traduza nem substitua o código usado por `selectionPolicy`
-- nao use callbacks genericos de campo para recarregar options
+## 8. Estratégias de busca e tokenização Omnibox
 
-## Troubleshooting e Debugging
+Lookups que aceitam mais de uma intenção de busca podem publicar `filtering.searchStrategies` e, opcionalmente, `filtering.defaultSearchStrategy`.
 
-### Problemas Comuns e Soluções
+Cada `LookupSearchStrategyDefinition(key, kind, minSearchChars, inputFormat)` define:
 
-- **Endpoint Retorna 404**: Verifique se o controller herda de `AbstractResourceController` ou `AbstractReadOnlyResourceController` e se o `OptionSourceRegistry` esta registrado no service.
-- **Opções Não Aparecem no Frontend**: Confirme que o campo no `@UISchema` tem nome idêntico à `key` do descriptor. Use o browser dev tools para inspecionar `/schemas/filtered` e ver se `x-ui.optionSource` está presente.
-- **Busca Não Funciona**: Certifique-se de que `allowSearch: true` na `OptionSourcePolicy` e que o `searchMode` (ex.: "contains") é suportado pelo executor.
-- **Paginação Quebrada**: Verifique `defaultPageSize` e `maxPageSize` na policy; o frontend deve enviar `page` e `size` no request.
-- **Dependências em Cascata Não Filtram**: Garanta que `dependsOn` lista campos corretos e que o filtro aplicado inclui esses valores. Teste manualmente com `POST /option-sources/{key}/options/filter` incluindo filtros dependentes.
-- **Performance Lenta**: Habilite `cacheable: true` se apropriado, ou otimize queries no service (ex.: use índices no banco para distinct values).
-- **Erro de Validação**: Leia logs do servidor; descriptors inválidos (ex.: `key` nula) lançam `IllegalArgumentException` na criação.
+- `key`: identificador único da estratégia enviado pelo cliente em `searchStrategy`;
+- `kind`: `business-code`, `descriptive-text` ou `normalized-document`;
+- `minSearchChars`: mínimo de caracteres (pelo menos `1`);
+- `inputFormat`: `text` (padrão) ou `digits`.
 
-### Como Testar Manualmente
+### Seleção de estratégia
 
-Use ferramentas como Postman ou curl para testar endpoints:
+- **1 estratégia declarada:** o runtime seleciona automaticamente.
+- **2 ou mais estratégias com `filtering.defaultSearchStrategy`:** servidor e runtime assumem a estratégia declarada como padrão.
+- **2 ou mais estratégias sem `defaultSearchStrategy`:** a escolha explícita em `searchStrategy` é obrigatória — nem o servidor nem o runtime inferem código, nome ou documento a partir do texto digitado.
 
-- **Filtro de Opções**:
-  ```bash
-  curl -X POST "http://localhost:8080/api/resource/option-sources/universo/options/filter?page=0&size=10" \
-    -H "Content-Type: application/json" \
-    -d '{"search": "Empresa", "filter": {}}'
-  ```
-  Esperado: `Page<OptionDTO>` com `id`, `label` (`page`, `size` e `sort` são parâmetros de query; `filter`, `filters`, `search`, `searchStrategy`, `sort` e `includeIds` compõem `OptionSourceFilterRequest`).
+### Normalização de dígitos e documentos
 
-- **Reidratação por IDs**:
-  ```bash
-  curl "http://localhost:8080/api/resource/option-sources/universo/options/by-ids?ids=1&ids=2"
-  ```
-  Esperado: array JSON top-level `List<OptionDTO>` para IDs encontrados,
-  preservando a ordem solicitada. IDs inexistentes sao omitidos; respostas 200
-  nao devem conter itens `null`.
+- **`inputFormat = "digits"`** (em estratégias não `normalized-document`): aceita apenas dígitos ASCII (`0–9`). O runtime e o servidor rejeitam outros caracteres antes de resolver o provider, sem revelar coluna, parâmetro ou SQL interno.
+- **`kind = "normalized-document"`**: aceita dígitos com separadores visuais comuns (espaço, `.`, `-`, `/`), remove os separadores e encaminha apenas os dígitos ao provider; `minSearchChars` é avaliado **após** a normalização. A validação de dígito verificador ou regras do documento continua sob responsabilidade do domínio/provider. Nenhum documento, argumento interno, SQL ou contexto de execução deve ser publicado em metadata ou `OptionDTO.extra`.
 
-- **Reidratação contextual por IDs**:
-  ```bash
-  curl -X POST "http://localhost:8080/api/resource/option-sources/universo/options/by-ids" \
-    -H "Content-Type: application/json" \
-    -d '{"filter": {"empresaId": 10}, "filters": [{"field": "status", "operator": "equals", "value": "ACTIVE"}], "ids": ["1", "2"]}'
-  ```
-  Esperado: `List<OptionDTO>` preservando a ordem dos IDs encontrados dentro do
-  contexto publico informado em `filter` e validado contra `filters`.
+### Tokenização Omnibox no executor JPA
 
-- **Verificar Schema**:
-  ```bash
-  curl "http://localhost:8080/schemas/filtered"
-  ```
-  Procure por `x-ui.optionSource` nos campos.
+Na busca textual descritiva (`searchMode` diferente de `exact`/`none`, fora das estratégias `normalized-document`, `inputFormat=digits` e `business-code`), o `JpaOptionSourceQueryExecutor` aplica tokenização Omnibox multi-token por espaço:
 
-### Logs Úteis
+- aceita **até 8 tokens** (`MAX_SEARCH_TOKENS = 8`) com escape automático de `%`, `_` e `\`;
+- exige que **todos** os tokens combinem em pelo menos um dos `searchPropertyPaths` configurados.
 
-- Ative logs em `org.praxisplatform.uischema` para ver resolução de descriptors.
-- No frontend, use console logs do Angular para erros de normalização.
+Estratégias `normalized-document`, `inputFormat=digits` e `business-code` preservam o termo íntegro sem divisão por espaços.
 
-## Exemplos Avançados
+---
 
-### Integrando com `StatsFieldRegistry`
+## 9. Consumo no runtime Angular (`praxis-ui-angular`)
 
-Para `DISTINCT_DIMENSION`, o `StatsFieldRegistry` imutável do recurso fornece os caminhos estatísticos elegíveis que alimentam o executor de option-sources:
+O `praxis-ui-angular` consome o contrato `x-ui.optionSource` de ponta a ponta:
+
+1. **Normalização de schema (`SchemaNormalizationKernel` e `field-definition-mapper`):**
+   - preserva `x-ui.optionSource`, incluindo `resourcePath`, `dependsOn`, `dependencyFilterMap`, `filterEndpoint`, `byIdsEndpoint`, `selectedReloadPolicy`, `invalidSortPolicy`, `selectionPolicy`, `display`, `dialog`, `filtering.searchStrategies` e `filtering.defaultSearchStrategy`;
+   - deriva automaticamente `dependencyFields` (e `dependencyFilterMap`) no metadado do campo quando não definidos explicitamente no nível do formulário;
+   - promove `optionSource.dialog` para `metadata.dialog` na normalização do schema.
+2. **Requisições remotas (`GenericCrudService`):**
+   - `filterOptionSourceOptions(sourceKey, criteria, pageable, opts)` envia `POST /{resourcePath}/option-sources/{sourceKey}/options/filter?page=...&size=...` usando o envelope canônico `{ filter, filters?, search?, searchStrategy?, sort?, includeIds? }` e normaliza intervalos `{ start, end }` para array quando aplicável;
+   - `getOptionSourceOptionsByIds(sourceKey, ids, options?)` usa `GET .../options/by-ids?ids=...` para IDs autossuficientes e alterna automaticamente para `POST .../options/by-ids` enviando `{ filter, ids }` sempre que o seletor possui critérios de filtro/dependência ativos (note que o backend também aceita `filters` no `OptionSourceByIdsRequest` para clientes que precisem de filtros estruturados na reidratação).
+3. **Exemplo real (`praxis-api-quickstart` — `VwAnalyticsFolhaPagamentoService`):**
+   - campo de UI observado: `universo`;
+   - chave de filtro backend mapeada via `dependencyFilterMap`: `universoContexto`;
+   - endpoint: `POST /api/human-resources/vw-analytics-folha-pagamento/option-sources/payrollProfile/options/filter?page=0&size=25`;
+   - payload efetivo enviado pelo `GenericCrudService`:
+
+```json
+{
+  "filter": {
+    "competenciaBetween": ["2026-01-01", "2026-12-31"],
+    "universoContexto": "Marvel"
+  },
+  "search": "exec"
+}
+```
+
+### Nuances e limites do runtime Angular atual
+
+Para evitar surpresas em integrações reais, considere o comportamento efetivo do runtime Angular atual:
+
+- **Resolução de endpoints:** embora `filterEndpoint` e `byIdsEndpoint` sejam preservados na normalização (e lidos por consumidores de contrato como fluxos de IA), `GenericCrudService` ainda compõe a rota de transporte a partir de `resourcePath` + `sourceKey`. Mantenha o padrão canônico `OptionSourceRuntimeContract.canonical(resourcePath, sourceKey)` para compatibilidade imediata.
+- **Políticas de reload e sort:** o runtime verifica `selectedReloadPolicy === "unsupported-with-waiver"` para pular o pré-carregamento `by-ids`; `invalidSortPolicy` é preservado no metadado normalizado e validado no backend (`422`), sem lógica específica no cliente.
+- **Escopo de busca avançada e display rico:** `searchStrategies`, `inputFormat=digits`, `normalized-document`, `extra.richFields[]`, `display.statusLabelMap`/`statusToneMap` e `optionSource.dialog` são aplicados em `MaterialAsyncSelectComponent` e `InlineEntityLookupComponent` (selects simples não aplicam estratégias de busca). O preset `hierarchical` é aceito no contrato tipado, mas hoje renderiza com o mesmo comportamento visual do preset compacto no `InlineEntityLookupComponent`.
+
+---
+
+## 10. Boas práticas, troubleshooting e testes manuais
+
+### Boas práticas
+
+- Use `option-sources` para dimensões derivadas e *entity lookups* governados; use opções estáticas (`optionItems`/`optionEnum`) para domínios fechados.
+- Centralize caminhos e chaves de fonte no `ApiPaths` do host.
+- Mantenha `filterField` explícito quando o nome do campo de filtro diferir da `key` da fonte.
+- Use `dependsOn` + `dependencyFilterMap` para cascatas declarativas; nunca escreva callbacks manuais de recarga no frontend.
+- Use `excludeSelfField = true` quando a fonte não deve se autofiltrar (ex.: filtros facetados em dashboards).
+- Para `OptionDTO`, mantenha o mapeamento canônico `id` / `label` (no Angular, `optionValueKey = "id"` e `optionLabelKey = "label"` quando aplicável).
+- Publique `display.statusLabelMap` e `display.statusToneMap` quando o status precisar de rótulo localizado e destaque visual — nunca traduza nem substitua o código canônico avaliado por `selectionPolicy`.
+- Em providers externos, sobrescreva `getOptionSourceDatasetVersion(sourceKey)` para não acoplar o header `X-Data-Version` a consultas na tabela JPA do recurso hospedeiro.
+
+### Problemas comuns e soluções
+
+| Sintoma | Causa provável e correção |
+| --- | --- |
+| Endpoint retorna `404` | Confirme que o controller herda de `AbstractResourceController`, `AbstractReadOnlyResourceController` ou `AbstractResourceQueryController`, que o `OptionSourceRegistry` está exposto no serviço e que a `sourceKey` coincide exatamente. |
+| Opções não aparecem no frontend | Verifique se o nome do campo no DTO/FilterDTO coincide com `effectiveFilterField()` (ou `key`) e inspecione `/schemas/filtered?path=...` para confirmar a presença de `x-ui.optionSource`. |
+| Busca não funciona ou retorna `422` | Verifique `allowSearch = true`, `minSearchChars` e `searchMode` na `OptionSourcePolicy`; se houver 2+ `searchStrategies` sem `defaultSearchStrategy`, envie `searchStrategy` explicitamente. |
+| Paginação rejeitada (`422`) | Envie `page` e `size` na query string respeitando `policy.maxPageSize` e `praxis.pagination.max-size`. |
+| Cascata não filtra | Confirme que toda chave de `dependencyFilterMap` está declarada em `dependsOn` e teste `POST .../options/filter` com os campos mapeados dentro de `filter`. |
+| Performance lenta | Avalie índices no banco para colunas usadas em *distinct* e `searchPropertyPaths`; use `cacheable = true` quando apropriado ao escopo da requisição. |
+| Falha na inicialização | Descriptors inválidos (ex.: `key` vazia, `sourceKey` com caracteres inválidos fora de `[A-Za-z0-9._-]`, ou `dependencyFilterMap` fora de `dependsOn`) lançam `IllegalArgumentException` na criação. |
+
+### Como testar manualmente (`curl`)
+
+- **Filtro de opções (envelope canônico + paginação na query string):**
+
+```bash
+curl -X POST "http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/filter?page=0&size=10" \
+  -H "Content-Type: application/json" \
+  -d '{"filter": {}, "search": "Marvel"}'
+```
+
+Esperado: `Page<OptionDTO>` com `content[].id` e `content[].label`.
+
+- **Reidratação simples por IDs:**
+
+```bash
+curl "http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/by-ids?ids=Marvel&ids=DC"
+```
+
+Esperado: array JSON *top-level* `List<OptionDTO>` preservando a ordem solicitada; IDs inexistentes são omitidos e nunca aparecem itens `null`.
+
+- **Reidratação contextual por IDs:**
+
+```bash
+curl -X POST "http://localhost:8080/api/companies/option-sources/company/options/by-ids" \
+  -H "Content-Type: application/json" \
+  -d '{"filter": {"groupId": 10}, "filters": [{"field": "status", "operator": "equals", "value": "ACTIVE"}], "ids": ["1", "2"]}'
+```
+
+Esperado: `List<OptionDTO>` preservando a ordem dos IDs encontrados dentro do contexto informado em `filter` e validado contra `filters`.
+
+- **Inspecionar `x-ui.optionSource` no schema filtrado (`path` ou `resourcePath` obrigatório):**
+
+```bash
+curl "http://localhost:8080/schemas/filtered?path=/api/human-resources/vw-analytics-folha-pagamento/filter&operation=post&schemaType=request"
+```
+
+- **Inspecionar o catálogo completo de option-sources do recurso dono no domínio semântico:**
+
+```bash
+curl "http://localhost:8080/schemas/domain?resource=human-resources.vw-analytics-folha-pagamento"
+```
+
+### Logs úteis
+
+- Ative logs em `org.praxisplatform.uischema` para inspecionar resolução de descriptors, validação de requests e publicação em schemas.
+- No frontend Angular, verifique o painel de rede e o console para confirmar o payload normalizado e o envelope enviado.
+
+---
+
+## 11. Exemplos avançados
+
+### Integrando `DISTINCT_DIMENSION` com `StatsFieldRegistry`
+
+Para fontes `DISTINCT_DIMENSION`, o `StatsFieldRegistry` imutável do recurso fornece os caminhos estatísticos elegíveis que alimentam o executor de option-sources:
 
 ```java
-// No service, construa o StatsFieldRegistry via builder imutável
 @Override
 public StatsFieldRegistry getStatsFieldRegistry() {
     return StatsFieldRegistry.builder()
             .categoricalGroupByBucket("universo", "universo")
             .build();
 }
-
-// Em seguida, registre a fonte no OptionSourceRegistry com OptionSourceType.DISTINCT_DIMENSION
 ```
 
-Isso reaproveita a governança e os mapeamentos de caminho definidos para stats nas opções filtradas.
+Em seguida, registre a fonte correspondente no `OptionSourceRegistry` com `OptionSourceType.DISTINCT_DIMENSION`. Isso reaproveita a governança e os mapeamentos de caminho definidos para analytics nas opções filtradas.
 
-### Customizando `OptionDTO` com `extra`
+### Enriquecendo `OptionDTO.extra` em um provider customizado
 
-O contrato `OptionDTO<ID>(ID id, String label, Map<String, Object> extra)` é um `record` Java imutável. Para enriquecer opções com metadados adicionais (ex.: `count` de ocorrências), construa um novo `OptionDTO` dentro de um `OptionSourceProvider` customizado (consulte [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)):
+Como `OptionDTO<ID>(ID id, String label, Map<String, Object> extra)` é um `record` Java imutável, para acrescentar atributos adicionais públicos (como `count` de ocorrências), construa um novo `OptionDTO` dentro do seu `OptionSourceProvider` customizado (consulte [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)):
 
 ```java
-// Em um OptionSourceProvider customizado, retorne OptionDTO com extra preenchido:
 Page<OptionDTO<Object>> enriched = options.map(option ->
         new OptionDTO<>(option.id(), option.label(), Map.of("count", 42)));
 ```
 
-### `optionSource` Como Contrato Canonico
+---
 
-Forma baseada em endpoint direto:
-```json
-{
-  "campo": {
-    "endpoint": "/options/filter",
-    "valueField": "id",
-    "displayField": "label"
-  }
-}
-```
+## 12. Checklist de revisão e glossário
 
-Forma canonica com OptionSource:
-```json
-{
-  "campo": {
-    "x-ui.optionSource": {
-      "key": "campo",
-      "type": "RESOURCE_ENTITY",
-      "resourcePath": "/api/campo"
-    }
-  }
-}
-```
+### Checklist antes de abrir PR
 
-Publique `x-ui.optionSource` como contrato canonico. Endpoints diretos para
-opcoes podem existir como implementacao operacional, mas nao devem redefinir a
-semantica metadata-driven publicada.
+- [ ] Caminhos e `sourceKey` centralizados no `ApiPaths` do host (sem URLs soltas em DTOs).
+- [ ] `OptionSourceType` coerente com a necessidade (domínios fechados usam `optionItems`/`optionEnum`, não endpoint remoto).
+- [ ] Toda chave de `dependencyFilterMap` está declarada em `dependsOn`.
+- [ ] Escopo de linha garantido no servidor (`resolveResourceFilterAccessScope()` para `/options/filter`, `normalizeOptionSourceFilter(...)` para option-sources JPA, ou `OptionSourceExecutionContext` em `PROVIDER_REQUIRED`).
+- [ ] Reidratação `by-ids` (`GET` ou `POST` contextual) testada preservando ordem e respeitando escopo.
+- [ ] Em `RESOURCE_ENTITY`, `selectionPolicy` usa códigos canônicos e rótulos/tons visuais ficam em `display.statusLabelMap` / `statusToneMap`.
+- [ ] `/schemas/filtered?path=...` publica `x-ui.optionSource` esperado e `/schemas/domain?resource=...` publica o catálogo sem vazar detalhes internos do provider.
+
+### Glossário rápido
+
+- **`OptionDTO<ID>`:** projeção leve imutável `(id, label, extra)` usada em todos os endpoints de options e option-sources.
+- **`OptionSourceDescriptor`:** declaração canônica de uma fonte de opções no `OptionSourceRegistry` (tipo, caminho, políticas, dependências, lookup e contrato runtime).
+- **`OptionSourceRuntimeContract`:** contrato público de transporte publicado em `x-ui.optionSource` (`filterEndpoint`, `byIdsEndpoint`, `selectedReloadPolicy`, `invalidSortPolicy`).
+- **`EntityLookupDescriptor`:** metadado rico para `RESOURCE_ENTITY` (caminhos de código/descrição/status, `selectionPolicy`, `display`, `detail`, `filtering` e `dialog`).
+- **`ResourceFilterAccessScope<E>`:** escopo de acesso por linha resolvido no servidor (`unrestricted`, `restricted`, `denied`) aplicado em `POST /{resource}/filter` e `POST /{resource}/options/filter`.
+- **`PROVIDER_REQUIRED`:** modo de execução que impede fallback JPA e exige um `OptionSourceProvider` dedicado.
+- **Omnibox:** tokenização multi-token por espaço (até 8 tokens no executor JPA) aplicada na busca textual descritiva sobre `searchPropertyPaths`.
+
+### Leituras relacionadas
+
+- [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md)
+- [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)
+- [Autoria de metadados semânticos](SEMANTIC-METADATA-AUTHORING.md)
+- [RFC `x-ui.optionSource`](../spec/x-ui-option-source-rfc.md)
