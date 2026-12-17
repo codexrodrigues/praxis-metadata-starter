@@ -10,7 +10,8 @@ canonicas como `x-domain-governance`. Ele nao substitui `/schemas/filtered`,
 ## Papel Canonico
 
 - `/schemas/filtered`: contrato estrutural de request/response
-- `/schemas/catalog`: catalogo documental e operacional
+- `/schemas/catalog`: catalogo documental e operacional detalhado (baseado em OpenAPI)
+- `/schemas/catalog/resources`: projecao leve de discovery de recursos e operacoes canonicas (derivada de Spring MVC + `@ApiResource` + capacidades estruturais, sem gerar documentos OpenAPI)
 - `/schemas/actions`: discovery semantico de comandos de negocio
 - `/schemas/surfaces`: discovery semantico de experiencias de UI
 - `/schemas/domain`: vocabulario, aliases, bindings, evidencias e governanca de dominio
@@ -64,7 +65,7 @@ O resolver OpenAPI materializa a anotacao em `x-domain-governance`:
 `/schemas/domain` prioriza essa governanca explicita antes de aplicar heuristicas
 por nome, titulo, descricao ou formato do campo.
 
-Quando consultado com `GET /schemas/domain?strict=true` (ou via `SemanticDomainCatalogService.findByResourceKeyStrict` / `findByGroupStrict`), o starter opera em **modo estrito fail-closed**: se qualquer campo do recurso não possuir `@DomainGovernance` explícito (dependendo de fallback heurístico), a geração do catálogo falha com `IllegalStateException` listando os campos sem governança declarada.
+Quando consultado com `GET /schemas/domain?strict=true` (ou via `SemanticDomainCatalogService.findByResourceKeyStrict` / `findByGroupStrict`), o starter opera em **modo estrito fail-closed para a resolução de schemas**: exige `resource`/`resourceKey` ou `group` explícito, exige o `OpenApiDocumentService`, resolve o documento do grupo sem fallback e falha com `IllegalStateException` quando um schema canônico declarado não pode ser resolvido. O modo estrito **não** rejeita campos sem `@DomainGovernance` explícito: a classificação heurística (`source = "dto-field-heuristic"`) continua sendo publicada, e consumidores que exigem governança declarada devem filtrar pelo campo `source`.
 
 ### Escopo de Enforcement de `aiUsage` e Descoberta Estrutural
 

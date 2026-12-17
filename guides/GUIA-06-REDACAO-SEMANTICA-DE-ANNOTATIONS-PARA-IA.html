@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Guia 06 - Redacao Semantica de Annotations para IA</title>
+  <title>Guia 06 — Redação Semântica de Annotations para IA</title>
   <style>
     html {
       color: #1a1a1a;
@@ -338,20 +338,20 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Guia 06 - Redacao Semantica de Annotations para
+<h1 class="title">Guia 06 — Redação Semântica de Annotations para
 IA</h1>
 </header>
-<h1 id="guia-06---redacao-semantica-de-annotations-para-ia">Guia 06 -
-Redacao Semantica de Annotations para IA</h1>
-<h2 id="objetivo">Objetivo</h2>
-<p>Este guia define como pessoas e LLMs devem preencher textos
-semanticos em annotations e descricoes publicadas pelo
-<code>praxis-metadata-starter</code> e pelos hosts que o consomem — peça
-essencial para <strong>nao construir IA ao lado da aplicacao, mas
-construir uma aplicacao que, por definicao, ja seja legivel e operavel
-por IA</strong>, interfaces tradicionais, interfaces generativas e
-integracoes.</p>
-<p>Ele complementa:</p>
+<h1 id="guia-06-redação-semântica-de-annotations-para-ia">Guia 06 —
+Redação Semântica de Annotations para IA</h1>
+<p>Este guia ensina a escrever os textos que o
+<code>praxis-metadata-starter</code> publica a partir das annotations:
+<code>summary</code>, <code>description</code>, <code>title</code>,
+<code>intent</code>, <code>tags</code>, <code>@Schema</code> e
+equivalentes. Ele serve a pessoas e a agentes de IA que criam ou revisam
+recursos em um host Praxis.</p>
+<p>O foco não é decidir se uma operação deve existir. O foco é escrever
+bem o texto de uma operação que já existe. Para decidir o que modelar,
+use os guias irmãos:</p>
 <ul>
 <li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
 Aplicação Nova</a></li>
@@ -367,274 +367,465 @@ Cadastro Básico ao Contrato Semântico</a></li>
 href="../concepts/ai-native-domain-ontology-and-grounding.html">Ontologia
 de Domínio e Grounding AI-Native</a></li>
 </ul>
-<p>O foco aqui nao e decidir se uma operacao deve existir. O foco e
-escrever os campos <code>summary</code>, <code>description</code>,
-<code>title</code>, <code>intent</code>, <code>tags</code>,
-<code>@Schema</code> e metadados equivalentes de forma util para:</p>
-<ul>
-<li>OpenAPI</li>
-<li><code>/schemas/filtered</code></li>
-<li><code>/schemas/catalog</code></li>
-<li><code>/schemas/surfaces</code></li>
-<li><code>/schemas/actions</code></li>
-<li><code>/schemas/domain</code></li>
-<li><code>capabilities</code></li>
-<li>catalogos documentais</li>
-<li>RAG</li>
-<li>assistentes de IA</li>
-<li>geracao futura de UI sob demanda</li>
-</ul>
-<h2 id="regra-central">Regra central</h2>
-<p>Texto semantico e contrato de produto.</p>
-<p>Nao trate <code>description</code> como legenda tecnica, traducao do
-nome do campo, comentario cosmetico ou texto gerado por heuristica. A
-descricao deve explicar o que o elemento representa no dominio, em qual
-contexto e usado, quais limites tem e como se relaciona com o contrato
-real publicado pelo recurso.</p>
-<h2 id="contrato-estrutural-vs-texto-semantico">Contrato estrutural vs
-texto semantico</h2>
-<p>O texto semantico nao muda a fonte da verdade estrutural.</p>
-<p>No baseline atual:</p>
-<ul>
-<li><code>/schemas/filtered</code> e a fonte estrutural canonica de
-request e response.</li>
-<li><code>/schemas/catalog</code> resume operacoes e liga para schemas
-filtrados; serve a discovery documental e a indexacao (por exemplo
-RAG).</li>
-<li><code>/schemas/surfaces</code> publica discovery semantico de
-experiencias de UI.</li>
-<li><code>/schemas/actions</code> publica discovery semantico de
-comandos de negocio.</li>
-<li><code>/schemas/domain</code> agrega vocabulario de dominio derivado
-das fontes acima, em formato orientado a runtime, RAG e LLMs; nao
-substitui o filtrado nem os catalogos de surface/action.</li>
-<li><code>GET /{resource}/capabilities</code> e
-<code>GET /{resource}/{id}/capabilities</code> agregam disponibilidade
-operacional (operacoes canonicas, surfaces e actions referenciadas); nao
-publicam um payload paralelo ao contrato HTTP.</li>
-</ul>
-<h3 id="mapa-rapido-de-superficies">Mapa rapido de superficies</h3>
+<p>Como ler este guia:</p>
 <table>
 <colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
+<col style="width: 50%" />
+<col style="width: 50%" />
 </colgroup>
 <thead>
 <tr>
-<th>Superficie</th>
-<th>Papel principal</th>
-<th>Consumo tipico</th>
+<th>Se você quer</th>
+<th>Vá para</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>/schemas/filtered</code></td>
-<td>Fragmento estrutural da operacao + <code>x-ui</code></td>
-<td>UI dinamica, validacao de forma, hosts que hidratam schema para
-IA</td>
+<td>Entender por que o texto importa</td>
+<td><a
+href="#1-o-problema-uma-pergunta-que-o-sistema-não-consegue-responder">1.
+O problema</a></td>
 </tr>
 <tr>
-<td><code>/schemas/catalog</code></td>
-<td>Lista enxuta de endpoints com links para o filtrado</td>
-<td>Discovery, indice documental, pipelines RAG</td>
+<td>Começar a escrever agora</td>
+<td><a href="#2-as-três-regras-essenciais">2. As três regras
+essenciais</a> e <a href="#3-antes-e-depois-um-recurso-completo">3.
+Antes e depois</a></td>
 </tr>
 <tr>
-<td><code>/schemas/surfaces</code></td>
-<td>Metadados de experiencia apontando para operacao e schema
-canonicos</td>
-<td>Navegacao semantica, discovery de UI</td>
+<td>Preencher uma annotation específica</td>
+<td><a href="#5-como-preencher-cada-annotation">5. Como preencher cada
+annotation</a></td>
 </tr>
 <tr>
-<td><code>/schemas/actions</code></td>
-<td>Metadados de comando apontando para operacao e schemas
-canonicos</td>
-<td>Discovery de workflow</td>
+<td>Revisar o trabalho de alguém</td>
+<td><a href="#7-lista-de-verificação">7. Lista de verificação</a></td>
 </tr>
 <tr>
-<td><code>/schemas/domain</code></td>
-<td>Nos, arestas, evidencias e glossario derivados</td>
-<td>Assistencia semantica, politicas, ingestao em stores de
-conhecimento</td>
-</tr>
-<tr>
-<td><code>.../capabilities</code></td>
-<td>Snapshot de disponibilidade agregada</td>
-<td>Clientes que precisam saber o que e permitido no contexto</td>
+<td>Saber de onde o texto sai e para onde vai</td>
+<td><a href="#6-referência-de-onde-o-texto-sai-e-para-onde-vai">6.
+Referência</a></td>
 </tr>
 </tbody>
 </table>
-<h3 id="pipeline-de-origem-visao-de-implementacao">Pipeline de origem
-(visao de implementacao)</h3>
-<p>Em alto nivel: Springdoc gera o OpenAPI por <strong>grupo</strong>; o
-starter obtem e cacheia esse JSON (<code>OpenApiDocumentService</code>),
-resolve a operacao canonica (<code>CanonicalOperationResolver</code>) e
-deriva URLs e IDs de schema alinhados ao filtrado
-(<code>SchemaReferenceResolver</code>). As annotations Praxis em metodos
-reais alimentam registries que expoem surfaces e actions. O catalogo de
-dominio junta esse material com propriedades do schema OpenAPI (por
-exemplo <code>description</code> de campos). Ao revisar texto, pense em
-<strong>onde ele entra nesse grafo</strong>, nao apenas no Swagger
-UI.</p>
-<h3 id="fallback-automatico-em-schemascatalog">Fallback automatico em
-<code>/schemas/catalog</code></h3>
-<p>Se <code>summary</code> ou <code>description</code> da operacao
-OpenAPI estiverem vazios, o starter preenche valores genericos a partir
-do verbo HTTP e do path (por exemplo resumos do tipo “Filtrar X” ou
-“Endpoint para …”). Isso <strong>nao</strong> e neutro: entra no mesmo
-payload usado para discovery e pode competir com texto curado em buscas.
-Prefira sempre <code>@Operation(summary=..., description=...)</code>
-conscientes.</p>
-<h3 id="o-que-o-snapshot-de-capabilities-carrega">O que o snapshot de
-<code>capabilities</code> carrega</h3>
-<p>O snapshot agrega <strong>disponibilidade</strong>: operacoes
-canonicas, surfaces e actions. Titulos e descricoes uteis para humanos e
-IA costumam vir dos itens de surface e action embutidos, nao de um campo
-isolado inventado no conceito de capability. Melhorar
-<code>@UiSurface</code>, <code>@WorkflowAction</code> e
-<code>@Operation</code> melhora o que esse endpoint devolve em
-conjunto.</p>
-<p>Consequencias:</p>
-<ul>
-<li>Nunca documente uma <code>surface</code> ou <code>action</code> como
-se ela tivesse payload proprio paralelo.</li>
-<li>Nunca use <code>description</code> para prometer campo, request,
-response ou efeito que nao existe no endpoint real.</li>
-<li>Nunca trate <code>/schemas/catalog</code>,
-<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
-<code>/schemas/domain</code> ou <code>capabilities</code> como
-substitutos de <code>/schemas/filtered</code>.</li>
-<li>Sempre escreva textos que ajudam discovery sem redefinir
-contrato.</li>
-</ul>
-<h2 id="fontes-obrigatorias-antes-de-escrever">Fontes obrigatorias antes
-de escrever</h2>
-<p>Antes de preencher ou revisar annotations, leia o recurso real.</p>
-<p>No minimo:</p>
+<p>Os termos em inglês usados aqui estão no <a
+href="#glossário">Glossário</a>.</p>
+<h2 id="o-problema-uma-pergunta-que-o-sistema-não-consegue-responder">1.
+O problema: uma pergunta que o sistema não consegue responder</h2>
+<p>Uma gestora de RH abre o assistente da aplicação e escreve:</p>
+<blockquote>
+<p>Quero investigar servidores da saúde que tiveram aumento superior a
+30% sem movimentação funcional nos últimos 3 meses.</p>
+</blockquote>
+<p>O assistente não conhece o banco de dados nem o código. Ele conhece o
+que a aplicação publica sobre si mesma: as operações, os campos, os
+filtros e os textos que descrevem cada um. Para responder, ele precisa
+de três coisas:</p>
 <ol type="1">
-<li>Controller e metodo HTTP real.</li>
+<li>Achar a operação certa entre centenas.</li>
+<li>Entender que “saúde” corresponde a um valor de filtro.</li>
+<li>Saber que existe um filtro para “sem movimentação funcional”.</li>
+</ol>
+<p>Agora veja o que ele encontra quando os textos não foram escritos. Os
+paths e os campos abaixo são ilustrativos; os textos padrão são os que o
+starter publica hoje.</p>
+<h3 id="o-que-o-assistente-lê-quando-ninguém-escreveu">O que o
+assistente lê quando ninguém escreveu</h3>
+<p>Toda operação herdada das classes-base do starter já chega com um
+texto padrão. No catálogo de operações, a consulta de vínculos aparece
+assim:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;path&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/pessoal/vinculos/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;method&quot;</span><span class="fu">:</span> <span class="st">&quot;POST&quot;</span><span class="fu">,</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;summary&quot;</span><span class="fu">:</span> <span class="st">&quot;Filtrar registros&quot;</span><span class="fu">,</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;description&quot;</span><span class="fu">:</span> <span class="st">&quot;Aplica filtros aos registros com paginacao.&quot;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>A consulta de folhas de pagamento aparece com o mesmo
+<code>summary</code> e a mesma <code>description</code>. A de
+dependentes também. E a de cargos. O assistente recebe centenas de
+operações chamadas “Filtrar registros” e precisa adivinhar qual
+serve.</p>
+<p>Quando ele abre os campos de filtro, encontra descrições como
+estas:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Lotação.&quot;</span><span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Long</span> lotacaoId<span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Sem homologação.&quot;</span><span class="op">)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Boolean</span> semHomologacaoEstagio<span class="op">;</span></span></code></pre></div>
+<p>Nada ali diz que “saúde” é um tipo de unidade, nem que o segundo
+campo prova a ausência de um evento. O assistente responde errado, ou
+desiste.</p>
+<h3 id="o-que-muda-quando-alguém-escreve">O que muda quando alguém
+escreve</h3>
+<p>Com os textos escritos, o mesmo percurso fica assim:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;path&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/pessoal/vinculos/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;method&quot;</span><span class="fu">:</span> <span class="st">&quot;POST&quot;</span><span class="fu">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;summary&quot;</span><span class="fu">:</span> <span class="st">&quot;Filtrar vínculos por lotação, categoria e situação funcional&quot;</span><span class="fu">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;description&quot;</span><span class="fu">:</span> <span class="st">&quot;Lista vínculos funcionais por servidor, lotação, tipo de unidade, categoria e datas de exercício para conferência cadastral e investigação de movimentações.&quot;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Tipo da unidade de lotação do vínculo. Valores aceitos: &quot;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="st">&quot;UNIDADE_SAUDE, ESCOLA, ADMINISTRATIVA. Use para recortar servidores &quot;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="st">&quot;por área de atuação, como saúde ou educação.&quot;</span><span class="op">)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">String</span> tipoSetor<span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Quando verdadeiro, retorna apenas vínculos cujo estágio &quot;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="st">&quot;probatório ainda não foi homologado. Audita a omissão do ato de &quot;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> <span class="st">&quot;homologação.&quot;</span><span class="op">)</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Boolean</span> semHomologacaoEstagio<span class="op">;</span></span></code></pre></div>
+<p>Agora o assistente consegue ligar “saúde” a
+<code>UNIDADE_SAUDE</code> e sabe qual filtro prova uma ausência.
+Nenhuma linha de lógica mudou. Só o texto.</p>
+<h3 id="onde-o-seu-texto-vai-parar">Onde o seu texto vai parar</h3>
+<p>O texto que você escreve em uma annotation não fica só no Swagger.
+Ele é lido em pelo menos cinco lugares:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>O que você escreve</th>
+<th>Onde aparece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@Operation(summary, description)</code></td>
+<td>OpenAPI e <code>/schemas/catalog</code>. O
+<code>praxis-config-starter</code> junta método, path,
+<code>summary</code>, <code>description</code>, <code>operationId</code>
+e tags no texto que indexa para busca semântica</td>
+</tr>
+<tr>
+<td><code>@UiSurface(title, description)</code></td>
+<td><code>/schemas/surfaces</code> e <code>capabilities</code>. No
+runtime Angular, a <code>description</code> vira o subtítulo da tela
+aberta e é enviada ao assistente para escolher entre surfaces
+parecidas</td>
+</tr>
+<tr>
+<td><code>@WorkflowAction(title, description)</code></td>
+<td><code>/schemas/actions</code> e <code>capabilities</code>. No
+runtime Angular, a <code>description</code> é a dica exibida no botão da
+ação</td>
+</tr>
+<tr>
+<td><code>@ResourceIntent(title, description)</code></td>
+<td>Lido pelo agente do <code>praxis-config-starter</code> para listar
+as mutações disponíveis</td>
+</tr>
+<tr>
+<td><code>@Schema(description)</code></td>
+<td><code>/schemas/filtered</code> e os nós de
+<code>/schemas/domain</code>, que também são indexados para busca
+semântica</td>
+</tr>
+</tbody>
+</table>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Texto semântico é contrato de produto.</strong></p>
+</blockquote>
+<p>Não trate <code>description</code> como legenda técnica, tradução do
+nome do campo, comentário cosmético ou texto gerado por heurística. A
+descrição deve explicar o que o elemento representa no domínio, em qual
+contexto é usado, quais limites tem e como se relaciona com o contrato
+real publicado pelo recurso.</p>
+<h2 id="as-três-regras-essenciais">2. As três regras essenciais</h2>
+<p>Se você só puder guardar três coisas deste guia, guarde estas.</p>
+<h3 id="regra-1-leia-o-recurso-antes-de-escrever">Regra 1: leia o
+recurso antes de escrever</h3>
+<p>Antes de preencher ou revisar annotations, leia o recurso real. No
+mínimo:</p>
+<ol type="1">
+<li>Controller e método HTTP real.</li>
 <li>DTO de request.</li>
 <li>DTO de response.</li>
 <li>FilterDTO, quando existir.</li>
-<li>Entidade ou view/projecao.</li>
-<li>Service ou regra de negocio relevante.</li>
+<li>Entidade ou projeção de leitura.</li>
+<li>Service ou regra de negócio relevante.</li>
 <li>Relacionamentos expostos por <code>...Id</code>, campos
 desnormalizados e options.</li>
-<li>Constraints de validacao.</li>
-<li>Anotacoes de UI, governanca, filtro, analytics ou workflow ja
+<li>Constraints de validação.</li>
+<li>Annotations de UI, governança, filtro, analytics ou workflow já
 existentes.</li>
 </ol>
-<p>Se a descricao nao pode ser defendida a partir dessas fontes, ela nao
-deve ser escrita como fato.</p>
-<h2 id="o-que-nunca-fazer">O que nunca fazer</h2>
-<p>Nao gere descricoes em lote a partir de:</p>
+<p>O texto é uma afirmação sobre o que o sistema faz. Só quem leu o
+código pode fazer essa afirmação.</p>
+<h3 id="regra-2-escreva-o-negócio-não-a-técnica">Regra 2: escreva o
+negócio, não a técnica</h3>
+<p>O path, o verbo HTTP, a paginação e o schema já aparecem no contrato
+técnico. O texto semântico explica o motivo de negócio.</p>
+<p>Prefira:</p>
+<pre class="text"><code>Filtrar folhas por competência, colaborador e valores financeiros</code></pre>
+<p>Evite:</p>
+<pre class="text"><code>Executar POST /filter com paginação</code></pre>
+<h3 id="regra-3-não-invente">Regra 3: não invente</h3>
+<p>Se a descrição não pode ser defendida a partir das fontes da Regra 1,
+ela não deve ser escrita como fato.</p>
+<p>Boa descrição:</p>
+<pre class="text"><code>Lista folhas de pagamento por funcionário, ano, mês, data de pagamento, salário
+bruto, descontos e salário líquido para conferência mensal, fechamento
+financeiro e acompanhamento operacional da folha.</code></pre>
+<p>Descrição ruim:</p>
+<pre class="text"><code>Lista folhas para auditoria completa, compliance trabalhista, provisões,
+benefícios e gestão bancária.</code></pre>
+<p>A segunda parece mais executiva, mas introduz temas que podem não
+estar no DTO, no filtro ou no service. Um assistente que confiar nela
+vai prometer ao usuário algo que a operação não entrega.</p>
+<p>Quando você não souber o que um campo ou uma operação faz, não
+preencha com um palpite. Pergunte a quem conhece o domínio e registre a
+pendência. Um texto ausente é detectável; um texto falso, não.</p>
+<h2 id="antes-e-depois-um-recurso-completo">3. Antes e depois: um
+recurso completo</h2>
+<p>O exemplo abaixo é ilustrativo. Ele usa o domínio de folha de
+pagamento, o mesmo dos outros guias, para mostrar todas as annotations
+de um recurso sendo escritas juntas.</p>
+<h3 id="antes">Antes</h3>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FOLHAS_PAGAMENTO</span><span class="op">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.folhas-pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Folhas&quot;</span><span class="op">,</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Recurso de folhas.&quot;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span><span class="kw">...</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/agenda-pagamento&quot;</span><span class="op">)</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>summary <span class="op">=</span> <span class="st">&quot;Atualizar dados&quot;</span><span class="op">)</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;form2&quot;</span><span class="op">,</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Editar&quot;</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;</span> <span class="fu">reagendar</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/aprovar-eventos&quot;</span><span class="op">)</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>summary <span class="op">=</span> <span class="st">&quot;Executar action&quot;</span><span class="op">)</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;action1&quot;</span><span class="op">,</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Aprovar&quot;</span><span class="op">,</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>            successMessage <span class="op">=</span> <span class="st">&quot;Folha fechada, contabilizada e enviada ao banco.&quot;</span></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>AprovacaoEventosResponseDTO<span class="op">&gt;</span> <span class="fu">aprovarEventos</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;DTO de folha.&quot;</span><span class="op">)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoResponseDTO <span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de pagamento.&quot;</span><span class="op">)</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataPagamento<span class="op">;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>O que está errado, ponto a ponto:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Trecho</th>
+<th>Problema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description = "Recurso de folhas."</code></td>
+<td>Repete o título. Não diz o que o recurso contém</td>
+</tr>
+<tr>
+<td><code>summary = "Atualizar dados"</code></td>
+<td>Serviria para qualquer operação de qualquer recurso</td>
+</tr>
+<tr>
+<td>Sem <code>description</code> no <code>@Operation</code></td>
+<td>O catálogo publica o fallback “Endpoint para atualizar dados”</td>
+</tr>
+<tr>
+<td><code>id = "form2"</code>, <code>id = "action1"</code></td>
+<td>O id expressa ordem de criação, não significado</td>
+</tr>
+<tr>
+<td><code>title = "Editar"</code></td>
+<td>Não diz o quê</td>
+</tr>
+<tr>
+<td>Sem <code>description</code> na surface e na action</td>
+<td>O botão da ação fica sem dica própria e a tela sem subtítulo
+próprio</td>
+</tr>
+<tr>
+<td><code>successMessage = "Folha fechada, contabilizada e enviada ao banco."</code></td>
+<td>Promete três efeitos. O service só aprova eventos</td>
+</tr>
+<tr>
+<td><code>"DTO de folha."</code>, <code>"Data de pagamento."</code></td>
+<td>Repetem o nome da classe e do campo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="depois">Depois</h3>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FOLHAS_PAGAMENTO</span><span class="op">,</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.folhas-pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Folhas de pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Folhas mensais por funcionário, com valores consolidados, descontos e data de pagamento.&quot;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span><span class="kw">...</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/agenda-pagamento&quot;</span><span class="op">)</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Reagendar a data de pagamento de uma folha&quot;</span><span class="op">,</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Altera a data operacional de pagamento de uma folha ainda não paga para alinhamento com tesouraria e fechamento financeiro.&quot;</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Reagendar pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Permite ajustar a data operacional de pagamento da folha para alinhamento com tesouraria, fechamento financeiro e comunicação interna.&quot;</span><span class="op">,</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>            intent <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;</span> <span class="fu">reagendar</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/aprovar-eventos&quot;</span><span class="op">)</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Aprovar eventos pendentes de folha em lote&quot;</span><span class="op">,</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Aprova os eventos de folha selecionados e retorna totais e resultado por item para fechamento de competência e tratamento de falhas parciais.&quot;</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;aprovar-eventos&quot;</span><span class="op">,</span></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Aprovar eventos pendentes&quot;</span><span class="op">,</span></span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Executa a transição de aprovação para eventos de folha selecionados, retornando totais e resultado por item para apoiar fechamento de competência, conferência financeira e tratamento de falhas parciais.&quot;</span><span class="op">,</span></span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>            successMessage <span class="op">=</span> <span class="st">&quot;Eventos pendentes aprovados com sucesso.&quot;</span></span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>AprovacaoEventosResponseDTO<span class="op">&gt;</span> <span class="fu">aprovarEventos</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Folha mensal de um funcionário: competência, valores consolidados, descontos, salário líquido e data de pagamento.&quot;</span><span class="op">)</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoResponseDTO <span class="op">{</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data em que o pagamento da folha está programado ou foi efetuado; referência para conciliação com tesouraria.&quot;</span><span class="op">)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataPagamento<span class="op">;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>O que cada mudança resolve:</p>
 <ul>
-<li><code>@UISchema(label = "...")</code></li>
-<li>nomes de propriedade em camelCase</li>
-<li>nomes de metodo</li>
-<li>nomes de endpoint</li>
-<li>sinonimos genericos</li>
-<li>listas fixas de palavras-chave por dominio</li>
+<li><strong><code>@ApiResource.description</code></strong> agora diz o
+que o recurso contém.</li>
+<li><strong><code>summary</code></strong> diferencia a operação das
+outras do mesmo recurso.</li>
+<li><strong><code>description</code> do <code>@Operation</code></strong>
+substitui o fallback do catálogo e entra na busca semântica com
+vocabulário real.</li>
+<li><strong><code>id</code></strong> virou um nome estável e com
+significado, em português, porque é um id de domínio.</li>
+<li><strong><code>description</code> da surface e da action</strong> dão
+subtítulo à tela e dica ao botão da ação.</li>
+<li><strong><code>successMessage</code></strong> promete só o que o
+service garante.</li>
+<li><strong><code>@Schema.description</code></strong> explica o papel do
+contrato e do campo.</li>
 </ul>
-<p>Esse padrao produz texto aparentemente rico, mas semanticamente
-fraco. Ele degrada OpenAPI, catalogos, RAG e assistentes, porque aumenta
-o vocabulario sem aumentar a verdade de dominio.</p>
-<h2 id="principios-de-redacao">Principios de redacao</h2>
-<h3 id="preserve-resourcekey-como-identidade-semantica">0. Preserve
-<code>resourceKey</code> como identidade semantica</h3>
-<p>Antes de redigir annotations do recurso, confira se o
-<code>resourceKey</code> representa a semantica canonica do recurso, nao
-apenas a URL.</p>
-<p>Exemplo:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FUNCIONARIOS</span><span class="op">,</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.funcionarios&quot;</span><span class="op">,</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Funcionarios&quot;</span><span class="op">,</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Pessoas contratadas, seus vinculos e dados funcionais governados pelo dominio de RH.&quot;</span><span class="op">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span><span class="op">,</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Pessoas e RH&quot;</span><span class="op">,</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Contexto de pessoas, vinculos, folha e operacao de RH.&quot;</span><span class="op">,</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;diversity_3&quot;</span><span class="op">,</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;people&quot;</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
-<p>O <code>resourcePath</code> pode mudar por roteamento, versao
-operacional ou reorganizacao de paths. O <code>resourceKey</code> so
-deve mudar quando a identidade semantica do recurso mudar.</p>
+<p>Cada texto do “depois” só pode ser escrito por quem leu o service. É
+por isso que a Regra 1 vem primeiro.</p>
+<h2 id="princípios-de-redação">4. Princípios de redação</h2>
+<h3 id="preserve-resourcekey-como-identidade-semântica">4.1 Preserve
+<code>resourceKey</code> como identidade semântica</h3>
+<p>Antes de redigir as annotations do recurso, confira se o
+<code>resourceKey</code> representa a semântica canônica do recurso, e
+não apenas a URL.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FUNCIONARIOS</span><span class="op">,</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.funcionarios&quot;</span><span class="op">,</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Funcionários&quot;</span><span class="op">,</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Pessoas contratadas, seus vínculos e dados funcionais governados pelo domínio de RH.&quot;</span><span class="op">,</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span><span class="op">,</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Pessoas e RH&quot;</span><span class="op">,</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Contexto de pessoas, vínculos, folha e operação de RH.&quot;</span><span class="op">,</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;diversity_3&quot;</span><span class="op">,</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;people&quot;</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+<p>O path do recurso pode mudar por roteamento, versão operacional ou
+reorganização. O <code>resourceKey</code> só deve mudar quando a
+identidade semântica do recurso mudar.</p>
 <p>Isso importa porque <code>@ResourceIntent</code>,
 <code>@UiSurface</code>, <code>@WorkflowAction</code>,
 <code>/schemas/surfaces</code>, <code>/schemas/actions</code> e
-<code>capabilities</code> usam essa identidade para discovery.</p>
+<code>capabilities</code> usam essa identidade para descoberta.</p>
 <p><code>@ApiGroup</code> publica a identidade visual e textual do
-bounded context em <code>/schemas/catalog.groupVisual</code>.
+contexto de negócio em <code>/schemas/catalog.groupVisual</code>.
 <code>@ApiResource</code> publica a identidade do recurso em
-<code>resourceVisual</code>. Use esses campos para decisoes semanticas
-de discovery; deixe cor exata, gradiente e layout para o runtime
+<code>resourceVisual</code>. Use esses campos para decisões semânticas
+de descoberta; deixe cor exata, gradiente e layout para o runtime
 oficial.</p>
-<h3 id="escreva-a-acao-de-negocio-nao-a-tecnica-http">1. Escreva a acao
-de negocio, nao a tecnica HTTP</h3>
-<p>Prefira:</p>
-<pre class="text"><code>Filtrar folhas por competencia, colaborador e valores financeiros</code></pre>
-<p>Evite:</p>
-<pre class="text"><code>Executar POST /filter com paginacao</code></pre>
-<p>O path, verbo HTTP, paginacao e schema ja aparecem no contrato
-tecnico. O texto semantico deve explicar o motivo de negocio.</p>
-<h3 id="seja-especifico-sem-inventar-regra">2. Seja especifico sem
-inventar regra</h3>
-<p>Boa descricao:</p>
-<pre class="text"><code>Lista folhas de pagamento por funcionario, ano, mes, data de pagamento, salario
-bruto, descontos e salario liquido para conferencia mensal, fechamento
-financeiro e acompanhamento operacional da folha.</code></pre>
-<p>Descricao ruim:</p>
-<pre class="text"><code>Lista folhas para auditoria completa, compliance trabalhista, provisoes,
-beneficios e gestao bancaria.</code></pre>
-<p>A segunda pode ate parecer executiva, mas introduz temas que podem
-nao estar no DTO, no filtro ou no service.</p>
-<h3 id="nao-polua-busca-semantica-com-negacoes-fora-de-escopo">3. Nao
-polua busca semantica com negacoes fora de escopo</h3>
-<p>Evite descricoes como:</p>
-<pre class="text"><code>Atualiza contato sem alterar salario, cargo, departamento, lotacao ou vinculo.</code></pre>
-<p>Mesmo sendo uma negacao, a descricao adiciona <code>salario</code>,
-<code>cargo</code>, <code>departamento</code>, <code>lotacao</code> e
-<code>vinculo</code> ao contexto semantico da operacao. Um LLM ou
-buscador vetorial pode recuperar essa operacao para pedidos que nao
+<h3 id="não-polua-a-busca-semântica-com-negações-fora-de-escopo">4.2 Não
+polua a busca semântica com negações fora de escopo</h3>
+<p>Evite descrições como:</p>
+<pre class="text"><code>Atualiza contato sem alterar salário, cargo, departamento, lotação ou vínculo.</code></pre>
+<p>Mesmo sendo uma negação, a descrição adiciona <code>salário</code>,
+<code>cargo</code>, <code>departamento</code>, <code>lotação</code> e
+<code>vínculo</code> ao contexto semântico da operação. Um LLM ou
+buscador vetorial pode recuperar essa operação para pedidos que não
 dizem respeito a ela.</p>
 <p>Prefira:</p>
-<pre class="text"><code>Atualiza dados de contato e apresentacao do colaborador para manter canais de
-comunicacao, identificacao visual e informacoes cadastrais de perfil.</code></pre>
-<h3 id="use-o-vocabulario-real-do-contrato">4. Use o vocabulario real do
-contrato</h3>
-<p>Se o DTO possui <code>ativo</code>, nao escreva <code>status</code>
-como se houvesse um enum de status. Use <code>situacao ativa</code>,
+<pre class="text"><code>Atualiza dados de contato e apresentação do colaborador para manter canais de
+comunicação, identificação visual e informações cadastrais de perfil.</code></pre>
+<p>Diga qual parte do recurso a operação mantém. Não liste o que ela não
+toca.</p>
+<h3 id="use-o-vocabulário-real-do-contrato">4.3 Use o vocabulário real
+do contrato</h3>
+<p>Se o DTO possui <code>ativo</code>, não escreva <code>status</code>
+como se houvesse um enum de status. Use <code>situação ativa</code>,
 <code>indicador ativo</code> ou <code>flag de atividade</code>, conforme
-o dominio.</p>
+o domínio.</p>
 <p>Se o DTO possui <code>pago: Boolean</code>, prefira
-<code>situacao de pagamento</code> ou
-<code>indicador de liquidacao</code>, nao
-<code>workflow de pagamento</code>, a menos que exista fluxo real.</p>
-<h3 id="preserve-a-fronteira-entre-resource-surface-e-action">5.
+<code>situação de pagamento</code> ou
+<code>indicador de liquidação</code>, e não
+<code>workflow de pagamento</code>, a menos que exista um fluxo
+real.</p>
+<h3 id="preserve-a-fronteira-entre-resource-surface-e-action">4.4
 Preserve a fronteira entre resource, surface e action</h3>
 <ul>
-<li><code>resource</code> define payload e schema.</li>
-<li><code>@ResourceIntent</code> nomeia uma intencao parcial ainda
-resource-oriented.</li>
-<li><code>@UiSurface</code> descreve uma experiencia de UI descoberta
+<li>O recurso define payload e schema.</li>
+<li><code>@ResourceIntent</code> nomeia uma escrita parcial do próprio
+recurso.</li>
+<li><code>@UiSurface</code> descreve uma experiência de UI descoberta
 semanticamente.</li>
-<li><code>@WorkflowAction</code> descreve comando explicito de
-negocio.</li>
-<li><code>capabilities</code> agrega disponibilidade; nao redefine
+<li><code>@WorkflowAction</code> descreve um comando explícito de
+negócio.</li>
+<li><code>capabilities</code> agrega disponibilidade; não redefine
 contrato.</li>
 </ul>
-<p>Nao use uma <code>surface</code> para esconder action. Nao use
-<code>WorkflowAction</code> para rotular operacoes basicas de cadastro.
-Nao descreva <code>capability</code> como se fosse fonte de payload.</p>
-<h3 id="escreva-em-linguagem-de-dominio">6. Escreva em linguagem de
-dominio</h3>
-<p>Evite termos internos quando houver termo de negocio:</p>
+<p>Não use uma surface para esconder uma action. Não use
+<code>@WorkflowAction</code> para rotular operações básicas de cadastro.
+Não descreva uma capability como se fosse fonte de payload.</p>
+<p>Um mesmo método não deve ter <code>@UiSurface</code> e
+<code>@WorkflowAction</code>. O starter trata isso como conflito: por
+padrão registra um aviso, e com
+<code>praxis.metadata.validation.surface-workflow-conflict=FAIL</code>
+impede a inicialização.</p>
+<p>Para decidir qual dos três usar, consulte o <a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04</a>.</p>
+<h3 id="escreva-em-linguagem-de-domínio">4.5 Escreva em linguagem de
+domínio</h3>
+<p>Nos textos publicados, evite termos internos quando houver termo de
+negócio:</p>
 <table>
 <thead>
 <tr>
@@ -645,7 +836,7 @@ dominio</h3>
 <tbody>
 <tr>
 <td>endpoint</td>
-<td>operacao, consulta, comando</td>
+<td>operação, consulta, comando</td>
 </tr>
 <tr>
 <td>payload</td>
@@ -653,7 +844,7 @@ dominio</h3>
 </tr>
 <tr>
 <td>lookup</td>
-<td>selecao, busca, catalogo, opcoes</td>
+<td>seleção, busca, catálogo, opções</td>
 </tr>
 <tr>
 <td>dashboard</td>
@@ -661,78 +852,178 @@ dominio</h3>
 </tr>
 <tr>
 <td>surface</td>
-<td>experiencia, formulario, visao, area de trabalho</td>
+<td>experiência, formulário, visão, área de trabalho</td>
 </tr>
 <tr>
 <td>CRUD</td>
-<td>cadastro, manutencao, consulta, remocao</td>
+<td>cadastro, manutenção, consulta, remoção</td>
 </tr>
 </tbody>
 </table>
-<p>Use termos tecnicos apenas quando eles fazem parte do contrato
-publico ou quando a precisao tecnica e necessaria.</p>
-<h3 id="mantenha-pt-br-consistente">7. Mantenha PT-BR consistente</h3>
-<p>Use acentos e portugues correto em textos publicos. O contrato pode
-conter nomes tecnicos em ingles (<code>resourceKey</code>,
-<code>id</code>, enum, path), mas <code>title</code>,
-<code>summary</code> e <code>description</code> devem ser escritos como
-documentacao de produto.</p>
+<p>Use termos técnicos apenas quando fizerem parte do contrato público
+ou quando a precisão técnica for necessária.</p>
+<h3 id="escreva-em-português-correto-com-acentos">4.6 Escreva em
+português correto, com acentos</h3>
+<p><code>title</code>, <code>summary</code>, <code>description</code>,
+<code>label</code>, <code>helpText</code> e <code>successMessage</code>
+são textos de produto. Escreva-os em PT-BR, com acentos e cedilha.</p>
+<p>A falta de acento não é só estética. “Não e salário” não significa
+“não é salário”, e uma busca por “situação” pode não encontrar
+“situacao”.</p>
 <h3
-id="habilite-investigacoes-operacionais-complexas-operational_investigation-com-vocabulario-humano-e-predicados-de-ausencia">8.
-Habilite investigacoes operacionais complexas
-(<code>operational_investigation</code>) com vocabulario humano e
-predicados de ausencia</h3>
-<p>Quando um operador ou gestor pergunta ao assistente de IA algo como
-<em>“quero investigar servidores da saude que tiveram aumento superior a
-30% sem movimentacao funcional nos ultimos 3 meses”</em>, o motor de
-grounding (<code>api_metadata</code> + <code>/schemas/filtered</code> +
-<code>/schemas/domain</code>) depende de tres propriedades no contrato
-publicado:</p>
-<ol type="1">
-<li><strong>Vocabulario humano nos filtros relacionais de organizacao e
-classificacao:</strong> um usuario nunca pergunta por
-<code>setor = "03.01.01"</code> ou <code>companyCode = 1</code>. O
-<code>FilterDTO</code> precisa publicar filtros relacionais sobre nomes
-legiveis, tipos de unidade e categorias de negocio
-(<code>lotacao.nome</code>, <code>lotacao.tipoSetor</code>,
-<code>vinculo.categoria</code>, <code>cargoEntidade.nome</code>) e
-descrever explicitamente no <code>@Schema(description = ...)</code> os
-valores de dominio aceitos (ex.: <code>SAUDE</code>,
-<code>MAGISTERIO</code>, <code>GUARDA_MUNICIPAL</code>,
-<code>UNIDADE_SAUDE</code>, <code>ESCOLA</code>) para que o RAG e o
-planejador da LLM saibam traduzir a linguagem natural em predicados
-exatos;</li>
-<li><strong>Predicados explicitos de ausencia, omissao ou estagnacao
-(<code>IS_NULL</code>, <code>IS_FALSE</code>, janelas
-anti-evento):</strong> alem de janelas positivas
-(<code>IN_LAST_DAYS</code>, <code>IN_NEXT_DAYS</code>), documente
-claramente os filtros que provam a <em>ausencia</em> de um evento ou
-estado (ex.: <code>semHomologacaoEstagio</code>,
-<code>semSubstitutoDesignado</code>, <code>semParcelaProgramada</code>,
-<code>diasSemMovimentacaoFuncionalMin</code>), explicando no
-<code>@Schema(description)</code> qual omissao ou inatividade aquele
-filtro audita;</li>
-<li><strong>Projecoes analiticas cross-domain
-(<code>Radar*</code>):</strong> perguntas que cruzam multiplos
-subdominios com calculos agregados ou temporais devem ser atendidas por
-recursos read-only consolidados
-(<code>AbstractReadOnlyResourceController</code>) cujo
-<code>@Schema(description)</code> no DTO e na operacao
-<code>/filter</code> declare explicitamente as dimensoes cruzadas, os
-indicadores pre-calculados (<code>@ResourceFact</code>) e as projecoes
-analiticas (<code>@UiAnalytics</code>).</li>
-</ol>
-<h2 id="como-preencher-operation">Como preencher
-<code>@Operation</code></h2>
-<h3 id="summary"><code>summary</code></h3>
-<p>O <code>summary</code> deve ser curto, orientado a acao e especifico
-o bastante para diferenciar operacoes semelhantes.</p>
+id="identificadores-reservados-em-inglês-de-domínio-em-português">4.7
+Identificadores: reservados em inglês, de domínio em português</h3>
+<p>Ids não são texto de produto. São chaves estáveis, usadas por telas,
+políticas e configurações salvas.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tipo de id</th>
+<th>Idioma</th>
+<th>Exemplos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reservados da plataforma</td>
+<td>Inglês, com significado fixo</td>
+<td><code>list</code>, <code>detail</code>, <code>create</code>,
+<code>edit</code>, <code>duplicate-draft</code></td>
+</tr>
+<tr>
+<td>De domínio, criados pelo host</td>
+<td>Português, minúsculas, sem acento, com hífen</td>
+<td><code>agenda-pagamento</code>, <code>aprovar-eventos</code>,
+<code>historico-folha</code></td>
+</tr>
+</tbody>
+</table>
+<p>Regras:</p>
+<ul>
+<li>Use um id reservado só com o significado que a plataforma dá a ele.
+O host pode declarar a própria surface <code>detail</code>, por exemplo,
+mas ela precisa ser o detalhe do item. O runtime Angular reconhece a
+criação pelo valor <code>create</code> em <code>id</code>,
+<code>intent</code>, <code>operationId</code> ou <code>tags</code>.</li>
+<li>Os valores reservados valem também para <code>intent</code> e
+<code>tags</code>. Não os traduza.</li>
+<li>Não renomeie um id de domínio que já está publicado. Trocar o idioma
+de um id existente quebra telas, configurações e políticas que o
+referenciam.</li>
+<li>Não use acento nem cedilha em ids, mesmo em português.</li>
+</ul>
+<h3 id="tamanho">4.8 Tamanho</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Texto</th>
+<th>Orientação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code> de <code>@UISchema</code></td>
+<td>Até 36 caracteres, sem ponto final. O revisor aponta rótulos maiores
+ou terminados em ponto</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>Poucas palavras, sem ponto final</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td>Uma frase curta, sem ponto final</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>De uma a três frases</td>
+</tr>
+<tr>
+<td><code>successMessage</code></td>
+<td>Uma frase</td>
+</tr>
+</tbody>
+</table>
+<p>Se a <code>description</code> precisar de mais de três frases, é
+sinal de que a operação faz coisas demais ou de que o texto está
+explicando a implementação.</p>
+<h2 id="como-preencher-cada-annotation">5. Como preencher cada
+annotation</h2>
+<p>A tabela resume o que é obrigatório neste guia. “Obrigatório” aqui é
+regra de redação: o <code>SemanticMetadataReviewer</code> ainda não
+cobra todos esses campos, como mostra a <a
+href="#o-que-o-revisor-automático-já-confere">seção 7</a>.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Annotation</th>
+<th>Obrigatório</th>
+<th>Recomendado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ApiResource</code>, <code>@ApiGroup</code></td>
+<td><code>title</code>, <code>description</code></td>
+<td><code>icon</code>, <code>visualTone</code></td>
+</tr>
+<tr>
+<td><code>@Operation</code></td>
+<td><code>summary</code>, <code>description</code></td>
+<td><code>operationId</code> estável</td>
+</tr>
+<tr>
+<td><code>@ResourceIntent</code></td>
+<td><code>id</code>, <code>title</code>, <code>description</code></td>
+<td><code>order</code></td>
+</tr>
+<tr>
+<td><code>@UiSurface</code></td>
+<td><code>id</code>, <code>kind</code>, <code>scope</code>,
+<code>title</code>, <code>description</code></td>
+<td><code>intent</code>, <code>tags</code></td>
+</tr>
+<tr>
+<td><code>@WorkflowAction</code></td>
+<td><code>id</code>, <code>title</code>, <code>description</code></td>
+<td><code>successMessage</code>, <code>tags</code></td>
+</tr>
+<tr>
+<td><code>@Schema</code> em DTO e em campo</td>
+<td><code>description</code></td>
+<td><code>example</code></td>
+</tr>
+<tr>
+<td><code>@UISchema</code></td>
+<td>—</td>
+<td><code>label</code>, <code>helpText</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="operation"><code>@Operation</code></h3>
+<h4 id="summary"><code>summary</code></h4>
+<p>Curto, orientado à ação e específico o bastante para diferenciar
+operações semelhantes.</p>
 <p>Formato recomendado:</p>
-<pre class="text"><code>&lt;verbo de negocio&gt; &lt;objeto de dominio&gt; &lt;recorte relevante&gt;</code></pre>
+<pre class="text"><code>&lt;verbo de negócio&gt; &lt;objeto de domínio&gt; &lt;recorte relevante&gt;</code></pre>
 <p>Exemplos:</p>
-<pre class="text"><code>Filtrar funcionarios por identificacao, lotacao e situacao ativa
-Obter detalhe analitico de folha de um colaborador
-Agrupar salario liquido por universo, perfil ou composicao de folha
+<pre class="text"><code>Filtrar funcionários por identificação, lotação e situação ativa
+Obter detalhe analítico de folha de um colaborador
+Agrupar salário líquido por universo, perfil ou composição de folha
 Aprovar eventos pendentes de folha em lote</code></pre>
 <p>Evite:</p>
 <pre class="text"><code>Buscar por ID
@@ -740,564 +1031,995 @@ Listar registros
 Atualizar dados
 Executar action
 Time-series stats</code></pre>
-<h3 id="description"><code>description</code></h3>
+<h4 id="description"><code>description</code></h4>
 <p>A <code>description</code> deve responder:</p>
 <ol type="1">
-<li>Quais campos ou dimensoes reais participam da operacao?</li>
-<li>Qual caso de uso a operacao atende?</li>
-<li>Quais limites, pre-condicoes ou efeitos reais importam?</li>
-<li>Que leitura de negocio o consumidor pode fazer?</li>
-<li>Ha relacao com outro recurso ou projection?</li>
+<li>Quais campos ou dimensões reais participam da operação?</li>
+<li>Qual caso de uso a operação atende?</li>
+<li>Quais limites, pré-condições ou efeitos reais importam?</li>
+<li>Que leitura de negócio o consumidor pode fazer?</li>
+<li>Há relação com outro recurso ou projeção?</li>
 </ol>
 <p>Modelo:</p>
 <pre class="text"><code>&lt;O que retorna/altera/executa&gt; com &lt;campos reais relevantes&gt; para
-&lt;casos de uso reais&gt;, &lt;decisoes ou fluxos apoiados&gt; e &lt;contexto operacional&gt;.</code></pre>
+&lt;casos de uso reais&gt;, &lt;decisões ou fluxos apoiados&gt; e &lt;contexto operacional&gt;.</code></pre>
 <p>Exemplo:</p>
-<pre class="text"><code>Retorna a folha mensal de um funcionario com competencia, valores consolidados,
-descontos, salario liquido e data de pagamento para inspecao financeira,
-conciliacao e composicao de visoes de RH.</code></pre>
-<h2 id="como-preencher-resourceintent">Como preencher
-<code>@ResourceIntent</code></h2>
-<p>Use <code>@ResourceIntent</code> quando o metodo representa uma
-escrita parcial resource-oriented, com DTO proprio e semantica
-propria.</p>
-<h3 id="id"><code>id</code></h3>
-<p>Deve ser estavel, curto e semanticamente local ao recurso.</p>
+<pre class="text"><code>Retorna a folha mensal de um funcionário com competência, valores consolidados,
+descontos, salário líquido e data de pagamento para inspeção financeira,
+conciliação e composição de visões de RH.</code></pre>
+<h4 id="operações-herdadas-das-classes-base">Operações herdadas das
+classes-base</h4>
+<p>As operações que o controller herda (<code>filter</code>,
+<code>getAll</code>, <code>getById</code>, <code>create</code>,
+<code>update</code> e outras) já vêm com <code>@Operation</code>
+genérico, como “Filtrar registros” e “Listar itens”. Esses textos são
+iguais em todos os recursos.</p>
+<p>Para dar texto próprio a uma operação herdada, sobrescreva o método
+no controller, declare o <code>@Operation</code> e delegue para a
+classe-base:</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;criarFolhaPagamento&quot;</span><span class="op">,</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Registrar folha de pagamento de um funcionário&quot;</span><span class="op">,</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Cria a folha mensal de um funcionário com competência, valores consolidados e data de pagamento programada.&quot;</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">create</span><span class="op">(</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> CreateFolhaPagamentoDTO input<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">create</span><span class="op">(</span>input<span class="op">);</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Está decidido corrigir os textos genéricos na própria classe-base do
+starter. Enquanto isso não for entregue, a sobrescrita é o caminho.</p>
+<h3 id="resourceintent"><code>@ResourceIntent</code></h3>
+<p>Use quando o método representa uma escrita parcial do próprio
+recurso, com DTO próprio e semântica própria.</p>
+<h4 id="id"><code>id</code></h4>
+<p>Estável, curto e semanticamente local ao recurso.</p>
 <p>Bom:</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;profile&quot;</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;payment-schedule&quot;</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;contact-preferences&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;preferencias-contato&quot;</span></span></code></pre></div>
 <p>Ruim:</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;patch1&quot;</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;custom-update&quot;</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;form-profile-v2&quot;</span></span></code></pre></div>
-<h3 id="title"><code>title</code></h3>
-<p>Use um titulo humano que indique a finalidade.</p>
-<p>Prefira verbos de negocio claros:</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;patch1&quot;</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;custom-update&quot;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;form-perfil-v2&quot;</span></span></code></pre></div>
+<p>Os ruins expressam ordem de criação, tecnologia ou versão visual.
+Nenhum deles diz o que a operação mantém.</p>
+<h4 id="title"><code>title</code></h4>
+<p>Um título humano que indique a finalidade, com verbo de negócio
+claro:</p>
 <pre class="text"><code>Atualizar perfil de contato
 Ajustar agenda de pagamento
-Manter preferencias de notificacao</code></pre>
-<p><code>Manter</code> pode ser usado quando a operacao cobre criacao e
-atualizacao conceitual ou quando o dominio fala em manutencao cadastral.
-Para um <code>PATCH</code> especifico, <code>Atualizar</code> ou
-<code>Ajustar</code> costuma ser mais preciso.</p>
-<h3 id="description-1"><code>description</code></h3>
-<p>Explique a finalidade da escrita parcial sem listar campos fora de
-escopo por negacao.</p>
+Manter preferências de notificação</code></pre>
+<p><code>Manter</code> pode ser usado quando a operação cobre criação e
+atualização conceitual ou quando o domínio fala em manutenção cadastral.
+Para um <code>PATCH</code> específico, <code>Atualizar</code> ou
+<code>Ajustar</code> costumam ser mais precisos.</p>
+<h4 id="description-1"><code>description</code></h4>
+<p>Explique a finalidade da escrita parcial, deixando claro qual parte
+do recurso está sendo mantida.</p>
 <p>Boa:</p>
-<pre class="text"><code>Atualiza dados de contato e apresentacao do colaborador para manter canais de
-comunicacao e informacoes cadastrais de perfil.</code></pre>
+<pre class="text"><code>Atualiza dados de contato e apresentação do colaborador para manter canais de
+comunicação e informações cadastrais de perfil.</code></pre>
 <p>Ruim:</p>
-<pre class="text"><code>Atualiza contato sem alterar salario, cargo ou departamento.</code></pre>
-<p>Nao omita o recorte afetado. A descricao deve deixar claro qual parte
-do mesmo recurso esta sendo mantida, mas sem transformar campos fora de
-escopo em palavras-chave da operacao.</p>
-<h3 id="order"><code>order</code></h3>
-<p>Use um valor estavel quando o recurso expuser varias intencoes de
-escrita parcial. A ordem sugere prioridade em catalogos e discovery
-documental futuros; evite reordenar sem motivo de produto.</p>
-<h2 id="como-preencher-uisurface">Como preencher
-<code>@UiSurface</code></h2>
-<p><code>@UiSurface</code> descreve uma experiencia de UI sobre uma
-operacao real.</p>
-<p>Ela nao define payload. Ela aponta para operacao e schema
-canonicos.</p>
-<h3 id="id-1"><code>id</code></h3>
-<p>Identificador estavel da experiencia dentro do recurso.</p>
+<pre class="text"><code>Atualiza contato sem alterar salário, cargo ou departamento.</code></pre>
+<p>A ruim cai na armadilha das negações, descrita em <a
+href="#42-não-polua-a-busca-semântica-com-negações-fora-de-escopo">4.2</a>.</p>
+<h4 id="order"><code>order</code></h4>
+<p>Use um valor estável quando o recurso expuser várias intenções de
+escrita parcial. Evite reordenar sem motivo de produto.</p>
+<h3 id="uisurface"><code>@UiSurface</code></h3>
+<p><code>@UiSurface</code> descreve uma experiência de UI sobre uma
+operação real. Ela não define payload. Ela aponta para a operação e o
+schema canônicos.</p>
+<h4 id="id-1"><code>id</code></h4>
+<p>Identificador estável da experiência dentro do recurso.</p>
 <p>Bom:</p>
-<div class="sourceCode" id="cb18"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;profile&quot;</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;payment-schedule&quot;</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;payroll-history&quot;</span></span></code></pre></div>
-<p>Evite ids que expressem tecnologia, layout temporario ou versao
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;historico-folha&quot;</span></span></code></pre></div>
+<p>Evite ids que expressem tecnologia, layout temporário ou versão
 visual:</p>
-<div class="sourceCode" id="cb19"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;modal1&quot;</span></span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;new-screen&quot;</span></span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;profile-card-v2&quot;</span></span></code></pre></div>
-<h3 id="kind"><code>kind</code></h3>
-<p>Escolha o tipo semantico real da experiencia:</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;modal1&quot;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;nova-tela&quot;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;cartao-perfil-v2&quot;</span></span></code></pre></div>
+<p>O starter deriva surfaces automáticas com os ids reservados
+<code>list</code>, <code>detail</code>, <code>create</code> e
+<code>edit</code> para os controllers da hierarquia metadata-driven. Ao
+revisar, confira também essas entradas: nelas, <code>@Operation</code> e
+<code>@Schema</code> continuam sendo a fonte do texto.</p>
+<p>O revisor exige que todo controller declare ao menos uma
+<code>@UiSurface</code> de item com <code>kind</code> <code>VIEW</code>
+ou <code>READ_PROJECTION</code>
+(<code>item-detail-surface-missing</code>). É comum o host declarar essa
+surface com o id reservado <code>detail</code>.</p>
+<h4 id="kind"><code>kind</code></h4>
+<p>Escolha o valor de <code>SurfaceKind</code> que corresponde ao que a
+operação faz:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Valor</th>
+<th>Use quando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FORM</code></td>
+<td>A experiência é um formulário completo de criação ou edição</td>
+</tr>
+<tr>
+<td><code>PARTIAL_FORM</code></td>
+<td>A operação recebe um DTO parcial e altera parte do recurso</td>
+</tr>
+<tr>
+<td><code>VIEW</code></td>
+<td>A experiência é a leitura padrão do recurso. As surfaces automáticas
+<code>list</code> e <code>detail</code> usam este valor</td>
+</tr>
+<tr>
+<td><code>READ_PROJECTION</code></td>
+<td>A experiência é uma projeção de leitura declarada pelo host, como
+uma ficha de detalhe contextual ou uma visão consolidada</td>
+</tr>
+<tr>
+<td><code>CHART</code></td>
+<td>A experiência principal é uma visualização analítica</td>
+</tr>
+<tr>
+<td><code>HIERARCHY_TREE</code></td>
+<td>A experiência é uma árvore hierárquica</td>
+</tr>
+</tbody>
+</table>
+<p>Não use <code>PARTIAL_FORM</code> apenas porque a tela é pequena. Use
+quando a operação real recebe DTO parcial e altera parte do recurso.</p>
+<p><code>CHART</code> é publicado pelo backend, mas o runtime Angular
+ainda não o reconhece entre os tipos de surface. Uma surface
+<code>CHART</code> aparece no catálogo e não é aberta pelas telas
+padrão. Leve isso em conta antes de adotá-lo.</p>
+<h4 id="scope"><code>scope</code></h4>
 <ul>
-<li>formulario parcial</li>
-<li>detalhe</li>
-<li>lista</li>
-<li>projection de leitura</li>
-<li>painel analitico</li>
+<li><code>COLLECTION</code> quando a experiência opera sobre a
+coleção.</li>
+<li><code>ITEM</code> quando depende de um recurso específico.</li>
 </ul>
-<p>Nao use <code>PARTIAL_FORM</code> apenas porque a tela e pequena. Use
-quando a operacao real recebe DTO parcial e altera parte do recurso.</p>
-<h3 id="scope"><code>scope</code></h3>
-<p>Use:</p>
-<ul>
-<li><code>COLLECTION</code> quando a experiencia opera sobre
-colecao.</li>
-<li><code>ITEM</code> quando depende de um recurso especifico.</li>
-</ul>
-<p>Lembre que catalogos de <code>ITEM</code> sao discovery.
-Disponibilidade real por item vem dos endpoints contextuais e de
-<code>capabilities</code>.</p>
-<p>O registry tambem pode derivar <strong>surfaces baseline</strong>
-(por exemplo listagem, detalhe, criacao ou edicao) para controllers na
-hierarquia metadata-driven, alem das explicitamente anotadas com
-<code>@UiSurface</code>. Ao revisar discovery, confira essas entradas
-derivadas: <code>@Operation</code> e <code>@Schema</code> continuam
-sendo a fonte textual principal para a operacao por tras da surface.</p>
-<h3 id="title-1"><code>title</code></h3>
-<p>Titulo curto e orientado a usuario.</p>
-<p>Bom:</p>
+<p>Lembre-se de que os catálogos de <code>ITEM</code> servem apenas à
+descoberta. A disponibilidade real por item vem dos endpoints
+contextuais e de <code>capabilities</code>.</p>
+<h4 id="title-1"><code>title</code></h4>
+<p>Curto e orientado ao usuário:</p>
 <pre class="text"><code>Atualizar perfil de contato
 Reagendar pagamento
-Consultar historico de folha</code></pre>
-<h3 id="description-2"><code>description</code></h3>
-<p>Descreva a experiencia e a finalidade, nao o layout.</p>
+Consultar histórico de folha</code></pre>
+<h4 id="description-2"><code>description</code></h4>
+<p>Descreva a experiência e a finalidade, não o layout.</p>
 <p>Boa:</p>
 <pre class="text"><code>Permite ajustar a data operacional de pagamento da folha para alinhamento com
-tesouraria, fechamento financeiro e comunicacao interna.</code></pre>
+tesouraria, fechamento financeiro e comunicação interna.</code></pre>
 <p>Ruim:</p>
-<pre class="text"><code>Surface parcial para editar o campo dataPagamento no formulario.</code></pre>
-<p>Se a experiencia depende de request/response, o texto deve remeter ao
-caso de uso. O schema continua vindo da operacao HTTP real resolvida via
-<code>/schemas/filtered</code>.</p>
-<h3 id="intent"><code>intent</code></h3>
-<p>Use intent como rotulo semantico estavel para descoberta por
-assistentes.</p>
-<p>Bom:</p>
-<div class="sourceCode" id="cb23"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;profile&quot;</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;payment-schedule&quot;</span></span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;payroll-history&quot;</span></span></code></pre></div>
-<p>Nao use frases longas, labels de UI ou nomes acoplados ao
+<pre class="text"><code>Surface parcial para editar o campo dataPagamento no formulário.</code></pre>
+<p>A ruim descreve a implementação com termos internos. O usuário que lê
+o subtítulo da tela não sabe o que é uma “surface parcial”.</p>
+<h4 id="intent-recomendado"><code>intent</code> (recomendado)</h4>
+<p>Rótulo semântico estável para descoberta por assistentes.</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;historico-folha&quot;</span></span></code></pre></div>
+<p>Não use frases longas, labels de UI ou nomes acoplados ao
 frontend.</p>
-<h3 id="tags-legalpurpose-e-legalbasisref"><code>tags</code>,
-<code>legalPurpose</code> e <code>legalBasisRef</code></h3>
-<p>Tags devem ajudar agrupamento e discovery, sem virar saco de
-palavras-chave. Quando a surface expuser dados pessoais, sensiveis,
-financeiros ou sujeitos a LGPD/compliance, preencha tambem
-<code>legalPurpose = LegalTreatmentPurpose.*</code>
-(<code>HUMAN_RESOURCES_ADMINISTRATION</code>,
-<code>PAYROLL_AND_TAX_COMPLIANCE</code>,
-<code>OFFICIAL_HEALTH_EXPERTISE</code>,
-<code>SOCIAL_SECURITY_AND_BENEFITS</code>,
-<code>ACTIVE_PUBLIC_TRANSPARENCY_LAI</code>,
-<code>EXTERNAL_AUDIT_CONTROL</code>, <code>EMPLOYEE_SELF_SERVICE</code>,
-<code>STATUTORY_LEGAL_OBLIGATION</code>) e <code>legalBasisRef</code>
-(ex.: <code>"LGPD:ART_7_III_EXECUCAO_POLITICAS_PUBLICAS"</code>,
-<code>"LGPD:ART_7_II_OBRIGACAO_LEGAL"</code>,
-<code>"LGPD:ART_11_II_A_OBRIGACAO_LEGAL_DADO_SENSIVEL"</code>), que sao
-publicados em <code>/schemas/surfaces</code> e consumidos pelo PEP/PDP
-(<code>praxis-authz-*</code>).</p>
-<p>Boas tags:</p>
-<div class="sourceCode" id="cb24"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;profile&quot;</span><span class="op">,</span> <span class="st">&quot;contact&quot;</span><span class="op">}</span></span>
-<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;payroll&quot;</span><span class="op">,</span> <span class="st">&quot;schedule&quot;</span><span class="op">}</span></span>
-<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;analytics&quot;</span><span class="op">,</span> <span class="st">&quot;read-projection&quot;</span><span class="op">}</span></span></code></pre></div>
-<p>Evite adicionar tags de assuntos que a operacao apenas nega ou
+<h4 id="tags-recomendado"><code>tags</code> (recomendado)</h4>
+<p>Tags ajudam agrupamento e descoberta, sem virar um amontoado de
+palavras-chave.</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;perfil&quot;</span><span class="op">,</span> <span class="st">&quot;contato&quot;</span><span class="op">}</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;folha&quot;</span><span class="op">,</span> <span class="st">&quot;agenda&quot;</span><span class="op">}</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;analitico&quot;</span><span class="op">,</span> <span class="st">&quot;projecao-leitura&quot;</span><span class="op">}</span></span></code></pre></div>
+<p>Evite adicionar tags de assuntos que a operação apenas nega ou
 tangencia.</p>
-<h2 id="como-preencher-workflowaction">Como preencher
-<code>@WorkflowAction</code></h2>
-<p>Use para comandos explicitos de negocio.</p>
-<h3 id="id-2"><code>id</code></h3>
-<p>Verbo estavel de comando:</p>
-<div class="sourceCode" id="cb25"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;approve&quot;</span></span>
-<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;reject&quot;</span></span>
-<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;resubmit&quot;</span></span>
-<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;bulk-approve&quot;</span></span></code></pre></div>
-<h3 id="title-2"><code>title</code></h3>
+<h4 id="legalpurpose-e-legalbasisref"><code>legalPurpose</code> e
+<code>legalBasisRef</code></h4>
+<p>Quando a surface expuser dados pessoais, sensíveis, financeiros ou
+sujeitos à LGPD, declare os dois juntos:</p>
+<ul>
+<li><code>legalPurpose</code> é um valor do enum
+<code>LegalTreatmentPurpose</code>, como
+<code>HUMAN_RESOURCES_ADMINISTRATION</code>,
+<code>PAYROLL_AND_TAX_COMPLIANCE</code> ou
+<code>OFFICIAL_HEALTH_EXPERTISE</code>. A lista completa está no enum. É
+a parte formal: políticas de autorização são compiladas a partir
+dela.</li>
+<li><code>legalBasisRef</code> é a referência normativa ou o artigo
+legal que fundamenta essa finalidade, em texto. Exemplo do próprio
+starter:
+<code>"LGPD Art. 11, II, 'a'; Lei 8.112/1990 Art. 202"</code>.</li>
+</ul>
+<p>O revisor aponta <code>legalBasisRef</code> preenchido com
+<code>legalPurpose</code> não declarado
+(<code>legal-basis-without-legal-purpose</code>) e
+<code>legalPurpose</code> declarado sem <code>legalBasisRef</code>
+(<code>legal-purpose-without-legal-basis-ref</code>). Os dois são
+erros.</p>
+<p>Cuidados:</p>
+<ul>
+<li>Cite norma. Nome de rotina, pacote ou tela do sistema de origem não
+é base legal.</li>
+<li>Separe várias normas com ponto e vírgula.</li>
+<li>A escolha da base legal de cada operação é avaliação jurídica. Na
+dúvida, consulte o encarregado de dados.</li>
+</ul>
+<p>A grafia padrão desse campo e o tratamento de valores ausentes estão
+em revisão na plataforma. Até a definição, siga o exemplo acima.</p>
+<h3 id="workflowaction"><code>@WorkflowAction</code></h3>
+<p>Use para comandos explícitos de negócio.</p>
+<h4 id="id-2"><code>id</code></h4>
+<p>Verbo estável de comando:</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;aprovar&quot;</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;rejeitar&quot;</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;reenviar&quot;</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;aprovar-em-lote&quot;</span></span></code></pre></div>
+<h4 id="title-2"><code>title</code></h4>
 <p>Verbo humano claro:</p>
 <pre class="text"><code>Aprovar
 Rejeitar
 Reenviar
 Aprovar eventos pendentes</code></pre>
-<h3 id="description-3"><code>description</code></h3>
-<p>Explique transicao, escopo e efeito observavel.</p>
+<h4 id="description-3"><code>description</code></h4>
+<p>Explique transição, escopo e efeito observável.</p>
 <p>Boa:</p>
-<pre class="text"><code>Executa a transicao de aprovacao para eventos de folha selecionados, retornando
-totais e resultado por item para apoiar fechamento de competencia, conferencia
+<pre class="text"><code>Executa a transição de aprovação para eventos de folha selecionados, retornando
+totais e resultado por item para apoiar fechamento de competência, conferência
 financeira e tratamento de falhas parciais.</code></pre>
 <p>Ruim:</p>
 <pre class="text"><code>Executa workflow.</code></pre>
 <p>Quando a action tiver <code>allowedStates</code> ou
-<code>requiredAuthorities</code>, confira se a descricao nao contradiz
-essas restricoes. A action pode mencionar condicoes de disponibilidade
-quando elas forem parte relevante do negocio, mas a fonte operacional da
+<code>requiredAuthorities</code>, confira se a descrição não contradiz
+essas restrições. A descrição pode mencionar condições de
+disponibilidade relevantes para o negócio, mas a fonte operacional da
 disponibilidade continua nas propriedades da annotation e no
 runtime.</p>
-<h3 id="successmessage"><code>successMessage</code></h3>
-<p>Deve dizer o resultado esperado sem prometer efeitos que o service
-nao garante.</p>
+<h4 id="successmessage-recomendado"><code>successMessage</code>
+(recomendado)</h4>
+<p>Diga o resultado esperado sem prometer efeitos que o service não
+garante.</p>
 <p>Bom:</p>
 <pre class="text"><code>Eventos pendentes aprovados com sucesso.</code></pre>
 <p>Ruim:</p>
 <pre class="text"><code>Folha fechada, contabilizada e enviada ao banco.</code></pre>
-<h3
+<h4
 id="scope-allowedstates-requiredauthorities-legalpurpose-e-legalbasisref"><code>scope</code>,
 <code>allowedStates</code>, <code>requiredAuthorities</code>,
-<code>legalPurpose</code> e <code>legalBasisRef</code></h3>
-<p>Ao revisar uma action, valide tambem:</p>
+<code>legalPurpose</code> e <code>legalBasisRef</code></h4>
+<p>Ao revisar uma action, valide também:</p>
 <ul>
-<li><code>scope</code>: item ou colecao, conforme o endpoint real.</li>
+<li><code>scope</code>: item ou coleção, conforme o endpoint real.</li>
 <li><code>allowedStates</code>: estados reais em que o comando faz
 sentido.</li>
-<li><code>requiredAuthorities</code>: autoridades exigidas pelo dominio
-ou seguranca do host.</li>
-<li><code>legalPurpose</code> (<code>LegalTreatmentPurpose</code>) e
-<code>legalBasisRef</code>: finalidade e base legal LGPD do ato
-administrativo/comando, publicadas em <code>/schemas/actions</code> e
-auditadas em decisoes <code>decisionKind = AUTHORIZATION</code>.</li>
+<li><code>requiredAuthorities</code>: autoridades exigidas pelo domínio
+ou pela segurança do host.</li>
+<li><code>legalPurpose</code> e <code>legalBasisRef</code>: as mesmas
+regras da surface.</li>
 </ul>
-<p>Nao use texto para compensar <code>scope</code>, estado ou autoridade
+<p>Não use texto para compensar <code>scope</code>, estado ou autoridade
 mal modelados.</p>
-<h2 id="como-preencher-schema">Como preencher <code>@Schema</code></h2>
-<p>Use <code>@Schema.description</code> em DTOs como documentacao de
-dominio do contrato publico.</p>
-<h3 id="campo">Campo</h3>
+<h3 id="schema"><code>@Schema</code></h3>
+<p>Use <code>@Schema.description</code> em DTOs como documentação de
+domínio do contrato público.</p>
+<h4 id="campo">Campo</h4>
 <p>Cada campo deve explicar:</p>
 <ol type="1">
 <li>O que representa.</li>
-<li>Como e usado no dominio.</li>
-<li>Limites ou validacoes importantes.</li>
-<li>Relacoes reais com outros recursos.</li>
-<li>Sensibilidade, quando aplicavel.</li>
+<li>Como é usado no domínio.</li>
+<li>Limites ou validações importantes.</li>
+<li>Relações reais com outros recursos.</li>
+<li>Sensibilidade, quando aplicável.</li>
 </ol>
 <p>Exemplo:</p>
-<div class="sourceCode" id="cb31"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de inicio do vinculo empregaticio; ancora requisitos de experiencia, ferias e historicos de folha.&quot;</span><span class="op">)</span></span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.&quot;</span><span class="op">)</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
 <p>Evite:</p>
-<div class="sourceCode" id="cb32"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de admissao.&quot;</span><span class="op">)</span></span></code></pre></div>
-<h3 id="dto">DTO</h3>
-<p>A descricao do DTO deve explicar o papel do contrato.</p>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de admissão.&quot;</span><span class="op">)</span></span></code></pre></div>
+<p>A versão ruim só repete o nome do campo. Quem já leu
+<code>dataAdmissao</code> não aprendeu nada.</p>
+<h4 id="dto">DTO</h4>
+<p>A descrição do DTO explica o papel do contrato.</p>
 <p>Boa:</p>
-<pre class="text"><code>Cadastro de colaborador no dominio de RH: identificacao civil, contato,
-remuneracao, vinculo funcional e sinalizadores operacionais.</code></pre>
+<pre class="text"><code>Cadastro de colaborador no domínio de RH: identificação civil, contato,
+remuneração, vínculo funcional e sinalizadores operacionais.</code></pre>
 <p>Ruim:</p>
-<pre class="text"><code>DTO de funcionario.</code></pre>
-<h2 id="como-preencher-uischema">Como preencher
-<code>@UISchema</code></h2>
-<p><code>@UISchema</code> descreve comportamento e apresentacao de
-campo. Ele nao substitui <code>@Schema</code>.</p>
+<pre class="text"><code>DTO de funcionário.</code></pre>
+<h4 id="filtros">Filtros</h4>
+<p>Em campos de <code>FilterDTO</code>, descreva o critério de busca
+real, não o tipo técnico. Quando o campo aceitar um conjunto fechado de
+valores, liste-os. Quando o filtro provar a ausência de algo, diga qual
+omissão ele audita.</p>
+<p>Boa:</p>
+<pre class="text"><code>Filtrar funcionários por cargo atualmente atribuído para recortes de lotação e
+relatórios de RH.</code></pre>
+<p>Ruim:</p>
+<pre class="text"><code>Filtro por cargoId.</code></pre>
+<p>Options devem explicar a finalidade da seleção:</p>
+<pre class="text"><code>Produz opções compactas de departamentos para campos de seleção, busca,
+filtros de estrutura organizacional e composição de vínculos de funcionários.</code></pre>
+<p>O <a
+href="#apêndice-a-filtros-para-investigações-operacionais">Apêndice
+A</a> trata dos filtros que sustentam perguntas complexas feitas a um
+assistente.</p>
+<h3 id="uischema"><code>@UISchema</code></h3>
+<p><code>@UISchema</code> descreve comportamento e apresentação de
+campo. Ele não substitui <code>@Schema</code>.</p>
 <p>Use:</p>
 <ul>
-<li><code>label</code> para rotulo curto.</li>
-<li><code>helpText</code> para micro-orientacao de preenchimento.</li>
-<li><code>description</code> quando houver explicacao de apresentacao ou
+<li><code>label</code> para o rótulo curto.</li>
+<li><code>helpText</code> para a micro-orientação de preenchimento.</li>
+<li><code>description</code> quando houver explicação de apresentação ou
 uso visual.</li>
-<li><code>controlType</code> quando o controle e conhecido.</li>
+<li><code>controlType</code> quando o controle é conhecido.</li>
 <li><code>group</code>, <code>order</code>, <code>icon</code>,
-<code>tableHidden</code>, <code>formHidden</code> para UX.</li>
+<code>tableHidden</code> e <code>formHidden</code> para a experiência de
+uso.</li>
 </ul>
-<p>Nao use <code>@UISchema(label)</code> como fonte automatica para
-<code>@Schema.description</code>. Label e rotulo; description e
-semantica.</p>
-<h2 id="governanca-de-dominio-e-dados-sensiveis">Governanca de dominio e
-dados sensiveis</h2>
-<p>Quando o host usar anotacoes de governanca
+<p>Não use <code>@UISchema(label)</code> como fonte automática para
+<code>@Schema.description</code>. Label é rótulo; description é
+semântica.</p>
+<div class="sourceCode" id="cb47"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.&quot;</span><span class="op">)</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Admissão&quot;</span><span class="op">,</span> helpText <span class="op">=</span> <span class="st">&quot;Data do primeiro dia de trabalho.&quot;</span><span class="op">)</span></span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
+<h3 id="governança-de-domínio-e-dados-sensíveis">Governança de domínio e
+dados sensíveis</h3>
+<p>Quando o host usar annotations de governança
 (<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
-<code>@AiUsagePolicy</code>), o texto deve ser ainda mais preciso:</p>
+<code>@AiUsagePolicy</code>), o texto deve ser ainda mais preciso.</p>
+<p>Em <code>@DomainGovernance</code>:</p>
 <ul>
-<li>Em <code>@DomainGovernance</code>, prefira
-<code>preset = DomainGovernancePreset.*</code>
-(<code>LGPD_PERSONAL_ID</code>, <code>LGPD_PERSONAL_CONTACT</code>,
+<li>Prefira <code>preset = DomainGovernancePreset.*</code> combinado com
+<code>reason</code> claro. Os presets são <code>LGPD_PERSONAL_ID</code>,
+<code>LGPD_PERSONAL_CONTACT</code>, <code>LGPD_PERSONAL_DATA</code>,
 <code>LGPD_SENSITIVE_DATA</code>, <code>CONFIDENTIAL_FINANCIAL</code>,
+<code>PUBLIC_TRANSPARENCY_REMUNERATION</code>,
 <code>SECURITY_CREDENTIAL</code>, <code>INTERNAL_OPERATIONAL</code>,
-<code>LEGAL_COMPLIANCE</code>) combinado com <code>reason</code> claro,
-<code>exportable</code> e <code>@AiUsagePolicy</code>. Suporta aplicacao
-na classe/interface (<code>@Target(ElementType.TYPE)</code>) com heranca
-monotônica para os campos, alem de meta-anotacoes compostas
-(<code>@SensitivePersonalHealthData</code>,
-<code>@PersonalIdentificationData</code>,
-<code>@ConfidentialFinancialData</code>). Os 9 atributos validos de
-<code>@DomainGovernance</code> sao <code>preset</code>,
+<code>CONFIDENTIAL_OPERATIONAL</code> e <code>LEGAL_COMPLIANCE</code>. O
+detalhe de cada um está em <a
+href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
+Authoring</a>.</li>
+<li>Os nove atributos da annotation são <code>preset</code>,
 <code>kind</code>, <code>classification</code>,
 <code>dataCategory</code>, <code>complianceTags</code>,
 <code>exportable</code>, <code>aiUsage</code>, <code>reason</code> e
 <code>confidence</code>.</li>
-<li>Em atributos projetados a partir de entidades JPA ou classes
+<li>A annotation pode ser aplicada à classe ou à interface, com herança
+monotônica para os campos.</li>
+</ul>
+<p>Em atributos projetados a partir de entidades JPA ou de classes
 ancestrais, adicione
 <code>@DomainLineage(attributeId = "...", sourceClass = ..., sourcePaths = {...}, transformation = ...)</code>
-mantendo <code>@DomainGovernance</code> no DTO; o starter publica a
-linhagem em <code>x-domain-governance.lineage</code> e o
-<code>SemanticMetadataReviewer</code> (gate <code>P50</code>
-<code>lineage-governance-weakened</code>) bloqueia qualquer
-enfraquecimento de classificacao, exportabilidade ou politica de IA em
-relacao a origem.</li>
-</ul>
+e mantenha <code>@DomainGovernance</code> no DTO. O starter publica a
+linhagem em <code>x-domain-governance.lineage</code>. O revisor emite o
+achado <code>lineage-governance-weakened</code> quando a governança do
+DTO é mais fraca que a da origem.</p>
+<h4 id="meta-annotations-do-host">Meta-annotations do host</h4>
+<p>O starter não fornece meta-annotations de governança prontas. O host
+pode declarar as suas, porque <code>@DomainGovernance</code> aceita
+<code>ElementType.ANNOTATION_TYPE</code> e o starter resolve annotations
+compostas:</p>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">FIELD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">RECORD_COMPONENT</span><span class="op">})</span></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>        preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">LGPD_PERSONAL_ID</span><span class="op">,</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>        reason <span class="op">=</span> <span class="st">&quot;Documento civil protegido pela LGPD.&quot;</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;CPF&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">CPF_CNPJ</span><span class="op">)</span></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> CpfMetadata <span class="op">{</span></span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Depois disso, o campo usa <code>@CpfMetadata</code> e mantém o
+próprio <code>@Schema(description = ...)</code>.</p>
+<h4 id="o-que-escrever-em-reason-e-na-descrição">O que escrever em
+<code>reason</code> e na descrição</h4>
 <p>Descreva:</p>
 <ul>
-<li>categoria real do dado</li>
-<li>finalidade legitima</li>
-<li>motivo de restricao (<code>reason</code>)</li>
-<li>uso esperado por IA (<code>AiVisibilityMode</code>,
-<code>AiTrainingUseMode</code>, <code>AiControlledUseMode</code>)</li>
-<li>relacao com compliance ou politica interna</li>
+<li>a categoria real do dado;</li>
+<li>a finalidade legítima;</li>
+<li>o motivo da restrição;</li>
+<li>o uso esperado por IA (<code>AiVisibilityMode</code>,
+<code>AiTrainingUseMode</code>, <code>AiControlledUseMode</code>);</li>
+<li>a relação com compliance ou política interna.</li>
 </ul>
 <p>Exemplo:</p>
-<pre class="text"><code>Documento pessoal usado para identificacao fiscal do colaborador.</code></pre>
+<pre class="text"><code>Documento pessoal usado para identificação fiscal do colaborador.</code></pre>
 <p>Evite:</p>
-<pre class="text"><code>Dado sensivel.</code></pre>
-<p>Se o starter ou host publicar catalogo de dominio, essas descricoes
-passam a alimentar descoberta semantica, governanca de regras
-(<code>decisionKind = BUSINESS</code>) e politicas de
-autorizacao/mascaramento
-(<code>decisionKind = AUTHORIZATION</code>).</p>
-<h3
-id="heuristica-em-schemasdomain-modo-estrito-stricttrue-e-texto-em-propriedades">Heuristica
-em <code>/schemas/domain</code>, modo estrito
-(<code>?strict=true</code>) e texto em propriedades</h3>
-<p>No vocabulario agregado em <code>/schemas/domain</code>,
-classificacoes de governanca para campos sem
-<code>@DomainGovernance</code> explicito podem usar inferencia
-heuristica considerando <strong>nome do campo</strong>,
-<strong><code>title</code> e <code>description</code> do schema
-OpenAPI</strong>, <code>format</code> e padroes textuais (marcados com
-<code>source = "heuristic"</code>). Quando chamado com
-<code>GET /schemas/domain?strict=true</code> (usado por compiladores de
-politica fail-closed e auditorias estritas), apenas governanca declarada
-explicitamente (<code>source = "annotation"</code>) e aceita. Isso
-implica:</p>
+<pre class="text"><code>Dado sensível.</code></pre>
+<p>“Dado sensível” não diz qual dado, nem por que é sensível.</p>
+<h4 id="cuidado-com-palavras-que-acionam-a-heurística">Cuidado com
+palavras que acionam a heurística</h4>
+<p>Para campos sem <code>@DomainGovernance</code>, o catálogo
+<code>/schemas/domain</code> classifica a governança por heurística,
+olhando o nome do campo e também o <code>title</code>, a
+<code>description</code> e o <code>format</code> do schema. A <a
+href="#heurística-de-governança-e-modo-estrito">seção 6</a> explica o
+mecanismo. Para quem escreve, isso implica:</p>
 <ul>
-<li>Evite metaforas ou jargao que <strong>acionem</strong> uma classe de
-governanca sem que o dado seja realmente daquela categoria.</li>
-<li>Quando o dado for sensivel, use vocabulario <strong>alinhado ao
-contrato</strong> (o que o campo realmente representa) para que
-classificacao e auditoria facam sentido.</li>
-<li><code>description</code> vazio ou generico reduz explicabilidade no
-grafo de dominio; o nome do campo sozinho pode nao bastar para contexto
-de IA.</li>
+<li>Evite metáforas ou jargão que acionem uma classe de governança sem
+que o dado seja daquela categoria. Um campo descrito como “senha do
+armário” pode ser classificado como credencial.</li>
+<li>Quando o dado for sensível, use vocabulário alinhado ao contrato,
+para que a classificação e a auditoria façam sentido.</li>
+<li><code>description</code> vazia ou genérica reduz a explicabilidade
+no grafo de domínio.</li>
 </ul>
-<h2 id="catálogos-sem-schema-inline">Catálogos sem schema inline</h2>
-<p>Surfaces, actions e capabilities devem referenciar operacoes e
-schemas canonicos. Elas nao devem duplicar payload. O mesmo vale para o
-material derivado em <code>/schemas/domain</code>: ele
-<strong>interpreta</strong> schemas e annotations ja publicados, nao
-corrige DTO mal modelado.</p>
-<p>Ao escrever descricoes:</p>
+<h3 id="analytics-e-projeções-de-leitura">Analytics e projeções de
+leitura</h3>
+<p>Para projeções de leitura e operações de estatística:</p>
 <ul>
-<li>nao descreva estrutura de request como se ela nascesse em
-<code>/schemas/surfaces</code>, <code>/schemas/actions</code> ou
-<code>/schemas/domain</code></li>
-<li>nao prometa resposta que nao exista no metodo HTTP real</li>
-<li>nao invente contrato alternativo para facilitar UI</li>
-<li>nao use catalogo semantico para corrigir DTO mal modelado</li>
-</ul>
-<p>Se a descricao precisar explicar campos de entrada ou saida, confira
-primeiro o schema real em <code>/schemas/filtered</code> e a operacao
-OpenAPI.</p>
-<h2 id="filtros-e-options">Filtros e options</h2>
-<p>Filtros devem descrever criterio de busca real, nao apenas o tipo
-tecnico.</p>
-<p>Boa:</p>
-<pre class="text"><code>Filtrar funcionarios por cargo atualmente atribuido para recortes de lotacao e
-relatorios de RH.</code></pre>
-<p>Ruim:</p>
-<pre class="text"><code>Filtro por cargoId.</code></pre>
-<p>Options devem explicar a finalidade da selecao:</p>
-<pre class="text"><code>Produz opcoes compactas de departamentos para campos de selecao, busca,
-filtros de estrutura organizacional e composicao de vinculos de funcionarios.</code></pre>
-<h2 id="analytics-e-projections">Analytics e projections</h2>
-<p>Para views read-only, analytics e projections:</p>
-<ul>
-<li>deixe claro que e leitura ou projecao</li>
-<li>cite dimensoes reais</li>
-<li>cite metricas reais</li>
-<li>nao transforme projection em comando</li>
-<li>use nomes de metricas que batem com DTO/anotacao</li>
-<li>quando a experiencia primaria for visualizacao analitica, use
-<code>@UiSurface(kind = SurfaceKind.CHART)</code> e mantenha
-<code>@UiAnalytics</code> como fonte dos detalhes de projection,
-dimensoes, metricas e apresentacao</li>
+<li>deixe claro que é leitura ou projeção;</li>
+<li>cite dimensões reais;</li>
+<li>cite métricas reais;</li>
+<li>não transforme uma projeção em comando;</li>
+<li>use nomes de métricas que coincidam com os do DTO e da
+annotation.</li>
 </ul>
 <p>Boa:</p>
-<pre class="text"><code>Agrupar salario liquido por universo, perfil ou composicao de folha.</code></pre>
+<pre class="text"><code>Agrupar salário líquido por universo, perfil ou composição de folha.</code></pre>
 <p>Ruim:</p>
 <pre class="text"><code>Agrupar analytics.</code></pre>
-<h3 id="uianalytics-e-x-ui.analytics"><code>@UiAnalytics</code> e
-<code>x-ui.analytics</code></h3>
-<p>Operacoes de estatisticas podem ser anotadas com
+<p>Operações de estatística podem ser anotadas com
 <code>@UiAnalytics</code>. O starter publica um bloco
-<strong><code>x-ui.analytics</code></strong> no OpenAPI com projections,
-bindings e hints de apresentacao. O texto em <code>@Operation</code>
-deve estar <strong>coerente</strong> com ids, intents e fontes
-declaradas na anotacao; caso contrario, assistentes e clientes veem
-descricao e metadata tecnica divergentes.</p>
-<p>Quando a leitura depende de uma politica executada pelo dominio, use
+<code>x-ui.analytics</code> no OpenAPI com projeções, bindings e
+orientações de apresentação. O texto em <code>@Operation</code> deve
+estar coerente com os ids, os intents e as fontes declarados na
+annotation. Caso contrário, assistentes e clientes veem descrição e
+metadados técnicos divergentes.</p>
+<p>Quando a leitura depende de uma política executada pelo domínio, use
 <code>@AnalyticsPolicyReference</code> em <code>policyRefs</code> para
 publicar <code>policyId</code>, <code>policyVersion</code>, papel, campo
-de resultado e os campos opcionais de atestacao. Nao copie thresholds,
-expressoes ou regras para a annotation. A referencia preserva
-provenance; ela nao concede acesso nominal nem substitui a autorizacao
+de resultado e os campos opcionais de atestação. Não copie limites,
+expressões ou regras para a annotation. A referência preserva a
+proveniência; ela não concede acesso nominal nem substitui a autorização
 de actions e surfaces.</p>
-<h2 id="operationid-tags-e-exemplos-openapi">operationId, tags e
-exemplos OpenAPI</h2>
-<h3 id="operationid"><code>operationId</code></h3>
-<p>Mantenha <strong>estavel e unico</strong> dentro do escopo do grupo
-quando exposto. Ferramentas, clientes gerados e ligacoes entre catalogos
-usam essa identidade. Renomear sem necessidade quebra referencias e
-confunde discovery.</p>
-<h3 id="tags"><code>tags</code></h3>
-<p>Use tags como <strong>eixo de agrupamento</strong> no OpenAPI e no
-<code>/schemas/catalog</code>. Evite tags decorativas, duplicadas ou
-excessivamente genericas que nao reflitam dominio ou modulo real.</p>
-<h3 id="exemplos-exampleobject-examples-no-openapi">Exemplos
-(<code>@ExampleObject</code>, <code>examples</code> no OpenAPI)</h3>
-<p>Exemplos entram no payload do <code>/schemas/catalog</code> e embutem
-contexto semantico para humanos e para pipelines que os indexam. Prefira
-exemplos <strong>alinhados a validacao e ao caso de uso</strong>; dados
-ficticios inconsistentes com o DTO geram ruido para IA e para
-conferencia humana.</p>
-<h2 id="checklist-de-revisao-para-llmcodex">Checklist de revisao para
-LLM/Codex</h2>
-<p>Antes de concluir uma alteracao de annotations, responda:</p>
-<ol type="1">
-<li>Li DTO, FilterDTO, controller, service e entidade/projecao?</li>
-<li>O texto menciona somente campos, relacoes e efeitos reais?</li>
-<li>Alguma negacao introduz palavras de outro dominio e pode poluir
-RAG?</li>
-<li>O <code>summary</code> diferencia a operacao de endpoints
-semelhantes?</li>
-<li>A <code>description</code> explica finalidade de negocio, nao apenas
-tecnica HTTP?</li>
-<li><code>ResourceIntent</code>, <code>UiSurface</code> e
-<code>WorkflowAction</code> respeitam suas fronteiras?</li>
-<li><code>title</code> e <code>intent</code> sao estaveis e
-reutilizaveis por assistentes?</li>
-<li><code>tags</code> ajudam discovery sem virar keyword stuffing?</li>
-<li><code>@Schema.description</code> explica o campo no dominio, e nao o
-label?</li>
-<li><code>resourceKey</code> continua representando a identidade
-semantica do recurso?</li>
-<li>O texto preserva <code>/schemas/filtered</code> como fonte
-estrutural canonica?</li>
-<li>O texto evita schema inline em catalogos semanticos e nao confunde
-<code>/schemas/domain</code> com fonte estrutural?</li>
-<li>Revisei se <code>@Operation</code> evita depender só do fallback
-automatico do <code>/schemas/catalog</code>?</li>
-<li>Para campos sensiveis, o texto em <code>@Schema</code> nao dispara
-governanca heuristic incorreta nem mascara o real tipo de dado?</li>
-<li><code>@UiAnalytics</code> (se houver) esta alinhado ao
-<code>summary</code>/<code>description</code> da mesma operacao?</li>
-<li>Policy references publicam somente identidade/versionamento e
-atestacao, sem regra executavel ou dados de runtime?</li>
-<li><code>operationId</code> e <code>tags</code> permanecem coerentes
-com agrupamento e ferramentas?</li>
-<li>Exemplos OpenAPI refletem o contrato validado?</li>
-<li>O texto esta em PT-BR correto e coerente com o restante do
-recurso?</li>
-<li>Nao foi usado script ou heuristica de preenchimento em lote?</li>
-<li>A mudanca exige atualizar README, indice, guia ou exemplo
-derivado?</li>
-</ol>
-<h2 id="criterios-objetivos-de-rejeicao">Criterios objetivos de
-rejeicao</h2>
-<p>Nao aprove uma revisao semantica se qualquer item abaixo for
-verdadeiro:</p>
+<h3 id="operationid-tags-e-exemplos-openapi"><code>operationId</code>,
+tags e exemplos OpenAPI</h3>
 <ul>
-<li>O texto serviria igualmente para qualquer recurso.</li>
-<li>A descricao apenas repete o nome do campo, label ou metodo.</li>
-<li>O texto contradiz DTO, validacao, mapper, service ou workflow
-real.</li>
-<li>O texto inventa regra, impacto, integracao ou efeito nao
-implementado.</li>
-<li>O texto omite efeito colateral relevante da operacao real.</li>
-<li>O texto menciona dominios fora de escopo por negacao e polui
-discovery.</li>
-<li><code>@ResourceIntent</code> descreve workflow em vez de escrita
-parcial do recurso.</li>
-<li><code>@UiSurface</code> descreve payload ou contrato paralelo.</li>
-<li><code>@WorkflowAction</code> descreve manutencao cadastral basica ou
-patch de manutencao.</li>
-<li><code>successMessage</code> promete resultado que o service nao
-garante.</li>
-<li><code>tags</code> foram usadas como lista de palavras-chave para
-melhorar busca.</li>
-<li><code>@Schema.description</code> foi derivado de
-<code>@UISchema(label)</code> ou camelCase.</li>
-<li><code>/schemas/catalog</code>, <code>/schemas/surfaces</code>,
-<code>/schemas/actions</code>, <code>/schemas/domain</code> ou
-<code>capabilities</code> aparecem como fonte estrutural em vez de
-discovery ou agregacao derivada.</li>
-<li><code>resourceKey</code> foi alterado por causa de path, nome de
-controller ou conveniencia local, sem mudanca semantica real do
-recurso.</li>
+<li><strong><code>operationId</code>:</strong> mantenha estável e único
+dentro do grupo. Ferramentas, clientes gerados e ligações entre
+catálogos usam essa identidade. Renomear sem necessidade quebra
+referências.</li>
+<li><strong><code>tags</code>:</strong> use como eixo de agrupamento no
+OpenAPI e no <code>/schemas/catalog</code>. Evite tags decorativas,
+duplicadas ou genéricas demais.</li>
+<li><strong>Exemplos (<code>@ExampleObject</code>):</strong> eles entram
+no payload do <code>/schemas/catalog</code>. Prefira exemplos alinhados
+à validação e ao caso de uso. Dados fictícios inconsistentes com o DTO
+geram ruído para a IA e para a conferência humana.</li>
 </ul>
-<h2 id="padrao-recomendado-de-trabalho-para-agentes">Padrao recomendado
-de trabalho para agentes</h2>
-<ol type="1">
-<li>Classifique a mudanca.</li>
-<li>Identifique a fonte canonica.</li>
-<li>Leia o recurso inteiro antes de editar.</li>
-<li>Escreva ou revise poucos textos por vez.</li>
-<li>Compare cada texto com DTO, filtro e service.</li>
-<li>Faça busca por termos problemáticos:
+<h2 id="referência-de-onde-o-texto-sai-e-para-onde-vai">6. Referência:
+de onde o texto sai e para onde vai</h2>
+<p>Esta seção explica o mecanismo. Você não precisa dela para escrever
+um bom texto, mas precisa dela para entender por que uma descrição não
+pode prometer o que o contrato não entrega.</p>
+<h3 id="contrato-estrutural-e-texto-semântico">Contrato estrutural e
+texto semântico</h3>
+<p>O texto semântico não muda a fonte da verdade estrutural.</p>
 <ul>
-<li><code>sem alterar</code></li>
-<li><code>nao altera</code></li>
-<li><code>status</code></li>
-<li><code>lookup</code></li>
-<li><code>dashboard</code></li>
-<li><code>surface</code></li>
-<li><code>CRUD</code></li>
-<li><code>Endpoint para</code> (sinal tipico de fallback do
-<code>/schemas/catalog</code>)</li>
-<li>termos sem acento quando o texto publico deve estar em PT-BR</li>
-</ul></li>
-<li>Peça auditoria de outro agente quando a revisao for ampla.</li>
-<li>Corrija problemas apontados.</li>
-<li>Valide diff e links de documentacao.</li>
+<li><code>/schemas/filtered</code> é a fonte estrutural canônica de
+request e response.</li>
+<li><code>/schemas/catalog</code> resume as operações e aponta para os
+schemas filtrados; serve à descoberta documental e à indexação.</li>
+<li><code>/schemas/surfaces</code> publica a descoberta semântica de
+experiências de UI.</li>
+<li><code>/schemas/actions</code> publica a descoberta semântica de
+comandos de negócio.</li>
+<li><code>/schemas/domain</code> agrega vocabulário de domínio derivado
+das fontes acima, em formato orientado a runtime, busca semântica e
+LLMs; não substitui o filtrado nem os catálogos de surface e
+action.</li>
+<li><code>GET /{resource}/capabilities</code> e
+<code>GET /{resource}/{id}/capabilities</code> agregam disponibilidade
+operacional; não publicam um payload paralelo ao contrato HTTP.</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Catálogo</th>
+<th>Papel principal</th>
+<th>Consumo típico</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/schemas/filtered</code></td>
+<td>Fragmento estrutural da operação e <code>x-ui</code></td>
+<td>UI dinâmica, validação de forma, hosts que hidratam schema para
+IA</td>
+</tr>
+<tr>
+<td><code>/schemas/catalog</code></td>
+<td>Lista enxuta de operações com links para o filtrado</td>
+<td>Descoberta, índice documental, busca semântica</td>
+</tr>
+<tr>
+<td><code>/schemas/surfaces</code></td>
+<td>Metadados de experiência apontando para operação e schema
+canônicos</td>
+<td>Navegação semântica, descoberta de UI</td>
+</tr>
+<tr>
+<td><code>/schemas/actions</code></td>
+<td>Metadados de comando apontando para operação e schemas
+canônicos</td>
+<td>Descoberta de workflow</td>
+</tr>
+<tr>
+<td><code>/schemas/domain</code></td>
+<td>Nós, arestas, evidências e glossário derivados</td>
+<td>Assistência semântica, políticas, ingestão em bases de
+conhecimento</td>
+</tr>
+<tr>
+<td><code>.../capabilities</code></td>
+<td>Retrato da disponibilidade agregada</td>
+<td>Clientes que precisam saber o que é permitido no contexto</td>
+</tr>
+</tbody>
+</table>
+<p>Consequências para quem escreve:</p>
+<ul>
+<li>Nunca documente uma surface ou action como se ela tivesse payload
+próprio.</li>
+<li>Nunca use <code>description</code> para prometer campo, request,
+response ou efeito que não existe na operação real.</li>
+<li>Nunca trate <code>/schemas/catalog</code>,
+<code>/schemas/surfaces</code>, <code>/schemas/actions</code>,
+<code>/schemas/domain</code> ou <code>capabilities</code> como
+substitutos de <code>/schemas/filtered</code>.</li>
+<li>Não use o catálogo semântico para corrigir um DTO mal modelado.</li>
+</ul>
+<p>Se a descrição precisar explicar campos de entrada ou saída, confira
+primeiro o schema real em <code>/schemas/filtered</code> e a operação
+OpenAPI.</p>
+<h3 id="o-caminho-do-texto">O caminho do texto</h3>
+<p>Em linhas gerais: o Springdoc gera o OpenAPI por grupo. O starter
+obtém e guarda esse JSON (<code>OpenApiDocumentService</code>), resolve
+a operação canônica (<code>CanonicalOperationResolver</code>) e deriva
+URLs e ids de schema alinhados ao filtrado
+(<code>SchemaReferenceResolver</code>). As annotations Praxis nos
+métodos alimentam os registros que expõem surfaces e actions. O catálogo
+de domínio junta esse material com as propriedades do schema OpenAPI,
+como a <code>description</code> dos campos.</p>
+<p>Ao revisar um texto, pense em onde ele entra nesse caminho, e não
+apenas em como ele aparece no Swagger UI.</p>
+<h3 id="fallback-automático-em-schemascatalog">Fallback automático em
+<code>/schemas/catalog</code></h3>
+<p>O catálogo nunca publica <code>summary</code> ou
+<code>description</code> vazios. Quando falta um deles, ele preenche
+assim:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Situação no <code>@Operation</code></th>
+<th>O que o catálogo publica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sem <code>summary</code> e sem <code>description</code></td>
+<td><code>summary</code> montado com um verbo e o último segmento fixo
+do path, como “Listar Folhas” ou “Detalhar Folhas”</td>
+</tr>
+<tr>
+<td>Com <code>summary</code>, sem <code>description</code></td>
+<td><code>description</code> = “Endpoint para” seguido do
+<code>summary</code> em minúsculas</td>
+</tr>
+<tr>
+<td>Sem <code>summary</code>, com <code>description</code></td>
+<td><code>summary</code> = a própria <code>description</code></td>
+</tr>
+</tbody>
+</table>
+<p>Isso não é neutro. O texto de reserva entra no mesmo payload usado
+para descoberta e compete com o texto curado nas buscas. Declare sempre
+<code>summary</code> e <code>description</code>.</p>
+<h3 id="o-que-capabilities-carrega">O que <code>capabilities</code>
+carrega</h3>
+<p>O retrato de <code>capabilities</code> agrega disponibilidade:
+operações canônicas, surfaces e actions. Os títulos e descrições úteis
+vêm dos itens de surface e action embutidos. Melhorar
+<code>@UiSurface</code>, <code>@WorkflowAction</code> e
+<code>@Operation</code> melhora o que esse endpoint devolve.</p>
+<h3 id="heurística-de-governança-e-modo-estrito">Heurística de
+governança e modo estrito</h3>
+<p>Em <code>/schemas/domain</code>, campos sem
+<code>@DomainGovernance</code> explícito podem receber uma classificação
+por heurística, a partir do nome do campo, do <code>title</code>, da
+<code>description</code> e do <code>format</code> do schema. Essas
+classificações são marcadas com
+<code>source = "dto-field-heuristic"</code>. A governança declarada por
+annotation é publicada com <code>source = "java.annotation"</code>.</p>
+<p>O modo estrito (<code>GET /schemas/domain?strict=true</code>) torna
+fail-closed a resolução de schemas: exige <code>resource</code> ou
+<code>group</code> explícito e falha quando um schema canônico declarado
+não pode ser resolvido. Ele não rejeita campos sem
+<code>@DomainGovernance</code>. A classificação heurística continua
+valendo nesse modo. Quem precisa separar governança declarada de
+inferida deve filtrar pelo campo <code>source</code>.</p>
+<h2 id="lista-de-verificação">7. Lista de verificação</h2>
+<p>Use esta lista para revisar annotations, suas ou de outra pessoa. Em
+todos os itens, “sim” significa aprovado. Um único “não” reprova a
+revisão.</p>
+<p><strong>Leitura do recurso</strong></p>
+<ol type="1">
+<li>Controller, DTOs, FilterDTO, service e entidade ou projeção foram
+lidos antes de escrever?</li>
+<li>Todo texto menciona somente campos, relações e efeitos que existem
+no código?</li>
+<li>Todo efeito colateral relevante da operação está descrito?</li>
 </ol>
-<h2 id="anti-exemplos-comuns">Anti-exemplos comuns</h2>
-<h3 id="texto-generico">Texto generico</h3>
+<p><strong>Texto</strong></p>
+<ol start="4" type="1">
+<li>O texto deixaria de fazer sentido se fosse colado em outro
+recurso?</li>
+<li>Cada <code>summary</code> diferencia a operação das outras do mesmo
+recurso?</li>
+<li>Cada <code>description</code> explica a finalidade de negócio, e não
+a técnica HTTP?</li>
+<li>Os textos estão livres de negações que citam assuntos fora do escopo
+da operação?</li>
+<li>Os textos estão em PT-BR correto, com acentos?</li>
+<li>Os textos usam o vocabulário do contrato, sem <code>status</code>,
+<code>workflow</code> ou termos equivalentes onde o DTO não tem esses
+conceitos?</li>
+</ol>
+<p><strong>Annotations</strong></p>
+<ol start="10" type="1">
+<li>Todo <code>@Operation</code> tem <code>summary</code> e
+<code>description</code> próprios, sem depender do fallback do catálogo
+nem do texto genérico da classe-base?</li>
+<li>Toda <code>@UiSurface</code>, <code>@WorkflowAction</code> e
+<code>@ResourceIntent</code> tem <code>description</code>?</li>
+<li><code>@ResourceIntent</code> descreve escrita parcial do recurso, e
+não workflow?</li>
+<li><code>@UiSurface</code> descreve a experiência, sem descrever
+payload nem contrato paralelo?</li>
+<li><code>@WorkflowAction</code> descreve um comando de negócio, e não
+manutenção cadastral?</li>
+<li><code>successMessage</code> promete só o que o service garante?</li>
+<li><code>tags</code> agrupam por assunto real, sem servir de lista de
+palavras-chave?</li>
+<li><code>@Schema.description</code> explica o campo no domínio, sem
+repetir o label nem o nome da propriedade?</li>
+<li>Os ids de domínio têm significado, estão em português sem acento e
+não colidem com ids reservados?</li>
+<li><code>resourceKey</code> continua representando a identidade
+semântica do recurso, sem ter sido alterado por causa de path ou nome de
+controller?</li>
+</ol>
+<p><strong>Contrato e governança</strong></p>
+<ol start="20" type="1">
+<li>O texto preserva <code>/schemas/filtered</code> como fonte
+estrutural, sem tratar catálogos, <code>/schemas/domain</code> ou
+<code>capabilities</code> como fonte de payload?</li>
+<li>Para campos sensíveis, o texto de <code>@Schema</code> evita
+palavras que acionariam a heurística de governança por engano?</li>
+<li><code>legalBasisRef</code>, quando presente, cita norma e vem
+acompanhado de <code>legalPurpose</code>?</li>
+<li><code>@UiAnalytics</code>, quando presente, está coerente com o
+<code>summary</code> e a <code>description</code> da mesma
+operação?</li>
+<li>As referências de política publicam só identidade, versão e
+atestação, sem regra executável nem dados de runtime?</li>
+<li><code>operationId</code> e <code>tags</code> permanecem estáveis e
+coerentes com o agrupamento?</li>
+<li>Os exemplos OpenAPI refletem o contrato validado?</li>
+</ol>
+<p><strong>Processo</strong></p>
+<ol start="27" type="1">
+<li>Os textos foram escritos um a um, sem script nem preenchimento em
+lote?</li>
+<li>README, índices e exemplos derivados foram atualizados quando
+necessário?</li>
+</ol>
+<h3 id="o-que-o-revisor-automático-já-confere">O que o revisor
+automático já confere</h3>
+<p>O <code>SemanticMetadataReviewer</code> emite achados para parte
+desta lista. Um achado do revisor não substitui a leitura, mas evita os
+erros mais comuns.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Achado</th>
+<th>O que detecta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema-description-missing</code></td>
+<td>Campo sem <code>@Schema(description)</code></td>
+</tr>
+<tr>
+<td><code>schema-description-copies-ui-label</code></td>
+<td>Descrição que repete o label de <code>@UISchema</code></td>
+</tr>
+<tr>
+<td><code>schema-description-derived-from-field-name</code></td>
+<td>Descrição derivada do nome do campo</td>
+</tr>
+<tr>
+<td><code>ui-label-looks-like-sentence</code></td>
+<td>Label com mais de 36 caracteres ou terminado em ponto</td>
+</tr>
+<tr>
+<td><code>legal-basis-without-legal-purpose</code></td>
+<td><code>legalBasisRef</code> sem <code>legalPurpose</code></td>
+</tr>
+<tr>
+<td><code>legal-purpose-without-legal-basis-ref</code></td>
+<td><code>legalPurpose</code> declarado sem
+<code>legalBasisRef</code></td>
+</tr>
+<tr>
+<td><code>item-detail-surface-missing</code></td>
+<td>Controller sem nenhuma <code>@UiSurface</code> de item com
+<code>kind</code> <code>VIEW</code> ou <code>READ_PROJECTION</code></td>
+</tr>
+<tr>
+<td><code>lineage-governance-weakened</code></td>
+<td>Governança do DTO mais fraca que a da origem</td>
+</tr>
+</tbody>
+</table>
+<p>O revisor ainda não confere <code>description</code> ausente em
+<code>@Operation</code>, <code>@UiSurface</code>,
+<code>@WorkflowAction</code> e <code>@ResourceIntent</code>, nem
+acentuação, nem negações fora de escopo. Esses itens dependem da revisão
+humana.</p>
+<h2 id="galeria-de-exemplos">8. Galeria de exemplos</h2>
+<h3 id="texto-genérico">Texto genérico</h3>
 <p>Ruim:</p>
 <pre class="text"><code>Atualiza o registro informado.</code></pre>
 <p>Bom:</p>
-<pre class="text"><code>Mantem dados cadastrais do dependente, parentesco, data de nascimento e vinculo
-com o funcionario titular para beneficios, conferencia familiar e atendimento
+<pre class="text"><code>Mantém dados cadastrais do dependente, parentesco, data de nascimento e vínculo
+com o funcionário titular para benefícios, conferência familiar e atendimento
 administrativo.</code></pre>
+<p>O ruim serviria para qualquer recurso. O bom só serve para
+dependentes.</p>
 <h3 id="texto-tecnicamente-correto-semanticamente-pobre">Texto
 tecnicamente correto, semanticamente pobre</h3>
 <p>Ruim:</p>
 <pre class="text"><code>Retorna dados paginados.</code></pre>
 <p>Bom:</p>
-<pre class="text"><code>Navega por periodos de ausencia usando cursor, preservando filtros por
-funcionario, tipo e janela de datas em calendarios de RH, tabelas operacionais
-e paineis de disponibilidade.</code></pre>
+<pre class="text"><code>Navega por períodos de ausência usando cursor, preservando filtros por
+funcionário, tipo e janela de datas em calendários de RH, tabelas operacionais
+e painéis de disponibilidade.</code></pre>
+<p>O ruim é verdadeiro e inútil: toda consulta paginada retorna dados
+paginados.</p>
 <h3 id="texto-rico-demais-e-falso">Texto rico demais e falso</h3>
 <p>Ruim:</p>
-<pre class="text"><code>Calcula provisoes, encargos, beneficios, repasses bancarios e conformidade
+<pre class="text"><code>Calcula provisões, encargos, benefícios, repasses bancários e conformidade
 trabalhista.</code></pre>
 <p>Bom:</p>
-<pre class="text"><code>Lista folhas de pagamento por funcionario, ano, mes, data de pagamento,
-salario bruto, descontos e salario liquido para conferencia mensal e fechamento
+<pre class="text"><code>Lista folhas de pagamento por funcionário, ano, mês, data de pagamento,
+salário bruto, descontos e salário líquido para conferência mensal e fechamento
 financeiro.</code></pre>
-<h2 id="relacao-com-os-demais-guias">Relacao com os demais guias</h2>
+<p>O ruim é o mais perigoso dos três. Ele parece completo e faz o
+assistente oferecer cálculos que a operação não executa.</p>
+<h3 id="texto-gerado-a-partir-do-nome">Texto gerado a partir do
+nome</h3>
+<p>Não gere descrições em lote a partir de:</p>
+<ul>
+<li><code>@UISchema(label = "...")</code>;</li>
+<li>nomes de propriedade em camelCase;</li>
+<li>nomes de método;</li>
+<li>nomes de endpoint;</li>
+<li>sinônimos genéricos;</li>
+<li>listas fixas de palavras-chave por domínio.</li>
+</ul>
+<p>Esse padrão produz texto aparentemente rico, mas semanticamente
+fraco. Ele degrada OpenAPI, catálogos, busca semântica e assistentes,
+porque aumenta o vocabulário sem aumentar a verdade de domínio.</p>
+<h2 id="para-agentes-de-ia">9. Para agentes de IA</h2>
+<p>Esta seção é para agentes que editam annotations. Tudo o que vem
+antes também vale para você.</p>
+<p>Padrão de trabalho:</p>
+<ol type="1">
+<li>Classifique a mudança conforme o <code>AGENTS.md</code> do
+repositório: <code>docs-apenas</code>, <code>contrato-publico</code>,
+<code>arquitetural</code> ou <code>transversal</code>. Lembre-se de que
+o texto de uma annotation faz parte do payload publicado.</li>
+<li>Identifique a fonte canônica de cada texto: o controller para
+operações, surfaces e actions; o DTO para campos.</li>
+<li>Leia o recurso inteiro antes de editar, conforme a <a
+href="#regra-1-leia-o-recurso-antes-de-escrever">Regra 1</a>.</li>
+<li>Escreva ou revise poucos textos por vez.</li>
+<li>Compare cada texto com DTO, filtro e service.</li>
+<li>Busque os termos que costumam indicar problema:
+<ul>
+<li><code>sem alterar</code></li>
+<li><code>não altera</code> e <code>nao altera</code></li>
+<li><code>status</code></li>
+<li><code>lookup</code></li>
+<li><code>dashboard</code></li>
+<li><code>surface</code></li>
+<li><code>CRUD</code></li>
+<li><code>Endpoint para</code>, sinal de fallback do
+<code>/schemas/catalog</code></li>
+<li><code>Filtrar registros</code> e <code>Listar itens</code>, textos
+genéricos da classe-base</li>
+<li>palavras sem acento em texto publicado, como <code>nao</code>,
+<code>situacao</code> e <code>operacao</code></li>
+</ul></li>
+<li>Rode o <code>SemanticMetadataReviewer</code> e trate os
+achados.</li>
+<li>Peça a revisão de outro agente ou de uma pessoa quando a mudança for
+ampla.</li>
+<li>Valide o diff e os links de documentação.</li>
+</ol>
+<p>Não use script nem heurística para preencher descrições em lote. Não
+escreva como fato o que você não conferiu no código. Quando não souber,
+registre a pendência em vez de preencher.</p>
+<h2 id="apêndice-a-filtros-para-investigações-operacionais">Apêndice A:
+filtros para investigações operacionais</h2>
+<p>Este apêndice trata de modelagem, e não de redação. Ele está aqui
+porque a qualidade do texto depende de o filtro existir.</p>
+<p>Para que um assistente responda a perguntas como a da <a
+href="#1-o-problema-uma-pergunta-que-o-sistema-não-consegue-responder">seção
+1</a>, o contrato publicado precisa de três propriedades:</p>
+<ol type="1">
+<li><strong>Vocabulário humano nos filtros de organização e
+classificação.</strong> Um usuário nunca pergunta por
+<code>setor = "03.01.01"</code> ou <code>companyCode = 1</code>. O
+<code>FilterDTO</code> precisa publicar filtros sobre nomes legíveis,
+tipos de unidade e categorias de negócio, como
+<code>lotacao.nome</code>, <code>lotacao.tipoSetor</code>,
+<code>vinculo.categoria</code> e <code>cargoEntidade.nome</code>. O
+<code>@Schema(description = ...)</code> deve listar os valores de
+domínio aceitos, como <code>SAUDE</code>, <code>MAGISTERIO</code>,
+<code>GUARDA_MUNICIPAL</code>, <code>UNIDADE_SAUDE</code> e
+<code>ESCOLA</code>.</li>
+<li><strong>Predicados explícitos de ausência, omissão ou
+estagnação.</strong> Além de janelas positivas
+(<code>IN_LAST_DAYS</code>, <code>IN_NEXT_DAYS</code>), publique filtros
+que provem a ausência de um evento ou estado (<code>IS_NULL</code>,
+<code>IS_FALSE</code>), como <code>semHomologacaoEstagio</code> e
+<code>semParcelaProgramada</code>. O <code>@Schema(description)</code>
+deve explicar qual omissão ou inatividade o filtro audita.</li>
+<li><strong>Projeções analíticas que cruzam domínios.</strong> Perguntas
+que cruzam vários subdomínios com cálculos agregados ou temporais devem
+ser atendidas por recursos de leitura consolidados
+(<code>AbstractReadOnlyResourceController</code>). O
+<code>@Schema(description)</code> do DTO e o <code>@Operation</code> de
+<code>/filter</code> devem declarar as dimensões cruzadas, os
+indicadores pré-calculados (<code>@ResourceFact</code>) e as projeções
+analíticas (<code>@UiAnalytics</code>).</li>
+</ol>
+<p>Para decidir quais filtros e recursos criar, use o <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a> e o <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05</a>.</p>
+<h2 id="glossário">Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Action</td>
+<td>Comando explícito de negócio, declarado com
+<code>@WorkflowAction</code></td>
+</tr>
+<tr>
+<td>Annotation</td>
+<td>Anotação Java, como <code>@Operation</code> ou
+<code>@UiSurface</code></td>
+</tr>
+<tr>
+<td>Capability</td>
+<td>Retrato agregado do que é permitido em um recurso ou item</td>
+</tr>
+<tr>
+<td>Descoberta (discovery)</td>
+<td>Capacidade de um cliente ou assistente encontrar operações,
+experiências e comandos sem conhecê-los de antemão</td>
+</tr>
+<tr>
+<td>Fail-closed</td>
+<td>Comportamento de falhar em vez de prosseguir com informação
+incompleta</td>
+</tr>
+<tr>
+<td>Fallback</td>
+<td>Valor de reserva usado quando o valor declarado está ausente</td>
+</tr>
+<tr>
+<td>Grounding</td>
+<td>Ancoragem da resposta de um assistente em dados publicados pela
+aplicação</td>
+</tr>
+<tr>
+<td>Host</td>
+<td>Aplicação que usa o <code>praxis-metadata-starter</code></td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>Dados enviados ou devolvidos por uma operação</td>
+</tr>
+<tr>
+<td>Projeção</td>
+<td>Visão de leitura derivada de uma ou mais entidades</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>Componentes que executam a aplicação, como o runtime Angular que
+monta as telas</td>
+</tr>
+<tr>
+<td>Surface</td>
+<td>Experiência de UI descoberta semanticamente, declarada com
+<code>@UiSurface</code></td>
+</tr>
+<tr>
+<td>Texto semântico</td>
+<td>Texto publicado que descreve o significado de negócio de um elemento
+do contrato</td>
+</tr>
+</tbody>
+</table>
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
 <li>Use o <a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01</a>
-para criar uma aplicacao nova.</li>
+para criar uma aplicação nova.</li>
 <li>Use o <a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a>
 para adicionar um recurso metadata-driven.</li>
 <li>Use o <a
 href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
-04</a> para decidir se algo e resource, surface, action ou
+04</a> para decidir se algo é resource, surface, action ou
 capability.</li>
 <li>Use o <a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia
-05</a> para explicar o contrato semantico completo alem de operacoes
-cadastrais basicas.</li>
+05</a> para entender o contrato semântico completo além de operações
+cadastrais básicas.</li>
+<li>Consulte <a href="SEMANTIC-METADATA-AUTHORING.html">Semantic
+Metadata Authoring</a> para presets, formatação e os achados do
+revisor.</li>
 <li>Consulte o <a href="../concepts/index.html">Hub de Conceitos
 Fundamentais</a> e <a
 href="../concepts/ai-native-domain-ontology-and-grounding.html">Ontologia
 de Domínio e Grounding AI-Native</a> para entender como
 <code>@Schema</code>, <code>@DomainGovernance</code> e
-<code>@DomainLineage</code> alimentam <code>/schemas/domain</code> e o
-grounding semântico.</li>
+<code>@DomainLineage</code> alimentam <code>/schemas/domain</code>.</li>
 <li>Use este Guia 06 para escrever os textos que tornam esse contrato
-legivel por humanos, LLMs e consumidores documentais, incluindo o que
-flui para <code>/schemas/domain</code> e para snapshots de
-<code>capabilities</code> sem substituir o contrato estrutural do
-<code>/schemas/filtered</code>.</li>
+legível por humanos, LLMs e consumidores documentais.</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

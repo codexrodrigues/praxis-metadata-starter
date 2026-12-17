@@ -353,8 +353,12 @@ sources, OpenAPI schemas e extensoes canonicas como
 <ul>
 <li><code>/schemas/filtered</code>: contrato estrutural de
 request/response</li>
-<li><code>/schemas/catalog</code>: catalogo documental e
-operacional</li>
+<li><code>/schemas/catalog</code>: catalogo documental e operacional
+detalhado (baseado em OpenAPI)</li>
+<li><code>/schemas/catalog/resources</code>: projecao leve de discovery
+de recursos e operacoes canonicas (derivada de Spring MVC +
+<code>@ApiResource</code> + capacidades estruturais, sem gerar
+documentos OpenAPI)</li>
 <li><code>/schemas/actions</code>: discovery semantico de comandos de
 negocio</li>
 <li><code>/schemas/surfaces</code>: discovery semantico de experiencias
@@ -412,11 +416,16 @@ campo.</p>
 (ou via
 <code>SemanticDomainCatalogService.findByResourceKeyStrict</code> /
 <code>findByGroupStrict</code>), o starter opera em <strong>modo estrito
-fail-closed</strong>: se qualquer campo do recurso não possuir
-<code>@DomainGovernance</code> explícito (dependendo de fallback
-heurístico), a geração do catálogo falha com
-<code>IllegalStateException</code> listando os campos sem governança
-declarada.</p>
+fail-closed para a resolução de schemas</strong>: exige
+<code>resource</code>/<code>resourceKey</code> ou <code>group</code>
+explícito, exige o <code>OpenApiDocumentService</code>, resolve o
+documento do grupo sem fallback e falha com
+<code>IllegalStateException</code> quando um schema canônico declarado
+não pode ser resolvido. O modo estrito <strong>não</strong> rejeita
+campos sem <code>@DomainGovernance</code> explícito: a classificação
+heurística (<code>source = "dto-field-heuristic"</code>) continua sendo
+publicada, e consumidores que exigem governança declarada devem filtrar
+pelo campo <code>source</code>.</p>
 <h3 id="escopo-de-enforcement-de-aiusage-e-descoberta-estrutural">Escopo
 de Enforcement de <code>aiUsage</code> e Descoberta Estrutural</h3>
 <p>No payload de governança publicado em <code>/schemas/domain</code>,
