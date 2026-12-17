@@ -184,6 +184,7 @@ jobs:
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/concepts/index.html">Conceitos</a>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/index.html">Guias</a>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html">Arquitetura</a>
+            <a href="https://codexrodrigues.github.io/praxis-metadata-starter/overview/apresentacao-plataforma-praxis-slides.html">Apresentação</a>
             <a href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/">Javadoc</a>
             <a href="https://praxis-api-quickstart.onrender.com/praxis/cockpit" target="_blank" rel="noopener">Live Cockpit</a>
             <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
@@ -295,6 +296,121 @@ jobs:
             return nil
           end
           EOF
+          cat <<'EOF' > /tmp/praxis-gen-seo.py
+          import html
+          import json
+          import pathlib
+          import re
+          import sys
+
+          md_path, rel_md, title, out_path = sys.argv[1:5]
+          base_url = "https://codexrodrigues.github.io/praxis-metadata-starter"
+          canonical_url = f"{base_url}/" if rel_md == "index.md" else f"{base_url}/{rel_md[:-3]}.html"
+          fallback_desc = "Documentação técnica do Praxis Metadata Starter — contratos autodescritivos OpenAPI x-ui, ontologia de domínio e governança AI-native."
+
+          raw_lines = pathlib.Path(md_path).read_text(encoding="utf-8", errors="replace").splitlines()
+          cleaned_chunks = []
+          in_fence = False
+          in_comment = False
+          idx = 0
+          if raw_lines and raw_lines[0].strip() == "---":
+              for j in range(1, min(len(raw_lines), 40)):
+                  if raw_lines[j].strip() == "---":
+                      idx = j + 1
+                      break
+
+          for line in raw_lines[idx:]:
+              s = line.strip()
+              if s.startswith("```") or s.startswith("~~~"):
+                  in_fence = not in_fence
+                  continue
+              if in_fence:
+                  continue
+              if "<!--" in s:
+                  if "-->" not in s:
+                      in_comment = True
+                  continue
+              if in_comment:
+                  if "-->" in s:
+                      in_comment = False
+                  continue
+              if not s:
+                  if cleaned_chunks:
+                      break
+                  continue
+              if s.startswith("#") or s.startswith("[![") or s.startswith("|") or re.fullmatch(r"[-*_]{3,}", s):
+                  continue
+              if s.startswith(">"):
+                  s = s.lstrip("> ").strip()
+              if not s or s.startswith("[!["):
+                  continue
+              s = re.sub(r"!\[([^\]]*)\]\([^)]*\)", "", s)
+              s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
+              s = s.replace("`", "")
+              s = re.sub(r"[*_~]+", "", s)
+              s = re.sub(r"<[^>]+>", " ", s)
+              s = re.sub(r"\s+", " ", s).strip()
+              if s:
+                  cleaned_chunks.append(s)
+              if len(" ".join(cleaned_chunks)) >= 170:
+                  break
+
+          desc = re.sub(r"\s+", " ", " ".join(cleaned_chunks)).strip() or fallback_desc
+          if len(desc) > 160:
+              cut = desc[:157].rsplit(" ", 1)[0].rstrip(".,;:- ")
+              desc = f"{cut}..." if cut else desc[:157] + "..."
+
+          og_type = "website" if rel_md == "index.md" else "article"
+          if rel_md == "index.md":
+              ld = {
+                  "@context": "https://schema.org",
+                  "@type": "SoftwareSourceCode",
+                  "name": "Praxis Metadata Starter",
+                  "description": desc,
+                  "url": canonical_url,
+                  "codeRepository": "https://github.com/codexrodrigues/praxis-metadata-starter",
+                  "programmingLanguage": ["Java", "TypeScript"],
+                  "runtimePlatform": "Spring Boot 3.5 / Java 21",
+                  "license": "https://opensource.org/licenses/Apache-2.0",
+              }
+          else:
+              ld = {
+                  "@context": "https://schema.org",
+                  "@type": "TechArticle",
+                  "headline": title,
+                  "description": desc,
+                  "url": canonical_url,
+                  "isPartOf": {
+                      "@type": "WebSite",
+                      "name": "Praxis Metadata Starter Docs",
+                      "url": f"{base_url}/",
+                  },
+                  "author": {
+                      "@type": "Organization",
+                      "name": "Praxis Platform",
+                      "url": "https://github.com/codexrodrigues/praxis-metadata-starter",
+                  },
+              }
+
+          ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
+          e_title = html.escape(title, quote=True)
+          e_desc = html.escape(desc, quote=True)
+          e_url = html.escape(canonical_url, quote=True)
+          meta_block = "\n".join([
+              f'<meta name="description" content="{e_desc}">',
+              f'<link rel="canonical" href="{e_url}">',
+              '<meta property="og:site_name" content="Praxis Metadata Starter">',
+              f'<meta property="og:type" content="{og_type}">',
+              f'<meta property="og:title" content="{e_title}">',
+              f'<meta property="og:description" content="{e_desc}">',
+              f'<meta property="og:url" content="{e_url}">',
+              '<meta name="twitter:card" content="summary">',
+              f'<meta name="twitter:title" content="{e_title}">',
+              f'<meta name="twitter:description" content="{e_desc}">',
+              f'<script type="application/ld+json">{ld_json}</script>',
+          ]) + "\n"
+          pathlib.Path(out_path).write_text(meta_block, encoding="utf-8")
+          EOF
           repo_blob_base="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-codexrodrigues/praxis-metadata-starter}/blob/main"
           while IFS= read -r -d '' md; do
             title=$(grep -m1 '^# ' "$md" | sed 's/^# \+//')
@@ -302,10 +418,12 @@ jobs:
             rel_md="${md#docs/}"
             doc_dir=$(dirname "$rel_md")
             if [ "$doc_dir" = "." ]; then doc_dir=""; fi
+            python3 /tmp/praxis-gen-seo.py "$md" "$rel_md" "$title" /tmp/praxis-page-seo.html
             PRAXIS_DOC_DIR="$doc_dir" PRAXIS_REPO_BLOB_BASE="$repo_blob_base" \
               pandoc "$md" -o "${md%.md}.html" --standalone \
                 --lua-filter=/tmp/praxis-rewrite-md-links.lua \
                 --metadata title="$title" \
+                --include-in-header=/tmp/praxis-page-seo.html \
                 --include-in-header=/tmp/praxis-docs-head.html \
                 --include-before-body=/tmp/praxis-docs-before.html \
                 --include-after-body=/tmp/praxis-docs-after.html
@@ -341,13 +459,77 @@ jobs:
               sys.exit(1)
           print("Post-conversion HTML link gate passed.")
           '
+      - name: Generate llms-full.txt for AI crawlers
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import sys
+
+          docs_dir = Path("docs")
+          base_url = "https://codexrodrigues.github.io/praxis-metadata-starter"
+          concept_order = [
+              "docs/concepts/index.md",
+              "docs/concepts/self-describing-apis.md",
+              "docs/concepts/semantic-resource-model.md",
+              "docs/concepts/ui-schema-vs-data-schema.md",
+              "docs/concepts/ui-schema.md",
+              "docs/concepts/CONTROLTYPE-HEURISTICA.md",
+              "docs/concepts/schema-driven-ui.md",
+              "docs/concepts/headless-ui-and-design-systems.md",
+              "docs/concepts/dynamic-component-rendering.md",
+              "docs/concepts/metadata-driven-backend-agnostic.md",
+              "docs/concepts/configuration-driven-development.md",
+              "docs/concepts/rules-engines-and-specifications.md",
+              "docs/concepts/domain-governance-lineage-and-authz.md",
+              "docs/concepts/governed-bulk-operations.md",
+              "docs/concepts/ai-native-domain-ontology-and-grounding.md",
+              "docs/concepts/analytics-explainability-and-epistemic-intelligence.md",
+              "docs/concepts/semantic-contract-verification.md",
+          ]
+          extra_concepts = sorted(
+              p.as_posix() for p in (docs_dir / "concepts").glob("*.md")
+              if p.as_posix() not in concept_order
+          )
+          ordered_sources = [
+              "docs/llms.txt",
+              "docs/overview/PRAXIS-PLATFORM-ECOSYSTEM.md",
+              "docs/architecture-overview.md",
+              "docs/overview/VISAO-GERAL.md",
+              "docs/overview/APRESENTACAO-PLATAFORMA-PRAXIS.md",
+              *concept_order,
+              *extra_concepts,
+              "docs/spec/CONFORMANCE.md",
+          ]
+
+          sections = []
+          for rel_repo in ordered_sources:
+              path = Path(rel_repo)
+              if not path.is_file():
+                  continue
+              rel_docs = path.relative_to(docs_dir).as_posix()
+              url_path = f"{rel_docs[:-3]}.html" if rel_docs.endswith(".md") else rel_docs
+              content = path.read_text(encoding="utf-8", errors="replace").strip()
+              if not content:
+                  continue
+              if sections:
+                  sections.append(f"<!-- source: {base_url}/{url_path} -->\n\n{content}")
+              else:
+                  sections.append(f"<!-- source: {base_url}/{url_path} -->\n\n{content}")
+
+          corpus = "\n\n---\n\n".join(sections) + "\n"
+          if len(corpus.encode("utf-8")) < 51200:
+              print(f"ERROR: llms-full.txt too small ({len(corpus.encode('utf-8'))} bytes)", file=sys.stderr)
+              sys.exit(1)
+          (docs_dir / "llms-full.txt").write_text(corpus, encoding="utf-8")
+          print(f"Generated docs/llms-full.txt ({len(sections)} sources, {len(corpus.encode('utf-8'))} bytes)")
+          EOF
       - name: Generate sitemap.xml from published HTML pages
         run: |
           python3 -c '
           from pathlib import Path
           base_url = "https://codexrodrigues.github.io/praxis-metadata-starter"
           docs_dir = Path("docs")
-          excluded = {"404.html"}
+          excluded = {"404.html", "index.html"}
           urls = ["/"]
           for html in sorted(docs_dir.rglob("*.html")):
               rel = html.relative_to(docs_dir).as_posix()
