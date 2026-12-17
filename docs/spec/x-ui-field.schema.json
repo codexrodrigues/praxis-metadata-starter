@@ -235,6 +235,12 @@
       },
       "required": ["dimension", "lockWhenActive"]
     },
+    "semanticDimensionKey": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9._:-]*$",
+      "description": "Extensible canonical semantic dimension key (orthogonal to x-ui.contextBinding) used for cross-resource analytical filter matching."
+    },
     "resourceState": {
       "type": "object",
       "additionalProperties": false,

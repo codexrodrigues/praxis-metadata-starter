@@ -261,6 +261,8 @@ public enum FieldConfigProperties {
     INLINE_FILTER("inlineFilter"),
     /** Vinculo declarativo com dimensao de contexto ativo da sessao ({@code x-ui.contextBinding}) */
     CONTEXT_BINDING("contextBinding"),
+    /** Chave semantica extensivel de dimensao para pareamento analitico entre recursos ({@code x-ui.semanticDimensionKey}) */
+    SEMANTIC_DIMENSION_KEY("semanticDimensionKey"),
     /** Marca campos limpos automaticamente em rascunho de duplicacao ({@code x-ui.draftCleared}) */
     DRAFT_CLEARED("draftCleared"),
     /** Metadados de ciclo de vida publicados por @ResourceState ({@code x-ui.resourceState}) */

@@ -2330,6 +2330,7 @@ public class FilteredSchemaProjectionService {
                     filterSchemaMap,
                     filterClass,
                     responseSchemaMap,
+                    responseClass,
                     allSchemasMap
             );
         }

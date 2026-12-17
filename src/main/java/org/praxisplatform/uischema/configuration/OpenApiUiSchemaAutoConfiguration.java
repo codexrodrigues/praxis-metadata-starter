@@ -356,6 +356,7 @@ public class OpenApiUiSchemaAutoConfiguration {
                             filterSchema,
                             filterClass,
                             responseSchema,
+                            responseClass,
                             componentSchemas
                     );
                 }

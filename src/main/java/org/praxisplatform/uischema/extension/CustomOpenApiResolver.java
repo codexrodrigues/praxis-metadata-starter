@@ -381,6 +381,7 @@ public class CustomOpenApiResolver extends ModelResolver {
             applyDomainGovernance(property, annotations);
             applyFilterableMetadata(property, annotations);
             applyContextScopeBinding(property, annotations);
+            applySemanticDimension(property, annotations);
             applyDraftCleared(property, annotations);
             applyResourceState(property, annotations);
             validateEffectiveMicroVisualization(property, annotations);
@@ -4065,6 +4066,7 @@ public class CustomOpenApiResolver extends ModelResolver {
                 schema,
                 rawClass,
                 responseSchema,
+                responseDtoClass,
                 context.getDefinedModels()
         );
     }
@@ -4146,6 +4148,10 @@ public class CustomOpenApiResolver extends ModelResolver {
         return true;
     }
 
+    private static final java.util.regex.Pattern SEMANTIC_DIMENSION_KEY_PATTERN =
+            java.util.regex.Pattern.compile(
+                    org.praxisplatform.uischema.annotation.SemanticDimension.CANONICAL_TOKEN_PATTERN);
+
     private void applyContextScopeBinding(Schema<?> property, Annotation[] annotations) {
         var binding = ResolverUtils.getAnnotation(
                 org.praxisplatform.uischema.annotation.ContextScopeBinding.class,
@@ -4157,6 +4163,31 @@ public class CustomOpenApiResolver extends ModelResolver {
                     serializeContextScopeBinding(binding)
             );
         }
+    }
+
+    private void applySemanticDimension(Schema<?> property, Annotation[] annotations) {
+        var dimension = ResolverUtils.getAnnotation(
+                org.praxisplatform.uischema.annotation.SemanticDimension.class,
+                annotations
+        );
+        if (dimension == null) {
+            return;
+        }
+        String raw = dimension.value();
+        if (raw == null || raw.isEmpty() || !raw.equals(raw.trim())
+                || !SEMANTIC_DIMENSION_KEY_PATTERN.matcher(raw).matches()) {
+            LOGGER.warn(
+                    "Ignoring invalid @SemanticDimension value '{}' on property '{}' (expected pattern {})",
+                    raw,
+                    property.getName(),
+                    org.praxisplatform.uischema.annotation.SemanticDimension.CANONICAL_TOKEN_PATTERN
+            );
+            return;
+        }
+        getUIExtensionMap(property).put(
+                FieldConfigProperties.SEMANTIC_DIMENSION_KEY.getValue(),
+                raw
+        );
     }
 
     private void applyDraftCleared(Schema<?> property, Annotation[] annotations) {

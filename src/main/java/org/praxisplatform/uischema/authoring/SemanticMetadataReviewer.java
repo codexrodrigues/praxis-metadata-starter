@@ -223,6 +223,12 @@ public class SemanticMetadataReviewer {
             if (governance != null) {
                 domainGovernanceByProperty.putIfAbsent(propName, governance);
             }
+            reviewSemanticDimension(
+                    targetType,
+                    propName,
+                    findMemberAnnotation(targetType, field, org.praxisplatform.uischema.annotation.SemanticDimension.class),
+                    issues
+            );
             reviewField(targetType, targetType, field, issues);
         }
 
@@ -271,6 +277,12 @@ public class SemanticMetadataReviewer {
             if (governance != null) {
                 domainGovernanceByProperty.putIfAbsent(propName, governance);
             }
+            reviewSemanticDimension(
+                    targetType,
+                    propName,
+                    findGetterAnnotation(targetType, propName, org.praxisplatform.uischema.annotation.SemanticDimension.class),
+                    issues
+            );
             reviewGetterProperty(targetType, propName, entry.getValue(), issues);
         }
 
@@ -361,6 +373,35 @@ public class SemanticMetadataReviewer {
                 issues
         );
         return new SemanticMetadataReviewReport(targetType, issues);
+    }
+
+    private static final java.util.regex.Pattern SEMANTIC_DIMENSION_KEY_PATTERN =
+            java.util.regex.Pattern.compile(
+                    org.praxisplatform.uischema.annotation.SemanticDimension.CANONICAL_TOKEN_PATTERN);
+
+    private void reviewSemanticDimension(
+            Class<?> targetType,
+            String propName,
+            org.praxisplatform.uischema.annotation.SemanticDimension semanticDimension,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        if (semanticDimension == null) {
+            return;
+        }
+        String raw = semanticDimension.value();
+        if (raw == null || raw.isBlank() || !raw.equals(raw.trim())
+                || !SEMANTIC_DIMENSION_KEY_PATTERN.matcher(raw).matches()) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "invalid-semantic-dimension-key",
+                    targetType.getName(),
+                    propName,
+                    "@SemanticDimension value '" + raw + "' on " + targetType.getSimpleName() + "." + propName
+                            + " must be a non-blank canonical token matching "
+                            + org.praxisplatform.uischema.annotation.SemanticDimension.CANONICAL_TOKEN_PATTERN
+                            + " (no leading/trailing spaces, uppercase, or invalid punctuation)."
+            ));
+        }
     }
 
     private void reviewRestrictedFieldsInAnalyticsAndOptionSources(
