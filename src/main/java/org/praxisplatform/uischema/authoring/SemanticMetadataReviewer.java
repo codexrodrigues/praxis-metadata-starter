@@ -750,7 +750,8 @@ public class SemanticMetadataReviewer {
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiRange.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiPresentation.class, annotations) != null
                 || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiDateRange.class, annotations) != null
-                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiInlineOverlay.class, annotations) != null;
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(UiInlineOverlay.class, annotations) != null
+                || org.praxisplatform.uischema.extension.ResolverUtils.getAnnotation(org.praxisplatform.uischema.annotation.SemanticDimension.class, annotations) != null;
     }
 
     private void reviewQuickViewAndResourceIdentity(

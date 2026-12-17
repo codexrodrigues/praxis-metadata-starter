@@ -299,10 +299,10 @@ public final class FilterFieldMetadataInheritanceSupport {
         }
         String explicitPath = null;
         if (target != null) {
-            if (StringUtils.hasText(target.relation())) {
-                explicitPath = target.relation();
-            } else if (target.relations().size() == 1) {
+            if (target.relations() != null && target.relations().size() == 1) {
                 explicitPath = target.relations().get(0);
+            } else if (StringUtils.hasText(target.relation())) {
+                explicitPath = target.relation();
             }
         }
         String resolvedProp;
@@ -1248,7 +1248,13 @@ public final class FilterFieldMetadataInheritanceSupport {
             boolean booleanTarget
     ) {
         boolean isOmnibox() {
-            return relations != null && relations.size() > 1;
+            if (relations != null && relations.size() > 1) {
+                return true;
+            }
+            return StringUtils.hasText(relation)
+                    && relations != null
+                    && !relations.isEmpty()
+                    && relations.stream().anyMatch(r -> !r.equals(relation));
         }
     }
 

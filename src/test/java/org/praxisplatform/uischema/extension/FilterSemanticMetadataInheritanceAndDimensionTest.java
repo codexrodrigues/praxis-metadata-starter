@@ -379,6 +379,19 @@ class FilterSemanticMetadataInheritanceAndDimensionTest {
                 .map(issue -> issue.fieldName())
                 .toList();
         assertEquals(Set.of("upperCaseDim", "blankDim", "spaceDim", "paddedDim"), Set.copyOf(invalidProps));
+
+        // P2-1 regression: getter-only property annotated solely with invalid @SemanticDimension must be reviewed
+        class GetterOnlyInvalidSemanticDimensionDTO {
+            @SemanticDimension("BAD GETTER TOKEN")
+            public String getOnlyGetterDim() {
+                return null;
+            }
+        }
+        SemanticMetadataReviewReport getterReport = reviewer.review(GetterOnlyInvalidSemanticDimensionDTO.class);
+        assertTrue(getterReport.issues().stream().anyMatch(issue ->
+                issue.severity() == SemanticMetadataIssueSeverity.ERROR
+                        && "invalid-semantic-dimension-key".equals(issue.code())
+                        && "onlyGetterDim".equals(issue.fieldName())));
     }
 
     @Test
