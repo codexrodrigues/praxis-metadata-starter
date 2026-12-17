@@ -21,9 +21,11 @@ Como ler este guia:
 | --- | --- |
 | Entender por que o texto importa | [1. O problema](#1-o-problema-uma-pergunta-que-o-sistema-não-consegue-responder) |
 | Começar a escrever agora | [2. As três regras essenciais](#2-as-três-regras-essenciais) e [3. Antes e depois](#3-antes-e-depois-um-recurso-completo) |
+| Seguir as convenções de vocabulário, idioma e tamanho | [4. Princípios de redação](#4-princípios-de-redação) |
 | Preencher uma annotation específica | [5. Como preencher cada annotation](#5-como-preencher-cada-annotation) |
-| Revisar o trabalho de alguém | [7. Lista de verificação](#7-lista-de-verificação) |
 | Saber de onde o texto sai e para onde vai | [6. Referência](#6-referência-de-onde-o-texto-sai-e-para-onde-vai) |
+| Revisar o trabalho de alguém | [7. Lista de verificação](#7-lista-de-verificação) e [8. Galeria de exemplos](#8-galeria-de-exemplos) |
+| Operar como agente de IA ou modelar filtros investigativos | [9. Para agentes de IA](#9-para-agentes-de-ia) e [Apêndice A](#apêndice-a-filtros-para-investigações-operacionais) |
 
 Os termos em inglês usados aqui estão no [Glossário](#glossário).
 
@@ -109,15 +111,17 @@ filtro prova uma ausência. Nenhuma linha de lógica mudou. Só o texto.
 ### Onde o seu texto vai parar
 
 O texto que você escreve em uma annotation não fica só no Swagger. Ele é lido
-em pelo menos cinco lugares:
+em vários pontos da plataforma:
 
 | O que você escreve | Onde aparece |
 | --- | --- |
-| `@Operation(summary, description)` | OpenAPI e `/schemas/catalog`. O `praxis-config-starter` junta método, path, `summary`, `description`, `operationId` e tags no texto que indexa para busca semântica |
-| `@UiSurface(title, description)` | `/schemas/surfaces` e `capabilities`. No runtime Angular, a `description` vira o subtítulo da tela aberta e é enviada ao assistente para escolher entre surfaces parecidas |
-| `@WorkflowAction(title, description)` | `/schemas/actions` e `capabilities`. No runtime Angular, a `description` é a dica exibida no botão da ação |
-| `@ResourceIntent(title, description)` | Lido pelo agente do `praxis-config-starter` para listar as mutações disponíveis |
-| `@Schema(description)` | `/schemas/filtered` e os nós de `/schemas/domain`, que também são indexados para busca semântica |
+| `@ApiResource` e `@ApiGroup` (`title`, `description`) | Publicados como `resourceVisual` e `groupVisual` em `/schemas/catalog` e `/schemas/catalog/resources`. O runtime Angular exibe `resourceVisual` nos seletores de recurso, o Cockpit usa `groupVisual`, e o `praxis-config-starter` lê os dois por reflexão para descoberta de recursos |
+| `@Operation(summary, description)` | OpenAPI, `/schemas/catalog` e `/schemas/catalog/resources`. Na ingestão do `praxis-config-starter`, entram junto com método, path, `operationId`, tags, parâmetros e campos de request/response no texto indexado para busca semântica |
+| `@UiSurface(title, description)` | `/schemas/surfaces` e `capabilities`. No runtime Angular, a `description` vira o subtítulo da tela aberta, serve de dica em botões e é enviada ao assistente para escolher entre surfaces parecidas |
+| `@WorkflowAction(title, description, disallowedStateReason)` | `/schemas/actions` e `capabilities`. No runtime Angular, `description` é a dica do botão permitido e subtítulo/confirmação de formulários de ação; quando a ação está indisponível, `disallowedStateReason` tem precedência no tooltip |
+| `@ResourceIntent(title, description)` | Lido por reflexão pelo `praxis-config-starter` para resolver, autorizar e executar mutações parciais por ID (não aparece nos catálogos `/schemas/surfaces` ou `/schemas/actions` sozinho; combine com `@UiSurface` quando precisar de descoberta) |
+| `@Schema(description)` | `/schemas/filtered` e os nós de `/schemas/domain`, que são indexados para busca semântica e RAG |
+| `@ResourceFact`, `@QuickFilter` e `@UiOption` (`label`, `description`) | Alimentam o agente operacional, o índice de `/schemas/domain` e componentes do runtime Angular (cards KPI, chips de filtro rápido e opções de seleção) |
 
 Por isso a regra central deste guia é:
 
@@ -219,17 +223,17 @@ public class FolhaPagamentoController extends AbstractResourceController<...> {
             scope = SurfaceScope.ITEM,
             title = "Editar"
     )
-    public ResponseEntity<FolhaPagamentoResponseDTO> reagendar(...) { ... }
+    public ResponseEntity<RestApiResponse<FolhaPagamentoResponseDTO>> reagendar(...) { ... }
 
-    @PostMapping("/actions/aprovar-eventos")
+    @PostMapping("/{id}/actions/aprovar")
     @Operation(summary = "Executar action")
     @WorkflowAction(
             id = "action1",
             title = "Aprovar",
-            scope = ActionScope.COLLECTION,
+            scope = ActionScope.ITEM,
             successMessage = "Folha fechada, contabilizada e enviada ao banco."
     )
-    public ResponseEntity<AprovacaoEventosResponseDTO> aprovarEventos(...) { ... }
+    public ResponseEntity<RestApiResponse<AprovacaoFolhaResponseDTO>> aprovar(...) { ... }
 }
 ```
 
@@ -252,7 +256,7 @@ O que está errado, ponto a ponto:
 | `id = "form2"`, `id = "action1"` | O id expressa ordem de criação, não significado |
 | `title = "Editar"` | Não diz o quê |
 | Sem `description` na surface e na action | O botão da ação fica sem dica própria e a tela sem subtítulo próprio |
-| `successMessage = "Folha fechada, contabilizada e enviada ao banco."` | Promete três efeitos. O service só aprova eventos |
+| `successMessage = "Folha fechada, contabilizada e enviada ao banco."` | Promete três efeitos. O service só aprova a folha para pagamento |
 | `"DTO de folha."`, `"Data de pagamento."` | Repetem o nome da classe e do campo |
 
 ### Depois
@@ -271,6 +275,11 @@ public class FolhaPagamentoController extends AbstractResourceController<...> {
             summary = "Reagendar a data de pagamento de uma folha",
             description = "Altera a data operacional de pagamento de uma folha ainda não paga para alinhamento com tesouraria e fechamento financeiro."
     )
+    @ResourceIntent(
+            id = "agenda-pagamento",
+            title = "Reagendar pagamento",
+            description = "Atualiza a data operacional de pagamento da folha para conciliação com tesouraria."
+    )
     @UiSurface(
             id = "agenda-pagamento",
             kind = SurfaceKind.PARTIAL_FORM,
@@ -279,21 +288,23 @@ public class FolhaPagamentoController extends AbstractResourceController<...> {
             description = "Permite ajustar a data operacional de pagamento da folha para alinhamento com tesouraria, fechamento financeiro e comunicação interna.",
             intent = "agenda-pagamento"
     )
-    public ResponseEntity<FolhaPagamentoResponseDTO> reagendar(...) { ... }
+    public ResponseEntity<RestApiResponse<FolhaPagamentoResponseDTO>> reagendar(...) { ... }
 
-    @PostMapping("/actions/aprovar-eventos")
+    @PostMapping("/{id}/actions/aprovar")
     @Operation(
-            summary = "Aprovar eventos pendentes de folha em lote",
-            description = "Aprova os eventos de folha selecionados e retorna totais e resultado por item para fechamento de competência e tratamento de falhas parciais."
+            summary = "Aprovar folha de pagamento para liquidação",
+            description = "Conclui a conferência da folha mensal selecionada e libera o registro para pagamento, exigindo estado em revisão."
     )
     @WorkflowAction(
-            id = "aprovar-eventos",
-            title = "Aprovar eventos pendentes",
-            description = "Executa a transição de aprovação para eventos de folha selecionados, retornando totais e resultado por item para apoiar fechamento de competência, conferência financeira e tratamento de falhas parciais.",
-            scope = ActionScope.COLLECTION,
-            successMessage = "Eventos pendentes aprovados com sucesso."
+            id = "aprovar-folha",
+            title = "Aprovar folha",
+            description = "Executa a transição de aprovação da folha selecionada após a conferência financeira.",
+            scope = ActionScope.ITEM,
+            allowedStates = {"EM_REVISAO"},
+            disallowedStateReason = "Somente folhas em revisão podem ser aprovadas.",
+            successMessage = "Folha aprovada com sucesso."
     )
-    public ResponseEntity<AprovacaoEventosResponseDTO> aprovarEventos(...) { ... }
+    public ResponseEntity<RestApiResponse<AprovacaoFolhaResponseDTO>> aprovar(...) { ... }
 }
 ```
 
@@ -312,11 +323,10 @@ O que cada mudança resolve:
 - **`summary`** diferencia a operação das outras do mesmo recurso.
 - **`description` do `@Operation`** substitui o fallback do catálogo e entra
   na busca semântica com vocabulário real.
-- **`id`** virou um nome estável e com significado, em português, porque é um
-  id de domínio.
-- **`description` da surface e da action** dão subtítulo à tela e dica ao
-  botão da ação.
-- **`successMessage`** promete só o que o service garante.
+- **`id`** virou um nome estável e com significado de domínio.
+- **`@ResourceIntent` + `@UiSurface`** separam a intenção de escrita parcial da experiência de descoberta no mesmo `PATCH`.
+- **`description` da surface e da action** dão subtítulo à tela e dica ao botão da ação, e `disallowedStateReason` explica ao operador quando o botão fica desabilitado.
+- **`successMessage`** promete só o que o service garante (e é exibido no snackbar em ações unitárias abertas por formulário).
 - **`@Schema.description`** explica o papel do contrato e do campo.
 
 Cada texto do "depois" só pode ser escrito por quem leu o service. É por isso
@@ -351,14 +361,20 @@ O path do recurso pode mudar por roteamento, versão operacional ou
 reorganização. O `resourceKey` só deve mudar quando a identidade semântica do
 recurso mudar.
 
-Isso importa porque `@ResourceIntent`, `@UiSurface`, `@WorkflowAction`,
-`/schemas/surfaces`, `/schemas/actions` e `capabilities` usam essa identidade
-para descoberta.
+Isso importa porque `@UiSurface`, `@WorkflowAction`, `/schemas/surfaces`,
+`/schemas/actions`, `/schemas/domain` e `capabilities` usam essa identidade
+para descoberta, e o `praxis-config-starter` vincula intenções e ações ao
+recurso por meio do `@ApiResource` da classe.
 
 `@ApiGroup` publica a identidade visual e textual do contexto de negócio em
-`/schemas/catalog.groupVisual`. `@ApiResource` publica a identidade do recurso
-em `resourceVisual`. Use esses campos para decisões semânticas de descoberta;
-deixe cor exata, gradiente e layout para o runtime oficial.
+`/schemas/catalog.groupVisual` (usado pelo Cockpit do starter; no
+`praxis-config-starter`, `title` e `description` também alimentam a busca
+lexical de candidatos por reflexão). `@ApiResource` publica a identidade do
+recurso em `resourceVisual` (consumido pelo runtime Angular nos seletores de
+recurso e pelo agente operacional por reflexão). O campo `visualTone` é
+publicado nos catálogos, mas ainda não altera cor ou estilo visual no runtime
+Angular nem no `praxis-config-starter`. Use esses campos para identidade
+semântica; deixe cor exata, gradiente e layout para o runtime oficial.
 
 ### 4.2 Não polua a busca semântica com negações fora de escopo
 
@@ -386,7 +402,9 @@ Diga qual parte do recurso a operação mantém. Não liste o que ela não toca.
 
 Se o DTO possui `ativo`, não escreva `status` como se houvesse um enum de
 status. Use `situação ativa`, `indicador ativo` ou `flag de atividade`,
-conforme o domínio.
+conforme o domínio. Além da precisão semântica, a palavra `status` dispara a
+heurística `compliance-field-name` em `/schemas/domain` quando o campo não tem
+`@DomainGovernance` explícito.
 
 Se o DTO possui `pago: Boolean`, prefira `situação de pagamento` ou
 `indicador de liquidação`, e não `workflow de pagamento`, a menos que exista
@@ -436,25 +454,34 @@ textos de produto. Escreva-os em PT-BR, com acentos e cedilha.
 A falta de acento não é só estética. "Não e salário" não significa "não é
 salário", e uma busca por "situação" pode não encontrar "situacao".
 
-### 4.7 Identificadores: reservados em inglês, de domínio em português
+### 4.7 Identificadores: reservados em inglês, de domínio consistentes no host
 
-Ids não são texto de produto. São chaves estáveis, usadas por telas,
-políticas e configurações salvas.
+Ids não são texto de produto. São chaves estáveis, usadas por telas, políticas
+e configurações salvas.
 
-| Tipo de id | Idioma | Exemplos |
+| Tipo de id / tag | Convenção | Exemplos |
 | --- | --- | --- |
-| Reservados da plataforma | Inglês, com significado fixo | `list`, `detail`, `create`, `edit`, `duplicate-draft` |
-| De domínio, criados pelo host | Português, minúsculas, sem acento, com hífen | `agenda-pagamento`, `aprovar-eventos`, `historico-folha` |
+| Reservados da plataforma | Inglês, com significado fixo | Surfaces/operações: `list`, `detail`, `view`, `item`, `create`, `new`, `edit`, `update`, `delete`, `duplicate`, `duplicate-draft`<br>Lote (`bulk`): `bulk-update`, `bulk-update-items`, `bulk-uniform-update`, `bulk-per-item-update`<br>Tag reservada: `operational-proof` |
+| De domínio, criados pelo host | Minúsculas, sem acento, com hífen (`kebab-case`), no idioma padrão adotado pelo host (português ou inglês) | `agenda-pagamento`, `aprovar-folha`, `historico-folha` (ou `payment-schedule`, `approve-payroll`) |
 
 Regras:
 
 - Use um id reservado só com o significado que a plataforma dá a ele. O host
   pode declarar a própria surface `detail`, por exemplo, mas ela precisa ser o
-  detalhe do item. O runtime Angular reconhece a criação pelo valor `create`
-  em `id`, `intent`, `operationId` ou `tags`.
+  detalhe do item.
+- No `PraxisTable`, a criação de coleção (`scope = COLLECTION` e
+  `kind = FORM` ou `PARTIAL_FORM`) é reconhecida pelo valor `create` em `id`,
+  `intent`, `operationId` (`create` ou `*.create`) ou `tags`. Já o
+  `CrudOperationResolutionService` prefere apenas `id = "create"`. A tag
+  `operational-proof` oculta ações diagnósticas do agente operacional em
+  recursos comuns.
 - Os valores reservados valem também para `intent` e `tags`. Não os traduza.
-- Não renomeie um id de domínio que já está publicado. Trocar o idioma de um
-  id existente quebra telas, configurações e políticas que o referenciam.
+- Escolha um único idioma para os ids de domínio do host (em times PT-BR,
+  português em `kebab-case` sem acento costuma ser a opção mais legível; hosts
+  internacionais ou de referência como o `praxis-api-quickstart` adotam inglês)
+  e mantenha consistência.
+- Não renomeie um id de domínio que já está publicado. Trocar um id existente
+  quebra telas, configurações e políticas que o referenciam.
 - Não use acento nem cedilha em ids, mesmo em português.
 
 ### 4.8 Tamanho
@@ -478,13 +505,17 @@ mostra a [seção 7](#o-que-o-revisor-automático-já-confere).
 
 | Annotation | Obrigatório | Recomendado |
 | --- | --- | --- |
-| `@ApiResource`, `@ApiGroup` | `title`, `description` | `icon`, `visualTone` |
+| `@ApiResource` | `title`, `description` | `icon`, `visualTone` |
+| `@ApiGroup` | `value` | `title`, `description`, `icon`, `visualTone` |
 | `@Operation` | `summary`, `description` | `operationId` estável |
 | `@ResourceIntent` | `id`, `title`, `description` | `order` |
 | `@UiSurface` | `id`, `kind`, `scope`, `title`, `description` | `intent`, `tags` |
-| `@WorkflowAction` | `id`, `title`, `description` | `successMessage`, `tags` |
+| `@WorkflowAction` | `id`, `title`, `description` | `disallowedStateReason`, `successMessage`, `tags` |
 | `@Schema` em DTO e em campo | `description` | `example` |
 | `@UISchema` | — | `label`, `helpText` |
+| `@ResourceFact` | `key`, `label`, `description` | `icon`, `tone`, `unit` |
+| `@QuickFilter` | `id`, `label` | `description`, `icon`, `tone` |
+| `@UiOption` | `value`, `label` | `description`, `icon`, `tone` |
 
 ### `@Operation`
 
@@ -550,7 +581,8 @@ As operações que o controller herda (`filter`, `getAll`, `getById`, `create`,
 e "Listar itens". Esses textos são iguais em todos os recursos.
 
 Para dar texto próprio a uma operação herdada, sobrescreva o método no
-controller, declare o `@Operation` e delegue para a classe-base:
+controller, declare o `@Operation` (preservando `@ApiResponses` para manter os
+códigos de resposta documentados no OpenAPI) e delegue para a classe-base:
 
 ```java
 @Override
@@ -560,19 +592,35 @@ controller, declare o `@Operation` e delegue para a classe-base:
         summary = "Registrar folha de pagamento de um funcionário",
         description = "Cria a folha mensal de um funcionário com competência, valores consolidados e data de pagamento programada."
 )
+@ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Folha de pagamento criada com sucesso."),
+        @ApiResponse(responseCode = "400", description = "Dados inválidos ou violação de regra de negócio."),
+        @ApiResponse(responseCode = "403", description = "Operação de criação indisponível neste contexto.")
+})
 public ResponseEntity<RestApiResponse<FolhaPagamentoResponseDTO>> create(
         @Valid @RequestBody CreateFolhaPagamentoDTO input) {
     return super.create(input);
 }
 ```
 
-Está decidido corrigir os textos genéricos na própria classe-base do starter.
-Enquanto isso não for entregue, a sobrescrita é o caminho.
+O mesmo cuidado vale para endpoints de seleção (`/options/filter` e
+`/options/by-ids`): quando sobrescritos, descreva a finalidade da seleção em
+vez de manter o texto genérico da classe-base:
+
+```text
+Produz opções compactas de departamentos para campos de seleção, busca,
+filtros de estrutura organizacional e composição de vínculos de funcionários.
+```
 
 ### `@ResourceIntent`
 
-Use quando o método representa uma escrita parcial do próprio recurso, com DTO
-próprio e semântica própria.
+Use quando o método representa uma escrita parcial do próprio recurso
+(`PATCH`), com DTO próprio e semântica própria. No baseline atual, o
+`praxis-metadata-starter` não publica `@ResourceIntent` em `/schemas/surfaces`
+nem em `/schemas/actions`; o `praxis-config-starter` a lê por reflexão para
+resolver, autorizar e executar a mutação por ID. Quando a operação também
+precisar aparecer na descoberta de UI ou na listagem de experiências, combine
+com `@UiSurface(kind = SurfaceKind.PARTIAL_FORM)` no mesmo método.
 
 #### `id`
 
@@ -667,9 +715,10 @@ O starter deriva surfaces automáticas com os ids reservados `list`, `detail`,
 revisar, confira também essas entradas: nelas, `@Operation` e `@Schema`
 continuam sendo a fonte do texto.
 
-O revisor exige que todo controller declare ao menos uma `@UiSurface` de item
-com `kind` `VIEW` ou `READ_PROJECTION` (`item-detail-surface-missing`). É
-comum o host declarar essa surface com o id reservado `detail`.
+O revisor exige que todo controller declare ao menos uma `@UiSurface` do
+próprio item (`scope = ITEM`, `kind` `VIEW` ou `READ_PROJECTION` e
+`relatedChildResourceKey` vazio — `item-detail-surface-missing`). É comum o
+host declarar essa surface com o id reservado `detail`.
 
 #### `kind`
 
@@ -762,11 +811,18 @@ LGPD, declare os dois juntos:
 
 - `legalPurpose` é um valor do enum `LegalTreatmentPurpose`, como
   `HUMAN_RESOURCES_ADMINISTRATION`, `PAYROLL_AND_TAX_COMPLIANCE` ou
-  `OFFICIAL_HEALTH_EXPERTISE`. A lista completa está no enum. É a parte
-  formal: políticas de autorização são compiladas a partir dela.
+  `OFFICIAL_HEALTH_EXPERTISE`. A lista completa está no enum. No
+  `praxis-authz-starter`, esse valor flui para `DecisionPointDescriptor`
+  (inclusive como tag `purpose:<valor>` casável por seletores de política),
+  `AuthorizationPolicyDefinition`, catálogos PAP, dossiês de conformidade LGPD
+  e uma constante declarativa `legal_purpose` no pacote Rego (ela não gera
+  regras condicionais de autorização sozinha).
 - `legalBasisRef` é a referência normativa ou o artigo legal que fundamenta
-  essa finalidade, em texto. Exemplo do próprio starter:
-  `"LGPD Art. 11, II, 'a'; Lei 8.112/1990 Art. 202"`.
+  essa finalidade, em texto. Hoje não há validador rígido de formato: o Javadoc
+  de `@UiSurface` exemplifica citação normativa completa
+  (`"LGPD Art. 11, II, 'a'; Lei 8.112/1990 Art. 202"`), enquanto o
+  `praxis-authz-starter` adota códigos curtos nos defaults e pilotos
+  (`"LGPD:ART_7_III"`). Escolha um padrão consistente no host.
 
 O revisor aponta `legalBasisRef` preenchido com `legalPurpose` não declarado
 (`legal-basis-without-legal-purpose`) e `legalPurpose` declarado sem
@@ -779,9 +835,6 @@ Cuidados:
 - Separe várias normas com ponto e vírgula.
 - A escolha da base legal de cada operação é avaliação jurídica. Na dúvida,
   consulte o encarregado de dados.
-
-A grafia padrão desse campo e o tratamento de valores ausentes estão em
-revisão na plataforma. Até a definição, siga o exemplo acima.
 
 ### `@WorkflowAction`
 
@@ -832,14 +885,36 @@ descrição não contradiz essas restrições. A descrição pode mencionar cond
 de disponibilidade relevantes para o negócio, mas a fonte operacional da
 disponibilidade continua nas propriedades da annotation e no runtime.
 
-#### `successMessage` (recomendado)
+#### `disallowedStateReason` (recomendado quando houver `allowedStates`)
 
-Diga o resultado esperado sem prometer efeitos que o service não garante.
+Explique em uma frase por que o comando está indisponível no estado atual do
+registro. Quando `availability.allowed` é falso, o runtime Angular exibe esse
+texto no tooltip do botão desabilitado (com precedência sobre `description`).
 
 Bom:
 
 ```text
-Eventos pendentes aprovados com sucesso.
+Somente folhas em revisão podem ser aprovadas.
+```
+
+Ruim:
+
+```text
+Ação bloqueada.
+```
+
+#### `successMessage` (recomendado para ações unitárias com formulário)
+
+Diga o resultado esperado sem prometer efeitos que o service não garante. No
+runtime Angular, `successMessage` é exibido em `MatSnackBar` para ações
+unitárias ou atômicas abertas em formulário; em execuções `PER_ITEM` ou no
+diálogo de lote (`bulk`), o feedback vem do resultado por item e
+`successMessage` não é exibido.
+
+Bom:
+
+```text
+Folha aprovada com sucesso.
 ```
 
 Ruim:
@@ -927,13 +1002,6 @@ Ruim:
 Filtro por cargoId.
 ```
 
-Options devem explicar a finalidade da seleção:
-
-```text
-Produz opções compactas de departamentos para campos de seleção, busca,
-filtros de estrutura organizacional e composição de vínculos de funcionários.
-```
-
 O [Apêndice A](#apêndice-a-filtros-para-investigações-operacionais) trata dos
 filtros que sustentam perguntas complexas feitas a um assistente.
 
@@ -944,11 +1012,23 @@ filtros que sustentam perguntas complexas feitas a um assistente.
 
 Use:
 
-- `label` para o rótulo curto.
-- `helpText` para a micro-orientação de preenchimento.
-- `description` quando houver explicação de apresentação ou uso visual.
+- `label` para o rótulo curto (até 36 caracteres, sem ponto final).
+- `helpText` para a micro-orientação de preenchimento exibida nos inputs do
+  formulário.
 - `controlType` quando o controle é conhecido.
 - `group`, `order`, `icon`, `tableHidden` e `formHidden` para a experiência de uso.
+
+Cuidado com `@UISchema(description)`: evite usá-lo para frases meramente
+visuais ou redundantes. No starter, ele preenche `property.description` no
+OpenAPI quando `@Schema(description)` está vazio; no runtime Angular
+(`schema-normalization-kernel`) e no digest operacional do
+`praxis-config-starter`, `@UISchema(description)` tem precedência sobre
+`@Schema(description)` — e nos inputs padrão de formulário ele sequer é
+renderizado (aparece apenas em controles específicos como checkbox/consent,
+tooltip de textarea, botões, Filter Manager, editores ou quando
+`tooltipOnHover = true`). Para orientar o preenchimento, prefira sempre
+`helpText`; reserve `@UISchema(description)` para quando quiser substituir
+deliberadamente a descrição exibida na UI e no digest do agente.
 
 Não use `@UISchema(label)` como fonte automática para `@Schema.description`.
 Label é rótulo; description é semântica.
@@ -957,6 +1037,37 @@ Label é rótulo; description é semântica.
 @Schema(description = "Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.")
 @UISchema(label = "Admissão", helpText = "Data do primeiro dia de trabalho.")
 private LocalDate dataAdmissao;
+```
+
+### `@ResourceFact`, `@QuickFilter` e `@UiOption`
+
+Além das annotations de operação e campo, três annotations publicam textos
+curtos lidos diretamente pelo runtime Angular, pelo agente operacional e pelo
+índice de `/schemas/domain`:
+
+- **`@ResourceFact` (`key`, `label`, `description`):** declara indicadores ou
+  fatos do recurso. `label` deve ser conciso (sem virar frase) e `description`
+  explica o significado de negócio do indicador — ambos viram `label` e
+  `caption` nos cards KPI automáticos (`<praxis-kpi-band>`) e entram no digest
+  do agente e no RAG. Quando declarada em controller anotado com `@ApiResource`,
+  omita `resourceKey` para herdá-lo automaticamente.
+- **`@QuickFilter` (`id`, `label`, `description`):** declara atalhos de filtro
+  usados na toolbar, no `<praxis-scope-bar>`, em cards KPI e pelo agente. O
+  `label` deve ser curto, sem ponto final, e refletir o recorte de negócio (por
+  exemplo, `"Folhas em revisão"` em vez de `"Status igual a EM_REVISAO"`).
+- **`@UiOption` (`value`, `label`, `description`):** declara opções estáticas
+  de seleção dentro de `@UISchema(optionItems = {...})`. O `label` deve ser
+  curto e sem ponto final; o agente operacional usa esse rótulo para formatar
+  opções (`"value (label)"`) e cartões de resposta.
+
+```java
+@QuickFilter(
+        id = "em-revisao",
+        label = "Em revisão",
+        description = "Exibe folhas aguardando conferência financeira antes da aprovação.",
+        criteria = @FilterCriterion(field = "situacao", values = "EM_REVISAO"),
+        icon = "fact_check"
+)
 ```
 
 ### Governança de domínio e dados sensíveis
@@ -1007,6 +1118,16 @@ public @interface CpfMetadata {
 Depois disso, o campo usa `@CpfMetadata` e mantém o próprio
 `@Schema(description = ...)`.
 
+Atenção ao combinar meta-annotations com `@UISchema`: diferentemente de
+annotations tipadas como `@UiFormat`, `@UiRange`, `@UiPresentation`,
+`@UiDateRange` e `@UiInlineOverlay` (que fazem merge atributo a atributo entre
+estereótipo e anotação direta), `@UISchema` usa apenas a instância de maior
+precedência. Se o campo declarar um `@UISchema(order = 10)` local junto com
+`@CpfMetadata`, o `@UISchema` local encobre o `@UISchema` da meta-annotation e
+descarta `label` e `preset`. Quando o estereótipo precisar conviver com
+`@UISchema` local no campo, coloque no estereótipo apenas `@DomainGovernance` e
+annotations tipadas como `@UiFormat`.
+
 #### O que escrever em `reason` e na descrição
 
 Descreva:
@@ -1042,7 +1163,8 @@ quem escreve, isso implica:
 
 - Evite metáforas ou jargão que acionem uma classe de governança sem que o
   dado seja daquela categoria. Um campo descrito como "senha do armário" pode
-  ser classificado como credencial.
+  ser classificado como credencial, e usar a palavra "status" em um campo
+  booleano pode disparar a heurística de compliance (`compliance-field-name`).
 - Quando o dado for sensível, use vocabulário alinhado ao contrato, para que
   a classificação e a auditoria façam sentido.
 - `description` vazia ou genérica reduz a explicabilidade no grafo de domínio.
@@ -1069,18 +1191,24 @@ Ruim:
 Agrupar analytics.
 ```
 
-Operações de estatística podem ser anotadas com `@UiAnalytics`. O starter
-publica um bloco `x-ui.analytics` no OpenAPI com projeções, bindings e
-orientações de apresentação. O texto em `@Operation` deve estar coerente com
-os ids, os intents e as fontes declarados na annotation. Caso contrário,
-assistentes e clientes veem descrição e metadados técnicos divergentes.
+Operações de estatística — ou o próprio controller em nível de classe
+(`@Target({METHOD, TYPE})`, caso em que o bloco é anexado automaticamente a
+`/stats/group-by` ou, na ausência deste, a `/filter`) — podem ser anotadas com
+`@UiAnalytics`. O starter publica um bloco `x-ui.analytics` no OpenAPI com
+projeções, bindings e orientações de apresentação. O texto em `@Operation` deve
+estar coerente com os ids, os intents e as fontes declarados na annotation.
+Caso contrário, assistentes e clientes veem descrição e metadados técnicos
+divergentes.
 
 Quando a leitura depende de uma política executada pelo domínio, use
 `@AnalyticsPolicyReference` em `policyRefs` para publicar `policyId`,
 `policyVersion`, papel, campo de resultado e os campos opcionais de atestação.
 Não copie limites, expressões ou regras para a annotation. A referência
 preserva a proveniência; ela não concede acesso nominal nem substitui a
-autorização de actions e surfaces.
+autorização de actions e surfaces. Para documentação didática de regras
+governadas ("de humano para humano"), o catálogo `/schemas/domain` publica
+`RuleDocumentationDescriptor` em nós `policy_hint` a partir das definições do
+domínio, sem misturar texto narrativo com as expressões executáveis.
 
 ### `operationId`, tags e exemplos OpenAPI
 
@@ -1089,10 +1217,11 @@ autorização de actions e surfaces.
   sem necessidade quebra referências.
 - **`tags`:** use como eixo de agrupamento no OpenAPI e no `/schemas/catalog`.
   Evite tags decorativas, duplicadas ou genéricas demais.
-- **Exemplos (`@ExampleObject`):** eles entram no payload do
-  `/schemas/catalog`. Prefira exemplos alinhados à validação e ao caso de
-  uso. Dados fictícios inconsistentes com o DTO geram ruído para
-  a IA e para a conferência humana.
+- **Exemplos (`@ExampleObject`):** eles entram no JSON de `/schemas/catalog`
+  (`operationExamples`) e `/schemas/filtered`, mas hoje não são ingeridos nem
+  indexados para busca semântica pelo `praxis-config-starter`. Ainda assim,
+  prefira exemplos alinhados à validação e ao caso de uso: dados fictícios
+  inconsistentes com o DTO confundem quem consulta o contrato.
 
 ## 6. Referência: de onde o texto sai e para onde vai
 
@@ -1105,8 +1234,11 @@ o que o contrato não entrega.
 O texto semântico não muda a fonte da verdade estrutural.
 
 - `/schemas/filtered` é a fonte estrutural canônica de request e response.
-- `/schemas/catalog` resume as operações e aponta para os schemas filtrados;
-  serve à descoberta documental e à indexação.
+- `/schemas/catalog` resume as operações a partir do OpenAPI e aponta para os
+  schemas filtrados; serve à descoberta documental e à indexação.
+- `/schemas/catalog/resources` publica uma projeção leve de descoberta de
+  recursos e operações diretamente do Spring MVC, `@ApiResource`, `@ApiGroup`,
+  `@Tag` e `@Operation`, sem gerar documentos OpenAPI.
 - `/schemas/surfaces` publica a descoberta semântica de experiências de UI.
 - `/schemas/actions` publica a descoberta semântica de comandos de negócio.
 - `/schemas/domain` agrega vocabulário de domínio derivado das fontes acima,
@@ -1119,7 +1251,8 @@ O texto semântico não muda a fonte da verdade estrutural.
 | Catálogo | Papel principal | Consumo típico |
 | --- | --- | --- |
 | `/schemas/filtered` | Fragmento estrutural da operação e `x-ui` | UI dinâmica, validação de forma, hosts que hidratam schema para IA |
-| `/schemas/catalog` | Lista enxuta de operações com links para o filtrado | Descoberta, índice documental, busca semântica |
+| `/schemas/catalog` | Lista enxuta de operações baseada em OpenAPI com links para o filtrado | Descoberta, índice documental, seletores de recurso, busca semântica |
+| `/schemas/catalog/resources` | Descoberta leve de recursos e operações sem gerar OpenAPI | Catálogo rápido de recursos e capacidades estruturais |
 | `/schemas/surfaces` | Metadados de experiência apontando para operação e schema canônicos | Navegação semântica, descoberta de UI |
 | `/schemas/actions` | Metadados de comando apontando para operação e schemas canônicos | Descoberta de workflow |
 | `/schemas/domain` | Nós, arestas, evidências e glossário derivados | Assistência semântica, políticas, ingestão em bases de conhecimento |
@@ -1150,15 +1283,15 @@ junta esse material com as propriedades do schema OpenAPI, como a
 Ao revisar um texto, pense em onde ele entra nesse caminho, e não apenas em
 como ele aparece no Swagger UI.
 
-### Fallback automático em `/schemas/catalog`
+### Fallback automático em `/schemas/catalog` e `/schemas/catalog/resources`
 
-O catálogo nunca publica `summary` ou `description` vazios. Quando falta um
-deles, ele preenche assim:
+Os catálogos nunca publicam `summary` ou `description` vazios. Quando falta um
+deles, eles preenchem assim:
 
 | Situação no `@Operation` | O que o catálogo publica |
 | --- | --- |
-| Sem `summary` e sem `description` | `summary` montado com um verbo e o último segmento fixo do path, como "Listar Folhas" ou "Detalhar Folhas" |
-| Com `summary`, sem `description` | `description` = "Endpoint para " seguido do `summary` em minúsculas |
+| Sem `summary` e sem `description` | `summary` montado com verbo + rótulo do recurso (último segmento fixo do path em `/schemas/catalog`, ou `@ApiResource.title` antes do segmento do path em `/schemas/catalog/resources`, como "Listar Folhas") **e** `description` = `"Endpoint para "` seguido desse `summary` em minúsculas |
+| Com `summary`, sem `description` | `description` = `"Endpoint para "` seguido do `summary` em minúsculas |
 | Sem `summary`, com `description` | `summary` = a própria `description` |
 
 Isso não é neutro. O texto de reserva entra no mesmo payload usado para
@@ -1174,18 +1307,26 @@ melhora o que esse endpoint devolve.
 
 ### Heurística de governança e modo estrito
 
-Em `/schemas/domain`, campos sem `@DomainGovernance` explícito podem receber
-uma classificação por heurística, a partir do nome do campo, do `title`, da
-`description` e do `format` do schema. Essas classificações são marcadas com
-`source = "dto-field-heuristic"`. A governança declarada por annotation é
-publicada com `source = "java.annotation"`.
+Em `/schemas/domain`, campos sem `@DomainGovernance` ou `@DomainLineage`
+explícitos podem receber uma classificação por heurística, a partir do nome do
+campo, do `title`, da `description` e do `format` do schema. Essas
+classificações são marcadas com `source = "dto-field-heuristic"`.
+
+A governança declarada explicitamente é publicada conforme a origem:
+
+- `source = "java.annotation"` quando declarada com `@DomainGovernance`;
+- `source = "java.lineage"` quando herdada apenas via `@DomainLineage`;
+- `source = "java.lineage+annotation"` quando combina `@DomainLineage` e
+  `@DomainGovernance` local.
 
 O modo estrito (`GET /schemas/domain?strict=true`) torna fail-closed a
 resolução de schemas: exige `resource` ou `group` explícito e falha quando um
 schema canônico declarado não pode ser resolvido. Ele não rejeita campos sem
 `@DomainGovernance`. A classificação heurística continua valendo nesse modo.
-Quem precisa separar governança declarada de inferida deve filtrar pelo campo
-`source`.
+Quem precisa separar governança declarada de inferida deve excluir
+`source = "dto-field-heuristic"` (ou aceitar os três valores declarados acima)
+em vez de filtrar apenas por `"java.annotation"`, para não descartar campos com
+`@DomainLineage`.
 
 ## 7. Lista de verificação
 
@@ -1226,8 +1367,8 @@ itens, "sim" significa aprovado. Um único "não" reprova a revisão.
 16. `tags` agrupam por assunto real, sem servir de lista de palavras-chave?
 17. `@Schema.description` explica o campo no domínio, sem repetir o label nem
     o nome da propriedade?
-18. Os ids de domínio têm significado, estão em português sem acento e não
-    colidem com ids reservados?
+18. Os ids de domínio têm significado, seguem a convenção de idioma adotada pelo
+    host em `kebab-case` sem acento e não colidem com ids reservados?
 19. `resourceKey` continua representando a identidade semântica do recurso,
     sem ter sido alterado por causa de path ou nome de controller?
 
@@ -1253,18 +1394,25 @@ itens, "sim" significa aprovado. Um único "não" reprova a revisão.
 
 ### O que o revisor automático já confere
 
-O `SemanticMetadataReviewer` emite achados para parte desta lista. Um achado
-do revisor não substitui a leitura, mas evita os erros mais comuns.
+O `SemanticMetadataReviewer` emite achados para parte desta lista (a tabela
+abaixo destaca os achados diretamente ligados a texto, rótulo, finalidade legal
+e governança). Um achado do revisor não substitui a leitura, mas evita os erros
+mais comuns.
 
 | Achado | O que detecta |
 | --- | --- |
 | `schema-description-missing` | Campo sem `@Schema(description)` |
 | `schema-description-copies-ui-label` | Descrição que repete o label de `@UISchema` |
 | `schema-description-derived-from-field-name` | Descrição derivada do nome do campo |
-| `ui-label-looks-like-sentence` | Label com mais de 36 caracteres ou terminado em ponto |
+| `preset-without-domain-description` | Campo com `UISchemaPreset` mas sem `@Schema(description)` explícito |
+| `ui-label-looks-like-sentence` | Label de `@UISchema` com mais de 36 caracteres ou terminado em ponto |
+| `quick-filter-label-blank`, `quick-filter-label-sentence-like` | `@QuickFilter` com rótulo vazio, longo demais ou em forma de frase |
+| `uischema-option-label-blank`, `uischema-option-label-looks-like-sentence` | `@UiOption` com rótulo vazio ou em forma de frase |
+| `resource-fact-description-missing`, `resource-fact-label-missing`, `resource-fact-label-looks-like-sentence` | `@ResourceFact` sem descrição, sem rótulo ou com rótulo em forma de frase |
+| `form-layout-section-title-blank`, `uirange-preset-label-blank` | Seção de formulário sem título ou preset de faixa sem rótulo |
 | `legal-basis-without-legal-purpose` | `legalBasisRef` sem `legalPurpose` |
 | `legal-purpose-without-legal-basis-ref` | `legalPurpose` declarado sem `legalBasisRef` |
-| `item-detail-surface-missing` | Controller sem nenhuma `@UiSurface` de item com `kind` `VIEW` ou `READ_PROJECTION` |
+| `item-detail-surface-missing` | Controller sem nenhuma `@UiSurface` do próprio item (`scope = ITEM`, `kind` `VIEW` ou `READ_PROJECTION` e `relatedChildResourceKey` vazio) |
 | `lineage-governance-weakened` | Governança do DTO mais fraca que a da origem |
 
 O revisor ainda não confere `description` ausente em `@Operation`,
@@ -1351,9 +1499,10 @@ vale para você.
 
 Padrão de trabalho:
 
-1. Classifique a mudança conforme o `AGENTS.md` do repositório: `docs-apenas`,
-   `contrato-publico`, `arquitetural` ou `transversal`. Lembre-se de que o
-   texto de uma annotation faz parte do payload publicado.
+1. Avalie o alcance da mudança seguindo a governança do seu repositório:
+   lembre-se de que o texto de uma annotation faz parte do contrato público
+   publicado (OpenAPI, `/schemas/catalog`, `/schemas/domain`, surfaces e
+   actions), não é apenas comentário interno.
 2. Identifique a fonte canônica de cada texto: o controller para operações,
    surfaces e actions; o DTO para campos.
 3. Leia o recurso inteiro antes de editar, conforme a
