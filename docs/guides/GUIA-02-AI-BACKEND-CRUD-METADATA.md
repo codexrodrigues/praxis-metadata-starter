@@ -114,7 +114,7 @@ Para recursos *read-only*, remova `Create{Resource}DTO` e `Update{Resource}DTO`.
 Nunca reutilize um único DTO para leitura e escrita:
 
 - **`{Resource}ResponseDTO`**: contrato de leitura, com `@Schema` de negócio em PT-BR, `@UISchema` (grupos, ícones em `snake_case` minúsculo, presets, `optionItems`/`optionEnum`), `@DomainGovernance` e exposição explícita do ID retornado pelo controller.
-- **`Create{Resource}DTO`**: contrato de `POST`, com `@JsonIgnoreProperties({"id"})` e constraints reais de Bean Validation (`@Valid`, `@NotBlank`, `@NotNull`, `@Size`, `@Positive`, etc.).
+- **`Create{Resource}DTO`**: contrato de `POST`, com `@JsonIgnoreProperties({"id"})` e constraints reais de Bean Validation (`@NotBlank`, `@NotNull`, `@Size`, `@Positive` e `@Valid` em objetos/coleções aninhados; o `@RequestBody` herdado no controller base já aplica `@Valid`).
 - **`Update{Resource}DTO`**: contrato de `PUT`, com `@JsonIgnoreProperties({"id"})`, contendo apenas os atributos editáveis via atualização geral (atributos controlados por transições de estado ficam fora do `UpdateDTO` genérico e mudam por `@ResourceIntent` ou `@WorkflowAction`).
 - **`{Resource}FilterDTO`**: implementa `GenericFilterDTO` e declara predicados reais com `@Filterable` (`LIKE`, `EQUAL`, `IN`, `BETWEEN`, `IN_LAST_DAYS`, etc.), `@UISchema` e `@Schema`.
 
@@ -125,7 +125,7 @@ A entidade JPA orienta nomes, tipos e relacionamentos, mas não deve ser copiada
 > Não derivar mecanicamente da entidade significa **organizar semanticamente os campos por grupos de UX (`@UISchema(group = ...)`), ocultar colunas secundárias na grade principal (`tableHidden = true`, preservando 5 a 10 colunas visíveis na tabela sem remover os campos do formulário/ficha), proteger atributos controlados por estado (`readOnly = true` no `ResponseDTO` e fora do `UpdateDTO` genérico) e aplicar `@DomainGovernance`**.
 > **Nunca ampute 70%–80% das colunas de negócio de uma entidade corporativa nem gere `FilterDTO`s tímidos com apenas 2 ou 3 campos.** Execute a entrega em **3 fases verticais de profundidade 100%** cobrindo os **20 Pilares**:
 >
-> - **Fase 1:** 100% das colunas de negócio nos DTOs; `@UISchema` com `label` curto (≤ 35 caracteres, sem ponto final); annotations tipadas (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`); `@TableView` e `@FormLayout`; `@MicroVisualization` + `@Threshold`; `@DomainGovernance` + `_fieldAccess` / `ResourceGovernanceInterceptor`; `@ResourceIdentity` completo (`subtitleField`, `metadataFields`); Quick View 360° (`quickViewVisible`/`quickViewOrder` em 4 a 8 campos + `@ResourceReference` com `previewSurfaceId` no título e nas FKs); `EntityLookupDescriptor` rico (`LookupSelectionPolicy`, `LookupDetailDescriptor`, `LookupDisplayDescriptor`, `LookupFilteringDescriptor`, `dependsOn`/`dependencyFilterMap`); `FilterDTO` exaustivo + `@QuickFilter` + `ResourceFilterAccessScope`.
+> - **Fase 1:** 100% das colunas de negócio nos DTOs; `@UISchema` com `label` curto (≤ 36 caracteres, sem ponto final); annotations tipadas (`@UiFormat`, `@UiRange`, `@UiPresentation`, `@UiDateRange`, `@UiInlineOverlay`); `@TableView` e `@FormLayout`; `@MicroVisualization` + `@Threshold`; `@DomainGovernance` + `_fieldAccess` / `ResourceGovernanceInterceptor`; `@ResourceIdentity` completo (`subtitleField`, `metadataFields`); Quick View 360° (`quickViewVisible`/`quickViewOrder` em 4 a 8 campos + `@ResourceReference` com `previewSurfaceId` no título e nas FKs); `EntityLookupDescriptor` rico (`LookupSelectionPolicy`, `LookupDetailDescriptor`, `LookupDisplayDescriptor`, `LookupFilteringDescriptor`, `dependsOn`/`dependencyFilterMap`); `FilterDTO` exaustivo + `@QuickFilter` (mínimo 2 por `@ApiResource` com `@FilterCriterion` tipado) + `ResourceFilterAccessScope`.
 > - **Fase 2:** `@UiSurface` (`READ_PROJECTION` para Quick View 360° e coleções filhas com `relatedChildResourceKey`, `PARTIAL_FORM` e `VIEW`); `@ResourceIntent` (`PATCH`); `@WorkflowAction` com `If-Match`/`Idempotency-Key`; operações em lote governadas (`@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation` para `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`, com guarda *fail-closed* via `BulkAuthorizationGuard`); `@ResourceFact`; analytics (`StatsFieldRegistry` + `@UiAnalytics`/`@AnalyticsProjection`) e `CollectionExport` (`CSV`/`JSON`/`EXCEL` com `CollectionExportFieldPresentation`).
 > - **Fase 3:** invariantes de negócio transacionais (`409`/`422`); determinações reativas (`@ReactiveDetermination` / `ReactiveDeterminationDefinitionProvider` com `ReactiveDeterminationTriggerMode` e `ReactiveDeterminationFormMode`); integração com `praxis-rules-engine`; `ResourceSortRegistry` (*fail-closed* para `?sort=`); `/praxis/cockpit`; orçamento N+1; e Gate JUnit Nativo (`SemanticMetadataReviewer` incluindo `reviewSortContract`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `FilterableIndexAdvisor` e `OptionSourcePublicationInventory`).
 
@@ -147,7 +147,7 @@ Estender `BaseResourceRepository<E, ID>` é obrigatório para encaixar no `Abstr
 O `praxis-metadata-starter` suporta nativamente chaves simples e chaves compostas JPA (`@EmbeddedId` com `@Embeddable` `record` ou classe implementando `CompositeResourceId`):
 
 - **Quando usar `@EmbeddedId` (`CompositeResourceId`):** quando a chave composta de domínio for **imutável** após a criação (ex.: `EmployeeAssignmentId(Long employeeId, Integer assignmentNumber)` ou `OrderItemId(Long orderId, Integer itemSequence)`). No transporte HTTP/JSON/OpenAPI, o starter converte automaticamente o `@Embeddable` para string canônica separada por `:` (`"1001:1"`) em `@PathVariable`, `includeIds`, `options/by-ids`, `OptionDTO<ID>`, option-sources `RESOURCE_ENTITY`, `@Filterable(relation = "id.employeeId")`, ordenação (`sort=id,desc` expandido para os componentes), exportação tabular, HATEOAS e `/schemas/filtered` (`type: "string"`, `format: "composite-id"`, `x-ui.compositeIdComponents`, `x-ui.compositeIdSeparator: ":"`).
-- **Distinção entre `@EmbeddedId` e Value Objects `@Embedded`:** apenas classes de chave composta (`CompositeResourceId` / `@EmbeddedId`) são serializadas como `format: "composite-id"`. Classes `@Embeddable` comuns usadas como Value Objects `@Embedded` (ex.: `AddressEmbeddable`, `CostAllocationEmbeddable`) permanecem objetos JSON estruturados nos DTOs e OpenAPI, com navegação segura via `.get(part)` no Criteria JPA (sem `LEFT JOIN` indevido).
+- **Distinção entre `@EmbeddedId` e Value Objects `@Embedded`:** classes de chave composta (`CompositeResourceId`, `@EmbeddedId` ou `@IdClass`) são serializadas como `format: "composite-id"`. Classes `@Embeddable` comuns usadas como Value Objects `@Embedded` (ex.: `AddressEmbeddable`, `CostAllocationEmbeddable`) permanecem objetos JSON estruturados nos DTOs e OpenAPI, com navegação segura via `.get(part)` no Criteria JPA (sem `LEFT JOIN` indevido) — **evite** nomear Value Objects `@Embeddable` com sufixos reservados de chave (`Id`, `ID`, `Pk`, `PK`, `Key`, `Chave`), pois `CompositeIdSupport` também classifica classes `@Embeddable` com esses sufixos como identificadores compostos.
 - **Contrato UX nos DTOs:**
   - `ResponseDTO`: exponha `EmployeeAssignmentId id` (identidade canônica para seleção, roteamento, edição, exclusão e HATEOAS) **e** mantenha as colunas de negócio individuais (`Long employeeId`, `Integer assignmentNumber`) visíveis e formatadas para leitura/ordenação humana.
   - `CreateDTO`: exponha os campos de negócio separados e editáveis (`@NotNull Long employeeId`, `@NotNull Integer assignmentNumber`) para suportar controles ricos (como lookup `RESOURCE_ENTITY` para `employeeId`) e instancie `new EmployeeAssignmentId(...)` em `ResourceMapper.newEntity(dto)`.
@@ -285,7 +285,7 @@ public class PayrollViewService extends AbstractReadOnlyResourceService<
         keyField = "id",
         titleField = "name",
         subtitleField = "email",
-        metadataFields = {"hireDate"},
+        metadataFields = {"departmentName", "hireDate"},
         displayLabelField = "name"
     ),
     quickFilters = {
@@ -336,14 +336,18 @@ public class EmployeeController extends AbstractResourceController<
 **Regras obrigatórias no controller:**
 
 - Declare `@ApiResource(value = ..., resourceKey = ...)` — **nunca** combine `@RestController` com `@ApiResource` (ela já é meta-anotada com `@RestController` e `@RequestMapping`).
+- Declare `@ResourceIdentity` no `ResponseDTO` (fonte única verificada por `SemanticMetadataReviewer`, com 2 a 3 campos em `metadataFields` quando disponíveis); quando também presente em `@ApiResource(identity = ...)`, mantenha os atributos idênticos.
 - Use `@ApiGroup(...)` para agrupamento OpenAPI explícito.
 - Sobrescreva `getService()` e `getResponseId(ResponseDTO)`.
 - **Escolha a base exata para o ciclo de vida do recurso:**
-  - `AbstractResourceController` — CRUD completo (`POST`, `PUT`, `DELETE /{id}`, `DELETE /batch` + consultas);
-  - `AbstractCreateUpdateResourceController` — permite `POST` e `PUT`, sem publicar endpoints ou links de `DELETE`;
-  - `AbstractCreateResourceController` — somente leitura + `POST` de criação;
-  - `AbstractUnitDeleteResourceController` — consultas + `DELETE /{id}` (sem exclusão em lote);
-  - `AbstractReadOnlyResourceController` — estritamente consulta, filtros, options, stats, exportação e discovery.
+  - `AbstractResourceController` — CRUD completo (consultas + `POST`, `PUT /{id}`, `DELETE /{id}` e `DELETE /batch`);
+  - `AbstractDuplicateDraftResourceController` — estende `AbstractResourceController` adicionando duplicação assistida não persistente (`POST /{id}/duplicate-draft`, compatível com `@DraftCleared`);
+  - `AbstractBulkGovernedResourceController` e `AbstractBulkGovernedDuplicateDraftResourceController` — estendem as bases acima com o ciclo de vida completo de operações em lote governadas (`@BulkResourceOperations`);
+  - `AbstractUnitDeleteResourceController` — estende `AbstractCreateUpdateResourceController` adicionando apenas `DELETE /{id}` (consultas + `POST` + `PUT /{id}` + `DELETE /{id}`, sem exclusão em lote `DELETE /batch`);
+  - `AbstractCreateUpdateResourceController` — consultas + `POST` e `PUT /{id}`, sem publicar endpoints ou links de `DELETE`;
+  - `AbstractCreateResourceController` — consultas + `POST` de criação (sem `PUT` nem `DELETE`);
+  - `AbstractReadOnlyResourceController` — estritamente consulta, filtros, options, stats, exportação e discovery;
+  - `AbstractCollectionCommandResourceController` — recursos comandáveis exclusivamente de coleção (`@WorkflowAction` sem CRUD nem consultas por ID).
 
 ### Controller canônico *read-only*
 
@@ -382,25 +386,13 @@ public class PayrollViewController extends AbstractReadOnlyResourceController<
 
 Adicione camadas semânticas somente quando houver necessidade real de negócio ou UX (para a matriz completa de decisão, consulte o [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)).
 
-### `@ResourceIntent` (escrita parcial tipada)
+### `@ResourceIntent` e `@UiSurface` (escrita parcial e descoberta semântica)
 
-Use quando a operação continua sendo manutenção do mesmo recurso, mas com DTO parcial e intenção própria (ex.: edição de perfil ou dados bancários via `PATCH`):
+Use `@ResourceIntent` quando a operação continua sendo manutenção do mesmo recurso, mas com DTO parcial e intenção própria (ex.: edição de perfil ou dados bancários via `PATCH`), e combine-o com `@UiSurface` (mantendo o mesmo `intent` / `id`) quando a UX ou assistentes precisarem descobrir essa experiência:
 
 ```java
 @PatchMapping("/{id}/profile")
-@ResourceIntent(id = "employee-profile", title = "Editar perfil")
-public ResponseEntity<RestApiResponse<EmployeeResponseDTO>> updateProfile(
-        @PathVariable Long id,
-        @Valid @RequestBody UpdateEmployeeProfileDTO dto) {
-    ...
-}
-```
-
-### `@UiSurface` (descoberta semântica de experiências)
-
-Use quando a UX ou assistentes precisam descobrir uma experiência real (formulário parcial, projeção 360°, coleção filha relacionada ou visão analítica) ligada a uma operação HTTP real:
-
-```java
+@ResourceIntent(id = "profile", title = "Editar perfil")
 @UiSurface(
     id = "profile",
     kind = SurfaceKind.PARTIAL_FORM,
@@ -408,15 +400,28 @@ Use quando a UX ou assistentes precisam descobrir uma experiência real (formul�
     title = "Editar perfil",
     intent = "profile"
 )
+public ResponseEntity<RestApiResponse<EmployeeResponseDTO>> updateProfile(
+        @PathVariable Long id,
+        @Valid @RequestBody UpdateEmployeeProfileDTO dto) {
+    ...
+}
 ```
+
+Use `@UiSurface` isoladamente em endpoints `GET` para expor experiências de leitura (`VIEW`, `READ_PROJECTION` para Quick View 360° ou coleções filhas com `relatedChildResourceKey`, `CHART` e `HIERARCHY_TREE`).
 
 ### `@WorkflowAction` (comando explícito de negócio)
 
-Use exclusivamente para transições de estado ou comandos explícitos de negócio (`approve`, `cancel`, `submit`, `reopen`), com suporte a `allowedStates`, `idempotencyKey`, `resourceVersion` e `If-Match`:
+Use exclusivamente para transições de estado ou comandos explícitos de negócio (`approve`, `cancel`, `submit`, `reopen`), com suporte a `allowedStates`, `idempotencyKey` e `resourceVersion`. Sempre que `resourceVersion` for diferente de `ActionRequirement.NONE`, declare também `resourceVersionTransport = ActionResourceVersionTransport.IF_MATCH` (caso contrário, `ActionPreconditionPolicy` rejeita a configuração na inicialização):
 
 ```java
 @PostMapping("/{id}/actions/approve")
-@WorkflowAction(id = "approve", title = "Aprovar", scope = ActionScope.ITEM)
+@WorkflowAction(
+    id = "approve",
+    title = "Aprovar",
+    scope = ActionScope.ITEM,
+    resourceVersion = ActionRequirement.REQUIRED,
+    resourceVersionTransport = ActionResourceVersionTransport.IF_MATCH
+)
 ```
 
 ---
@@ -431,8 +436,8 @@ Para um recurso mutável estendendo `AbstractResourceController` (com `StatsFiel
 | **Escrita** *(somente mutáveis)* | `POST /{resource}`, `PUT /{resource}/{id}`, `DELETE /{resource}/{id}`, `DELETE /{resource}/batch` |
 | **Options e Option-Sources** | `POST /{resource}/options/filter`, `GET /{resource}/options/by-ids`, `POST /{resource}/option-sources/{sourceKey}/options/filter`, `GET /{resource}/option-sources/{sourceKey}/options/by-ids`, `POST /{resource}/option-sources/{sourceKey}/options/by-ids` |
 | **Exportação** | `POST /{resource}/export` |
-| **Analytics e receitas** *(quando habilitados)* | `POST /{resource}/stats/group-by`, `POST /{resource}/stats/timeseries`, `POST /{resource}/stats/distribution`, `POST /{resource}/stats/comparison`, `GET /{resource}/stats/capabilities`, `GET /{resource}/stats/recipes`, `POST /{resource}/stats/recipes/{recipeId}` *(e, quando configurados, `/stats/inference`, `/stats/anomalies`, `/stats/simulation`, `/stats/counterfactual`)* |
-| **Discovery e Capabilities** | `GET /{resource}/capabilities`, `GET /{resource}/{id}/capabilities`, `GET /{resource}/actions`, `GET /{resource}/{id}/actions`, `GET /{resource}/{id}/surfaces`, `GET /{resource}/schemas` |
+| **Analytics e receitas** *(quando habilitados)* | `POST /{resource}/stats/group-by`, `POST /{resource}/stats/timeseries`, `POST /{resource}/stats/distribution`, `POST /{resource}/stats/comparison`, `GET /{resource}/stats/capabilities`, `GET /{resource}/stats/recipes`, `POST /{resource}/stats/recipes/{recipeId}` *(e, quando configurados, `/stats/inference`, `/stats/anomalies`, `/stats/simulation`, `/stats/simulation/jobs`, `/stats/counterfactual`, `/stats/counterfactual/jobs`)* |
+| **Discovery e Capabilities** | `GET /{resource}/capabilities`, `GET /{resource}/{id}/capabilities`, `GET /{resource}/actions`, `GET /{resource}/{id}/actions`, `GET /{resource}/{id}/surfaces`, `GET /{resource}/{id}/surfaces/{surfaceId}/summary`, `GET /{resource}/schemas` *(redireciona `302 Found` para `/schemas/filtered`)* |
 
 Recursos *read-only* (`AbstractReadOnlyResourceController`) **não** expõem `POST /{resource}`, `PUT /{resource}/{id}`, `DELETE /{resource}/{id}` nem `DELETE /{resource}/batch`.
 
@@ -468,8 +473,8 @@ public class EmployeeService
 `AbstractBaseResourceService` **já implementa** `@Transactional public ResourceRepresentationResult<ResponseDTO> update(ID id, UpdateDTO dto, ResourceVersionUpdatePrecondition<ID> precondition)` com todo o protocolo corporativo garantido:
 
 - verifica a precondição obrigatória (`428 Precondition Required` / `412 Precondition Failed`);
-- lê e trava a entidade na mesma transação (`LockModeType.PESSIMISTIC_WRITE` quando habilitado);
-- valida `enforcePutMutableState`, `beforeUpdate`, `validateUpdate` e os hooks de `ResourceGovernanceInterceptor`;
+- lê e trava a entidade na mesma transação (`LockModeType.PESSIMISTIC_WRITE` ativo por padrão via `usePessimisticLockOnVersionedWrite()`);
+- valida `enforcePutMutableState` (via `@ResourceState`), `beforeUpdate`, `validateUpdate` e os hooks de `ResourceGovernanceInterceptor`;
 - preserva campos customizados `readOnly` (`CustomFieldSupport.snapshotReadOnlyValues` / `restoreReadOnlyValues`);
 - persiste, executa `afterUpdate` com *refresh* de estado sujo e certifica a nova revisão persistida com `result.requirePersistedVersion()` antes de encerrar a transação.
 
@@ -488,7 +493,11 @@ public ResourceRepresentationResult<EmployeeResponseDTO> approve(
 }
 ```
 
-> **Se um serviço precisar de um override customizado de `update(id, dto, precondition)`:** nunca acesse `entityManager` diretamente (o campo é `private` em `AbstractBaseQueryResourceService` — use `getEntityManager()`), e sempre chame `result.requirePersistedVersion()` antes de sair do método `@Transactional` para que uma revisão ausente dispare *rollback*.
+No controller, utilize os helpers nativos (`executeVersionedItemCommand` / `executeVersionedItemPatch`) ou passe `resourceVersionUpdatePrecondition(id, ifMatch)` ao serviço e devolva a resposta via `withResourceVersion(ResponseEntity.ok(), id, ...)` preservando `result.persistedVersion()` para emitir o novo `ETag` forte (incluindo `Cache-Control: no-transform` para que proxies de compressão não degradem o token para `W/`).
+
+> **Observações operacionais:**
+> - **Em hosts com múltiplos datasources:** o `@Transactional` herdado de `AbstractBaseResourceService` usa o `PlatformTransactionManager` padrão (`@Primary`); se o recurso pertencer a outro transaction manager, especifique-o explicitamente.
+> - **Se precisar de um override customizado de `update(id, dto, precondition)`:** nunca acesse `entityManager` diretamente (o campo é `private` em `AbstractBaseQueryResourceService` — use `getEntityManager()`), e sempre chame `result.requirePersistedVersion()` antes de sair do método `@Transactional` para que uma revisão ausente dispare *rollback*.
 
 ---
 
@@ -498,7 +507,7 @@ public ResourceRepresentationResult<EmployeeResponseDTO> approve(
 
 - **Na entidade JPA (PostgreSQL):** mapeie a coluna JSONB com `@JdbcTypeCode(SqlTypes.JSON)`, `@Column(name = "custom_fields", columnDefinition = "jsonb")` **e** `@CustomFields(resourceKey = "human-resources.employees") private Map<String, Object> customFields = new LinkedHashMap<>();` (a anotação na entidade é necessária para que `GenericSpecificationsBuilder` construa predicados JSONB em `/filter`).
 - **Nos DTOs (`ResponseDTO`, `CreateDTO`, `UpdateDTO` e `FilterDTO`):** declare `@CustomFields(resourceKey = "human-resources.employees") private Map<String, Object> customFields = new LinkedHashMap<>();`, mantendo `customFields` como objeto aninhado no JSON (sem `@JsonAnyGetter`/`@JsonAnySetter`).
-- **No host:** registre um bean `@Component` implementando `CustomFieldDefinitionProvider` para que `/schemas/filtered`, validação server-side, filtros JSONB em `/filter`, exportação e `/schemas/domain` projetem automaticamente os campos ativos do tenant.
+- **No host:** registre um bean `@Component` implementando `CustomFieldDefinitionProvider` para que `/schemas/filtered`, validação server-side, filtros JSONB em `/filter`, exportação e `/schemas/domain` projetem automaticamente os campos ativos do tenant. Em hosts multi-tenant em produção, substitua também o bean `ResourceTenantContextResolver` para derivar o tenant do principal autenticado — o fallback padrão (`RequestHeaderResourceTenantContextResolver`) lê os headers crus `X-Tenant`/`X-Tenant-ID` e delega a autorização de tenant ao host.
 
 ### 2. Catálogo de fatos de domínio (`@ResourceFact` + `ResourceFactCatalogProvider`)
 
@@ -528,8 +537,8 @@ public ResourceRepresentationResult<EmployeeResponseDTO> approve(
 Quando o preenchimento de campos em `CreateDTO` / `UpdateDTO` permitir projetar dados relacionados, calcular prévias ou simular elegibilidade antes do submit:
 
 1. Declare os campos de saída (inclusive prévias calculadas com `@UISchema(readOnly = true)`) em `CreateDTO` e `UpdateDTO`.
-2. No controller do recurso, garanta `@Operation(operationId = "createEmployee", ...)` no `POST` e `@Operation(operationId = "updateEmployee", ...)` no `PUT /{id}`, e exponha um endpoint não persistente `@PostMapping("/determinations/compensation-preview")` (sem variáveis de caminho `{id}`) com `@Operation(operationId = "determineEmployeeCompensationPreview", ...)` que receba `@RequestBody` JSON e retorne `200 OK` JSON.
-3. Prefira declarar `@ReactiveDetermination` diretamente sobre esse endpoint `POST` (descoberto automaticamente por `AnnotationDrivenReactiveDeterminationDefinitionProvider`):
+2. No controller do recurso, sobrescreva `create` (`@PostMapping`) com `@Operation(operationId = "createEmployee", ...)` e `update` (`@PutMapping("/{id}")`) com `@Operation(operationId = "updateEmployee", ...)` — sem esse override explícito, o SpringDoc gera identificadores instáveis (`create_1`, `create_2`) entre múltiplos controllers. Exponha um endpoint não persistente `@PostMapping("/determinations/compensation-preview")` (sem variáveis de caminho `{id}`) com `@Operation(operationId = "determineEmployeeCompensationPreview", ...)` que receba `@RequestBody` JSON, execute sob `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)` validando existência de FKs (`404`) e escopo do tenant (`403`), e retorne `200 OK` JSON.
+3. Prefira declarar `@ReactiveDetermination` diretamente sobre esse endpoint `POST` (descoberto automaticamente por `AnnotationDrivenReactiveDeterminationDefinitionProvider`). Quando os nomes das propriedades de request/response coincidem 1:1 com o DTO do formulário e o controller expõe `@PostMapping` (raiz) e `@PutMapping("/{id}")`, basta `@ReactiveDetermination(id = "...")` — `inputs`, `outputs`, `createOperationId`, `updateOperationId` e `scopes` são auto-inferidos. Quando houver nomes divergentes ou modo de disparo específico, declare os bindings explicitamente:
 
 ```java
 @PostMapping("/determinations/compensation-preview")
@@ -551,7 +560,7 @@ public ResponseEntity<CompensationPreviewResponseDTO> previewCompensation(
 }
 ```
 
-Use `@DeterminationOutput("campo")` (ou `"/campo"`) sempre que o caminho do response coincidir com o campo do formulário. Recorra a um `@Bean ReactiveDeterminationDefinitionProvider` programático apenas quando a proveniência depender dinamicamente de `GovernedRuleFamilyRegistry` (em `praxis-config-starter`) ou exigir escopos especiais.
+Use `@DeterminationOutput("campo")` (ou `"/campo"`) sempre que o caminho do response coincidir com o campo do formulário. Recorra a um `@Bean ReactiveDeterminationDefinitionProvider` programático apenas quando precisar montar definições dinamicamente (por exemplo, escopos exclusivos de `EDIT` com entrada contextual `/id` ou determinações encadeadas); a proveniência declarada no contrato é estrutural (`PLATFORM` ou `HOST`), enquanto a resolução de snapshots governados em runtime acontece dentro do endpoint avaliador.
 
 ---
 
@@ -583,7 +592,7 @@ Use obrigatoriamente:
 - AbstractResourceController<ResponseDTO, ID, FilterDTO, CreateDTO, UpdateDTO>, AbstractCreateUpdateResourceController ou AbstractReadOnlyResourceController<ResponseDTO, ID, FilterDTO>
 
 Gere, nesta ordem:
-1. DTOs (ResponseDTO, CreateDTO, UpdateDTO, FilterDTO com @Schema de negócio em PT-BR, @UISchema com grupos/ícones em snake_case minúsculo/presets/@UiOption ou optionEnum sem options JSON legado, @DomainGovernance e @Filterable rico)
+1. DTOs (ResponseDTO com @ResourceIdentity de 2 a 3 metadataFields, CreateDTO, UpdateDTO, FilterDTO com @Schema de negócio em PT-BR, @UISchema com grupos/ícones em snake_case minúsculo/presets/optionItems = {@UiOption(...)} ou optionEnum sem options JSON legado, @DomainGovernance e @Filterable rico)
 2. repository (extends BaseResourceRepository<E, ID>)
 3. mapper (implements ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>)
 4. service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry(), getStatsSupportConfig() e, se a entidade tiver @Version, implements VersionedCreateUpdateResourceService + getEntityResourceVersion())
