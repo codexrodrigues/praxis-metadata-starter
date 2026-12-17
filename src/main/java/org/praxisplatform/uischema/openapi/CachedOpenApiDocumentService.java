@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -86,6 +87,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     private final java.util.concurrent.atomic.AtomicLong documentEntrySequence = new java.util.concurrent.atomic.AtomicLong();
     private final Map<String, CachedDocument> documentCache = new ConcurrentHashMap<>();
     private final Map<String, String> schemaHashCache = new ConcurrentHashMap<>();
+    private final Map<InFlightLoadKey, InFlightLoad> inFlightLoads = new ConcurrentHashMap<>();
     private final ReentrantReadWriteLock cacheLifecycleLock = new ReentrantReadWriteLock(true);
     private final ReentrantLock compositionPreparationLock = new ReentrantLock(true);
     private final Duration bulkCompositionTimeout;
@@ -107,6 +109,8 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
     private final ThreadLocal<PublishedSnapshot> publishedScope = new ThreadLocal<>();
     private final ThreadLocal<OpenApiPublicationCandidate> preparedCandidateScope = new ThreadLocal<>();
     private record PublishedSnapshot(OpenApiPublicationCandidate candidate, long generation) {}
+    private record InFlightLoadKey(long invalidationEpoch, String groupName, boolean strict) {}
+    private record InFlightLoad(Thread ownerThread, CompletableFuture<CachedDocument> future) {}
 
     public CachedOpenApiDocumentService(
             RestTemplate restTemplate,
@@ -194,9 +198,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             if (cached != null) {
                 return readOnly ? cached.readOnlyDocument() : cached.document();
             }
-            CachedDocument loaded = fetchOrdinaryCachedDocument(groupName);
-            CachedDocument raced = documentCache.putIfAbsent(groupName, loaded);
-            CachedDocument effective = raced != null ? raced : loaded;
+            CachedDocument effective = loadCachedDocumentSingleFlight(groupName, false);
             return readOnly ? effective.readOnlyDocument() : effective.document();
         });
     }
@@ -281,10 +283,75 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             if (cached != null && cached.exactGroupDocument()) {
                 return readOnly ? cached.readOnlyDocument() : cached.document();
             }
-            JsonNode fetched = fetchStrictGroupDocument(groupName);
-            CachedDocument stored = storeStrictCachedDocument(groupName, fetched);
+            CachedDocument stored = loadCachedDocumentSingleFlight(groupName, true);
             return readOnly ? stored.readOnlyDocument() : stored.document();
         });
+    }
+
+    private CachedDocument loadCachedDocumentSingleFlight(String groupName, boolean strict) {
+        long epoch = this.cacheInvalidationEpoch;
+        InFlightLoadKey key = new InFlightLoadKey(epoch, groupName, strict);
+        Thread currentThread = Thread.currentThread();
+        InFlightLoad created = new InFlightLoad(currentThread, new CompletableFuture<>());
+        InFlightLoad existing = inFlightLoads.putIfAbsent(key, created);
+        if (existing != null) {
+            if (existing.ownerThread() == currentThread) {
+                // Avoid self-deadlock if a nested callback re-enters on the same thread.
+                return loadAndStoreDirect(groupName, strict, epoch);
+            }
+            try {
+                return existing.future().get();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while waiting for OpenAPI document for group: " + groupName, interrupted);
+            } catch (ExecutionException executionException) {
+                Throwable cause = executionException.getCause();
+                if (cause instanceof RuntimeException runtimeException) {
+                    throw runtimeException;
+                }
+                if (cause instanceof Error error) {
+                    throw error;
+                }
+                throw new IllegalStateException("Failed to retrieve the OpenAPI document for group: " + groupName, cause);
+            }
+        }
+        try {
+            CachedDocument cached = documentCache.get(groupName);
+            if (cached != null && (!strict || cached.exactGroupDocument())) {
+                created.future().complete(cached);
+                return cached;
+            }
+            CachedDocument effective = loadAndStoreDirect(groupName, strict, epoch);
+            created.future().complete(effective);
+            return effective;
+        } catch (Throwable failure) {
+            created.future().completeExceptionally(failure);
+            if (failure instanceof RuntimeException runtimeException) {
+                throw runtimeException;
+            }
+            if (failure instanceof Error error) {
+                throw error;
+            }
+            throw new IllegalStateException("Failed to retrieve the OpenAPI document for group: " + groupName, failure);
+        } finally {
+            inFlightLoads.remove(key, created);
+        }
+    }
+
+    private CachedDocument loadAndStoreDirect(String groupName, boolean strict, long expectedEpoch) {
+        if (strict) {
+            JsonNode fetched = fetchStrictGroupDocument(groupName);
+            if (this.cacheInvalidationEpoch != expectedEpoch) {
+                return new CachedDocument(documentEntrySequence.incrementAndGet(), fetched, true);
+            }
+            return storeStrictCachedDocument(groupName, fetched);
+        }
+        CachedDocument loaded = fetchOrdinaryCachedDocument(groupName);
+        if (this.cacheInvalidationEpoch != expectedEpoch) {
+            return loaded;
+        }
+        CachedDocument raced = documentCache.putIfAbsent(groupName, loaded);
+        return raced != null ? raced : loaded;
     }
 
     private JsonNode fetchStrictGroupDocument(String group) {
@@ -658,6 +725,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             publishedSnapshot = null;
             documentCache.clear();
             schemaHashCache.clear();
+            inFlightLoads.clear();
             LOGGER.info("OpenAPI document and schema-hash caches cleared: {} documents, {} hashes", cacheSize, schemaCacheSize);
         } finally {
             if (previousFence) invalidationFence.set(true);

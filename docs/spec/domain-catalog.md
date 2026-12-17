@@ -10,7 +10,8 @@ canonicas como `x-domain-governance`. Ele nao substitui `/schemas/filtered`,
 ## Papel Canonico
 
 - `/schemas/filtered`: contrato estrutural de request/response
-- `/schemas/catalog`: catalogo documental e operacional
+- `/schemas/catalog`: catalogo documental e operacional detalhado (baseado em OpenAPI)
+- `/schemas/catalog/resources`: projecao leve de discovery de recursos e operacoes canonicas (derivada de Spring MVC + `@ApiResource` + capacidades estruturais, sem gerar documentos OpenAPI)
 - `/schemas/actions`: discovery semantico de comandos de negocio
 - `/schemas/surfaces`: discovery semantico de experiencias de UI
 - `/schemas/domain`: vocabulario, aliases, bindings, evidencias e governanca de dominio

@@ -332,7 +332,7 @@ public final class FilteredSchemaProjection {
         JsonNode xUiNode = pathsNode.path(X_UI);
         if (!xUiNode.isMissingNode() && !xUiNode.path(RESPONSE_SCHEMA).isMissingNode()) {
             String responseSchema = xUiNode.path(RESPONSE_SCHEMA).asText();
-            LOGGER.info("Response schema encontrado em x-ui: {}", responseSchema);
+            LOGGER.debug("Response schema encontrado em x-ui: {}", responseSchema);
             return responseSchema;
         }
 
@@ -350,7 +350,7 @@ public final class FilteredSchemaProjection {
         if (!okResponse.isMissingNode() && okResponse.has("$ref")) {
             String schemaRef = okResponse.path("$ref").asText();
             String wrapperSchemaName = extractSchemaNameFromRef(schemaRef);
-            LOGGER.info("Schema wrapper encontrado: {}", wrapperSchemaName);
+            LOGGER.debug("Schema wrapper encontrado: {}", wrapperSchemaName);
 
             // Agora temos o nome do schema wrapper, vamos localizar o tipo real dentro do wrapper
             JsonNode wrapperSchema = rootNode.path(COMPONENTS).path(SCHEMAS).path(wrapperSchemaName);
@@ -365,7 +365,7 @@ public final class FilteredSchemaProjection {
                             rootNode.path(COMPONENTS).path(SCHEMAS)
                     );
                     if (realTypeName != null) {
-                    LOGGER.info("Tipo real extraido de {}: {}", wrapperSchemaName, realTypeName);
+                    LOGGER.debug("Tipo real extraido de {}: {}", wrapperSchemaName, realTypeName);
                         return realTypeName;
                     }
                 } else {
@@ -398,7 +398,7 @@ public final class FilteredSchemaProjection {
 
                 // Verifica se o schema inferido existe
                 if (!rootNode.path(COMPONENTS).path(SCHEMAS).path(potentialTypeName).isMissingNode()) {
-                    LOGGER.info("Schema inferido pela URL: {}", potentialTypeName);
+                    LOGGER.debug("Schema inferido pela URL: {}", potentialTypeName);
                     return potentialTypeName;
                 }
             }
@@ -570,7 +570,7 @@ public final class FilteredSchemaProjection {
                 String refName = extractSchemaNameFromRef(refNode.asText());
                 JsonNode resolved = allSchemas.path(refName);
                 if (!resolved.isMissingNode()) {
-                    LOGGER.info("Extraido FilterDTO via propriedade 'filterDTO': {}", refName);
+                    LOGGER.debug("Extraido FilterDTO via propriedade 'filterDTO': {}", refName);
                     return resolved;
                 }
             }
@@ -587,7 +587,7 @@ public final class FilteredSchemaProjection {
                 if (refName != null && refName.endsWith("FilterDTO")) {
                     JsonNode resolved = allSchemas.path(refName);
                     if (!resolved.isMissingNode()) {
-                    LOGGER.info("Extraido FilterDTO via heuristica de sufixo: {}", refName);
+                    LOGGER.debug("Extraido FilterDTO via heuristica de sufixo: {}", refName);
                         return resolved;
                     }
                 }

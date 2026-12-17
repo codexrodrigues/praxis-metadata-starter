@@ -139,6 +139,97 @@ class ResourceStructuralCapabilitiesTest {
         assertTrue(withExecutor.stats().anomalies());
     }
 
+    @Test
+    void supportsCollectionExportShortCircuitsWithoutQueryingCustomFieldsWhenStaticFieldsAreExportable() {
+        var customFieldProvider = mock(org.praxisplatform.uischema.customfields.CustomFieldDefinitionProvider.class);
+        var exportExecutor = mock(org.praxisplatform.uischema.exporting.CollectionExportExecutor.class);
+        CustomFieldExportJpaService service = new CustomFieldExportJpaService();
+        ReflectionTestUtils.setField(service, "collectionExportExecutor", exportExecutor);
+        ReflectionTestUtils.setField(service, "customFieldDefinitions", customFieldProvider);
+
+        assertTrue(service.supportsCollectionExport());
+        verify(customFieldProvider, never()).findDefinitions(any(), any(), any());
+    }
+
+    @Test
+    void supportsCollectionExportFallsBackToCustomFieldsWhenStaticFieldsAreFilteredOutByGovernance() {
+        var customFieldProvider = mock(org.praxisplatform.uischema.customfields.CustomFieldDefinitionProvider.class);
+        var exportExecutor = mock(org.praxisplatform.uischema.exporting.CollectionExportExecutor.class);
+        var descriptor = new org.praxisplatform.uischema.customfields.CustomFieldDescriptor(
+                "badgeCode",
+                "Badge Code",
+                null,
+                org.praxisplatform.uischema.customfields.CustomFieldDataType.STRING,
+                org.praxisplatform.uischema.FieldControlType.INPUT,
+                null,
+                0,
+                false,
+                false,
+                false,
+                false,
+                true,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of(),
+                List.of(),
+                null,
+                org.praxisplatform.uischema.filter.annotation.Filterable.FilterOperation.EQUAL,
+                Map.of(),
+                Map.of(),
+                false,
+                null,
+                null,
+                Map.of()
+        );
+        when(customFieldProvider.findDefinitions(any(), any(), any())).thenReturn(List.of(descriptor));
+
+        org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor denyStaticOnly =
+                new org.praxisplatform.uischema.governance.ResourceGovernanceInterceptor() {
+                    @Override
+                    public List<org.praxisplatform.uischema.exporting.CollectionExportField> filterExportFields(
+                            BaseResourceQueryService<?, ?, ?> svc,
+                            List<org.praxisplatform.uischema.exporting.CollectionExportField> fields
+                    ) {
+                        return fields.stream()
+                                .filter(f -> f.key() != null && f.key().startsWith("customFields."))
+                                .toList();
+                    }
+                };
+
+        CustomFieldExportJpaService service = new CustomFieldExportJpaService();
+        ReflectionTestUtils.setField(service, "collectionExportExecutor", exportExecutor);
+        ReflectionTestUtils.setField(service, "customFieldDefinitions", customFieldProvider);
+        service.setResourceGovernanceInterceptors(List.of(denyStaticOnly));
+
+        assertTrue(service.supportsCollectionExport());
+        verify(customFieldProvider).findDefinitions(any(), any(), any());
+    }
+
+    static class CustomFieldExportJpaService
+            extends AbstractBaseResourceService<Entity, CustomFieldsResponse, Long, Filter, Draft, Draft> {
+        CustomFieldExportJpaService() { super(null, Entity.class); }
+        @Override protected ResourceMapper<Entity, CustomFieldsResponse, Draft, Draft, Long> getResourceMapper() {
+            throw new AssertionError("Discovery must not access the mapper");
+        }
+        @Override public Class<CustomFieldsResponse> getResponseType() { return CustomFieldsResponse.class; }
+        @Override protected List<org.praxisplatform.uischema.exporting.CollectionExportField> exportFields() {
+            return List.of(new org.praxisplatform.uischema.exporting.CollectionExportField(
+                    "code", "Code", true, true, "string", "code", null, null));
+        }
+    }
+
+    record CustomFieldsResponse(
+            Long id,
+            String code,
+            @org.praxisplatform.uischema.customfields.CustomFields Map<String, Object> customFields
+    ) { }
+
     interface DirectPortService extends BaseResourceQueryService<Response, Long, Filter>,
             DuplicateDraftResourceCommandService<Long, Draft> { }
 

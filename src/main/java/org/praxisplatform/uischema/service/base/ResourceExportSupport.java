@@ -19,6 +19,7 @@ import org.praxisplatform.uischema.schema.DomainSchemaGovernance;
 import java.lang.reflect.*;
 import java.time.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.core.ResolvableType;
 
 /** Canonical DTO property inventory shared by default fields and export governance. */
@@ -29,9 +30,35 @@ final class ResourceExportSupport {
         return DomainLineageResolver.toGovernanceNode(governance);
     }
 
+    private static final int MAX_EXPORTABLE_CACHE_PER_TYPE = 512;
+
     private static final ClassValue<ObjectNode> TYPE_GOVERNANCE = new ClassValue<>() {
         @Override protected ObjectNode computeValue(Class<?> type) {
             return DomainLineageResolver.resolveTypeGovernance(type);
+        }
+    };
+
+    private static final ClassValue<ConcurrentHashMap<String, Boolean>> EXPORTABLE_CACHE = new ClassValue<>() {
+        @Override protected ConcurrentHashMap<String, Boolean> computeValue(Class<?> type) {
+            return new ConcurrentHashMap<>();
+        }
+    };
+
+    private static final ClassValue<Boolean> HAS_DYNAMIC_JSON_SHAPE = new ClassValue<>() {
+        @Override protected Boolean computeValue(Class<?> type) {
+            return computeHasDynamicJsonShape(type);
+        }
+    };
+
+    private static final ClassValue<List<CollectionExportField>> DEFAULT_EXPORT_FIELDS = new ClassValue<>() {
+        @Override protected List<CollectionExportField> computeValue(Class<?> type) {
+            return buildExportFields(type, false);
+        }
+    };
+
+    private static final ClassValue<List<CollectionExportField>> ALL_EXPORTABLE_FIELDS = new ClassValue<>() {
+        @Override protected List<CollectionExportField> computeValue(Class<?> type) {
+            return buildExportFields(type, true);
         }
     };
 
@@ -123,6 +150,19 @@ final class ResourceExportSupport {
 
     static boolean exportable(Class<?> type, String path) {
         if (type == null || path == null || path.isBlank()) return false;
+        ConcurrentHashMap<String, Boolean> cache = EXPORTABLE_CACHE.get(type);
+        Boolean cached = cache.get(path);
+        if (cached != null) {
+            return cached;
+        }
+        boolean computed = computeExportable(type, path);
+        if (cache.size() < MAX_EXPORTABLE_CACHE_PER_TYPE) {
+            cache.putIfAbsent(path, computed);
+        }
+        return computed;
+    }
+
+    private static boolean computeExportable(Class<?> type, String path) {
         ResolvableType resolved = ResolvableType.forClass(type);
         ObjectNode accumulatedGovernance;
         try {
@@ -203,6 +243,10 @@ final class ResourceExportSupport {
     }
 
     private static boolean hasDynamicJsonShape(Class<?> type) {
+        return type != null && Boolean.TRUE.equals(HAS_DYNAMIC_JSON_SHAPE.get(type));
+    }
+
+    private static boolean computeHasDynamicJsonShape(Class<?> type) {
         for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
                 var any = method.getAnnotation(com.fasterxml.jackson.annotation.JsonAnyGetter.class);
@@ -262,7 +306,7 @@ final class ResourceExportSupport {
     }
 
     static List<CollectionExportField> defaults(Class<?> type) {
-        return buildExportFields(type, false);
+        return type == null ? List.of() : DEFAULT_EXPORT_FIELDS.get(type);
     }
 
     /**
@@ -271,7 +315,7 @@ final class ResourceExportSupport {
      * {@code defaultSelected = false} ({@code selectable = true}).
      */
     public static List<CollectionExportField> allExportableFields(Class<?> type) {
-        return buildExportFields(type, true);
+        return type == null ? List.of() : ALL_EXPORTABLE_FIELDS.get(type);
     }
 
     private static List<CollectionExportField> buildExportFields(Class<?> type, boolean includeTableHidden) {

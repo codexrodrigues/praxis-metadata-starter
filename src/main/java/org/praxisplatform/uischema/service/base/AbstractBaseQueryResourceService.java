@@ -1636,7 +1636,50 @@ public abstract class AbstractBaseQueryResourceService<
     protected int maxExportRows(CollectionExportFormat format) { return 10_000; }
 
     @Override public boolean supportsCollectionExport() {
-        return collectionExportExecutor != null && !governedExportFields().isEmpty();
+        if (collectionExportExecutor == null) {
+            return false;
+        }
+        if (hasStaticGovernedExportFields()) {
+            return true;
+        }
+        return !governedExportFields().isEmpty();
+    }
+
+    /**
+     * Avalia se ha ao menos um campo estatico exportavel permitido pelas regras de governanca,
+     * evitando consultar {@code customFieldDefinitions} durante discovery estrutural quando o
+     * recurso ja possui colunas estaticas exportaveis.
+     */
+    private boolean hasStaticGovernedExportFields() {
+        Class<?> responseType = getResponseType();
+        var cfProp = responseType != null
+                ? org.praxisplatform.uischema.customfields.CustomFieldSupport.property(responseType)
+                : Optional.<org.praxisplatform.uischema.customfields.CustomFieldSupport.Property>empty();
+        String customFieldPrefix = cfProp.map(prop -> prop.name() + ".").orElse(null);
+
+        List<CollectionExportField> staticFields = new ArrayList<>();
+        for (CollectionExportField field : exportFields()) {
+            if (field == null || field.exportable() == Boolean.FALSE) continue;
+            String path = field.valuePath() == null || field.valuePath().isBlank() ? field.key() : field.valuePath();
+            if (customFieldPrefix != null && path != null && path.startsWith(customFieldPrefix)) {
+                continue;
+            }
+            if (ResourceExportSupport.exportable(responseType, path)) {
+                staticFields.add(field);
+            }
+        }
+        if (staticFields.isEmpty()) {
+            return false;
+        }
+        List<CollectionExportField> fields = List.copyOf(staticFields);
+        for (ResourceGovernanceInterceptor interceptor : getResourceGovernanceInterceptors()) {
+            List<CollectionExportField> filtered = interceptor.filterExportFields(this, fields);
+            fields = filtered == null ? List.of() : List.copyOf(filtered);
+            if (fields.isEmpty()) {
+                return false;
+            }
+        }
+        return !fields.isEmpty();
     }
 
     @Override public Optional<CollectionExportCapability> getCollectionExportCapability() {
