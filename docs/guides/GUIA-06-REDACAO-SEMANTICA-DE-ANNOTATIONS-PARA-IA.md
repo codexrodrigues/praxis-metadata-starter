@@ -251,7 +251,7 @@ O que está errado, ponto a ponto:
 | Sem `description` no `@Operation` | O catálogo publica o fallback "Endpoint para atualizar dados" |
 | `id = "form2"`, `id = "action1"` | O id expressa ordem de criação, não significado |
 | `title = "Editar"` | Não diz o quê |
-| Sem `description` na surface e na action | O botão fica sem dica e a tela sem subtítulo |
+| Sem `description` na surface e na action | O botão da ação fica sem dica própria e a tela sem subtítulo próprio |
 | `successMessage = "Folha fechada, contabilizada e enviada ao banco."` | Promete três efeitos. O service só aprova eventos |
 | `"DTO de folha."`, `"Data de pagamento."` | Repetem o nome da classe e do campo |
 
@@ -314,7 +314,8 @@ O que cada mudança resolve:
   na busca semântica com vocabulário real.
 - **`id`** virou um nome estável e com significado, em português, porque é um
   id de domínio.
-- **`description` da surface e da action** dão subtítulo à tela e dica ao botão.
+- **`description` da surface e da action** dão subtítulo à tela e dica ao
+  botão da ação.
 - **`successMessage`** promete só o que o service garante.
 - **`@Schema.description`** explica o papel do contrato e do campo.
 
@@ -403,6 +404,11 @@ Não use uma surface para esconder uma action. Não use `@WorkflowAction` para
 rotular operações básicas de cadastro. Não descreva uma capability como se
 fosse fonte de payload.
 
+Um mesmo método não deve ter `@UiSurface` e `@WorkflowAction`. O starter trata
+isso como conflito: por padrão registra um aviso, e com
+`praxis.metadata.validation.surface-workflow-conflict=FAIL` impede a
+inicialização.
+
 Para decidir qual dos três usar, consulte o
 [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md).
 
@@ -437,12 +443,16 @@ políticas e configurações salvas.
 
 | Tipo de id | Idioma | Exemplos |
 | --- | --- | --- |
-| Reservados da plataforma | Inglês, definidos pelo starter | `list`, `detail`, `create`, `edit`, `duplicate-draft` |
+| Reservados da plataforma | Inglês, com significado fixo | `list`, `detail`, `create`, `edit`, `duplicate-draft` |
 | De domínio, criados pelo host | Português, minúsculas, sem acento, com hífen | `agenda-pagamento`, `aprovar-eventos`, `historico-folha` |
 
 Regras:
 
-- Não renomeie um id reservado nem crie um id de domínio com o mesmo nome.
+- Use um id reservado só com o significado que a plataforma dá a ele. O host
+  pode declarar a própria surface `detail`, por exemplo, mas ela precisa ser o
+  detalhe do item. O runtime Angular reconhece a criação pelo valor `create`
+  em `id`, `intent`, `operationId` ou `tags`.
+- Os valores reservados valem também para `intent` e `tags`. Não os traduza.
 - Não renomeie um id de domínio que já está publicado. Trocar o idioma de um
   id existente quebra telas, configurações e políticas que o referenciam.
 - Não use acento nem cedilha em ids, mesmo em português.
@@ -657,6 +667,10 @@ O starter deriva surfaces automáticas com os ids reservados `list`, `detail`,
 revisar, confira também essas entradas: nelas, `@Operation` e `@Schema`
 continuam sendo a fonte do texto.
 
+O revisor exige que todo controller declare ao menos uma `@UiSurface` de item
+com `kind` `VIEW` ou `READ_PROJECTION` (`item-detail-surface-missing`). É
+comum o host declarar essa surface com o id reservado `detail`.
+
 #### `kind`
 
 Escolha o valor de `SurfaceKind` que corresponde ao que a operação faz:
@@ -665,8 +679,8 @@ Escolha o valor de `SurfaceKind` que corresponde ao que a operação faz:
 | --- | --- |
 | `FORM` | A experiência é um formulário completo de criação ou edição |
 | `PARTIAL_FORM` | A operação recebe um DTO parcial e altera parte do recurso |
-| `VIEW` | A experiência é o detalhe de leitura de um item |
-| `READ_PROJECTION` | A experiência é uma projeção de leitura, como uma listagem ou uma visão consolidada |
+| `VIEW` | A experiência é a leitura padrão do recurso. As surfaces automáticas `list` e `detail` usam este valor |
+| `READ_PROJECTION` | A experiência é uma projeção de leitura declarada pelo host, como uma ficha de detalhe contextual ou uma visão consolidada |
 | `CHART` | A experiência principal é uma visualização analítica |
 | `HIERARCHY_TREE` | A experiência é uma árvore hierárquica |
 
@@ -755,8 +769,8 @@ LGPD, declare os dois juntos:
   `"LGPD Art. 11, II, 'a'; Lei 8.112/1990 Art. 202"`.
 
 O revisor aponta `legalBasisRef` preenchido com `legalPurpose` não declarado
-(`legal-basis-without-legal-purpose`) e finalidade regulada sem base legal
-(`legal-purpose-without-legal-basis-ref`).
+(`legal-basis-without-legal-purpose`) e `legalPurpose` declarado sem
+`legalBasisRef` (`legal-purpose-without-legal-basis-ref`). Os dois são erros.
 
 Cuidados:
 
@@ -1076,8 +1090,8 @@ autorização de actions e surfaces.
 - **`tags`:** use como eixo de agrupamento no OpenAPI e no `/schemas/catalog`.
   Evite tags decorativas, duplicadas ou genéricas demais.
 - **Exemplos (`@ExampleObject`):** eles entram no payload do
-  `/schemas/catalog` e são indexados. Prefira exemplos alinhados à validação
-  e ao caso de uso. Dados fictícios inconsistentes com o DTO geram ruído para
+  `/schemas/catalog`. Prefira exemplos alinhados à validação e ao caso de
+  uso. Dados fictícios inconsistentes com o DTO geram ruído para
   a IA e para a conferência humana.
 
 ## 6. Referência: de onde o texto sai e para onde vai
@@ -1249,7 +1263,8 @@ do revisor não substitui a leitura, mas evita os erros mais comuns.
 | `schema-description-derived-from-field-name` | Descrição derivada do nome do campo |
 | `ui-label-looks-like-sentence` | Label com mais de 36 caracteres ou terminado em ponto |
 | `legal-basis-without-legal-purpose` | `legalBasisRef` sem `legalPurpose` |
-| `legal-purpose-without-legal-basis-ref` | Finalidade regulada sem `legalBasisRef` |
+| `legal-purpose-without-legal-basis-ref` | `legalPurpose` declarado sem `legalBasisRef` |
+| `item-detail-surface-missing` | Controller sem nenhuma `@UiSurface` de item com `kind` `VIEW` ou `READ_PROJECTION` |
 | `lineage-governance-weakened` | Governança do DTO mais fraca que a da origem |
 
 O revisor ainda não confere `description` ausente em `@Operation`,
@@ -1410,7 +1425,9 @@ Para decidir quais filtros e recursos criar, use o
 | Fallback | Valor de reserva usado quando o valor declarado está ausente |
 | Grounding | Ancoragem da resposta de um assistente em dados publicados pela aplicação |
 | Host | Aplicação que usa o `praxis-metadata-starter` |
+| Payload | Dados enviados ou devolvidos por uma operação |
 | Projeção | Visão de leitura derivada de uma ou mais entidades |
+| Runtime | Componentes que executam a aplicação, como o runtime Angular que monta as telas |
 | Surface | Experiência de UI descoberta semanticamente, declarada com `@UiSurface` |
 | Texto semântico | Texto publicado que descreve o significado de negócio de um elemento do contrato |
 
