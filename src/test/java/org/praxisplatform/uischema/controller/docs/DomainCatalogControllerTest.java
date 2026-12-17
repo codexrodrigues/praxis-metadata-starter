@@ -1,11 +1,18 @@
 package org.praxisplatform.uischema.controller.docs;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.praxisplatform.uischema.annotation.ApiGroup;
+import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.capability.OpenApiCanonicalCapabilityResolver;
+import org.praxisplatform.uischema.capability.ResourceStructuralCapabilities;
+import org.praxisplatform.uischema.capability.ResourceStructuralCapabilityResolver;
 import org.praxisplatform.uischema.openapi.CachedOpenApiDocumentService;
 import org.praxisplatform.uischema.openapi.OpenApiCanonicalOperationResolver;
 import org.praxisplatform.uischema.schema.FilteredSchemaReferenceResolver;
@@ -15,15 +22,21 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -490,5 +503,185 @@ class DomainCatalogControllerTest {
                         .toList()
         );
         assertTrue(endpoint.getResponseSchema().getFields().get(0).isRequired());
+    }
+
+    @Test
+    void getResourceCatalogProjectsResourcesFromHandlerMappingWithoutOpenApiEvenWhenApplicationGroupDisabled()
+            throws Exception {
+        ReflectionTestUtils.setField(controller, "applicationGroupEnabled", false);
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        SampleEmployeesController employeesController = new SampleEmployeesController();
+        SampleAuditLogsController auditLogsController = new SampleAuditLogsController();
+
+        Map<RequestMappingInfo, HandlerMethod> mappings = new LinkedHashMap<>();
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/capabilities").methods(RequestMethod.GET).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("capabilities"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/filter").methods(RequestMethod.POST).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("filter"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/all").methods(RequestMethod.GET).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("all"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees").methods(RequestMethod.POST).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("create"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/{id}").methods(RequestMethod.GET).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("byId"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/{id}").methods(RequestMethod.PUT).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("update"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/{id}").methods(RequestMethod.DELETE).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("delete"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/export").methods(RequestMethod.POST).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("export"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/stats/group-by").methods(RequestMethod.POST).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("statsGroupBy"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/stats/timeseries").methods(RequestMethod.POST).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("statsTimeSeries"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/stats/recipes").methods(RequestMethod.GET).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("statsRecipes"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/locate").methods(RequestMethod.POST).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("locate"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/workforce/employees/hidden").methods(RequestMethod.GET).build(),
+                new HandlerMethod(employeesController, SampleEmployeesController.class.getMethod("hiddenOp"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/governance/audit-logs/capabilities").methods(RequestMethod.GET).build(),
+                new HandlerMethod(auditLogsController, SampleAuditLogsController.class.getMethod("capabilities"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/governance/audit-logs/filter").methods(RequestMethod.POST).build(),
+                new HandlerMethod(auditLogsController, SampleAuditLogsController.class.getMethod("filter"))
+        );
+        mappings.put(
+                RequestMappingInfo.paths("/api/governance/audit-logs/all").methods(RequestMethod.GET).build(),
+                new HandlerMethod(auditLogsController, SampleAuditLogsController.class.getMethod("all"))
+        );
+        when(handlerMapping.getHandlerMethods()).thenReturn(mappings);
+
+        ResourceStructuralCapabilityResolver structuralResolver = resourcePath -> {
+            if ("/api/workforce/employees".equals(resourcePath)) {
+                return new ResourceStructuralCapabilities(
+                        true, false, true, false, false, false, true, false, null, null
+                );
+            }
+            return ResourceStructuralCapabilities.unsupported();
+        };
+
+        ReflectionTestUtils.setField(controller, "handlerMapping", handlerMapping);
+        ReflectionTestUtils.setField(controller, "structuralCapabilityResolver", structuralResolver);
+
+        var response = controller.getResourceCatalog(null);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        DomainCatalogController.CatalogResponse body = response.getBody();
+        assertNotNull(body);
+        assertEquals("resources", body.getGroup());
+
+        // Zero OpenAPI HTTP calls must have been executed.
+        server.verify();
+
+        List<DomainCatalogController.EndpointSummary> endpoints = body.getEndpoints();
+        DomainCatalogController.EndpointSummary employeesCap = endpoints.stream()
+                .filter(ep -> "/api/workforce/employees/capabilities".equals(ep.getPath()) && "GET".equals(ep.getMethod()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("workforce.employees", employeesCap.getResourceKey());
+        assertEquals("/api/workforce/employees", employeesCap.getResourcePath());
+        assertEquals("workforce", employeesCap.getResourceGroup());
+        assertEquals("Colaboradores", employeesCap.getResourceVisual().getTitle());
+        assertEquals(Boolean.FALSE, employeesCap.getResourceReadOnly());
+        assertTrue(Boolean.TRUE.equals(employeesCap.getResourceCapabilities().get("create")));
+        assertTrue(Boolean.TRUE.equals(employeesCap.getResourceCapabilities().get("export")));
+        assertTrue(Boolean.TRUE.equals(employeesCap.getResourceCapabilities().get("statsGroupBy")));
+        assertFalse(Boolean.TRUE.equals(employeesCap.getResourceCapabilities().get("statsTimeSeries")));
+        assertTrue(employeesCap.getTags().contains("Workforce"));
+        assertTrue(employeesCap.getTags().contains("workforce"));
+
+        DomainCatalogController.EndpointSummary employeesFilter = endpoints.stream()
+                .filter(ep -> "/api/workforce/employees/filter".equals(ep.getPath()) && "POST".equals(ep.getMethod()))
+                .findFirst()
+                .orElseThrow();
+        assertNull(employeesFilter.getRequestSchema());
+        assertNull(employeesFilter.getResponseSchema());
+        assertEquals(
+                "/schemas/filtered?path=%2Fapi%2Fworkforce%2Femployees%2Ffilter&operation=post&schemaType=request",
+                employeesFilter.getSchemaLinks().getRequest()
+        );
+        assertEquals(
+                "/schemas/filtered?path=%2Fapi%2Fworkforce%2Femployees%2Ffilter&operation=post&schemaType=response",
+                employeesFilter.getSchemaLinks().getResponse()
+        );
+
+        assertTrue(endpoints.stream().anyMatch(ep -> "/api/workforce/employees/stats/group-by".equals(ep.getPath())));
+        assertTrue(endpoints.stream().anyMatch(ep -> "/api/workforce/employees/stats/recipes".equals(ep.getPath())));
+        assertTrue(endpoints.stream().anyMatch(ep -> "/api/workforce/employees/export".equals(ep.getPath())));
+        assertFalse(endpoints.stream().anyMatch(ep -> "/api/workforce/employees/stats/timeseries".equals(ep.getPath())));
+        assertFalse(endpoints.stream().anyMatch(ep -> "/api/workforce/employees/locate".equals(ep.getPath())));
+        assertFalse(endpoints.stream().anyMatch(ep -> "/api/workforce/employees/hidden".equals(ep.getPath())));
+
+        DomainCatalogController.EndpointSummary auditCap = endpoints.stream()
+                .filter(ep -> "/api/governance/audit-logs/capabilities".equals(ep.getPath()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals("governance", auditCap.getResourceGroup());
+        assertEquals(Boolean.TRUE, auditCap.getResourceReadOnly());
+        assertFalse(Boolean.TRUE.equals(auditCap.getResourceCapabilities().get("create")));
+
+        var filteredByGroup = controller.getResourceCatalog("workforce");
+        assertEquals(HttpStatus.OK, filteredByGroup.getStatusCode());
+        assertNotNull(filteredByGroup.getBody());
+        assertEquals("workforce", filteredByGroup.getBody().getGroup());
+        assertTrue(filteredByGroup.getBody().getEndpoints().stream()
+                .allMatch(ep -> "workforce.employees".equals(ep.getResourceKey())));
+    }
+
+    @ApiResource(value = "/api/workforce/employees", resourceKey = "workforce.employees", title = "Colaboradores", icon = "badge")
+    @ApiGroup("workforce")
+    @Tag(name = "Workforce")
+    static class SampleEmployeesController {
+        @Operation(summary = "Capacidades de colaboradores")
+        public void capabilities() {}
+        public void filter() {}
+        public void all() {}
+        public void create() {}
+        public void byId() {}
+        public void update() {}
+        public void delete() {}
+        public void export() {}
+        public void statsGroupBy() {}
+        public void statsTimeSeries() {}
+        public void statsRecipes() {}
+        public void locate() {}
+        @Hidden
+        public void hiddenOp() {}
+    }
+
+    @ApiResource(value = "/api/governance/audit-logs", resourceKey = "governance.audit-logs", title = "Auditoria")
+    @ApiGroup("governance")
+    static class SampleAuditLogsController {
+        public void capabilities() {}
+        public void filter() {}
+        public void all() {}
     }
 }

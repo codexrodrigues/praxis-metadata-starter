@@ -303,4 +303,73 @@ class CachedOpenApiDocumentServiceConcurrencyTest {
             }
         }
     }
+
+    @Test
+    void concurrentColdReadsForSameGroupCoalesceIntoSingleUpstreamFetchAndAllowClearCachesWithoutDeadlock()
+            throws Exception {
+        AtomicInteger fetchCount = new AtomicInteger();
+        CountDownLatch firstFetchEntered = new CountDownLatch(1);
+        CountDownLatch releaseFirstFetch = new CountDownLatch(1);
+
+        OpenApiDocsSupport slowSupport = new OpenApiDocsSupport() {
+            @Override
+            public FetchedOpenApiDocument fetchOpenApiDocumentWithProvenance(
+                    RestTemplate restTemplate,
+                    String openApiBasePath,
+                    String group,
+                    Logger logger
+            ) {
+                try {
+                    int call = fetchCount.incrementAndGet();
+                    if (call == 1) {
+                        firstFetchEntered.countDown();
+                        releaseFirstFetch.await(3, TimeUnit.SECONDS);
+                    }
+                    return new FetchedOpenApiDocument(
+                            MAPPER.readTree("{\"openapi\":\"3.1.0\",\"paths\":{\"/" + group + "-" + call + "\":{\"get\":{}}}}"),
+                            true
+                    );
+                } catch (Exception ex) {
+                    throw new RuntimeException(ex);
+                }
+            }
+        };
+
+        try (OpenApiInternalRestTemplate client = new OpenApiInternalRestTemplate(
+                Duration.ofSeconds(1), Duration.ofSeconds(5))) {
+            CachedOpenApiDocumentService service = new CachedOpenApiDocumentService(client, MAPPER, slowSupport);
+            ReflectionTestUtils.setField(service, "openApiBasePath", "/v3/api-docs");
+
+            int readerCount = 6;
+            var executor = Executors.newFixedThreadPool(readerCount + 1);
+            try {
+                List<java.util.concurrent.Future<JsonNode>> readerFutures = new java.util.ArrayList<>();
+                for (int i = 0; i < readerCount; i++) {
+                    readerFutures.add(executor.submit(() -> service.getDocumentForGroup("shared-group")));
+                }
+
+                assertThat(firstFetchEntered.await(2, TimeUnit.SECONDS)).isTrue();
+                // Allow peer threads to park on the same in-flight future, then queue clearCaches().
+                Thread.sleep(60);
+                var writerFuture = executor.submit(service::clearCaches);
+                Thread.sleep(40);
+                releaseFirstFetch.countDown();
+
+                for (var future : readerFutures) {
+                    JsonNode doc = future.get(3, TimeUnit.SECONDS);
+                    assertThat(doc.path("paths").has("/shared-group-1")).isTrue();
+                }
+                writerFuture.get(3, TimeUnit.SECONDS);
+                assertThat(fetchCount.get()).isEqualTo(1);
+
+                // After clearCaches() completes, a subsequent read fetches a fresh document (epoch advanced).
+                JsonNode refreshed = service.getDocumentForGroup("shared-group");
+                assertThat(refreshed.path("paths").has("/shared-group-2")).isTrue();
+                assertThat(fetchCount.get()).isEqualTo(2);
+            } finally {
+                releaseFirstFetch.countDown();
+                executor.shutdownNow();
+            }
+        }
+    }
 }

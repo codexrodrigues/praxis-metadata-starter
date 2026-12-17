@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Configura dinamicamente os grupos OpenAPI usados pelo starter.
@@ -51,6 +52,16 @@ import java.util.Set;
 public class DynamicSwaggerConfig {
 
     private static final Logger logger = LoggerFactory.getLogger(DynamicSwaggerConfig.class);
+    private static final AtomicLong GLOBAL_REGISTRATION_REVISION = new AtomicLong();
+
+    /**
+     * Revisao global monotonica incrementada sempre que qualquer {@link DynamicSwaggerConfig}
+     * registra um singleton {@link GroupedOpenApi}. Permite invalidaçao em O(1) sem forcar
+     * inicializacao antecipada do bean {@link DynamicSwaggerConfig}.
+     */
+    public static long globalRegistrationRevision() {
+        return GLOBAL_REGISTRATION_REVISION.get();
+    }
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -69,6 +80,16 @@ public class DynamicSwaggerConfig {
      */
     @Value("${praxis.openapi.validation.api-resource-required:WARN}")
     private String apiResourceValidationMode;
+
+    private final AtomicLong registrationRevision = new AtomicLong();
+
+    /**
+     * Retorna a revisao monotonica de registros dinamicos de {@link GroupedOpenApi}.
+     * Incrementada sempre que um novo singleton de grupo e registrado nesta instancia.
+     */
+    public long registrationRevision() {
+        return registrationRevision.get();
+    }
 
     /**
      * <h3>🎯 Método Principal - Criação Dinâmica com Estratégia Dupla</h3>
@@ -531,6 +552,8 @@ public class DynamicSwaggerConfig {
             return;
         }
         beanFactory.registerSingleton(beanName, groupedOpenApi);
+        registrationRevision.incrementAndGet();
+        GLOBAL_REGISTRATION_REVISION.incrementAndGet();
         
         logger.info("Bean GroupedOpenApi registrado: bean={}, group={}, paths={}",
             beanName, groupName, java.util.Arrays.toString(pathsToMatch));
@@ -548,6 +571,8 @@ public class DynamicSwaggerConfig {
             return;
         }
         beanFactory.registerSingleton(beanName, groupedOpenApi);
+        registrationRevision.incrementAndGet();
+        GLOBAL_REGISTRATION_REVISION.incrementAndGet();
 
         logger.info("Bean GroupedOpenApi registrado: bean={}, group={}, paths={}",
                 beanName, groupName, java.util.Arrays.toString(normalizedPaths));

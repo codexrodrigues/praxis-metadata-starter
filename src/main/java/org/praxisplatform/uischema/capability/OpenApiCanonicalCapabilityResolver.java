@@ -7,8 +7,10 @@ import org.springframework.util.StringUtils;
 
 import java.util.LinkedHashMap;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -63,53 +65,185 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         return resolveIndicators(pathsNode, basePath, structural);
     }
 
+    /**
+     * Resolve o mapa canonico de indicadores de capacidade diretamente a partir dos caminhos e
+     * metodos HTTP registrados no Spring MVC, preservando paridade exata com a projecao OpenAPI.
+     *
+     * @param methodsByPath mapa de path normalizado para metodos HTTP (em qualquer caixa)
+     * @param resourcePath path base do recurso
+     * @param structural capacidades estruturais declaradas pelo service/controller
+     * @return mapa imutavel de indicadores canonicos
+     */
+    public static Map<String, Boolean> resolveIndicatorsFromOperations(
+            Map<String, Set<String>> methodsByPath,
+            String resourcePath,
+            ResourceStructuralCapabilities structural
+    ) {
+        String basePath = normalizeStaticPath(resourcePath);
+        ResourceStructuralCapabilities effectiveStructural = structural == null
+                ? ResourceStructuralCapabilities.unsupported()
+                : structural;
+        Map<String, Set<String>> normalized = new LinkedHashMap<>();
+        if (methodsByPath != null) {
+            for (Map.Entry<String, Set<String>> entry : methodsByPath.entrySet()) {
+                if (!StringUtils.hasText(entry.getKey()) || entry.getValue() == null || entry.getValue().isEmpty()) {
+                    continue;
+                }
+                String pathKey = normalizeStaticPath(entry.getKey());
+                Set<String> lowerMethods = normalized.computeIfAbsent(pathKey, ignored -> new java.util.HashSet<>());
+                for (String method : entry.getValue()) {
+                    if (StringUtils.hasText(method)) {
+                        lowerMethods.add(method.trim().toLowerCase(Locale.ROOT));
+                    }
+                }
+            }
+        }
+        return resolveIndicatorsInternal(
+                new MapOperationLookup(normalized),
+                basePath,
+                effectiveStructural
+        );
+    }
+
+    private interface OperationLookup {
+        boolean hasOperation(String path, String method);
+        boolean hasItemLevelWriteOperation(String basePath, String... methods);
+        boolean hasDirectItemOperation(String basePath, String method);
+    }
+
+    private static final class MapOperationLookup implements OperationLookup {
+        private final Map<String, Set<String>> methodsByPath;
+
+        private MapOperationLookup(Map<String, Set<String>> methodsByPath) {
+            this.methodsByPath = methodsByPath;
+        }
+
+        @Override
+        public boolean hasOperation(String path, String method) {
+            if (!StringUtils.hasText(path) || !StringUtils.hasText(method)) {
+                return false;
+            }
+            Set<String> methods = methodsByPath.get(normalizeStaticPath(path));
+            return methods != null && methods.contains(method.toLowerCase(Locale.ROOT));
+        }
+
+        @Override
+        public boolean hasItemLevelWriteOperation(String basePath, String... methods) {
+            if (!StringUtils.hasText(basePath) || methods == null || methods.length == 0) {
+                return false;
+            }
+            String normalizedBasePath = normalizeStaticPath(basePath);
+            String itemPrefix = normalizedBasePath + "/{";
+            for (Map.Entry<String, Set<String>> entry : methodsByPath.entrySet()) {
+                String candidatePath = entry.getKey();
+                if (!StringUtils.hasText(candidatePath)
+                        || !candidatePath.startsWith(itemPrefix)
+                        || isWorkflowLikeItemPathStatic(normalizedBasePath, candidatePath)) {
+                    continue;
+                }
+                Set<String> candidateMethods = entry.getValue();
+                for (String method : methods) {
+                    if (StringUtils.hasText(method) && candidateMethods.contains(method.toLowerCase(Locale.ROOT))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean hasDirectItemOperation(String basePath, String method) {
+            if (!StringUtils.hasText(basePath) || !StringUtils.hasText(method)) {
+                return false;
+            }
+            String itemPrefix = normalizeStaticPath(basePath) + "/{";
+            String normalizedMethod = method.toLowerCase(Locale.ROOT);
+            for (Map.Entry<String, Set<String>> entry : methodsByPath.entrySet()) {
+                String candidatePath = entry.getKey();
+                if (!StringUtils.hasText(candidatePath) || !candidatePath.startsWith(itemPrefix)) {
+                    continue;
+                }
+                int itemMarkerEnd = candidatePath.indexOf('}', itemPrefix.length());
+                if (itemMarkerEnd >= 0
+                        && itemMarkerEnd == candidatePath.length() - 1
+                        && entry.getValue().contains(normalizedMethod)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     private Map<String, Boolean> resolveIndicators(
             JsonNode pathsNode,
             String basePath,
             ResourceStructuralCapabilities structural
     ) {
+        return resolveIndicatorsInternal(new OperationLookup() {
+            @Override
+            public boolean hasOperation(String path, String method) {
+                return OpenApiCanonicalCapabilityResolver.this.hasOperation(pathsNode, path, method);
+            }
+
+            @Override
+            public boolean hasItemLevelWriteOperation(String bp, String... methods) {
+                return OpenApiCanonicalCapabilityResolver.this.hasItemLevelWriteOperation(pathsNode, bp, methods);
+            }
+
+            @Override
+            public boolean hasDirectItemOperation(String bp, String method) {
+                return OpenApiCanonicalCapabilityResolver.this.hasDirectItemOperation(pathsNode, bp, method);
+            }
+        }, basePath, structural);
+    }
+
+    private static Map<String, Boolean> resolveIndicatorsInternal(
+            OperationLookup lookup,
+            String basePath,
+            ResourceStructuralCapabilities structural
+    ) {
         Map<String, Boolean> capabilities = new LinkedHashMap<>();
-        capabilities.put("create", hasOperation(pathsNode, basePath, "post"));
-        capabilities.put("update", hasOperation(pathsNode, basePath + "/{id}", "put")
-                || hasOperation(pathsNode, basePath + "/{id}", "patch")
-                || hasItemLevelWriteOperation(pathsNode, basePath, "put", "patch"));
-        capabilities.put("delete", hasDirectItemOperation(pathsNode, basePath, "delete")
-                || hasOperation(pathsNode, basePath + "/batch", "delete"));
+        capabilities.put("create", lookup.hasOperation(basePath, "post"));
+        capabilities.put("update", lookup.hasOperation(basePath + "/{id}", "put")
+                || lookup.hasOperation(basePath + "/{id}", "patch")
+                || lookup.hasItemLevelWriteOperation(basePath, "put", "patch"));
+        capabilities.put("delete", lookup.hasDirectItemOperation(basePath, "delete")
+                || lookup.hasOperation(basePath + "/batch", "delete"));
         capabilities.put("duplicate-draft", structural.duplicateDraft()
-                && hasOperation(pathsNode, basePath + "/{id}/duplicate-draft", "post"));
-        capabilities.put("options", structural.options() && (hasOperation(pathsNode, basePath + "/options/filter", "post")
-                || hasOperation(pathsNode, basePath + "/options/by-ids", "get")));
+                && lookup.hasOperation(basePath + "/{id}/duplicate-draft", "post"));
+        capabilities.put("options", structural.options() && (lookup.hasOperation(basePath + "/options/filter", "post")
+                || lookup.hasOperation(basePath + "/options/by-ids", "get")));
         capabilities.put("optionSources", structural.optionSources()
-                && (hasOperation(pathsNode, basePath + "/option-sources/{sourceKey}/options/filter", "post")
-                || hasOperation(pathsNode, basePath + "/option-sources/{sourceKey}/options/by-ids", "get")));
-        capabilities.put("byId", hasOperation(pathsNode, basePath + "/{id}", "get"));
-        capabilities.put("all", hasOperation(pathsNode, basePath, "get")
-                || hasOperation(pathsNode, basePath + "/all", "get"));
-        capabilities.put("filter", hasOperation(pathsNode, basePath + "/filter", "post"));
+                && (lookup.hasOperation(basePath + "/option-sources/{sourceKey}/options/filter", "post")
+                || lookup.hasOperation(basePath + "/option-sources/{sourceKey}/options/by-ids", "get")));
+        capabilities.put("byId", lookup.hasOperation(basePath + "/{id}", "get"));
+        capabilities.put("all", lookup.hasOperation(basePath, "get")
+                || lookup.hasOperation(basePath + "/all", "get"));
+        capabilities.put("filter", lookup.hasOperation(basePath + "/filter", "post"));
         // Compound query expressions require an explicit platform contract. Flat /filter
         // presence alone must not imply support for OR or nested boolean groups.
         capabilities.put("filterExpression", false);
-        capabilities.put("cursor", hasOperation(pathsNode, basePath + "/filter/cursor", "post"));
+        capabilities.put("cursor", lookup.hasOperation(basePath + "/filter/cursor", "post"));
         // Export is service opt-in. The base mapping can exist for every resource,
         // so path presence alone must not advertise runtime availability.
         capabilities.put("export", structural.export()
-                && hasOperation(pathsNode, basePath + "/export", "post"));
+                && lookup.hasOperation(basePath + "/export", "post"));
         capabilities.put("statsGroupBy", structural.statsGroupBy()
-                && hasOperation(pathsNode, basePath + "/stats/group-by", "post"));
+                && lookup.hasOperation(basePath + "/stats/group-by", "post"));
         capabilities.put("statsTimeSeries", structural.statsTimeSeries()
-                && hasOperation(pathsNode, basePath + "/stats/timeseries", "post"));
+                && lookup.hasOperation(basePath + "/stats/timeseries", "post"));
         capabilities.put("statsDistribution", structural.statsDistribution()
-                && hasOperation(pathsNode, basePath + "/stats/distribution", "post"));
+                && lookup.hasOperation(basePath + "/stats/distribution", "post"));
         capabilities.put("statsComparison", structural.statsComparison()
-                && hasOperation(pathsNode, basePath + "/stats/comparison", "post"));
+                && lookup.hasOperation(basePath + "/stats/comparison", "post"));
         capabilities.put("statsInference", structural.statsInference()
-                && hasOperation(pathsNode, basePath + "/stats/inference", "post"));
+                && lookup.hasOperation(basePath + "/stats/inference", "post"));
         capabilities.put("statsAnomalies", structural.statsAnomalies()
-                && hasOperation(pathsNode, basePath + "/stats/anomalies", "post"));
+                && lookup.hasOperation(basePath + "/stats/anomalies", "post"));
         capabilities.put("statsSimulation", structural.statsSimulation()
-                && hasOperation(pathsNode, basePath + "/stats/simulation", "post"));
+                && lookup.hasOperation(basePath + "/stats/simulation", "post"));
         capabilities.put("statsCounterfactual", structural.statsCounterfactual()
-                && hasOperation(pathsNode, basePath + "/stats/counterfactual", "post"));
+                && lookup.hasOperation(basePath + "/stats/counterfactual", "post"));
         return Map.copyOf(capabilities);
     }
 
@@ -461,6 +595,10 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
     }
 
     private boolean isWorkflowLikeItemPath(String normalizedBasePath, String candidatePath) {
+        return isWorkflowLikeItemPathStatic(normalizedBasePath, candidatePath);
+    }
+
+    private static boolean isWorkflowLikeItemPathStatic(String normalizedBasePath, String candidatePath) {
         int itemMarkerStart = normalizedBasePath.length() + 1;
         int itemMarkerEnd = candidatePath.indexOf('}', itemMarkerStart);
         if (itemMarkerEnd < 0) {
@@ -472,6 +610,10 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
     }
 
     private String normalizePath(String path) {
+        return normalizeStaticPath(path);
+    }
+
+    private static String normalizeStaticPath(String path) {
         if (!StringUtils.hasText(path)) {
             return "/";
         }

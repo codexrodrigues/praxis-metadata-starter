@@ -108,6 +108,13 @@ import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.beans.factory.support.RootBeanDefinition;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.OrderUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.context.annotation.Bean;
@@ -693,8 +700,22 @@ public class OpenApiUiSchemaAutoConfiguration {
      * </p>
      */
     @Bean
+    public OpenApiGroupResolver openApiGroupResolver(
+            ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            @Autowired(required = false) ConfigurableListableBeanFactory beanFactory
+    ) {
+        GroupedOpenApiSnapshotSupplier snapshotSupplier = new GroupedOpenApiSnapshotSupplier(
+                beanFactory,
+                groupedOpenApis
+        );
+        return new OpenApiGroupResolver(snapshotSupplier);
+    }
+
+    /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring.
+     */
     public OpenApiGroupResolver openApiGroupResolver(ObjectProvider<GroupedOpenApi> groupedOpenApis) {
-        return new OpenApiGroupResolver(() -> groupedOpenApis.orderedStream().toList());
+        return openApiGroupResolver(groupedOpenApis, null);
     }
 
     /**
@@ -767,13 +788,29 @@ public class OpenApiUiSchemaAutoConfiguration {
     public OpenApiDocumentWarmup openApiDocumentWarmup(
             OpenApiDocumentService openApiDocumentService,
             ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            @Autowired(required = false) ConfigurableListableBeanFactory beanFactory,
             @Qualifier("openApiDocumentWarmupExecutor") ExecutorService executor,
             @Value("${praxis.openapi.prewarm.enabled:false}") boolean enabled) {
+        GroupedOpenApiSnapshotSupplier snapshotSupplier = new GroupedOpenApiSnapshotSupplier(
+                beanFactory,
+                groupedOpenApis
+        );
         return new OpenApiDocumentWarmup(
                 openApiDocumentService,
-                groupedOpenApis.orderedStream().toList(),
+                snapshotSupplier.get(),
                 executor,
                 enabled);
+    }
+
+    /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring.
+     */
+    public OpenApiDocumentWarmup openApiDocumentWarmup(
+            OpenApiDocumentService openApiDocumentService,
+            ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            ExecutorService executor,
+            boolean enabled) {
+        return openApiDocumentWarmup(openApiDocumentService, groupedOpenApis, null, executor, enabled);
     }
 
     /**
@@ -787,17 +824,41 @@ public class OpenApiUiSchemaAutoConfiguration {
             RequestMappingHandlerMapping requestMappingHandlerMapping,
             BulkResourceOperationBindings bulkResourceOperationBindings,
             ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            @Autowired(required = false) ConfigurableListableBeanFactory beanFactory,
             @Value("${praxis.openapi.bulk-identity-verification-scope:ALL_PUBLISHED_GROUPS}")
             String bulkIdentityVerificationScope
     ) {
+        GroupedOpenApiSnapshotSupplier snapshotSupplier = new GroupedOpenApiSnapshotSupplier(
+                beanFactory,
+                groupedOpenApis
+        );
         return new OpenApiCanonicalOperationResolver(
                 openApiDocumentService,
                 requestMappingHandlerMapping,
                 bulkResourceOperationBindings,
-                () -> groupedOpenApis.orderedStream()
-                        .map(GroupedOpenApi::getGroup).filter(StringUtils::hasText).toList(),
+                snapshotSupplier::groupNames,
                 org.praxisplatform.uischema.openapi.BulkIdentityVerificationScope
                         .fromProperty(bulkIdentityVerificationScope));
+    }
+
+    /**
+     * Sobrecarga de compatibilidade para invocacao direta fora do container Spring
+     * preservando a assinatura historica de 5 argumentos.
+     */
+    public CanonicalOperationResolver canonicalOperationResolver(
+            OpenApiDocumentService openApiDocumentService,
+            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            BulkResourceOperationBindings bulkResourceOperationBindings,
+            ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            String bulkIdentityVerificationScope
+    ) {
+        return canonicalOperationResolver(
+                openApiDocumentService,
+                requestMappingHandlerMapping,
+                bulkResourceOperationBindings,
+                groupedOpenApis,
+                null,
+                bulkIdentityVerificationScope);
     }
 
     /**
@@ -815,7 +876,144 @@ public class OpenApiUiSchemaAutoConfiguration {
                 requestMappingHandlerMapping,
                 bulkResourceOperationBindings,
                 groupedOpenApis,
+                null,
                 org.praxisplatform.uischema.openapi.BulkIdentityVerificationScope.ALL_PUBLISHED_GROUPS.name());
+    }
+
+    /**
+     * Memoiza a lista ordenada de {@link GroupedOpenApi} evitando chamadas repetidas a
+     * {@code ObjectProvider.orderedStream()}, que aciona {@code getMergedBeanDefinition()}
+     * e dispara {@code NoSuchBeanDefinitionException} para cada singleton manual registrado
+     * por {@link DynamicSwaggerConfig}.
+     */
+    static final class GroupedOpenApiSnapshotSupplier implements java.util.function.Supplier<List<GroupedOpenApi>> {
+
+        private final ConfigurableListableBeanFactory beanFactory;
+        private final ObjectProvider<GroupedOpenApi> fallbackProvider;
+        private final Object monitor = new Object();
+        private volatile Snapshot cached;
+
+        private record Snapshot(
+                long dynamicRevision,
+                int beanDefinitionCount,
+                int singletonCount,
+                List<GroupedOpenApi> groups,
+                List<String> groupNames
+        ) {}
+
+        GroupedOpenApiSnapshotSupplier(
+                ConfigurableListableBeanFactory beanFactory,
+                ObjectProvider<GroupedOpenApi> fallbackProvider
+        ) {
+            this.beanFactory = beanFactory;
+            this.fallbackProvider = fallbackProvider;
+        }
+
+        @Override
+        public List<GroupedOpenApi> get() {
+            if (beanFactory == null || beanFactory.getParentBeanFactory() != null) {
+                return fallbackProvider == null ? List.of() : fallbackProvider.orderedStream().toList();
+            }
+            return currentSnapshot().groups();
+        }
+
+        List<String> groupNames() {
+            if (beanFactory == null || beanFactory.getParentBeanFactory() != null) {
+                return get().stream().map(GroupedOpenApi::getGroup).filter(StringUtils::hasText).toList();
+            }
+            return currentSnapshot().groupNames();
+        }
+
+        private Snapshot currentSnapshot() {
+            long dynamicRevision = DynamicSwaggerConfig.globalRegistrationRevision();
+            int beanDefinitionCount = beanFactory.getBeanDefinitionCount();
+            int singletonCount = beanFactory.getSingletonCount();
+            Snapshot current = this.cached;
+            if (current != null
+                    && current.dynamicRevision() == dynamicRevision
+                    && current.beanDefinitionCount() == beanDefinitionCount
+                    && current.singletonCount() == singletonCount) {
+                return current;
+            }
+            synchronized (monitor) {
+                dynamicRevision = DynamicSwaggerConfig.globalRegistrationRevision();
+                beanDefinitionCount = beanFactory.getBeanDefinitionCount();
+                singletonCount = beanFactory.getSingletonCount();
+                current = this.cached;
+                if (current != null
+                        && current.dynamicRevision() == dynamicRevision
+                        && current.beanDefinitionCount() == beanDefinitionCount
+                        && current.singletonCount() == singletonCount) {
+                    return current;
+                }
+                List<GroupedOpenApi> groups = loadOrderedGroupsWithoutBeanDefinitionStorm();
+                List<String> names = groups.stream()
+                        .map(GroupedOpenApi::getGroup)
+                        .filter(StringUtils::hasText)
+                        .toList();
+                // Re-read counts after materializing lazy beans so subsequent lookups hit the fast path.
+                Snapshot rebuilt = new Snapshot(
+                        DynamicSwaggerConfig.globalRegistrationRevision(),
+                        beanFactory.getBeanDefinitionCount(),
+                        beanFactory.getSingletonCount(),
+                        groups,
+                        names
+                );
+                this.cached = rebuilt;
+                return rebuilt;
+            }
+        }
+
+        private List<GroupedOpenApi> loadOrderedGroupsWithoutBeanDefinitionStorm() {
+            String[] beanNames = beanFactory.getBeanNamesForType(GroupedOpenApi.class, true, false);
+            if (beanNames.length == 0) {
+                return List.of();
+            }
+            record OrderedGroup(int order, int index, GroupedOpenApi group) {}
+            List<OrderedGroup> ordered = new java.util.ArrayList<>(beanNames.length);
+            for (int i = 0; i < beanNames.length; i++) {
+                String beanName = beanNames[i];
+                GroupedOpenApi group = beanFactory.getBean(beanName, GroupedOpenApi.class);
+                if (group != null) {
+                    ordered.add(new OrderedGroup(resolveOrderSafely(beanName, group), i, group));
+                }
+            }
+            ordered.sort(java.util.Comparator.comparingInt(OrderedGroup::order)
+                    .thenComparingInt(OrderedGroup::index));
+            List<GroupedOpenApi> groups = new java.util.ArrayList<>(ordered.size());
+            for (OrderedGroup entry : ordered) {
+                groups.add(entry.group());
+            }
+            return List.copyOf(groups);
+        }
+
+        private int resolveOrderSafely(String beanName, GroupedOpenApi group) {
+            if (group instanceof Ordered ordered) {
+                return ordered.getOrder();
+            }
+            Integer classOrder = OrderUtils.getOrder(group.getClass());
+            if (classOrder != null) {
+                return classOrder;
+            }
+            if (!beanFactory.containsBeanDefinition(beanName)) {
+                return Ordered.LOWEST_PRECEDENCE;
+            }
+            BeanDefinition bd = beanFactory.getMergedBeanDefinition(beanName);
+            if (bd instanceof RootBeanDefinition root && root.getResolvedFactoryMethod() != null) {
+                Integer factoryOrder = OrderUtils.getOrder(root.getResolvedFactoryMethod());
+                if (factoryOrder != null) {
+                    return factoryOrder;
+                }
+            }
+            if (bd instanceof AnnotatedBeanDefinition annotated && annotated.getFactoryMethodMetadata() != null) {
+                java.util.Map<String, Object> attrs = annotated.getFactoryMethodMetadata()
+                        .getAnnotationAttributes(Order.class.getName());
+                if (attrs != null && attrs.get("value") instanceof Integer value) {
+                    return value;
+                }
+            }
+            return Ordered.LOWEST_PRECEDENCE;
+        }
     }
 
     /** Captures the class-declared bulk operation identities against real MVC handler mappings. */

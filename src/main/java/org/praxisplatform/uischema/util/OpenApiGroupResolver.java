@@ -7,7 +7,10 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -34,6 +37,7 @@ import java.util.regex.Pattern;
 public class OpenApiGroupResolver {
 
     private static final Pattern MULTIPLE_SLASHES = Pattern.compile("/+");
+    private static final int MAX_RESOLVED_PATH_CACHE_SIZE = 4096;
 
     private final Supplier<List<GroupedOpenApi>> groupedOpenApisSupplier;
     private final Object indexMonitor = new Object();
@@ -82,6 +86,19 @@ public class OpenApiGroupResolver {
             normalizedPath = "/" + normalizedPath;
         }
 
+        Optional<String> cached = index.resolvedPathCache().get(normalizedPath);
+        if (cached != null) {
+            return cached.orElse(null);
+        }
+
+        String resolved = resolveNormalizedPath(index, normalizedPath);
+        if (index.resolvedPathCache().size() < MAX_RESOLVED_PATH_CACHE_SIZE) {
+            index.resolvedPathCache().putIfAbsent(normalizedPath, Optional.ofNullable(resolved));
+        }
+        return resolved;
+    }
+
+    private String resolveNormalizedPath(GroupIndex index, String normalizedPath) {
         // 1. Tentar correspondencia direta
         String match = findBestMatch(index, normalizedPath);
         if (match != null) {
@@ -205,7 +222,8 @@ public class OpenApiGroupResolver {
                 patternListRefs,
                 patternListSizes,
                 Set.copyOf(registeredGroups),
-                rules.toArray(PatternRule[]::new)
+                rules.toArray(PatternRule[]::new),
+                new ConcurrentHashMap<>()
         );
     }
 
@@ -259,7 +277,8 @@ public class OpenApiGroupResolver {
             List<?>[] patternListRefs,
             int[] patternListSizes,
             Set<String> registeredGroups,
-            PatternRule[] rules
+            PatternRule[] rules,
+            Map<String, Optional<String>> resolvedPathCache
     ) {
         private static final GroupIndex EMPTY = new GroupIndex(
                 false,
@@ -267,7 +286,8 @@ public class OpenApiGroupResolver {
                 new List<?>[0],
                 new int[0],
                 Set.of(),
-                new PatternRule[0]
+                new PatternRule[0],
+                Map.of()
         );
     }
 }

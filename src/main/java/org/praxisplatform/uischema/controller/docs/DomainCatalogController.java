@@ -1,10 +1,19 @@
 package org.praxisplatform.uischema.controller.docs;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.tags.Tags;
 import org.praxisplatform.uischema.annotation.ApiGroup;
 import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.capability.CanonicalCapabilityResolver;
+import org.praxisplatform.uischema.capability.OpenApiCanonicalCapabilityResolver;
+import org.praxisplatform.uischema.capability.ResourceStructuralCapabilities;
+import org.praxisplatform.uischema.capability.ResourceStructuralCapabilityResolver;
+import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.praxisplatform.uischema.openapi.CanonicalOperationResolver;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentReaders;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
@@ -15,10 +24,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.ClassUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerMethod;
@@ -28,7 +40,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Iterator;
 import java.util.List;
@@ -94,8 +108,13 @@ public class DomainCatalogController {
     private CanonicalCapabilityResolver canonicalCapabilityResolver;
 
     @Autowired(required = false)
+    private ResourceStructuralCapabilityResolver structuralCapabilityResolver;
+
+    @Autowired(required = false)
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping handlerMapping;
+
+    private volatile ResourceDiscoverySnapshot resourceDiscoverySnapshot;
 
     @PostConstruct
     void initExcludedPaths() {
@@ -240,6 +259,489 @@ public class DomainCatalogController {
 
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Projecao leve de discovery de recursos diretamente a partir de {@link RequestMappingHandlerMapping},
+     * {@link ApiResource}, {@link ApiGroup} e {@link ResourceStructuralCapabilityResolver}, sem gerar
+     * documentos OpenAPI.
+     *
+     * <p>
+     * Projetada para seletores de recursos e editores de authoring/analytics (como Quick Connect,
+     * Chart Editor e KPI Editor) em hosts com dezenas ou centenas de recursos ou com
+     * {@code praxis.openapi.application-group.enabled=false}. Preserva o envelope {@link CatalogResponse}
+     * e a paridade exata de {@code resourceCapabilities} e {@code resourceReadOnly}.
+     * </p>
+     */
+    @GetMapping("/resources")
+    public ResponseEntity<CatalogResponse> getResourceCatalog(
+            @RequestParam(name = "group", required = false) String group
+    ) {
+        String normalizedGroupFilter = StringUtils.hasText(group) ? group.trim() : null;
+        if (handlerMapping == null) {
+            return ResponseEntity.ok(new CatalogResponse(
+                    normalizedGroupFilter != null ? normalizedGroupFilter : "resources",
+                    null,
+                    List.of()
+            ));
+        }
+
+        ResourceDiscoverySnapshot snapshot = getResourceDiscoverySnapshot();
+        Map<String, ResourceDiscoveryEntry> resourcesByPath = snapshot.resourcesByPath();
+        Map<String, ResourceVisual> groupVisuals = snapshot.groupVisuals();
+
+        List<ResourceDiscoveryEntry> orderedResources = resourcesByPath.values().stream()
+                .filter(entry -> matchesResourceGroupFilter(entry, normalizedGroupFilter))
+                .sorted(Comparator.comparing(ResourceDiscoveryEntry::resourcePath))
+                .toList();
+
+        List<EndpointSummary> endpoints = new ArrayList<>();
+        for (ResourceDiscoveryEntry entry : orderedResources) {
+            ResourceStructuralCapabilities structural = resolveStructuralCapabilities(entry);
+            Map<String, Boolean> capabilities = OpenApiCanonicalCapabilityResolver.resolveIndicatorsFromOperations(
+                    entry.methodsByPath(),
+                    entry.resourcePath(),
+                    structural
+            );
+            Boolean readOnly = !capabilities.isEmpty()
+                    ? FilteredSchemaProjection.readOnly(null, capabilities)
+                    : null;
+            endpoints.addAll(projectLightweightResourceEndpoints(entry, capabilities, readOnly));
+        }
+
+        String responseGroup = normalizedGroupFilter != null ? normalizedGroupFilter : "resources";
+        ResourceVisual responseVisual = normalizedGroupFilter != null ? groupVisuals.get(normalizedGroupFilter) : null;
+        return ResponseEntity.ok(new CatalogResponse(responseGroup, responseVisual, endpoints));
+    }
+
+    private ResourceDiscoverySnapshot getResourceDiscoverySnapshot() {
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
+        int mappingCount = handlerMethods.size();
+        Set<String> currentExcluded = excludedPaths;
+        ResourceDiscoverySnapshot cached = resourceDiscoverySnapshot;
+        if (cached != null
+                && cached.handlerMappingRef() == handlerMapping
+                && cached.mappingCount() == mappingCount
+                && cached.excludedPathsSnapshot().equals(currentExcluded)) {
+            return cached;
+        }
+        Map<String, ResourceDiscoveryEntry> resourcesByPath = collectResourceDiscoveryEntries(handlerMethods, currentExcluded);
+        Map<String, ResourceVisual> groupVisuals = new LinkedHashMap<>();
+        for (ResourceDiscoveryEntry entry : resourcesByPath.values()) {
+            if (StringUtils.hasText(entry.groupName()) && entry.groupVisual() != null) {
+                ResourceVisual current = groupVisuals.get(entry.groupName());
+                if (current == null || entry.groupVisual().isMoreCanonicalThan(current)) {
+                    groupVisuals.put(entry.groupName(), entry.groupVisual());
+                }
+            }
+        }
+        ResourceDiscoverySnapshot built = new ResourceDiscoverySnapshot(
+                handlerMapping,
+                mappingCount,
+                Set.copyOf(currentExcluded),
+                Map.copyOf(resourcesByPath),
+                Map.copyOf(groupVisuals)
+        );
+        resourceDiscoverySnapshot = built;
+        return built;
+    }
+
+    private Map<String, ResourceDiscoveryEntry> collectResourceDiscoveryEntries(
+            Map<RequestMappingInfo, HandlerMethod> handlerMethods,
+            Set<String> currentExcluded
+    ) {
+        Map<String, ResourceDiscoveryEntry> byBasePath = new LinkedHashMap<>();
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> mappingEntry : handlerMethods.entrySet()) {
+            HandlerMethod handlerMethod = mappingEntry.getValue();
+            if (handlerMethod == null) {
+                continue;
+            }
+            Class<?> controllerClass = ClassUtils.getUserClass(handlerMethod.getBeanType());
+            if (AnnotatedElementUtils.hasAnnotation(controllerClass, Hidden.class)
+                    || AnnotatedElementUtils.hasAnnotation(handlerMethod.getMethod(), Hidden.class)) {
+                continue;
+            }
+            ApiResource apiResource = org.springframework.core.annotation.AnnotationUtils.findAnnotation(
+                    controllerClass,
+                    ApiResource.class
+            );
+            if (apiResource == null) {
+                continue;
+            }
+            String rawBasePath = firstNonBlank(first(apiResource.value()), first(apiResource.path()));
+            if (!StringUtils.hasText(rawBasePath)) {
+                continue;
+            }
+            String basePath = normalizePath(rawBasePath);
+            if (currentExcluded.contains(basePath)) {
+                continue;
+            }
+
+            ApiGroup apiGroup = org.springframework.core.annotation.AnnotationUtils.findAnnotation(
+                    controllerClass,
+                    ApiGroup.class
+            );
+            ResourceDiscoveryEntry resourceEntry = byBasePath.computeIfAbsent(basePath, ignored -> {
+                String resourceKey = blankToNull(apiResource.resourceKey());
+                String apiGroupValue = apiGroup != null ? blankToNull(apiGroup.value()) : null;
+                String groupName = firstNonBlank(apiGroupValue, domainFromResourceKey(resourceKey));
+                ResourceVisual visual = new ResourceVisual(
+                        blankToNull(apiResource.title()),
+                        blankToNull(apiResource.description()),
+                        blankToNull(apiResource.icon()),
+                        blankToNull(apiResource.visualTone()),
+                        "api-resource"
+                );
+                Set<String> classTags = extractSwaggerTags(controllerClass);
+                if (StringUtils.hasText(groupName)) {
+                    classTags.add(groupName);
+                }
+                return new ResourceDiscoveryEntry(
+                        basePath,
+                        resourceKey,
+                        groupName,
+                        visual,
+                        groupVisual(apiGroup, apiResource),
+                        handlerMethod.getBean(),
+                        Set.copyOf(classTags),
+                        new LinkedHashMap<>(),
+                        new LinkedHashMap<>()
+                );
+            });
+
+            Set<RequestMethod> requestMethods = mappingEntry.getKey().getMethodsCondition().getMethods();
+            Set<String> patterns = mappingEntry.getKey().getPatternValues();
+            if (requestMethods.isEmpty() || patterns.isEmpty()) {
+                continue;
+            }
+
+            Operation operationAnn = AnnotatedElementUtils.findMergedAnnotation(
+                    handlerMethod.getMethod(),
+                    Operation.class
+            );
+            String rawSummary = operationAnn != null ? blankToNull(operationAnn.summary()) : null;
+            String rawDescription = operationAnn != null ? blankToNull(operationAnn.description()) : null;
+            String operationId = operationAnn != null
+                    ? firstNonBlank(blankToNull(operationAnn.operationId()), handlerMethod.getMethod().getName())
+                    : handlerMethod.getMethod().getName();
+            List<String> tags = mergeOperationTags(resourceEntry.classTags(), handlerMethod, operationAnn);
+
+            for (String pattern : patterns) {
+                if (!StringUtils.hasText(pattern)) {
+                    continue;
+                }
+                String normalizedEndpointPath = normalizePath(pattern);
+                if (currentExcluded.contains(normalizedEndpointPath)) {
+                    continue;
+                }
+                for (RequestMethod requestMethod : requestMethods) {
+                    String method = requestMethod.name().toUpperCase(Locale.ROOT);
+                    if (!HTTP_METHODS.contains(method)) {
+                        continue;
+                    }
+                    resourceEntry.methodsByPath()
+                            .computeIfAbsent(normalizedEndpointPath, ignored -> new LinkedHashSet<>())
+                            .add(method);
+                    String opKey = method + "::" + normalizedEndpointPath;
+                    resourceEntry.operationsByKey().putIfAbsent(
+                            opKey,
+                            new DiscoveredMvcOperation(
+                                    normalizedEndpointPath,
+                                    method,
+                                    rawSummary,
+                                    rawDescription,
+                                    operationId,
+                                    tags
+                            )
+                    );
+                }
+            }
+        }
+        Map<String, ResourceDiscoveryEntry> frozen = new LinkedHashMap<>(byBasePath.size());
+        for (Map.Entry<String, ResourceDiscoveryEntry> entry : byBasePath.entrySet()) {
+            ResourceDiscoveryEntry raw = entry.getValue();
+            Map<String, Set<String>> frozenMethodsByPath = new LinkedHashMap<>(raw.methodsByPath().size());
+            for (Map.Entry<String, Set<String>> mEntry : raw.methodsByPath().entrySet()) {
+                frozenMethodsByPath.put(mEntry.getKey(), Set.copyOf(mEntry.getValue()));
+            }
+            frozen.put(entry.getKey(), new ResourceDiscoveryEntry(
+                    raw.resourcePath(),
+                    raw.resourceKey(),
+                    raw.groupName(),
+                    raw.visual(),
+                    raw.groupVisual(),
+                    raw.controllerBean(),
+                    raw.classTags(),
+                    Map.copyOf(frozenMethodsByPath),
+                    Map.copyOf(raw.operationsByKey())
+            ));
+        }
+        return frozen;
+    }
+
+    private boolean matchesResourceGroupFilter(ResourceDiscoveryEntry entry, String groupFilter) {
+        if (!StringUtils.hasText(groupFilter)) {
+            return true;
+        }
+        if (groupFilter.equals(entry.groupName())) {
+            return true;
+        }
+        String derivedDomain = domainFromResourceKey(entry.resourceKey());
+        if (groupFilter.equals(derivedDomain)) {
+            return true;
+        }
+        String individualGroup = entry.resourcePath().replaceAll("^/|/$", "").replace("/", "-");
+        return groupFilter.equals(individualGroup);
+    }
+
+    private ResourceStructuralCapabilities resolveStructuralCapabilities(ResourceDiscoveryEntry entry) {
+        if (structuralCapabilityResolver != null) {
+            return structuralCapabilityResolver.resolve(entry.resourcePath());
+        }
+        if (entry.controllerBean() instanceof AbstractResourceQueryController<?, ?, ?> queryController) {
+            return queryController.getStructuralCapabilities();
+        }
+        return ResourceStructuralCapabilities.unsupported();
+    }
+
+    private List<EndpointSummary> projectLightweightResourceEndpoints(
+            ResourceDiscoveryEntry entry,
+            Map<String, Boolean> capabilities,
+            Boolean readOnly
+    ) {
+        List<DiscoveredMvcOperation> selected = new ArrayList<>();
+        String basePath = entry.resourcePath();
+
+        for (DiscoveredMvcOperation op : entry.operationsByKey().values()) {
+            if (isLightweightDiscoveryOperation(basePath, op.path(), op.method(), capabilities)) {
+                selected.add(op);
+            }
+        }
+
+        if (selected.isEmpty() && !entry.operationsByKey().isEmpty()) {
+            selected.add(entry.operationsByKey().values().iterator().next());
+        }
+
+        selected.sort(Comparator
+                .comparingInt((DiscoveredMvcOperation op) -> lightweightOperationOrder(basePath, op.path(), op.method()))
+                .thenComparing(DiscoveredMvcOperation::path)
+                .thenComparing(DiscoveredMvcOperation::method));
+
+        boolean hasCapabilitiesEndpoint = selected.stream()
+                .anyMatch(op -> "GET".equals(op.method()) && op.path().equals(basePath + "/capabilities"));
+
+        List<EndpointSummary> result = new ArrayList<>(selected.size());
+        for (int i = 0; i < selected.size(); i++) {
+            DiscoveredMvcOperation op = selected.get(i);
+            boolean isPrimaryMetaEndpoint = hasCapabilitiesEndpoint
+                    ? ("GET".equals(op.method()) && op.path().equals(basePath + "/capabilities"))
+                    : (i == 0);
+
+            String rawSummary = op.rawSummary();
+            String rawDescription = op.rawDescription();
+            String operationId = op.operationId();
+            String resourceLabel = firstNonBlank(
+                    entry.visual() != null ? entry.visual().getTitle() : null,
+                    inferResourceLabel(op.path())
+            );
+            String summary = firstNonBlank(rawSummary, rawDescription, buildFallbackSummary(op.method(), op.path(), resourceLabel));
+            String description = StringUtils.hasText(rawDescription)
+                    ? rawDescription
+                    : buildFallbackDescription(summary, op.path(), resourceLabel);
+
+            List<String> tags = op.tags();
+            SchemaLinks schemaLinks = buildLightweightSchemaLinks(basePath, op.path(), op.method());
+
+            result.add(new EndpointSummary(
+                    op.path(),
+                    op.method(),
+                    tags,
+                    summary,
+                    description,
+                    operationId,
+                    entry.resourceKey(),
+                    entry.resourcePath(),
+                    entry.groupName(),
+                    isPrimaryMetaEndpoint ? entry.visual() : null,
+                    isPrimaryMetaEndpoint ? readOnly : null,
+                    isPrimaryMetaEndpoint ? capabilities : null,
+                    null,
+                    null,
+                    List.of(),
+                    Map.of(),
+                    schemaLinks
+            ));
+        }
+        return result;
+    }
+
+    private boolean isLightweightDiscoveryOperation(
+            String basePath,
+            String path,
+            String method,
+            Map<String, Boolean> capabilities
+    ) {
+        if (path.equals(basePath + "/capabilities") && "GET".equals(method)) {
+            return true;
+        }
+        if (path.equals(basePath + "/filter") && "POST".equals(method)) {
+            return true;
+        }
+        if ((path.equals(basePath) || path.equals(basePath + "/all")) && "GET".equals(method)) {
+            return true;
+        }
+        if (path.equals(basePath) && "POST".equals(method)) {
+            return true;
+        }
+        if (isDirectSingleItemPath(basePath, path)
+                && ("GET".equals(method) || "PUT".equals(method) || "PATCH".equals(method) || "DELETE".equals(method))) {
+            return true;
+        }
+        if (path.equals(basePath + "/export") && "POST".equals(method)) {
+            return Boolean.TRUE.equals(capabilities.get("export"));
+        }
+        if ((path.equals(basePath + "/options/filter") && "POST".equals(method))
+                || (path.equals(basePath + "/options/by-ids") && "GET".equals(method))) {
+            return Boolean.TRUE.equals(capabilities.get("options"));
+        }
+        if (path.endsWith("/duplicate-draft") && "POST".equals(method) && path.startsWith(basePath + "/{")) {
+            return Boolean.TRUE.equals(capabilities.get("duplicate-draft"));
+        }
+        if ("POST".equals(method) && path.startsWith(basePath + "/stats/")) {
+            String statSuffix = path.substring((basePath + "/stats/").length());
+            return switch (statSuffix) {
+                case "group-by" -> Boolean.TRUE.equals(capabilities.get("statsGroupBy"));
+                case "timeseries" -> Boolean.TRUE.equals(capabilities.get("statsTimeSeries"));
+                case "distribution" -> Boolean.TRUE.equals(capabilities.get("statsDistribution"));
+                case "comparison" -> Boolean.TRUE.equals(capabilities.get("statsComparison"));
+                case "inference" -> Boolean.TRUE.equals(capabilities.get("statsInference"));
+                case "anomalies" -> Boolean.TRUE.equals(capabilities.get("statsAnomalies"));
+                case "simulation" -> Boolean.TRUE.equals(capabilities.get("statsSimulation"));
+                case "counterfactual" -> Boolean.TRUE.equals(capabilities.get("statsCounterfactual"));
+                default -> false;
+            };
+        }
+        if (path.equals(basePath + "/stats/recipes") && "GET".equals(method)) {
+            return hasAnyStatsCapability(capabilities);
+        }
+        return false;
+    }
+
+    private boolean isDirectSingleItemPath(String basePath, String path) {
+        String itemPrefix = basePath + "/{";
+        if (!path.startsWith(itemPrefix)) {
+            return false;
+        }
+        int end = path.indexOf('}', itemPrefix.length());
+        return end >= 0 && end == path.length() - 1;
+    }
+
+    private boolean hasAnyStatsCapability(Map<String, Boolean> capabilities) {
+        if (capabilities == null || capabilities.isEmpty()) {
+            return false;
+        }
+        return Boolean.TRUE.equals(capabilities.get("statsGroupBy"))
+                || Boolean.TRUE.equals(capabilities.get("statsTimeSeries"))
+                || Boolean.TRUE.equals(capabilities.get("statsDistribution"))
+                || Boolean.TRUE.equals(capabilities.get("statsComparison"))
+                || Boolean.TRUE.equals(capabilities.get("statsInference"))
+                || Boolean.TRUE.equals(capabilities.get("statsAnomalies"))
+                || Boolean.TRUE.equals(capabilities.get("statsSimulation"))
+                || Boolean.TRUE.equals(capabilities.get("statsCounterfactual"));
+    }
+
+    private int lightweightOperationOrder(String basePath, String path, String method) {
+        if (path.equals(basePath + "/capabilities") && "GET".equals(method)) return 0;
+        if (path.equals(basePath + "/filter") && "POST".equals(method)) return 1;
+        if (path.equals(basePath + "/all") && "GET".equals(method)) return 2;
+        if (path.equals(basePath) && "GET".equals(method)) return 3;
+        if (path.equals(basePath) && "POST".equals(method)) return 4;
+        if (isDirectSingleItemPath(basePath, path)) return 5;
+        if (path.startsWith(basePath + "/stats/")) return 6;
+        if (path.startsWith(basePath + "/options/")) return 7;
+        return 8;
+    }
+
+    private SchemaLinks buildLightweightSchemaLinks(String basePath, String path, String method) {
+        if (schemaReferenceResolver == null) {
+            return new SchemaLinks(null, null);
+        }
+        String lowerMethod = method.toLowerCase(Locale.ROOT);
+        boolean includeRequest = ("POST".equals(method) && (path.equals(basePath + "/filter") || path.equals(basePath)))
+                || (("PUT".equals(method) || "PATCH".equals(method)) && isDirectSingleItemPath(basePath, path));
+        boolean includeResponse = path.equals(basePath + "/filter")
+                || path.equals(basePath + "/all")
+                || path.equals(basePath)
+                || (isDirectSingleItemPath(basePath, path) && !"DELETE".equals(method));
+        String requestLink = includeRequest
+                ? schemaReferenceResolver.resolve(path, lowerMethod, "request", false, null, null, null, null).url()
+                : null;
+        String responseLink = includeResponse
+                ? schemaReferenceResolver.resolve(path, lowerMethod, "response", false, null, null, null, null).url()
+                : null;
+        return new SchemaLinks(requestLink, responseLink);
+    }
+
+    private Set<String> extractSwaggerTags(Class<?> controllerClass) {
+        Set<String> tags = new LinkedHashSet<>();
+        Tag single = AnnotatedElementUtils.findMergedAnnotation(controllerClass, Tag.class);
+        if (single != null && StringUtils.hasText(single.name())) {
+            tags.add(single.name().trim());
+        }
+        Tags repeatable = AnnotatedElementUtils.findMergedAnnotation(controllerClass, Tags.class);
+        if (repeatable != null) {
+            for (Tag tag : repeatable.value()) {
+                if (tag != null && StringUtils.hasText(tag.name())) {
+                    tags.add(tag.name().trim());
+                }
+            }
+        }
+        return tags;
+    }
+
+    private List<String> mergeOperationTags(Set<String> classTags, HandlerMethod handlerMethod, Operation operationAnn) {
+        Set<String> tags = new LinkedHashSet<>(classTags);
+        if (operationAnn != null && operationAnn.tags() != null) {
+            for (String tag : operationAnn.tags()) {
+                if (StringUtils.hasText(tag)) {
+                    tags.add(tag.trim());
+                }
+            }
+        }
+        Tag methodTag = AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getMethod(), Tag.class);
+        if (methodTag != null && StringUtils.hasText(methodTag.name())) {
+            tags.add(methodTag.name().trim());
+        }
+        return List.copyOf(tags);
+    }
+
+    private record DiscoveredMvcOperation(
+            String path,
+            String method,
+            String rawSummary,
+            String rawDescription,
+            String operationId,
+            List<String> tags
+    ) {}
+
+    private record ResourceDiscoverySnapshot(
+            RequestMappingHandlerMapping handlerMappingRef,
+            int mappingCount,
+            Set<String> excludedPathsSnapshot,
+            Map<String, ResourceDiscoveryEntry> resourcesByPath,
+            Map<String, ResourceVisual> groupVisuals
+    ) {}
+
+    private record ResourceDiscoveryEntry(
+            String resourcePath,
+            String resourceKey,
+            String groupName,
+            ResourceVisual visual,
+            ResourceVisual groupVisual,
+            Object controllerBean,
+            Set<String> classTags,
+            Map<String, Set<String>> methodsByPath,
+            Map<String, DiscoveredMvcOperation> operationsByKey
+    ) {}
 
     private Map<String, Boolean> resolveResourceCapabilities(
             JsonNode doc,
@@ -915,6 +1417,8 @@ public class DomainCatalogController {
         private final String operationId;
         private final String resourceKey;
         private final String resourcePath;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final String resourceGroup;
         private final ResourceVisual resourceVisual;
         private final Boolean resourceReadOnly;
         private final Map<String, Boolean> resourceCapabilities;
@@ -930,12 +1434,26 @@ public class DomainCatalogController {
                                List<ParameterSummary> parameters,
                                Map<String, Map<String, Object>> operationExamples,
                                SchemaLinks schemaLinks) {
-            this(path, method, tags, summary, description, operationId, resourceKey, null, resourceVisual,
+            this(path, method, tags, summary, description, operationId, resourceKey, null, null, resourceVisual,
                     null, null, requestSchema, responseSchema, parameters, operationExamples, schemaLinks);
         }
 
         public EndpointSummary(String path, String method, List<String> tags, String summary, String description,
                                String operationId, String resourceKey, String resourcePath,
+                               ResourceVisual resourceVisual, Boolean resourceReadOnly,
+                               Map<String, Boolean> resourceCapabilities,
+                               SchemaRef requestSchema, SchemaRef responseSchema,
+                               List<ParameterSummary> parameters,
+                               Map<String, Map<String, Object>> operationExamples,
+                               SchemaLinks schemaLinks) {
+            this(path, method, tags, summary, description, operationId, resourceKey, resourcePath, null, resourceVisual,
+                    resourceReadOnly, resourceCapabilities, requestSchema, responseSchema, parameters,
+                    operationExamples, schemaLinks);
+        }
+
+        public EndpointSummary(String path, String method, List<String> tags, String summary, String description,
+                               String operationId, String resourceKey, String resourcePath,
+                               String resourceGroup,
                                ResourceVisual resourceVisual, Boolean resourceReadOnly,
                                Map<String, Boolean> resourceCapabilities,
                                SchemaRef requestSchema, SchemaRef responseSchema,
@@ -950,6 +1468,7 @@ public class DomainCatalogController {
             this.operationId = operationId;
             this.resourceKey = resourceKey;
             this.resourcePath = resourcePath;
+            this.resourceGroup = resourceGroup;
             this.resourceVisual = resourceVisual;
             this.resourceReadOnly = resourceReadOnly;
             this.resourceCapabilities = resourceCapabilities != null && !resourceCapabilities.isEmpty()
@@ -992,6 +1511,10 @@ public class DomainCatalogController {
 
         public String getResourcePath() {
             return resourcePath;
+        }
+
+        public String getResourceGroup() {
+            return resourceGroup;
         }
 
         public ResourceVisual getResourceVisual() {
