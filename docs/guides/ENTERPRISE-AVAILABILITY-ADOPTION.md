@@ -26,7 +26,7 @@ Como ler este guia:
 | Resolver disponibilidade sem boilerplate no próprio `Service` | [3. Atalho declarativo via `toResourceStateSnapshot`](#3-atalho-declarativo-via-toresourcestatesnapshot) |
 | Controlar `@WorkflowAction` e `@UiSurface` com regras transversais | [4. Regras dedicadas para actions e surfaces](#4-regras-dedicadas-para-actions-e-surfaces) |
 | Entender escopo de coleção vs. item e ordem de avaliação | [5. Coleção vs. item](#5-coleção-vs-item) |
-| Publicar motivos seguros sem vazar infraestrutura interna | [6. Metadata pública segura e leitura por Cockpit/IA](#6-metadata-pública-segura-e-leitura-por-cockpit-e-ia) |
+| Publicar motivos seguros sem vazar infraestrutura interna | [6. Códigos de motivo, metadata pública e consumo real](#6-códigos-de-motivo-metadata-pública-e-consumo-real-por-ui-cockpit-e-ia) |
 | Evitar consultas N+1 e integrar com `SecurityFilterChain` | [7. Performance (evitando N+1)](#7-evitando-n1) e [9. Matchers de segurança](#9-matchers-de-segurança-para-consultas-post-vs-jobs-assíncronos) |
 | Conferir critérios objetivos antes de liberar um recurso | [10. Checklist de aceite](#10-checklist-de-aceite-para-hosts) |
 
@@ -45,10 +45,11 @@ lógica de negócio e garante que `/capabilities`, `/actions`, `/surfaces` e
 
 | Necessidade | Fonte canônica | Exemplos |
 | --- | --- | --- |
-| Disponibilidade de operação canônica | `ResourceOperationAvailabilityProvider` (ou regras compostas via `ResourceOperationAvailabilityRule`) | `create`, `edit`, `delete`, `duplicate-draft`, `all`, `filter`, `cursor`, `options`, `optionSources`, `stats*`, `export` |
+| Disponibilidade de operação canônica | `ResourceOperationAvailabilityRule` (recomendada, composta via `CompositeResourceOperationAvailabilityEvaluator`) ou `ResourceOperationAvailabilityProvider` | `create`, `edit`, `delete`, `duplicate-draft`, `all`, `filter`, `cursor`, `options`, `optionSources`, `stats*`, `export` |
 | Disponibilidade de comando de negócio | `ActionAvailabilityRule` (ou snapshot via `toResourceStateSnapshot`) | `approve`, `reject`, `bulk-approve` |
 | Disponibilidade de experiência UI | `SurfaceAvailabilityRule` (ou snapshot via `toResourceStateSnapshot`) | `profile`, `detail`, `wizard`, `related-list` |
 | Estado e overrides compartilhados do item | `toResourceStateSnapshot(E entity)` / `ResourceStateSnapshotProvider` | `ACTIVE`, `INACTIVE`, `LOCKED`, `CLOSED` |
+| Extração customizada de tenant/principal/authorities | `ActionAvailabilityContextResolver` e `SurfaceAvailabilityContextResolver` *(opcional)* | integração com headers ou principal próprio |
 | Retrato agregado para runtime e IA | `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` | operações, actions, surfaces, export, bulk e stats atuais |
 
 Não crie services locais como segunda fonte de permissão pública. Se o host
@@ -57,10 +58,10 @@ apenas uma `AvailabilityDecision` segura (`allowed`, `reason`, `metadata`).
 
 ## 2. Operações canônicas de recurso
 
-Use `ResourceOperationAvailabilityProvider` — ou múltiplas
-`ResourceOperationAvailabilityRule` compostas por
-`CompositeResourceOperationAvailabilityEvaluator` com semântica *AND*
-(*deny-wins*) — quando a pergunta for:
+Prefira registrar uma ou mais **`ResourceOperationAvailabilityRule`** (que o
+starter compõe automaticamente em ordem `@Order` via
+`CompositeResourceOperationAvailabilityEvaluator`, com semântica *AND* /
+*deny-wins*) quando a pergunta for:
 
 - o recurso pode criar novos registros agora?
 - este item específico pode ser editado, excluído ou gerar um rascunho
@@ -69,7 +70,24 @@ Use `ResourceOperationAvailabilityProvider` — ou múltiplas
 - o usuário pode consultar dados nominais (`filter`/`cursor`) sem receber
   implicitamente acesso analítico agregado (`stats*`)?
 
-O provider recebe um `ResourceOperationAvailabilityContext` com:
+> **Atenção — `ResourceOperationAvailabilityRule` vs. `ResourceOperationAvailabilityProvider` (especialmente com `praxis-authz-starter`):**
+> - No `praxis-metadata-starter`, registrar um bean próprio de
+>   `ResourceOperationAvailabilityProvider` desativa a auto-configuração de
+>   `CompositeResourceOperationAvailabilityEvaluator`
+>   (`@ConditionalOnMissingBean`), ignorando quaisquer beans de
+>   `ResourceOperationAvailabilityRule`.
+> - Em hosts com **`praxis-authz-starter`**, `PraxisAuthzHostBridgeAutoConfiguration`
+>   já registra `AuthzResourceOperationAvailabilityProvider`,
+>   `AuthzResourceOperationAvailabilityRule` (`@Order(HIGHEST_PRECEDENCE + 300)`)
+>   e um `@Primary CompositeResourceOperationAvailabilityEvaluator`. Declarar um
+>   `ResourceOperationAvailabilityProvider` customizado nesse cenário gera
+>   `NoUniqueBeanDefinitionException` no startup — ou, se marcado com `@Primary`,
+>   **ignora silenciosamente a avaliação OPA** em `/capabilities.operations`,
+>   `duplicate-draft` e `_links`, mantendo OPA ativo apenas em surfaces/actions
+>   (*split-brain*). **Com `praxis-authz-starter`, implemente sempre
+>   `ResourceOperationAvailabilityRule`.**
+
+O provider/regra recebe um `ResourceOperationAvailabilityContext` com:
 
 - `resourceKey` e `resourcePath`;
 - `operationId` e `scope` (`COLLECTION` ou `ITEM`);
@@ -96,6 +114,18 @@ O `scope` pertence à operação: mesmo dentro de um snapshot de item
 (`GET /{resource}/{id}/capabilities`), uma operação de consulta ou estatística
 de coleção continua com `scope = COLLECTION` e não recebe `resourceId` nem
 `resourceState`.
+
+Dois comportamentos automáticos importantes do
+`ResourceOperationAvailabilityEvaluator`:
+
+- **Fail-closed em exceções:** se o provider ou o `ResourceStateSnapshotProvider`
+  lançar uma `RuntimeException`, o avaliador captura a falha e retorna
+  `AvailabilityDecision.deny("availability-provider-error", Map.of("operationId", id))`
+  (nunca libera a operação por erro).
+- **Cadeia de pré-requisitos de `duplicate-draft`:** antes de consultar o
+  estado do item, o avaliador exige `create` em coleção; depois exige
+  `resourceId` (`resource-context-required`), `view` no item e `duplicate-draft`
+  no item, negando com `duplicate-draft-unavailable` se qualquer etapa falhar.
 
 > **Fronteira com segurança:** `canonicalOperations` responde apenas se a
 > operação faz parte do contrato estrutural do recurso. A decisão atual fica em
@@ -154,6 +184,14 @@ Essas decisões são aplicadas automaticamente em
 `GET /{resource}/{id}/capabilities`, nos catálogos contextuais (`/actions`,
 `/surfaces`) e nos `_links` HATEOAS.
 
+> **Cuidado com `ResourceStateSnapshotProvider` customizado:** a auto-configuração
+> do starter registra `ResourceServiceDelegatingStateSnapshotProvider` (que
+> chama `toResourceStateSnapshot(E entity)` nos services) sob
+> `@ConditionalOnMissingBean(ResourceStateSnapshotProvider.class)`. Se o host
+> registrar um bean próprio de `ResourceStateSnapshotProvider`, ele substitui
+> esse delegador padrão — e os overrides de `toResourceStateSnapshot` só serão
+> chamados se o provider do host delegar explicitamente para eles.
+
 ### Comportamento fail-closed com `allowedStates`
 
 Quando `@WorkflowAction` ou `@UiSurface` declara `allowedStates`:
@@ -193,16 +231,20 @@ de UI declaradas com `@UiSurface` (formulário parcial `profile`, detalhe
 continua apontando para `/schemas/filtered` e nunca cria payload nem esquema de
 autorização paralelo.
 
-### Descoberta estrutural de pontos de decisão (PAP / Policy Studio)
+### Descoberta estrutural de pontos de decisão
 
-Para catalogação de governança e autorização (`praxis-authz-*` / Policy Studio),
-`ResourceDecisionPointCatalogService` (`deriveForController` e
-`deriveForResource`, apoiado por `DtoMetadataFactCatalogEnricher`) introspeciona
-automaticamente `@ApiResource`, handlers MVC, `@WorkflowAction`, `@UiSurface`,
-`@BulkOperation`, `@DomainGovernance` e `@DomainLineage`, publicando
+Para hosts e ferramentas que derivam pontos de decisão diretamente dos
+metadados do starter, `ResourceDecisionPointCatalogService`
+(`deriveForController` e `deriveForResource`, apoiado por
+`DtoMetadataFactCatalogEnricher`) introspeciona automaticamente `@ApiResource`,
+handlers MVC, `@WorkflowAction`, `@UiSurface`, `@BulkOperation`,
+`@DomainGovernance` e `@DomainLineage`, publicando
 `ResourceDecisionPointDescriptor` sem exigir registro manual por recurso.
+*(Observação: quando `praxis-authz-starter` está instalado, ele usa seu próprio
+`SemanticDecisionPointCatalogService` para catalogar pontos de decisão no PAP /
+Policy Studio.)*
 
-Os 15 valores atuais de `DecisionPointKind` são: `RESOURCE_QUERY`,
+Os 15 valores atuais de `DecisionPointKind` no starter são: `RESOURCE_QUERY`,
 `RESOURCE_CREATE`, `RESOURCE_UPDATE`, `RESOURCE_DELETE`, `WORKFLOW_ACTION`,
 `SURFACE_AVAILABILITY`, `BULK_OPERATION`, `FIELD_PROJECTION`, `FIELD_WRITE`,
 `COLLECTION_EXPORT`, `AI_TOOL_EXECUTION`, `STATISTICAL_INFERENCE`,
@@ -227,26 +269,66 @@ Regras importantes:
 - Quando uma action ou surface de `scope = ITEM` é consultada sem `resourceId`
   e aparece com `reason = "resource-context-required"`, significa que ela existe
   no contrato, mas precisa de um `resourceId` para ser avaliada.
-- Restrições independentes do item são avaliadas antes do contexto: uma action
-  ou surface `ITEM` consultada sem `resourceId` retorna `missing-authority`
-  para um principal inelegível e `resource-context-required` somente depois que
-  as authorities exigidas passam.
+- **Ordem real das regras no `OpenApiUiSchemaAutoConfiguration`:**
+  - **Surfaces:** `RequiredAuthoritiesSurfaceAvailabilityRule` (`@Order(0)`)
+    roda **antes** de `ContextualSurfaceAvailabilityRule` (`@Order(100)`) e
+    `AllowedStatesSurfaceAvailabilityRule` (`@Order(200)`). Por isso, uma
+    surface `ITEM` sem `resourceId` retorna `missing-authority` para um
+    principal inelegível e `resource-context-required` somente depois que as
+    authorities exigidas passam.
+  - **Actions:** `ContextualActionAvailabilityRule` (`@Order(0)`) roda
+    **antes** de `RequiredAuthoritiesActionAvailabilityRule` (`@Order(100)`) e
+    `AllowedStatesActionAvailabilityRule` (`@Order(200)`). Por isso, uma action
+    `ITEM` consultada sem `resourceId` retorna `resource-context-required`
+    primeiro (curto-circuitando no `DefaultActionAvailabilityEvaluator`).
 
-## 6. Metadata pública segura e leitura por Cockpit e IA
+## 6. Códigos de motivo, metadata pública e consumo real por UI, Cockpit e IA
 
-Use `AvailabilityDecision.metadata` para explicar uma decisão de forma útil à
-UI, ao Cockpit e a assistentes sem vazar a política privada.
+É importante distinguir o que os runtimes leem **hoje** de forma ativa do que
+serve para auditoria e diagnóstico:
 
-**Chaves recomendadas:**
+### `allowed` e `reason` (consumidos ativamente pelos runtimes)
+
+- **`praxis-ui-angular`** lê `availability.allowed` e `availability.reason`.
+  O catálogo i18n (`resource-discovery.i18n.ts`) traduz nativamente os códigos
+  canônicos `authentication-required`, `resource-state-blocked`,
+  `resource-state-unavailable`, `resource-state-not-found`,
+  `resource-state-not-applicable`, `resource-state-not-evaluated`,
+  `missing-authority`, `resource-context-required`, `resource-not-found`,
+  `operation-not-supported`, `operation-unavailable`,
+  `operation-availability-unconfigured`, `duplicate-draft-unavailable` e
+  `forbidden`. Códigos desconhecidos em `kebab-case`/`UPPER_SNAKE` caem em uma
+  mensagem genérica — portanto, use um código canônico acima ou um texto humano
+  curto e seguro (como `disallowedStateReason` em `@WorkflowAction`).
+- **`praxis-config-starter`** lê `availability.allowed` e `availability.reason`
+  nos agentes e verificadores, além de duas chaves específicas de
+  `availability.metadata`: `denialCategory` (ex.: `"RESOURCE_STATE_UNAVAILABLE"`,
+  emitida pelo `praxis-authz-starter`) e `accessClass` (no verificador de
+  preview de stats).
+- **Cockpit estático do starter (`cockpit.js`)** lê apenas
+  `surface.availability?.allowed === false` e
+  `action.availability?.allowed === false` para destacar itens restritos.
+
+### `AvailabilityDecision.metadata` (auditoria e observabilidade)
+
+Use `AvailabilityDecision.metadata` para enriquecer logs, inspeção HTTP,
+verificadores e consumidores próprios sem vazar a política privada. Hoje,
+`praxis-ui-angular` e `cockpit.js` **não renderizam** essas chaves
+automaticamente na interface — não coloque ali a única explicação destinada ao
+usuário final (coloque-a em `reason` ou `disallowedStateReason`).
+
+**Chaves recomendadas para observabilidade e diagnóstico:**
 
 - `policy`: identificador público e estável da política (ex.: `employee-operation-policy`)
-- `publicReason`: texto seguro para UI, Cockpit ou auditoria
+- `publicReason`: explicação estruturada para auditoria ou clientes customizados
 - `blockedOperation`: operação canônica bloqueada
 - `contextual`: `true` quando a decisão depende de contexto ou item
 - `resourceState`: estado público do recurso, quando seguro
 - `requiredAuthorities` / `missingAuthorities`: authorities públicas quando já
   fizerem parte do contrato
 - `allowedStates`: estados públicos aceitos quando declarados na annotation
+- `denialCategory` / `accessClass`: quando aplicáveis a integrações com
+  `praxis-authz-starter` e verificadores de analytics
 
 **Nunca publique na metadata:**
 
@@ -257,22 +339,23 @@ UI, ao Cockpit e a assistentes sem vazar a política privada.
   não façam parte do contrato público;
 - mensagens cruas de exceções internas.
 
-### Como Cockpit e assistentes devem interpretar os estados
+### Como interpretar os sinais reais no contrato HTTP
 
-| Estado | Significado |
+| Sinal publicado no payload | Significado |
 | --- | --- |
-| `unsupported` | A operação, action ou surface não existe no recurso |
-| `supported-but-denied` | Existe no contrato, mas `availability.allowed = false` no contexto atual |
-| `collection-scope` | Decisão avaliada sem `resourceId` |
-| `item-scope` | Decisão avaliada para um registro concreto |
-| `requires-resource-context` | Existe, mas a consulta sem `resourceId` não tem contexto suficiente para decidir |
+| `supported = false` ou `reason = "operation-not-supported"` | A operação não existe ou não está habilitada estruturalmente no recurso |
+| `supported = true` e `availability.allowed = false` | Existe no contrato, mas está negada no contexto atual (ver `availability.reason`) |
+| `scope = "COLLECTION"` | Decisão avaliada em nível de coleção, sem `resourceId` |
+| `scope = "ITEM"` com `resourceId` resolvido | Decisão avaliada para um registro concreto |
+| `scope = "ITEM"` com `reason = "resource-context-required"` | A action/surface/operação existe, mas a consulta sem `resourceId` não tem contexto de item suficiente |
 
-Ao explicar uma negativa, mostre primeiro a decisão pública (`reason` e
-`publicReason`) e depois aponte a superfície canônica correspondente:
+Ao investigar ou explicar uma negativa, leia primeiro `availability.reason` (e
+eventual `disallowedStateReason`) e aponte a superfície canônica
+correspondente:
 
 - operação de recurso → `/capabilities` (`operations`)
-- workflow → `/actions` ou `/capabilities` (`actions`)
-- experiência de UI → `/surfaces` ou `/capabilities` (`surfaces`)
+- workflow → `/actions`, `/{id}/actions` ou `/capabilities` (`actions`)
+- experiência de UI → `/surfaces`, `/{id}/surfaces` ou `/capabilities` (`surfaces`)
 - schema estrutural → `/schemas/filtered`
 
 ## 7. Evitando N+1
