@@ -1390,7 +1390,7 @@ Este guia cobre apenas a **fundação mínima compilável** de uma aplicação n
 |---|---|---|
 | **Enriquecer OpenAPI, RAG e `@UiSurface` no controller** | Sobrescrita segura de endpoints herdados + redação semântica | [Guia 06](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md) e [Guia 07](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) |
 | **Atualização parcial do recurso (`PATCH`)** (ex.: alterar só endereço ou dados bancários com DTO focado) | `@ResourceIntent` + `@UiSurface(kind = PARTIAL_FORM)` | [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) e [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) |
-| **Fórmulas e preenchimento reativo no formulário** (ex.: digitar CEP e buscar endereço automaticamente ou calcular campos derivados) | `@ReactiveDetermination` + endpoint declarativo de determinação | [Especificação de Reactive Determinations](../spec/reactive-determinations.md) e [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md) |
+| **Fórmulas e preenchimento reativo no formulário** (ex.: digitar CEP e buscar endereço automaticamente ou calcular campos derivados) | `@ReactiveDetermination` + endpoint declarativo de determinação | [Guia 08 — Determinações Reativas e Fórmulas](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md) e [Especificação de Reactive Determinations](../spec/reactive-determinations.md) |
 | **Operações em lote nos 3 modos** (edição em massa, ações em lote e confirmação governada) | `@BulkEditable`, `@BulkResourceOperations` e `@BulkOperation` | [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md) |
 | **Duplicação assistida não persistente** ("copiar para novo rascunho" antes de salvar) | `AbstractDuplicateDraftResourceController` + `POST /{id}/duplicate-draft` | [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md) |
 | **Comandos de negócio com transição de estado e concorrência otimista** | `@WorkflowAction`, `@Version`, `If-Match` e `Idempotency-Key` | [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) e [Core Resource Service](CORE-RESOURCE-SERVICE.md) |
@@ -1411,6 +1411,7 @@ Este guia cobre apenas a **fundação mínima compilável** de uma aplicação n
 - [Guia 04 — Quando Usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 - [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
+- [Guia 08 — Determinações Reativas, Fórmulas e Preenchimento Automático no Formulário](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md)
 - [Checklist de Validação IA](CHECKLIST-VALIDACAO-IA.md)
 - [Caminhos de API e Fontes de Opções](API-PATHS-E-OPTION-SOURCES.md)
 - [Endpoint de Opções (`OPTIONS-ENDPOINT.md`)](OPTIONS-ENDPOINT.md)

@@ -560,7 +560,9 @@ public ResponseEntity<CompensationPreviewResponseDTO> previewCompensation(
 }
 ```
 
-Use `@DeterminationOutput("campo")` (ou `"/campo"`) sempre que o caminho do response coincidir com o campo do formulário. Recorra a um `@Bean ReactiveDeterminationDefinitionProvider` programático apenas quando precisar montar definições dinamicamente (por exemplo, escopos exclusivos de `EDIT` com entrada contextual `/id` ou determinações encadeadas); a proveniência declarada no contrato é estrutural (`PLATFORM` ou `HOST`), enquanto a resolução de snapshots governados em runtime acontece dentro do endpoint avaliador.
+Use `@DeterminationOutput("campo")` (ou `"/campo"`) sempre que o caminho do response coincidir com o campo do formulário. `@ReactiveDetermination` já suporta escopos exclusivos de `EDIT`/`PATCH` (`scopes = { @DeterminationScope(schemaOperationId = ..., formMode = EDIT) }`), entradas contextuais que não disparam recálculo (`triggerSource = false`) e encadeamento DAG entre múltiplas determinações. Recorra a um `@Bean ReactiveDeterminationDefinitionProvider` programático quando precisar montar definições dinamicamente no bootstrap ou compartilhar um único endpoint avaliador entre `CREATE` (sem `/id`) e `EDIT` (com `/id`), já que `@ReactiveDetermination` não é `@Repeatable`; a proveniência declarada no contrato é estrutural (`PLATFORM` ou `HOST`), enquanto a resolução de snapshots governados em runtime acontece dentro do endpoint avaliador.
+
+Para exemplos completos e compiláveis de consulta de CEP, fórmulas encadeadas, campos informativos com `@JsonProperty(access = JsonProperty.Access.READ_ONLY)` e comportamento automático no Angular, consulte o [Guia 08 — Determinações Reativas, Fórmulas e Preenchimento Automático no Formulário](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md).
 
 ---
 
@@ -627,6 +629,8 @@ Regras:
 - [Guia 00 — Blueprint Completo (20 Pilares)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
 - [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
 - [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+- [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
+- [Guia 08 — Determinações Reativas, Fórmulas e Preenchimento Automático no Formulário](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md)
 - [Options e Option-Sources](OPTIONS-ENDPOINT.md)
 - [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
 - [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
