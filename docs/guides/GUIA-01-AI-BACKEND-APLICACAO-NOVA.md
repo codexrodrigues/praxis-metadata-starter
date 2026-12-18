@@ -278,7 +278,7 @@ public class HrApplication {
 
 - **Endpoints globais de discovery e metadados:** `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions` e o painel embutido `/praxis/cockpit`.
 - **Enriquecimento OpenAPI e grupos dinâmicos:** leitura automática de `@UISchema`, `@DomainGovernance`, `@ResourceIdentity`, `@ResourceReference` e `@QuickFilter` no documento OpenAPI (`x-ui` e `x-domain-governance`), com criação de grupos Springdoc por `@ApiGroup`.
-- **Tratamento global de erros:** conversão padronizada de exceções de validação (`@Valid`), recurso não encontrado, conflitos e precondições (`400`, `403`, `404`, `409`, `412`, `422`, `428`, `500`) em `RestApiErrorResponse`.
+- **Tratamento global de erros (`GlobalExceptionHandler`):** conversão padronizada de exceções de validação (`@Valid`), recurso não encontrado, conflitos e precondições (`400`, `403`, `404`, `409`, `412`, `422`, `428`, `500`) em `RestApiResponse` de falha (`status: "failure"`, `errors: [...]`, documentado no OpenAPI como `RestApiErrorResponse`).
 - **Infraestrutura de consulta e versionamento:** `GenericSpecificationsBuilder` (tradutor de `FilterDTO` para JPA Criteria) e `ResourceVersionEtagService` (quando `praxis.resource-version.etag.secret` está configurado).
 
 ---
@@ -1118,10 +1118,10 @@ public class EmployeeController extends AbstractResourceController<
 | **Analytics** | `GET /stats/capabilities` | `200 OK` — `StatsCapability` (campos e eixos habilitados) | `AbstractResourceQueryController` |
 | **Analytics** | `POST /stats/group-by`, `/stats/timeseries`, `/stats/distribution`, `/stats/comparison` | `200 OK` — `RestApiResponse<*StatsResponse>` (ativos com `praxis.stats.enabled: true` + `StatsFieldRegistry`) | `AbstractResourceQueryController` |
 | **Analytics** | `GET /stats/recipes`, `POST /stats/recipes/{recipeId}` e eixos avançados (`/stats/inference`, `/stats/anomalies`, `/stats/simulation`, `/stats/counterfactual`) | `200 OK` / `202 Accepted` — receitas verificadas e inteligência estatística quando configurados | `AbstractResourceQueryController` |
-| **Exportação** | `POST /export` | Arquivo (`CSV`/`JSON`/`EXCEL`) ou recibo assíncrono conforme `CollectionExportRequest` | `AbstractResourceQueryController` |
+| **Exportação** | `POST /export` | Arquivo (`CSV`/`JSON`/`EXCEL`) ou recibo assíncrono conforme `CollectionExportRequest` (deriva colunas do `ResponseDTO` e exclui automaticamente campos com `exportable = false` em `@DomainGovernance`, como `salary`) | `AbstractResourceQueryController` |
 | **Discovery do recurso** | `GET /schemas` | `302 Found` → redireciona para `/schemas/filtered?path={resourcePath}/all&operation=get&schemaType=response` | `AbstractResourceQueryController` |
 | **Discovery do recurso** | `GET /capabilities` e `GET /{id}/capabilities` | `200 OK` — `CapabilitySnapshot` unificado da coleção e do item | `AbstractResourceQueryController` |
-| **Discovery do recurso** | `GET /{id}/surfaces`, `GET /actions` e `GET /{id}/actions` | `200 OK` — surfaces e ações contextuais (ou `404` em actions se não houver `@WorkflowAction`) | `AbstractResourceQueryController` |
+| **Discovery do recurso** | `GET /{id}/surfaces`, `GET /{id}/surfaces/{surfaceId}/summary`, `GET /actions` e `GET /{id}/actions` | `200 OK` — surfaces contextuais, resumo compacto do Quick View 360° (`ContextualSurfaceRead`) e ações (ou `404` em actions se não houver `@WorkflowAction`) | `AbstractResourceQueryController` |
 | **Escrita (criação/edição)** | `POST` (raiz do recurso) | `201 Created` + header `Location` + `RestApiResponse<ResponseDTO>` (`@Valid` → `400` se inválido) | `AbstractCreateUpdateResourceController` |
 | **Escrita (criação/edição)** | `PUT /{id}` | `200 OK` — `RestApiResponse<ResponseDTO>` (valida `If-Match` com `428`/`412` em recursos versionados) | `AbstractCreateUpdateResourceController` |
 | **Exclusão unitária** | `DELETE /{id}` | `204 No Content` (ou `404`/`409`) | `AbstractUnitDeleteResourceController` |
@@ -1150,7 +1150,7 @@ public class EmployeeController extends AbstractResourceController<
     "delete": { "href": "/api/human-resources/employees/101" },
     "surfaces": { "href": "/api/human-resources/employees/101/surfaces" },
     "capabilities": { "href": "/api/human-resources/employees/101/capabilities" },
-    "schema": { "href": "/schemas/filtered?path=/api/human-resources/employees/%7Bid%7D&operation=get&schemaType=response&idField=id&readOnly=false" }
+    "schema": { "href": "/schemas/filtered?path=/api/human-resources/employees/{id}&operation=get&schemaType=response&idField=id&readOnly=false" }
   },
   "timestamp": "2026-03-15T10:30:00"
 }
