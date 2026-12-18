@@ -13,9 +13,10 @@ Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre
 | Saber o que entregar à IA antes de gerar a aplicação | [Entrada mínima para a LLM](#entrada-mínima-para-a-llm) |
 | Montar `pom.xml`, `application.yml` e classe principal sem armadilhas | [Bootstrap completo do projeto](#bootstrap-completo-do-projeto) |
 | Entender estrutura de pacotes, ordem de geração e `resourcePath` vs `resourceKey` | [Estrutura, ordem e identidade](#estrutura-ordem-e-identidade) |
-| Copiar um primeiro recurso mutável compilável e aprovado pelo `SemanticMetadataReviewer` | [Baseline mínimo compilável](#baseline-mínimo-compilável) |
-| Criar um recurso estritamente somente leitura | [Variante somente leitura](#variante-somente-leitura) |
-| Conferir a superfície de discovery e evitar erros clássicos de LLM | [Discovery e erros comuns](#discovery-que-a-aplicação-nova-deve-publicar) |
+| Copiar um primeiro recurso mutável compilável e entender cada camada | [Baseline mínimo compilável](#baseline-mínimo-compilável) |
+| Ver todos os endpoints REST, envelopes e hooks herdados automaticamente | [O que `AbstractResourceController` publica automaticamente](#o-que-abstractresourcecontroller-publica-automaticamente) |
+| Escolher entre recurso somente leitura, escrita parcial ou CRUD completo | [Variante somente leitura e escada de herança](#variante-somente-leitura-e-escada-de-herança) |
+| Conferir a superfície de discovery e evitar erros clássicos de LLM | [Discovery que a aplicação nova deve publicar](#discovery-que-a-aplicação-nova-deve-publicar) |
 | Usar um prompt pronto e o checklist de validação final | [Prompt recomendado para IA](#prompt-recomendado-para-ia) |
 
 ---
@@ -273,6 +274,13 @@ public class HrApplication {
 > **Por que NÃO adicionar `"org.praxisplatform.uischema"` em `scanBasePackages`?**
 > O `praxis-metadata-starter` registra suas auto-configurações oficialmente via `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, respeitando a ordem entre `PraxisMetadataAutoConfiguration`, `SpringDocConfiguration` e as condições `@ConditionalOnProperty` / `@ConditionalOnMissingBean`. Incluir `"org.praxisplatform.uischema"` no `@SpringBootApplication` do host varre estereótipos internos de pacotes propositalmente excluídos (como `OrderedOpenApiJsonResponse` e controladores administrativos condicionais), podendo burlar `@ConditionalOnProperty` e alterar a ordem de registro de beans no Spring Boot 3.5.
 
+**O que o starter liga automaticamente ao subir a aplicação** (sem você escrever nenhum controller ou configuração de infraestrutura):
+
+- **Endpoints globais de discovery e metadados:** `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions` e o painel embutido `/praxis/cockpit`.
+- **Enriquecimento OpenAPI e grupos dinâmicos:** leitura automática de `@UISchema`, `@DomainGovernance`, `@ResourceIdentity`, `@ResourceReference` e `@QuickFilter` no documento OpenAPI (`x-ui` e `x-domain-governance`), com criação de grupos Springdoc por `@ApiGroup`.
+- **Tratamento global de erros:** conversão padronizada de exceções de validação (`@Valid`), recurso não encontrado, conflitos e precondições (`400`, `403`, `404`, `409`, `412`, `422`, `428`, `500`) em `RestApiErrorResponse`.
+- **Infraestrutura de consulta e versionamento:** `GenericSpecificationsBuilder` (tradutor de `FilterDTO` para JPA Criteria) e `ResourceVersionEtagService` (quando `praxis.resource-version.etag.secret` está configurado).
+
 ---
 
 ## Estrutura, ordem e identidade
@@ -463,6 +471,9 @@ import org.praxisplatform.uischema.repository.base.BaseResourceRepository;
 public interface EmployeeRepository extends BaseResourceRepository<Employee, Long> {
 }
 ```
+
+**Por que a interface fica vazia e ainda assim funciona?**
+`BaseResourceRepository<E, ID>` estende `JpaRepository<E, ID>` e `JpaSpecificationExecutor<E>`. Só com essa linha, o service já herda CRUD JPA, paginação, ordenação dinâmica e execução de `Specification<Employee>` geradas automaticamente a partir do `EmployeeFilterDTO`. Você só adiciona métodos aqui quando precisar de consultas de regra de negócio específicas (por exemplo, `boolean existsByEmailIgnoreCase(String email)`).
 
 ### 4. DTOs separados (`ResponseDTO`, `CreateDTO`, `UpdateDTO` e `FilterDTO`)
 
@@ -752,7 +763,7 @@ public class UpdateEmployeeDTO {
 
 #### `EmployeeFilterDTO.java`
 
-Inclui busca ampla (*omnibox*) via `@Filterable(relations = {...}, primarySearch = true)` além de filtros dedicados por texto, booleano, faixa numérica, intervalo de datas e janela móvel de dias:
+Inclui busca ampla (*omnibox*) via `@Filterable(relations = {...}, primarySearch = true)` além de filtros dedicados por texto, booleano, faixa numérica, intervalo de datas e janela móvel de dias. Você **não precisa escrever nenhuma `Specification` nem query JPQL manual**: ao receber `POST /api/human-resources/employees/filter`, o `GenericSpecificationsBuilder` do starter lê cada `@Filterable` em tempo de execução e compõe os predicados JPA `Criteria` automaticamente (combinando `relations = {"name", "email"}` em `OR` para a busca ampla e respeitando `relation` nos campos derivados como `salaryBetween` e `hireDateRange`):
 
 ```java
 package com.example.hr.employee.dto.filter;
@@ -821,6 +832,8 @@ public class EmployeeFilterDTO implements GenericFilterDTO {
 ```
 
 ### 5. Resource Mapper (`EmployeeMapper.java`)
+
+O `ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>` é o ponto de tradução chamado automaticamente pelo `AbstractBaseResourceService` em todo o ciclo de vida do recurso: `toResponse` serializa leituras e respostas de escrita, `newEntity` constrói a entidade no `POST`, `applyUpdate` aplica alterações sobre a entidade gerenciada no `PUT` (sem jamais sobrescrever o `id` da rota) e `extractId` devolve o identificador persistido para cabeçalhos `Location`, links HATEOAS e `ETag`.
 
 ```java
 package com.example.hr.employee.mapper;
@@ -954,6 +967,24 @@ public class EmployeeService extends AbstractBaseResourceService<
 > - **`StatsSupportConfig`:** `StatsSupportConfig.builder()` (e `StatsSupportConfig.defaults()`) já inicializa `groupBy`, `timeSeries`, `distribution` e `comparison` como `StatsSupportMode.AUTO`. Prefira sempre `getStatsSupportConfig()` em vez dos antigos métodos individuais `get*StatsSupportMode()`, que estão depreciados no baseline atual.
 > - **`getDatasetVersion()`:** o uso de `getRepository().count()` acima é apenas uma ilustração enxuta de bootstrap (emite `X-Data-Version`). Em produção, prefira compor a versão com um marcador de mutação (como `MAX(updatedAt)` ou contador de revisão) para que atualizações `PUT` in-place também invalidem o cache de opções sem adicionar `COUNT(*)` redundantes — ou mantenha o padrão herdado `Optional.empty()` quando não precisar de versionamento de dataset.
 
+#### O que `AbstractBaseResourceService` entrega sem você escrever código — e como estender
+
+Quem vem do Spring Boot tradicional costuma estranhar um `EmployeeService` sem métodos `create`, `update`, `delete`, `findById` ou `filter`. No Praxis, `AbstractBaseResourceService` (que estende `AbstractBaseQueryResourceService`) **já implementa toda essa camada transacional automaticamente**:
+
+- **Consultas prontas:** `findAll()`, `findById(id)`, `findAllById(ids)`, `filter(filterDto, pageable, includeIds)`, `filterByCursor(...)`, `locate(...)`, `filterOptions(...)` (usando `@OptionLabel`), `exportCollection(...)` e execução das estatísticas declaradas em `StatsFieldRegistry` — respeitando `@DefaultSortColumn` e limites de paginação configurados.
+- **Escritas transacionais prontas:** `create(createDto)`, `update(id, updateDto)` (com suporte a precondições otimistas `If-Match` quando o recurso for versionado), `deleteById(id)` e `deleteAllById(ids)` — orquestrando automaticamente o `ResourceMapper`, validações de campos customizados e tratamento de `EntityNotFoundException`.
+
+Quando o domínio exigir regras de negócio próprias, **não reescreva o CRUD do zero**: sobrescreva apenas os *hooks* específicos da classe base:
+
+| Necessidade no domínio | Hooks disponíveis para sobrescrever no Service |
+|---|---|
+| Validar invariantes de negócio (`409`/`422`) antes de persistir | `validateCreate(...)`, `validateUpdate(...)`, `validateDelete(...)` |
+| Executar lógica antes ou depois de criar, atualizar ou excluir | `beforeCreate` / `afterCreate`, `beforeUpdate` / `afterUpdate`, `beforeDelete` / `afterDelete`, `beforeDeleteAllById` / `afterDeleteAllById` |
+| Enriquecer DTOs de resposta após o mapeamento (campos derivados/agregados) | `enrichResponses(List<ResponseDTO>)` e `enrichSingleResponse(ResponseDTO)` |
+| Restringir registros por tenant, unidade ou perfil no servidor (RLS) | `resolveResourceFilterAccessScope()` |
+| Ajustar ordenação padrão ou mapear aliases de ordenação | `getDefaultSort()` e `getSortPropertyAliases()` |
+| Registrar fontes de opções adicionais, analytics ou colunas de exportação | `getOptionSourceRegistry()`, `getStatsFieldRegistry()`, `getStatsSupportConfig()`, `exportFields()`, `getDatasetVersion()` |
+
 ### 7. Controller canônico (`EmployeeController.java`)
 
 ```java
@@ -1064,14 +1095,89 @@ public class EmployeeController extends AbstractResourceController<
 > - No `SemanticMetadataReviewer`, `@ResourceIdentity` no `ResponseDTO` é obrigatório. Você pode deixá-lo como fonte única no `ResponseDTO` ou espelhá-lo em `@ApiResource(identity = ...)` como acima; se declarar em ambos, os dois blocos precisam coincidir exatamente (`resource-identity-controller-dto-mismatch`).
 > - Quando `@UiSurface(id = "detail", ...)` é declarado explicitamente em `getById`, o starter substitui a surface automática `detail` sem duplicação. Em superfícies de produção que projetam dados pessoais ou sensíveis (LGPD), recomenda-se também declarar o par `legalPurpose` + `legalBasisRef` em `@UiSurface`.
 
+#### O que `AbstractResourceController` publica automaticamente
+
+À primeira vista, o `EmployeeController` acima parece "vazio" para quem está acostumado com controllers Spring Boot tradicionais — ele só declara `getService()`, `getResponseId()` e um override curto de `getById` delegando para `super.getById(id)`.
+
+**Por que isso acontece?** Porque ao estender `AbstractResourceController` sob `@ApiResource(value = ApiPaths.HumanResources.EMPLOYEES, ...)`, **toda a API REST canônica do recurso já nasce publicada automaticamente** em `/api/human-resources/employees`, com validação `@Valid`, códigos HTTP padronizados, envelope `RestApiResponse<T>` com links HATEOAS (`_links`), cabeçalho `X-Data-Version` (quando `getDatasetVersion()` retorna valor), checagem de disponibilidade (`availability`) e documentação OpenAPI/`x-ui`.
+
+> **Por que sobrescrevemos apenas `getById`?** Não para reescrever a consulta (a implementação apenas delega para `super.getById(id)`), mas para anexar `@UiSurface(id = "detail", ...)` e `@Operation(...)` com título e descrição específicos do domínio — alimentando o Quick View 360° e atendendo à regra `item-detail-surface-missing` do `SemanticMetadataReviewer`. Todas as demais rotas abaixo continuam herdadas sem uma linha extra de código.
+
+**Endpoints publicados automaticamente em `{resourcePath}` (`/api/human-resources/employees`):**
+
+| Categoria | Método e rota relativa | Retorno principal / status | Classe base que publica |
+|---|---|---|---|
+| **Leitura** | `GET /all` | `200 OK` — `RestApiResponse<List<EntityModel<ResponseDTO>>>` | `AbstractResourceQueryController` |
+| **Leitura** | `GET /{id}` | `200 OK` — `RestApiResponse<ResponseDTO>` (ou `404`) | `AbstractResourceQueryController` |
+| **Leitura** | `GET /by-ids?ids=1,2` | `200 OK` — `List<ResponseDTO>` (respeita `praxis.query.by-ids.max`) | `AbstractResourceQueryController` |
+| **Filtros e paginação** | `POST /filter` | `200 OK` — `RestApiResponse<Page<EntityModel<ResponseDTO>>>` usando `FilterDTO` + `page`/`size`/`sort` | `AbstractResourceQueryController` |
+| **Filtros e paginação** | `POST /filter/cursor` | `200 OK` — `RestApiResponse<CursorPage<EntityModel<ResponseDTO>>>` (paginação por cursor) | `AbstractResourceQueryController` |
+| **Filtros e paginação** | `POST /locate` | `200 OK` — `LocateResponse` (posição de um registro dentro do filtro/ordenação) | `AbstractResourceQueryController` |
+| **Opções e lookups** | `POST /options/filter` e `GET /options/by-ids` | `200 OK` — `Page<OptionDTO<ID>>` / `List<OptionDTO<ID>>` usando `@OptionLabel` | `AbstractResourceQueryController` |
+| **Opções e lookups** | `POST /option-sources/{sourceKey}/options/filter` e `GET\|POST .../options/by-ids` | `200 OK` — opções de fontes secundárias registradas no `OptionSourceRegistry` | `AbstractResourceQueryController` |
+| **Analytics** | `GET /stats/capabilities` | `200 OK` — `StatsCapability` (campos e eixos habilitados) | `AbstractResourceQueryController` |
+| **Analytics** | `POST /stats/group-by`, `/stats/timeseries`, `/stats/distribution`, `/stats/comparison` | `200 OK` — `RestApiResponse<*StatsResponse>` (ativos com `praxis.stats.enabled: true` + `StatsFieldRegistry`) | `AbstractResourceQueryController` |
+| **Analytics** | `GET /stats/recipes`, `POST /stats/recipes/{recipeId}` e eixos avançados (`/stats/inference`, `/stats/anomalies`, `/stats/simulation`, `/stats/counterfactual`) | `200 OK` / `202 Accepted` — receitas verificadas e inteligência estatística quando configurados | `AbstractResourceQueryController` |
+| **Exportação** | `POST /export` | Arquivo (`CSV`/`JSON`/`EXCEL`) ou recibo assíncrono conforme `CollectionExportRequest` | `AbstractResourceQueryController` |
+| **Discovery do recurso** | `GET /schemas` | `302 Found` → redireciona para `/schemas/filtered?path={resourcePath}/all&operation=get&schemaType=response` | `AbstractResourceQueryController` |
+| **Discovery do recurso** | `GET /capabilities` e `GET /{id}/capabilities` | `200 OK` — `CapabilitySnapshot` unificado da coleção e do item | `AbstractResourceQueryController` |
+| **Discovery do recurso** | `GET /{id}/surfaces`, `GET /actions` e `GET /{id}/actions` | `200 OK` — surfaces e ações contextuais (ou `404` em actions se não houver `@WorkflowAction`) | `AbstractResourceQueryController` |
+| **Escrita (criação/edição)** | `POST` (raiz do recurso) | `201 Created` + header `Location` + `RestApiResponse<ResponseDTO>` (`@Valid` → `400` se inválido) | `AbstractCreateUpdateResourceController` |
+| **Escrita (criação/edição)** | `PUT /{id}` | `200 OK` — `RestApiResponse<ResponseDTO>` (valida `If-Match` com `428`/`412` em recursos versionados) | `AbstractCreateUpdateResourceController` |
+| **Exclusão unitária** | `DELETE /{id}` | `204 No Content` (ou `404`/`409`) | `AbstractUnitDeleteResourceController` |
+| **Exclusão em lote** | `DELETE /batch` | `204 No Content` recebendo `List<ID>` no corpo | `AbstractResourceController` |
+
+**Exemplo do envelope retornado em `GET /api/human-resources/employees/101`:**
+
+```json
+{
+  "status": "success",
+  "message": "Request processed successfully.",
+  "data": {
+    "id": 101,
+    "name": "Ana Beatriz Costa",
+    "email": "ana.costa@empresa.com.br",
+    "salary": 12500.00,
+    "hireDate": "2024-03-15",
+    "active": true
+  },
+  "_links": {
+    "self": { "href": "/api/human-resources/employees/101" },
+    "all": { "href": "/api/human-resources/employees/all" },
+    "filter": { "href": "/api/human-resources/employees/filter" },
+    "filter-cursor": { "href": "/api/human-resources/employees/filter/cursor" },
+    "update": { "href": "/api/human-resources/employees/101" },
+    "delete": { "href": "/api/human-resources/employees/101" },
+    "surfaces": { "href": "/api/human-resources/employees/101/surfaces" },
+    "capabilities": { "href": "/api/human-resources/employees/101/capabilities" },
+    "schema": { "href": "/schemas/filtered?path=/api/human-resources/employees/%7Bid%7D&operation=get&schemaType=response&idField=id&readOnly=false" }
+  },
+  "timestamp": "2026-03-15T10:30:00"
+}
+```
+
+> **O que mais pode acompanhar a resposta?**
+> - `_fieldAccess`: aparece automaticamente no JSON apenas quando houver restrições condicionais ou *row-level* de visibilidade/edição por campo (omitido quando vazio).
+> - Cabeçalhos HTTP: `X-Data-Version` (quando `getDatasetVersion()` retorna valor) e `ETag` forte (em recursos versionados com `praxis.resource-version.etag.secret`).
+> - **Regra de ouro ao customizar o Controller:** nunca recrie `@PostMapping`, `@PutMapping("/{id}")`, `@DeleteMapping("/{id}")` ou `@PostMapping("/filter")` com métodos paralelos no controller — isso gera ambiguidade de rota ou contorna HATEOAS, `availability` e `x-ui`. Quando precisar enriquecer documentação (`@Operation`, `@ApiResponses`) ou metadados (`@UiSurface`), sobrescreva o método herdado delegando ao `super.*`. Adicione métodos novos no controller apenas para **projeções especializadas** (`@UiSurface`) ou **comandos explícitos de negócio** (`@WorkflowAction`).
+
 ---
 
-## Variante somente leitura
+## Variante somente leitura e escada de herança
 
-Quando o recurso representa uma consulta, projeção ou view de banco sem mutação:
+O Praxis separa explicitamente o nível de mutação do recurso na própria hierarquia de classes base. Escolha sempre a classe mais restrita que represente o contrato real do domínio:
+
+| Classe base do Controller | Classe base do Service | Endpoints herdados automaticamente |
+|---|---|---|
+| `AbstractReadOnlyResourceController` | `AbstractReadOnlyResourceService` | **Somente leitura:** `GET /all`, `GET /{id}`, `GET /by-ids`, `POST /filter`, `POST /filter/cursor`, `POST /locate`, `/options/*`, `/stats/*`, `POST /export`, `/schemas`, `/capabilities`, `/surfaces`, `/actions`. **Não publica** `POST`, `PUT`, `DELETE`, `DELETE /batch` nem surfaces/links `create`/`edit`. |
+| `AbstractCreateUpdateResourceController` | `AbstractBaseResourceService` | Tudo do nível anterior **+** `POST` (criar) e `PUT /{id}` (atualizar). Sem endpoints nem links de exclusão. |
+| `AbstractUnitDeleteResourceController` | `AbstractBaseResourceService` | Tudo do nível anterior **+** `DELETE /{id}` (exclusão unitária). Sem exclusão em lote. |
+| `AbstractResourceController` | `AbstractBaseResourceService` | CRUD completo: tudo do nível anterior **+** `DELETE /batch` (exclusão em lote). |
+
+Para um recurso estritamente somente leitura (como uma consulta consolidada ou view de banco):
 
 - estenda `AbstractReadOnlyResourceController<ResponseDTO, ID, FilterDTO>` no controller
-- estenda `AbstractReadOnlyResourceService<E, ResponseDTO, ID, FilterDTO>` no service
+- estenda `AbstractReadOnlyResourceService<E, ResponseDTO, ID, FilterDTO>` no service (ele herda apenas `AbstractBaseQueryResourceService`: entrega todas as consultas, paginação, opções, stats e exportação, sem expor `create`, `update` ou `delete`)
 - implemente `ResourceMapper<E, ResponseDTO, Void, Void, ID>` no mapper (lançando `UnsupportedOperationException` em `newEntity` e `applyUpdate`, já que não existe interface separada de mapper somente leitura)
 - **não gere** `CreateDTO`, `UpdateDTO` nem rotas `POST`, `PUT` ou `DELETE`
 - mantenha no `ResponseDTO` e no controller os mesmos requisitos do `SemanticMetadataReviewer` (`@ResourceIdentity`, `@ResourceReference` com `previewSurfaceId`, mínimo de 2 `@QuickFilter`s e `@UiSurface(id = "detail")` em `getById`)
