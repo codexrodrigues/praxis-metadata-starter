@@ -678,11 +678,29 @@ public class VerifiedAnalyticalRecipeResolver {
                 : null;
         List<Map<String, Object>> thresholds = new ArrayList<>();
         for (AnalyticalRecipeKpiThreshold threshold : hint.suggestedThresholds()) {
-            if (threshold == null || !StringUtils.hasText(threshold.value())) {
+            if (threshold == null) {
+                continue;
+            }
+            boolean hasMax = StringUtils.hasText(threshold.max());
+            boolean hasMin = StringUtils.hasText(threshold.min());
+            boolean hasValue = StringUtils.hasText(threshold.value());
+            if (!hasMax && !hasMin && !hasValue) {
                 continue;
             }
             Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("value", new BigDecimal(threshold.value().trim()));
+            if (hasMin) {
+                entry.put("min", new BigDecimal(threshold.min().trim()));
+            }
+            if (hasMax) {
+                entry.put("max", new BigDecimal(threshold.max().trim()));
+            } else if (hasValue) {
+                BigDecimal numericValue = new BigDecimal(threshold.value().trim());
+                entry.put("max", numericValue);
+                entry.put("value", numericValue);
+            }
+            if (hasValue && hasMax) {
+                entry.put("value", new BigDecimal(threshold.value().trim()));
+            }
             if (StringUtils.hasText(threshold.tone())) {
                 entry.put("tone", threshold.tone().trim());
             }

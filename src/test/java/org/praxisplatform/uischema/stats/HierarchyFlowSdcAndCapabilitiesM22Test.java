@@ -562,6 +562,7 @@ class HierarchyFlowSdcAndCapabilitiesM22Test {
         assertEquals("higher-is-better", activeRecipe.kpiHint().polarity());
         assertEquals(new BigDecimal("100.0"), activeRecipe.kpiHint().referenceTarget());
         assertEquals(1, activeRecipe.kpiHint().suggestedThresholds().size());
+        assertEquals(new BigDecimal("80.0"), activeRecipe.kpiHint().suggestedThresholds().get(0).get("max"));
 
         Map<String, Object> metadataMap = activeRecipe.toMetadataMap();
         assertEquals("sunburst", metadataMap.get("preferredChartType"));
@@ -880,10 +881,10 @@ class HierarchyFlowSdcAndCapabilitiesM22Test {
                     unitSingular = "alocacao",
                     unitPlural = "alocacoes",
                     suggestedDerivationKind = "scalar",
-                    suggestedVisualizationKind = "number",
+                    suggestedVisualizationKind = "bullet",
                     referenceTarget = "100.0",
                     suggestedThresholds = {
-                            @AnalyticalRecipeKpiThreshold(value = "80.0", tone = "success", label = "Meta")
+                            @AnalyticalRecipeKpiThreshold(min = "0.0", max = "80.0", tone = "success", label = "Meta")
                     }
             )
     )

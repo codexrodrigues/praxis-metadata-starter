@@ -13,8 +13,14 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface AnalyticalRecipeKpiThreshold {
 
-    /** Valor numerico limite em formato decimal textual (ex.: {@code "90.0"}). */
-    String value();
+    /** Limite superior canonico da faixa de limiar (ex.: {@code "90.0"}), alinhado a {@code PraxisKpiThresholdBand.max}. */
+    String max() default "";
+
+    /** Limite inferior opcional da faixa de limiar (ex.: {@code "0.0"}), alinhado a {@code PraxisKpiThresholdBand.min}. */
+    String min() default "";
+
+    /** Valor numerico alternativo de ponto unico (ex.: {@code "90.0"}), mantido para cenarios com operador comparativo. */
+    String value() default "";
 
     /** Tom semantico sugerido (ex.: {@code "success"}, {@code "warning"}, {@code "danger"}, {@code "neutral"}). */
     String tone() default "";
