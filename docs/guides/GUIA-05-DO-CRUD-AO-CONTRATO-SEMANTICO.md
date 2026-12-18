@@ -1,20 +1,24 @@
 # Guia 05 — Do Cadastro Básico ao Contrato Semântico
 
-## Objetivo
+> **Relação com os demais guias:** o [Guia 01](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e o [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md) ensinam a construir um recurso canônico com CRUD completo. O [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) traz a **matriz de decisão** entre `resource`, `surface`, `action` e `capability`. Este **Guia 05** mostra, **na prática e com código compilável**, como evoluir um cadastro básico para o contrato semântico completo — cobrindo escrita parcial (`PATCH` com `@ResourceIntent` + `@UiSurface`), projeções 360° e coleções filhas (`filterRelatedChildResource`), comandos de negócio (`@WorkflowAction` com `If-Match` e `Idempotency-Key`) e o snapshot real de `/capabilities`.
 
-Este guia mostra visualmente como o `praxis-metadata-starter` evolui um recurso cadastral simples para o contrato semântico completo da **Praxis Platform** — uma **plataforma semanticamente orientada para aplicações corporativas *AI-native***, na qual recursos, regras, ações, dados e políticas são descritos uma única vez e operados por **interfaces tradicionais**, **interfaces generativas**, **agentes de IA** e **integrações**.
+## Como ler este guia
 
-A organização do contrato combina cinco camadas complementares:
+| Se você precisa... | Vá direto para |
+|---|---|
+| Entender visualmente como as 5 camadas semânticas se conectam | [Visão geral das 5 camadas](#visão-geral-das-5-camadas) |
+| Revisar o papel do eixo `resource` como fonte estrutural da verdade | [Camada 1 — `resource` é a fonte estrutural da verdade](#camada-1--resource-é-a-fonte-estrutural-da-verdade) |
+| Implementar um `PATCH` de edição parcial com `If-Match` sem transformá-lo em workflow | [Camada 2 — Escrita parcial (`PATCH`) com `@ResourceIntent` e `@UiSurface`](#camada-2--escrita-parcial-patch-com-resourceintent-e-uisurface) |
+| Expor projeção 360° (`READ_PROJECTION`), coleção filha (`relatedResource`) e outros `SurfaceKind` | [Camada 3 — `@UiSurface`: experiências, 360° e coleções filhas](#camada-3--uisurface-experiências-360-e-coleções-filhas) |
+| Implementar comandos de item e de coleção com `@WorkflowAction`, `If-Match` e `Idempotency-Key` | [Camada 4 — `@WorkflowAction`: comandos explícitos de negócio](#camada-4--workflowaction-comandos-explícitos-de-negócio) |
+| Ver o JSON real do `CapabilitySnapshot` e como o Angular consome tudo automaticamente | [Camada 5 — `CapabilitySnapshot` (`/capabilities`) e consumo no Angular](#camada-5--capabilitysnapshot-capabilities-e-consumo-no-angular) |
+| Evitar conflitos fail-closed, copiar o prompt para IA e revisar o checklist | [Invariantes fail-closed, prompt para IA e checklist](#invariantes-fail-closed-prompt-para-ia-e-checklist) |
 
-- **`resource`** descreve o contrato canônico do recurso, payloads e governança de campo uma única vez
-- **`@ResourceIntent`** qualifica manutenções parciais (`PATCH`) sem transformá-las artificialmente em workflows
-- **`@UiSurface`** publica descoberta semântica de experiências (leitura, projeção 360°, formulário parcial, visão analítica)
-- **`@WorkflowAction`** publica comandos explícitos de negócio com pré-condições e controle de versão
-- **`capabilities`** agrega o que está suportado e disponível agora para a coleção ou instância
+---
 
-Tudo aponta para operações HTTP reais e schemas canônicos consumidos pelos quatro canais operacionais.
+## Visão geral das 5 camadas
 
-## Visão geral do contrato semântico
+Na **Praxis Platform**, recursos, regras, ações, dados e políticas são descritos uma única vez sobre operações HTTP reais e operados por quatro canais sem contratos paralelos: **interfaces tradicionais (`@praxisui/*`)**, **interfaces generativas**, **agentes de IA** e **integrações HTTP**.
 
 Em uma abordagem simplificada de cadastro:
 
@@ -24,7 +28,7 @@ flowchart LR
     basic --> ui["UI renderizada"]
 ```
 
-No contrato completo do starter:
+No contrato semântico completo do `praxis-metadata-starter`, cinco camadas complementares evoluem o recurso sem duplicar payloads nem criar esquemas inline:
 
 ```mermaid
 flowchart LR
@@ -43,50 +47,144 @@ flowchart LR
     capabilities --> integrations["Integrações HTTP"]
 ```
 
-O starter atende cadastros diretos com mínimo boilerplate quando a necessidade é manutenção simples, e escala sobre a mesma base para workflows complexos, governança de campos e operação por IA sem criar contratos paralelos.
+| Camada | Papel no contrato | Onde é publicada |
+|---|---|---|
+| **1. `resource`** | Fonte única de verdade de rotas, DTOs (`ResponseDTO`, `CreateDTO`, `UpdateDTO`, `FilterDTO`), `x-ui` e governança de campo | `/schemas/filtered`, `/schemas/catalog`, `/schemas/domain` |
+| **2. `@ResourceIntent`** | Qualifica semanticamente uma manutenção parcial (`PATCH`) sobre o mesmo recurso sem transformá-la em workflow | Anotação declarativa de método; combinada com `@UiSurface(PARTIAL_FORM)` para discovery em `/schemas/surfaces` e `/capabilities` |
+| **3. `@UiSurface`** | Publica discovery semântico de experiências visuais (leitura, 360°, formulário parcial, gráfico, árvore, coleção filha) apontando para operação e schema reais | `/schemas/surfaces`, `GET /{resource}/{id}/surfaces`, `GET /{resource}/{id}/surfaces/{surfaceId}/summary`, `/capabilities` |
+| **4. `@WorkflowAction`** | Publica comandos explícitos de negócio (item ou coleção) com `ActionExecutionContract` (interação, pré-condições, seleção, resultado e refresh) | `/schemas/actions`, `GET /{resource}/actions`, `GET /{resource}/{id}/actions`, `/capabilities` |
+| **5. `capabilities`** | Agrega em uma chamada o suporte estrutural (`canonicalOperations`), detalhes operacionais (`operations`, incluindo `export` e `bulk`), `surfaces`, `actions` e `stats` com disponibilidade contextual atual | `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` |
+
+---
 
 ## Camada 1 — `resource` é a fonte estrutural da verdade
 
-`resource` define:
+Todo recurso nasce sobre `AbstractResourceController` (ou `AbstractReadOnlyResourceController` e variantes) com `@ApiResource(value = ..., resourceKey = ...)` e `@ApiGroup(...)`. Essa camada define:
 
-- path HTTP real
-- payload real (`ResponseDTO`, `CreateDTO`, `UpdateDTO`, `FilterDTO`)
-- schema estrutural real em `/schemas/filtered`
-- operações HTTP reais
+- rotas HTTP reais (`GET /{resource}/all`, `GET /{resource}/{id}`, `POST /{resource}/filter`, `POST /{resource}`, `PUT /{resource}/{id}`, `DELETE /{resource}/{id}`, `/options/*`, `/stats/*`, `/export`);
+- DTOs separados por propósito (`ResponseDTO`, `CreateDTO`, `UpdateDTO`, `FilterDTO`) com `@Schema`, `@UISchema`, `@ResourceIdentity` e `@DomainGovernance`;
+- schemas estruturais resolvidos exclusivamente via `GET /schemas/filtered?path={path}&operation={method}&schemaType={request|response}`;
+- identidade estável (`resourceKey`) indexada em `/schemas/catalog` e `/schemas/domain`, além dos links HATEOAS e snapshots de `/capabilities`.
 
-Exemplos canônicos:
+Nenhuma camada posterior (`@ResourceIntent`, `@UiSurface`, `@WorkflowAction` ou `capabilities`) cria um segundo schema de payload: todas apenas **referenciam** operações HTTP reais e seus schemas canônicos.
 
-- `GET /employees/{id}`
-- `POST /employees`
-- `PUT /employees/{id}`
-- `POST /employees/filter`
+---
 
-Além do transporte HTTP, o recurso nasce com `resourceKey`, participa da indexação nos catálogos de descoberta (`/schemas/catalog`, `/schemas/domain`) e publica links HATEOAS e snapshots de `capabilities`.
+## Camada 2 — Escrita parcial (`PATCH`) com `@ResourceIntent` e `@UiSurface`
 
-## Camada 2 — `@ResourceIntent` evita transformar manutenção parcial em workflow
-
-Nem todo `PATCH` especializado representa um comando de workflow.
+Nem todo `PATCH` especializado representa um comando de workflow. Quando o usuário precisa editar apenas um subconjunto coerente de campos do mesmo recurso (como dados de contato/perfil de um colaborador ou dados bancários), a operação **permanece no eixo `resource`**:
 
 ```mermaid
 flowchart TD
     patch["PATCH tipado real"] --> q1{"Ainda é manutenção do mesmo recurso?"}
-    q1 -- "sim" --> intent["Resource + @ResourceIntent"]
-    q1 -- "nao" --> action["@WorkflowAction"]
+    q1 -- "sim" --> intent["Resource + @ResourceIntent + @UiSurface(PARTIAL_FORM)"]
+    q1 -- "não" --> action["@WorkflowAction"]
 ```
 
-Exemplo:
+### Papel exato de `@ResourceIntent` vs `@UiSurface(PARTIAL_FORM)`
 
-- `PATCH /employees/{id}/profile`
+- **`@ResourceIntent(id, title, description, order)`** marca explicitamente no código que o endpoint `PATCH` é uma manutenção parcial orientada a recurso (e não uma transição de estado de workflow). Hoje ela atua como anotação marcadora declarativa — não existe um endpoint `/schemas/intents` separado.
+- **`@UiSurface(kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM, intent = "...")`** publica essa operação em `/schemas/surfaces`, `GET /{resource}/{id}/surfaces` e `GET /{resource}/{id}/capabilities`, permitindo que `@praxisui/crud`, o Quick View 360° e o Dossiê abram automaticamente o formulário parcial em *drawer* ou modal com `schemaType=request` resolvido pelo starter.
+- **Controle de versão otimista (`If-Match`) sem boilerplate:** em recursos versionados (`@Version` + `VersionedCreateUpdateResourceService`), use o helper nativo **`executeVersionedItemPatch(...)`** herdado de `AbstractResourceQueryController` no controller junto com **`executeVersionedMutation(...)`** herdado de `AbstractBaseResourceService` no service. Ele valida o `If-Match`, aplica lock pessimista/otimista na transação, avalia availability e devolve o novo `ETag` forte automaticamente.
 
-Quando o endpoint atualiza apenas um subconjunto coerente do mesmo recurso:
+### Exemplo compilável: DTO parcial + endpoint `PATCH /{id}/profile`
 
-- permanece no eixo `resource`
-- recebe `@ResourceIntent` para nomear a manutenção parcial
-- pode receber `@UiSurface(kind = SurfaceKind.PARTIAL_FORM)` caso a interface precise descobrir essa experiência
+```java
+package com.example.hr.employee.dto;
 
-## Camada 3 — `@UiSurface` publica experiência, não payload
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import org.praxisplatform.uischema.FieldControlType;
+import org.praxisplatform.uischema.FieldDataType;
+import org.praxisplatform.uischema.annotation.DomainGovernance;
+import org.praxisplatform.uischema.annotation.DomainGovernancePreset;
+import org.praxisplatform.uischema.extension.annotation.UISchema;
 
-`@UiSurface` não cria um segundo schema; ela aponta para uma operação HTTP real e para o schema canônico resolvido por `/schemas/filtered`.
+@Schema(
+    name = "UpdateEmployeeProfileDTO",
+    description = "Atualização parcial dos dados de contato e perfil corporativo do colaborador."
+)
+public class UpdateEmployeeProfileDTO {
+
+    @NotBlank
+    @Email
+    @Size(max = 200)
+    @DomainGovernance(preset = DomainGovernancePreset.LGPD_PERSONAL_CONTACT, reason = "E-mail corporativo utilizado para comunicação institucional.")
+    @Schema(description = "Endereço de e-mail corporativo atualizado do colaborador.", example = "ana.costa@empresa.com.br")
+    @UISchema(label = "E-mail Corporativo", type = FieldDataType.EMAIL, controlType = FieldControlType.EMAIL_INPUT, required = true, maxLength = 200, group = "Contato", order = 10, icon = "email")
+    private String email;
+
+    @Size(max = 30)
+    @DomainGovernance(preset = DomainGovernancePreset.LGPD_PERSONAL_CONTACT, reason = "Telefone corporativo ou ramal para contato funcional.")
+    @Schema(description = "Telefone ou ramal corporativo para contato interno.", example = "+55 11 3000-4200")
+    @UISchema(label = "Telefone Corporativo", controlType = FieldControlType.INPUT, maxLength = 30, group = "Contato", order = 20, icon = "call")
+    private String workPhone;
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getWorkPhone() { return workPhone; }
+    public void setWorkPhone(String workPhone) { this.workPhone = workPhone; }
+}
+```
+
+```java
+    @PatchMapping("/{id}/profile")
+    @Operation(
+        operationId = "patchEmployeeProfile",
+        summary = "Atualizar dados de contato e perfil do colaborador",
+        description = "Atualiza apenas e-mail corporativo e telefone funcional do colaborador, preservando contrato, salário e vínculo."
+    )
+    @ApiResponses({
+        @ApiResponse(
+            responseCode = "200",
+            description = "Perfil corporativo atualizado com sucesso.",
+            content = @Content(schema = @Schema(implementation = EmployeeResponseDTO.class))
+        ),
+        @ApiResponse(responseCode = "400", description = "Dados de contato inválidos."),
+        @ApiResponse(responseCode = "412", description = "ETag (If-Match) desatualizado."),
+        @ApiResponse(responseCode = "428", description = "Header If-Match obrigatório ausente.")
+    })
+    @ResourceIntent(
+        id = "profile",
+        title = "Editar perfil e contato",
+        description = "Manutenção parcial dos canais de contato corporativo do colaborador.",
+        order = 20
+    )
+    @UiSurface(
+        id = "profile",
+        kind = SurfaceKind.PARTIAL_FORM,
+        scope = SurfaceScope.ITEM,
+        title = "Editar Perfil e Contato",
+        description = "Formulário focado para atualizar e-mail corporativo e telefone sem alterar dados salariais ou contratuais.",
+        intent = "profile",
+        icon = "contact_mail",
+        order = 20,
+        allowedStates = {"ACTIVE", "ON_LEAVE"},
+        tags = {"employee", "profile", "partial-update"},
+        legalPurpose = LegalTreatmentPurpose.HUMAN_RESOURCES_ADMINISTRATION,
+        legalBasisRef = "LGPD Art. 7, V"
+    )
+    public ResponseEntity<?> updateProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateEmployeeProfileDTO dto,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        return executeVersionedItemPatch(
+                "profile",
+                id,
+                ifMatch,
+                precondition -> service.updateProfile(id, dto, precondition));
+    }
+```
+
+> **Atenção ao retorno `ResponseEntity<?>` no OpenAPI vs `*Direct`:** `executeVersionedItemPatch(...)` devolve `ResponseEntity<?>` (envelope `RestApiResponse<ResponseDTO>` + `ETag` forte em `200 OK`, ou erro estruturado via `ResourceCommandHttpResponseAdapter` em rejeições). Como o tipo genérico é wildcard `?`, **sempre declare `@ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = EmployeeResponseDTO.class)))`** para que o Springdoc publique o schema de resposta em vez de `{}`. Se preferir retornar o DTO plano sem envelope e com assinatura já tipada (`ResponseEntity<EmployeeResponseDTO>`), use `executeVersionedItemPatchDirect(...)`.
+
+---
+
+## Camada 3 — `@UiSurface`: experiências, 360° e coleções filhas
+
+`@UiSurface` não define payload; ela publica metadados semânticos em `/schemas/surfaces` apontando para uma operação HTTP real e para o `schemaId`/`schemaUrl` resolvido por `/schemas/filtered`:
 
 ```mermaid
 sequenceDiagram
@@ -97,115 +195,492 @@ sequenceDiagram
 
     UX->>Catalog: "Descobrir surfaces do recurso"
     Catalog-->>UX: "Metadados semânticos da surface"
-    UX->>Op: "Executar a operação HTTP associada"
     UX->>Schema: "Resolver schema estrutural canônico"
+    UX->>Op: "Executar a operação HTTP associada"
 ```
 
-Esse mecanismo permite modelar sem duplicar DTOs ou schemas inline:
+### Os 6 valores canônicos de `SurfaceKind` (e `SurfaceScope`)
 
-- formulário parcial (`PARTIAL_FORM`)
-- detalhe contextual e Quick View 360° (`VIEW` / `READ_PROJECTION`)
-- visões analíticas (`CHART`) e coleções filhas relacionadas (`relatedResource`)
+O starter deriva automaticamente as surfaces baseline (`list`, `detail` — e `create`/`edit` em controllers mutáveis) via `AnnotationDrivenSurfaceDefinitionRegistry` e mescla com qualquer `@UiSurface` explícita declarada nos métodos do controller:
 
-Para a navegação 360°, conecte a `@UiSurface` de leitura ao `@ResourceIdentity`, aos campos `@UISchema(quickViewVisible = true, quickViewOrder = ...)` (sem sobrepor `metadataFields`), ao `@ResourceReference` no `titleField` e nos campos textuais de exibição de chaves estrangeiras, e ao `LookupDetailDescriptor.forSurface(resourceKey, surfaceId, previewSurfaceId)`.
+| `SurfaceKind` | `schemaType` resolvido | Uso canônico |
+|---|---|---|
+| `FORM` | `request` | Formulário completo de criação (`COLLECTION`) ou edição (`ITEM`) |
+| `PARTIAL_FORM` | `request` | Formulário parcial focado (`PATCH` com `@ResourceIntent`, escopo `ITEM`) |
+| `VIEW` | `response` | Listagem (`list`, `COLLECTION`) ou detalhe padrão (`detail` em `getById`, `ITEM`) |
+| `READ_PROJECTION` | `response` | Projeção executiva de leitura / Quick View 360° (`GET /{id}/hero-profile`) ou coleção filha relacionada (`GET /{id}/dependents`) |
+| `CHART` | `response` | Experiência primariamente analítica ancorada em `@UiAnalytics` (`POST /stats/*`) |
+| `HIERARCHY_TREE` | `response` | Projeção hierárquica em árvore (ex.: organograma ou estrutura de centros de custo) |
 
-## Camada 4 — `@WorkflowAction` publica comando explícito de negócio
+### Exemplo compilável: projeção 360° (`READ_PROJECTION`) + coleção filha relacionada (`filterRelatedChildResource`)
 
-`@WorkflowAction` modela transições de estado, aprovações e atos coletivos além da persistência cadastral comum.
+Para conectar células de tabela, títulos e lookups ao **Quick View 360°**, alinhe quatro peças que se encaixam sem código manual no frontend:
 
-Exemplos:
+1. `@ResourceIdentity(keyField, titleField, subtitleField, metadataFields, displayLabelField)` no `ResponseDTO`;
+2. de 4 a 8 campos executivos inéditos com `@UISchema(quickViewVisible = true, quickViewOrder = ...)` (sem repetir campos de `@ResourceIdentity`);
+3. `@ResourceReference(resourceKey, valueField, surfaceId = "detail", previewSurfaceId = "hero-profile")` no `titleField` (e nas colunas textuais de FKs) + `LookupDetailDescriptor.forSurface(resourceKey, "detail", "hero-profile")` nos option-sources;
+4. uma `@UiSurface` de leitura (`READ_PROJECTION` ou `VIEW`) publicada no controller.
 
-- `approve`
-- `reject`
-- `resubmit`
-- `bulk-approve`
+Já para **coleções filhas relacionadas** (mestre-detalhe), declare o **trio obrigatório** validado em runtime por `RelatedResourceSurface` (`relatedChildResourceKey`, `relatedChildResourcePath`, `relatedChildParentField`) e delegue a consulta paginada para o helper nativo **`filterRelatedChildResource(...)`** herdado de `AbstractResourceQueryController` (que autoriza o item pai, valida `page`/`size`, aplica a ordenação padrão do serviço filho e devolve `X-Data-Version` + link HATEOAS `collection`):
+
+```java
+    @GetMapping("/{id}/hero-profile")
+    @Operation(
+        operationId = "getEmployeeHeroProfile",
+        summary = "Consultar visão executiva 360° do colaborador",
+        description = "Retorna a projeção consolidada de identificação, cargo, lotação e indicadores funcionais para inspeção rápida."
+    )
+    @UiSurface(
+        id = "hero-profile",
+        kind = SurfaceKind.READ_PROJECTION,
+        scope = SurfaceScope.ITEM,
+        title = "Visão 360° do Colaborador",
+        description = "Resumo executivo com identidade funcional, lotação atual e indicadores-chave do vínculo.",
+        intent = "hero-profile",
+        icon = "badge",
+        order = 15,
+        tags = {"employee", "quick-view", "360"},
+        legalPurpose = LegalTreatmentPurpose.HUMAN_RESOURCES_ADMINISTRATION,
+        legalBasisRef = "LGPD Art. 7, V"
+    )
+    public ResponseEntity<RestApiResponse<EmployeeHeroProfileDTO>> getHeroProfile(@PathVariable Long id) {
+        return ResponseEntity.ok(RestApiResponse.success(service.getHeroProfile(id), null));
+    }
+
+    @GetMapping("/{id}/dependents")
+    @Operation(
+        operationId = "listEmployeeDependents",
+        summary = "Listar dependentes vinculados ao colaborador",
+        description = "Retorna a página de dependentes do colaborador respeitando o escopo operacional do serviço filho."
+    )
+    @UiSurface(
+        id = "dependents",
+        kind = SurfaceKind.READ_PROJECTION,
+        scope = SurfaceScope.ITEM,
+        title = "Dependentes",
+        description = "Coleção relacionada de dependentes cadastrados para o colaborador selecionado.",
+        intent = "dependents",
+        icon = "family_restroom",
+        order = 40,
+        relatedChildResourceKey = "human-resources.dependents",
+        relatedChildResourcePath = ApiPaths.HumanResources.DEPENDENTS,
+        relatedParentIdPathVariable = "id",
+        relatedChildParentField = "employeeId",
+        relatedSelectable = true,
+        relatedSelectionKeyField = "id",
+        relatedChildOperations = {
+            RelatedResourceChildOperation.LIST,
+            RelatedResourceChildOperation.CREATE,
+            RelatedResourceChildOperation.DELETE
+        },
+        tags = {"employee", "dependents", "master-detail"},
+        legalPurpose = LegalTreatmentPurpose.SOCIAL_SECURITY_AND_BENEFITS,
+        legalBasisRef = "LGPD Art. 7, II"
+    )
+    public ResponseEntity<RestApiResponse<Page<DependentResponseDTO>>> listDependents(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return filterRelatedChildResource(
+                id,
+                dependentService,
+                ApiPaths.HumanResources.DEPENDENTS,
+                DependentFilterDTO::new,
+                DependentFilterDTO::setEmployeeId,
+                page,
+                size);
+    }
+```
+
+> **Filtragem automática de `relatedChildOperations`:** ao publicar `/schemas/surfaces`, o starter confronta `relatedChildOperations` com as capabilities reais do `relatedChildResourcePath`. Operações declaradas sem endpoint HTTP correspondente (ex.: `DELETE` em um filho *read-only*) são removidas automaticamente para que o frontend não renderize affordances quebradas.
+
+---
+
+## Camada 4 — `@WorkflowAction`: comandos explícitos de negócio
+
+`@WorkflowAction` modela transições de estado, aprovações, homologações e atos coletivos que vão além da persistência cadastral comum (`approve`, `reject`, `resubmit`, `bulk-approve`).
 
 ```mermaid
 flowchart TD
-    op["POST/PATCH real"] --> q1{"É manutenção cadastral do recurso?"}
-    q1 -- "nao" --> action["@WorkflowAction"]
+    op["POST ou PATCH em /actions/..."] --> q1{"É manutenção cadastral do recurso?"}
+    q1 -- "não" --> action["@WorkflowAction"]
     action --> catalog["/schemas/actions"]
-    catalog --> schema["request/response schema canônico"]
+    catalog --> schema["request/response schema canônico + ActionExecutionContract"]
 ```
 
-Invariantes do starter:
+Cada `@WorkflowAction` descoberta por `AnnotationDrivenActionDefinitionRegistry` publica em `/schemas/actions`, `GET /{resource}/actions`, `GET /{resource}/{id}/actions` e `/capabilities` tanto os links de schema quanto o **`ActionExecutionContract`** (`interaction`, `preconditions`, `selection`, `outcome`, `refresh`), além de metadados de UX (`icon`, `tone`, `modifiedFields`, `disallowedStateReason`, `legalPurpose`, `legalBasisRef`).
 
-- `action` não cria um dispatcher genérico de comandos
-- `action` não substitui o endpoint real (`@PostMapping` / `@PatchMapping`)
-- `action` não publica schema de payload inline no catálogo
-- `action` aparece em `/schemas/actions` referenciando a operação e seus schemas canônicos via `AnnotationDrivenActionDefinitionRegistry`
+### Exemplo compilável: comando de item (`If-Match` + `Idempotency-Key`) e comando de coleção (`SELECTION_MAP`)
 
-## Camada 5 — `capabilities` agrega o que está disponível agora
+```java
+    @PostMapping("/{id}/actions/approve")
+    @Operation(
+        operationId = "approveEmployeeAdmission",
+        summary = "Aprovar admissão do colaborador",
+        description = "Transiciona a admissão de PENDING_REVIEW para ACTIVE, exigindo ETag forte (If-Match) e Idempotency-Key para proteção contra corrida e duplicidade."
+    )
+    @ApiResponses({
+        @ApiResponse(
+            responseCode = "200",
+            description = "Admissão aprovada e vínculo ativado com sucesso.",
+            content = @Content(schema = @Schema(implementation = EmployeeResponseDTO.class))
+        ),
+        @ApiResponse(responseCode = "409", description = "Estado atual não permite aprovação ou replay conflitante de Idempotency-Key."),
+        @ApiResponse(responseCode = "412", description = "ETag (If-Match) desatualizado."),
+        @ApiResponse(responseCode = "428", description = "Header If-Match obrigatório ausente.")
+    })
+    @WorkflowAction(
+        id = "approve",
+        title = "Aprovar admissão",
+        description = "Homologa o cadastro admissional e ativa o vínculo do colaborador.",
+        scope = ActionScope.ITEM,
+        order = 10,
+        icon = "check_circle",
+        tone = QuickFilterTone.SUCCESS,
+        allowedStates = {"PENDING_REVIEW"},
+        modifiedFields = {"status", "approvedAt"},
+        disallowedStateReason = "Somente cadastros em revisão pendente podem ser aprovados.",
+        requiredAuthorities = {"HR_ADMISSION_APPROVE"},
+        interactionMode = ActionInteractionMode.FORM,
+        riskLevel = ActionRiskLevel.HIGH,
+        confirmationRequired = true,
+        reversible = false,
+        idempotencyKey = ActionRequirement.REQUIRED,
+        correlationId = ActionRequirement.OPTIONAL,
+        resourceVersion = ActionRequirement.REQUIRED,
+        resourceVersionTransport = ActionResourceVersionTransport.IF_MATCH,
+        resourceVersionField = "resourceVersion",
+        refreshItem = true,
+        refreshCollection = true,
+        refreshActions = true,
+        refreshCapabilities = true,
+        successMessage = "Admissão aprovada e vínculo ativado com sucesso.",
+        tags = {"employee", "workflow", "approval"},
+        legalPurpose = LegalTreatmentPurpose.HUMAN_RESOURCES_ADMINISTRATION,
+        legalBasisRef = "LGPD Art. 7, V"
+    )
+    public ResponseEntity<?> approve(
+            @PathVariable Long id,
+            @Valid @RequestBody ApproveEmployeeRequestDTO dto,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        return executeVersionedItemCommand(
+                "approve",
+                id,
+                ifMatch,
+                idempotencyKey,
+                dto,
+                precondition -> service.approve(id, dto, precondition));
+    }
 
-`/{resource}/capabilities` e `/{resource}/{id}/capabilities` respondem em uma chamada o que está estruturalmente suportado e contextualmente disponível no estado e principal atuais.
+    @PostMapping("/actions/bulk-approve")
+    @Operation(
+        operationId = "bulkApproveEmployeeAdmissions",
+        summary = "Aprovar admissões selecionadas em lote",
+        description = "Processa a aprovação de até 50 colaboradores selecionados, conferindo a versão esperada de cada item e retornando resultado por item."
+    )
+    @WorkflowAction(
+        id = "bulk-approve",
+        title = "Aprovar selecionados",
+        description = "Homologa em lote os cadastros admissionais selecionados na tabela.",
+        scope = ActionScope.COLLECTION,
+        order = 20,
+        icon = "done_all",
+        tone = QuickFilterTone.SUCCESS,
+        requiredAuthorities = {"HR_ADMISSION_APPROVE"},
+        interactionMode = ActionInteractionMode.CONFIRM,
+        riskLevel = ActionRiskLevel.HIGH,
+        confirmationRequired = true,
+        idempotencyKey = ActionRequirement.REQUIRED,
+        resourceVersion = ActionRequirement.REQUIRED,
+        resourceVersionTransport = ActionResourceVersionTransport.SELECTION_MAP,
+        selectionIdsField = "employeeIds",
+        selectionVersionsField = "expectedVersions",
+        maxSelection = 50,
+        outcomeMode = ActionOutcomeMode.PER_ITEM,
+        atomicity = ActionCollectionAtomicity.PER_ITEM,
+        refreshCollection = true,
+        refreshActions = true,
+        refreshCapabilities = true,
+        tags = {"employee", "workflow", "bulk"},
+        legalPurpose = LegalTreatmentPurpose.HUMAN_RESOURCES_ADMINISTRATION,
+        legalBasisRef = "LGPD Art. 7, V"
+    )
+    public ResponseEntity<RestApiResponse<BulkApproveResultDTO>> bulkApprove(
+            @Valid @RequestBody BulkApproveEmployeesRequestDTO dto,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        return ResponseEntity.ok(RestApiResponse.success(service.bulkApprove(dto, idempotencyKey), null));
+    }
+```
+
+> **Requisito importante de `executeVersionedItemCommand(...)` com `Idempotency-Key`:** quando `idempotencyKey` é informado (não nulo/em branco), `AbstractResourceQueryController` delega a gravação e o replay durável para um bean **`ResourceCommandIdempotencyStore`** configurado no host (retornando `503 Service Unavailable` se o bean não existir). Em ações sem idempotência obrigatória, passe `null` ou implemente/registre o store durável do host. Assim como em `executeVersionedItemPatch`, declare `@ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = ...)))` quando o método retornar `ResponseEntity<?>` (ou use `executeVersionedItemCommandDirect(...)` retornando `ResponseEntity<EmployeeResponseDTO>` tipado).
+
+---
+
+## Camada 5 — `CapabilitySnapshot` (`/capabilities`) e consumo no Angular
+
+`GET /{resource}/capabilities` (coleção) e `GET /{resource}/{id}/capabilities` (item) agregam em uma única resposta o que está estruturalmente suportado e contextualmente permitido para o estado e principal atuais, montados por `DefaultCapabilityService`:
 
 ```mermaid
 sequenceDiagram
     participant Client as "Cliente"
-    participant Capability as "CapabilityService"
+    participant Capability as "DefaultCapabilityService"
     participant Ops as "Operações OpenAPI"
     participant Surfaces as "SurfaceCatalogService"
     participant Actions as "ActionCatalogService"
 
     Client->>Capability: "GET /{resource}/{id}/capabilities"
-    Capability->>Ops: "Resolver operações canônicas"
+    Capability->>Ops: "Resolver operações canônicas e availability"
     Capability->>Surfaces: "Resolver surfaces contextuais"
     Capability->>Actions: "Resolver actions contextuais"
-    Capability-->>Client: "Snapshot agregado"
+    Capability-->>Client: "CapabilitySnapshot agregado"
 ```
 
-O snapshot unifica:
+### Exemplo real do JSON publicado por `GET /{resource}/{id}/capabilities`
 
-- operações canônicas do recurso (`canonicalOperations` + `operations.*.availability`)
-- superfícies disponíveis (`surfaces`)
-- ações disponíveis (`actions`)
-- elegibilidade analítica e de exportação (`stats`, `export`)
+Repare em quatro detalhes reais do record `CapabilitySnapshot`:
 
-Sem substituir `/schemas/filtered`, `/schemas/surfaces` nem `/schemas/actions`.
+1. **Não existe campo `export` na raiz:** a chave indicadora fica em `canonicalOperations.export` e os detalhes (`formats`, `scopes`, `maxRows`, `async`) ficam dentro de `operations.export` **no snapshot de coleção (`GET /{resource}/capabilities`)** — no snapshot de item (`GET /{resource}/{id}/capabilities`), `operations.export` expõe apenas o resumo operacional (`id`, `supported`, `scope`, `preferredMethod`, `preferredRel`, `availability`), enquanto `stats` é sempre o campo raiz dedicado ao inventário estatístico (`StatsCapability`).
+2. **Em `canonicalOperations`, a chave canônica de edição é `"update"`** (nunca `"edit"`, que aparece em `operations` mapeada para `canonicalOperations.update`).
+3. **Na negação por `allowedStates` (`AllowedStatesActionAvailabilityRule`):** a chave de metadata é `"resourceState"` (não `"currentState"`), e `availability.reason` recebe o próprio texto de `disallowedStateReason` quando declarado (ou `"resource-state-blocked"` quando omitido, e `"resource-state-unavailable"` se o estado não puder ser resolvido).
+4. **As URLs de schema geradas pelos registries incluem `&idField=id&readOnly=false`** em recursos mutáveis (ou `&readOnly=true` em recursos *read-only*).
 
-## Como os conceitos se encaixam
-
-```mermaid
-flowchart TD
-    resource["Resource"] --> intent["ResourceIntent"]
-    resource --> surface["UiSurface"]
-    resource --> action["WorkflowAction"]
-    resource --> filtered["/schemas/filtered"]
-    surface --> surfaces["/schemas/surfaces"]
-    action --> actions["/schemas/actions"]
-    filtered --> capabilities["/capabilities"]
-    surfaces --> capabilities
-    actions --> capabilities
+```json
+{
+  "resourceKey": "human-resources.employees",
+  "resourcePath": "/api/human-resources/employees",
+  "group": "human-resources",
+  "resourceId": 42,
+  "canonicalOperations": {
+    "all": true,
+    "byId": true,
+    "filter": true,
+    "create": true,
+    "update": true,
+    "delete": true,
+    "export": true
+  },
+  "operations": {
+    "edit": {
+      "id": "edit",
+      "supported": true,
+      "scope": "ITEM",
+      "preferredMethod": "PUT",
+      "preferredRel": "update",
+      "availability": {
+        "allowed": true,
+        "reason": null,
+        "metadata": {}
+      }
+    },
+    "export": {
+      "id": "export",
+      "supported": true,
+      "scope": "COLLECTION",
+      "preferredMethod": "POST",
+      "preferredRel": "export",
+      "availability": {
+        "allowed": true,
+        "reason": null,
+        "metadata": {}
+      }
+    }
+  },
+  "surfaces": [
+    {
+      "id": "profile",
+      "resourceKey": "human-resources.employees",
+      "kind": "PARTIAL_FORM",
+      "scope": "ITEM",
+      "title": "Editar Perfil e Contato",
+      "description": "Formulário focado para atualizar e-mail corporativo e telefone sem alterar dados salariais ou contratuais.",
+      "intent": "profile",
+      "icon": "contact_mail",
+      "operationId": "patchEmployeeProfile",
+      "path": "/api/human-resources/employees/{id}/profile",
+      "method": "PATCH",
+      "schemaId": "...",
+      "schemaUrl": "/schemas/filtered?path=%2Fapi%2Fhuman-resources%2Femployees%2F%7Bid%7D%2Fprofile&operation=patch&schemaType=request&idField=id&readOnly=false",
+      "responseCardinality": "OBJECT",
+      "availability": { "allowed": true, "reason": null, "metadata": {} },
+      "order": 20,
+      "tags": ["employee", "profile", "partial-update"],
+      "relatedResource": null,
+      "legalPurpose": "human_resources_administration",
+      "legalBasisRef": "LGPD Art. 7, V"
+    }
+  ],
+  "actions": [
+    {
+      "id": "approve",
+      "resourceKey": "human-resources.employees",
+      "scope": "ITEM",
+      "title": "Aprovar admissão",
+      "description": "Homologa o cadastro admissional e ativa o vínculo do colaborador.",
+      "operationId": "approveEmployeeAdmission",
+      "path": "/api/human-resources/employees/{id}/actions/approve",
+      "method": "POST",
+      "requestSchemaId": "...",
+      "requestSchemaUrl": "/schemas/filtered?path=%2Fapi%2Fhuman-resources%2Femployees%2F%7Bid%7D%2Factions%2Fapprove&operation=post&schemaType=request&idField=id&readOnly=false",
+      "responseSchemaId": "...",
+      "responseSchemaUrl": "/schemas/filtered?path=%2Fapi%2Fhuman-resources%2Femployees%2F%7Bid%7D%2Factions%2Fapprove&operation=post&schemaType=response&idField=id&readOnly=false",
+      "allowedStates": ["PENDING_REVIEW"],
+      "availability": {
+        "allowed": false,
+        "reason": "Somente cadastros em revisão pendente podem ser aprovados.",
+        "metadata": { "allowedStates": ["PENDING_REVIEW"], "resourceState": "ACTIVE" }
+      },
+      "order": 10,
+      "successMessage": "Admissão aprovada e vínculo ativado com sucesso.",
+      "tags": ["employee", "workflow", "approval"],
+      "execution": {
+        "interaction": {
+          "mode": "FORM",
+          "riskLevel": "HIGH",
+          "confirmationRequired": true,
+          "reversible": false
+        },
+        "preconditions": {
+          "idempotencyKey": "REQUIRED",
+          "correlationId": "OPTIONAL",
+          "resourceVersion": "REQUIRED",
+          "resourceVersionTransport": "IF_MATCH",
+          "resourceVersionField": "resourceVersion",
+          "resourceVersionTargetResourceKey": null,
+          "resourceVersionTargetIdField": null
+        },
+        "selection": {
+          "idsField": null,
+          "versionsField": null,
+          "maxItems": null
+        },
+        "outcome": { "mode": "SINGLE", "atomicity": "NOT_APPLICABLE" },
+        "refresh": {
+          "item": true,
+          "collection": true,
+          "actions": true,
+          "capabilities": true,
+          "resourceKeys": []
+        }
+      },
+      "legalPurpose": "human_resources_administration",
+      "legalBasisRef": "LGPD Art. 7, V",
+      "icon": "check_circle",
+      "tone": "success",
+      "modifiedFields": ["status", "approvedAt"],
+      "disallowedStateReason": "Somente cadastros em revisão pendente podem ser aprovados."
+    }
+  ],
+  "stats": {
+    "fields": [],
+    "maxDimensions": 2,
+    "maxCells": 500,
+    "maxTimeSeriesWindowDays": 366,
+    "defaultMinBucketCount": 0,
+    "maxInMemorySampleRows": 100000,
+    "inference": false,
+    "anomalies": false,
+    "simulation": false,
+    "counterfactual": false
+  }
+}
 ```
 
-Leitura do conjunto:
+> **No snapshot de coleção (`GET /{resource}/capabilities`):** `operations.export` inclui adicionalmente `"formats": ["CSV", "JSON"]`, `"scopes": ["FILTERED", "SELECTED"]`, `"maxRows": { ... }` e `"async": false`, e operações em lote governadas publicam seu `BulkExecutionContract` em `operations.<operacaoBulk>.bulk`.
 
-- `@ResourceIntent` permanece no eixo `resource`
-- `@UiSurface` publica descoberta semântica de experiência sobre uma operação real
-- `@WorkflowAction` publica comando explícito de negócio
-- `capabilities` agrega suporte estrutural e disponibilidade contextual
+### Semântica dos endpoints globais vs contextuais
 
-## Exemplo prático resumido
+| Endpoint | O que retorna | Atenção ao comportamento HTTP |
+|---|---|---|
+| `GET /schemas/surfaces?resource={resourceKey}` *(ou `?group={grupo}`)* | Discovery de surfaces do recurso ou grupo (`ITEM` sem `resourceId` é discovery-only) | Exige **exatamente um** entre `resource` ou `group` (`400 Bad Request` se omitir ou passar ambos). |
+| `GET /schemas/actions?resource={resourceKey}` *(ou `?group={grupo}`)* | Discovery de `@WorkflowAction` do recurso ou grupo | Exige exatamente um entre `resource` ou `group` (`400`), e retorna **`404 Not Found`** quando o recurso não declara nenhuma `@WorkflowAction`. |
+| `GET /{resource}/{id}/surfaces` e `GET /{resource}/{id}/surfaces/{surfaceId}/summary` | Surfaces avaliadas no contexto real do item `id` (e resumo executivo para Quick View) | Avalia `allowedStates`, `requiredAuthorities` e regras plugáveis via `ResourceStateSnapshotProvider`. |
+| `GET /{resource}/actions` e `GET /{resource}/{id}/actions` | Actions de coleção ou de item avaliadas no contexto atual | Retorna **`404`** quando não há nenhuma `@WorkflowAction` no escopo consultado (`COLLECTION` ou `ITEM`, mesmo que existam actions no outro escopo); em caso de restrição de estado/autoridade, devolve o item com `availability.allowed = false`. |
+| `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` | `CapabilitySnapshot` unificado | Nunca retorna `404` por falta de surfaces/actions: agrega ausência como listas vazias `[]`. |
 
-Considere um recurso `workforce.payroll-events` em `/api/workforce/payroll-events`:
+### Como o runtime Angular (`@praxisui/*`) consome automaticamente
 
-- `GET /api/workforce/payroll-events/{id}` → operação canônica do `resource`
-- `PATCH /api/workforce/payroll-events/{id}/profile` → `resource` + `@ResourceIntent` + `@UiSurface(kind = SurfaceKind.PARTIAL_FORM)`
-- `POST /api/workforce/payroll-events/actions/bulk-approve` → `@WorkflowAction` de coleção
-- `GET /api/workforce/payroll-events/capabilities` → snapshot agregado de coleção
+- **`@praxisui/crud` (`PraxisCrudComponent` + `PraxisDossierPageComponent`) e `@praxisui/table` (`PraxisTable`):** descobrem `PARTIAL_FORM` (`PATCH`) e `@WorkflowAction` a partir de `/capabilities`, habilitam ou bloqueiam botões de toolbar e ações de linha conforme `availability.allowed`, exibem `disallowedStateReason` quando bloqueado por estado e respeitam `execution.interaction` (`DIRECT` / `CONFIRM` / `FORM`), `If-Match`, `Idempotency-Key` e `execution.refresh`.
+- **`@praxisui/core` (`ResourceQuickViewService` + `ResourceSurfaceOpenAdapterService`):** projeta `READ_PROJECTION` no Quick View 360° e abre surfaces `PARTIAL_FORM` em *drawer* com layout focado de entrada (*input-first*) apontando para `schemaUrl` e `path`/`method` publicados.
+- **Nenhuma tabela de rotas ou mapeamento de permissão precisa ser duplicado no frontend:** toda a descoberta vem dos metadados publicados pelo backend.
 
-O ganho não está em multiplicar endpoints, mas em publicar semântica uniforme e auditável sobre operações HTTP reais.
+---
 
-## Regra de ouro
+## Mapa completo de evolução de um recurso
 
-A plataforma preserva o recurso HTTP como fonte da verdade, adiciona descoberta semântica sobre operações reais, agrega disponibilidade contextual em tempo de execução e mantém cada ponto ligado a `/schemas/filtered`, `/schemas/domain` e HATEOAS.
+Considere o recurso `human-resources.employees` em `/api/human-resources/employees` evoluindo do CRUD básico ao contrato semântico completo:
 
-## Onde isso aparece no starter
+| Operação HTTP | Camada semântica | Papel no produto |
+|---|---|---|
+| `GET /api/human-resources/employees/{id}` | `resource` + `@UiSurface(id = "detail", kind = VIEW)` | Detalhe canônico do registro (obrigatório para o `SemanticMetadataReviewer`) |
+| `PATCH /api/human-resources/employees/{id}/profile` | `resource` + `@ResourceIntent("profile")` + `@UiSurface(kind = PARTIAL_FORM)` | Edição parcial de contato/perfil com `If-Match`, sem virar workflow |
+| `GET /api/human-resources/employees/{id}/hero-profile` | `@UiSurface(kind = READ_PROJECTION, scope = ITEM)` | Projeção executiva 360° para Quick View e lookups |
+| `GET /api/human-resources/employees/{id}/dependents` | `@UiSurface(kind = READ_PROJECTION, relatedChildResourceKey = ...)` | Coleção filha mestre-detalhe paginada via `filterRelatedChildResource(...)` |
+| `POST /api/human-resources/employees/{id}/actions/approve` | `@WorkflowAction(scope = ITEM, resourceVersion = REQUIRED, IF_MATCH, idempotencyKey = REQUIRED)` | Comando explícito de transição de estado protegido contra corrida e duplicidade |
+| `POST /api/human-resources/employees/actions/bulk-approve` | `@WorkflowAction(scope = COLLECTION, SELECTION_MAP, PER_ITEM)` | Aprovação coletiva com versão esperada por item e resultado por item |
+| `GET /api/human-resources/employees/capabilities` e `/{id}/capabilities` | `CapabilitySnapshot` (`DefaultCapabilityService`) | Snapshot unificado de operações, exportação, surfaces, actions e stats |
 
-- Arquitetura geral: [Visão Arquitetural](../architecture-overview.md)
-- Conceito: [Modelo Semântico de Recursos](../concepts/semantic-resource-model.md) e [Hub de Conceitos Fundamentais](../concepts/index.md)
-- Decisão semântica: [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
-- Discovery de surfaces: `AnnotationDrivenSurfaceDefinitionRegistry`
-- Discovery de actions: `AnnotationDrivenActionDefinitionRegistry`
-- Snapshot agregado: `DefaultCapabilityService`
-- Endpoints contextuais e links: `AbstractResourceQueryController`
+---
+
+## Invariantes fail-closed, prompt para IA e checklist
+
+### Regras fail-closed e armadilhas reais
+
+| Armadilha / Violação | O que o starter faz | Como corrigir |
+|---|---|---|
+| **Declarar `@UiSurface` e `@WorkflowAction` no mesmo método** | `AnnotationDrivenSurfaceDefinitionRegistry` e `AnnotationDrivenActionDefinitionRegistry` detectam o conflito (com `conflictMode = FAIL`, lançam `IllegalStateException` no bootstrap). | Escolha exatamente um catálogo por endpoint: manutenção/leitura usa `@UiSurface`; comando de negócio usa `@WorkflowAction`. |
+| **Colocar `@WorkflowAction` em rota fora do shape canônico** | `AnnotationDrivenActionDefinitionRegistry` exige `POST` ou `PATCH` em `/actions/...`, alias `:action` ou `/{id}/duplicate-draft`. | Exponha ações em `@PostMapping("/{id}/actions/{acao}")` ou `@PostMapping("/actions/{acao}")`. |
+| **Declarar `resourceVersion = REQUIRED` sem `resourceVersionTransport`** *(ou vice-versa)* | `ActionPreconditionPolicy` lança `IllegalArgumentException` no bootstrap. | Sempre combine `resourceVersion = ActionRequirement.REQUIRED` com `IF_MATCH` (item ou cross-resource) ou `SELECTION_MAP` (coleção). |
+| **Usar `SELECTION_MAP`, `selectionIdsField`, `PER_ITEM` ou `atomicity` em ação `ITEM`** | `ActionExecutionContract.validateFor(ActionScope.ITEM)` rejeita no bootstrap. | Restrinja seleção múltipla, `SELECTION_MAP`, `PER_ITEM` e `atomicity` a `ActionScope.COLLECTION`. |
+| **Usar `IF_MATCH` em ação `COLLECTION` sem alvo cross-resource** | `ActionExecutionContract.validateFor(ActionScope.COLLECTION)` exige `resourceVersionTargetResourceKey` + `resourceVersionTargetIdField` juntos. | Para múltiplos itens do mesmo recurso, use `SELECTION_MAP` + `selectionVersionsField`; use `IF_MATCH` em coleção apenas para alvo único cross-resource. |
+| **Combinar `interactionMode = DIRECT` com `confirmationRequired = true`** | `ActionExecutionContract.validateFor(...)` lança `IllegalArgumentException`. | Use `ActionInteractionMode.CONFIRM` (sem formulário) ou `ActionInteractionMode.FORM` (com formulário). |
+| **Declarar `@UiSurface` relacionada sem o trio obrigatório** | `RelatedResourceSurface` lança `IllegalArgumentException` se faltar qualquer um entre `relatedChildResourceKey`, `relatedChildResourcePath` ou `relatedChildParentField`. | Informe os três atributos juntos e delegue o handler para `filterRelatedChildResource(...)`. |
+| **Usar `@ResourceIntent` sozinho esperando aparecer no `/schemas/surfaces` ou no Angular** | `@ResourceIntent` é marcador declarativo; sem `@UiSurface(kind = PARTIAL_FORM)`, o endpoint não entra no catálogo de surfaces. | Combine `@ResourceIntent` com `@UiSurface(kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM, intent = ...)`. |
+| **Assumir `export` na raiz do `CapabilitySnapshot`** | O campo raiz não existe no JSON; clientes que leem `snapshot.export` recebem `undefined`. | Leia `snapshot.operations.export` (`formats`, `scopes`, `maxRows`, `async` no snapshot de coleção `GET /{resource}/capabilities`) e `snapshot.canonicalOperations.export`. |
+| **Retornar `ResponseEntity<?>` sem `@ApiResponse` tipado em `executeVersionedItem*`** | O Springdoc publica schema de resposta genérico `{}` para `responseSchemaUrl`. | Declare `@ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = ...)))` ou use `executeVersionedItemPatchDirect` / `executeVersionedItemCommandDirect` com retorno `ResponseEntity<ResponseDTO>`. |
+
+### Prompt recomendado para IA
+
+```text
+Evolua o recurso Praxis existente do CRUD básico para o contrato semântico completo do praxis-metadata-starter:
+
+1. Para edições parciais do mesmo recurso (ex.: perfil, contato, dados bancários):
+   - crie um DTO parcial focado (com @Schema, @UISchema e @DomainGovernance);
+   - exponha @PatchMapping("/{id}/<intent>") anotado com @ResourceIntent + @UiSurface(kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM, intent = "<intent>", legalPurpose = ..., legalBasisRef = ...);
+   - em recursos versionados, delegue para executeVersionedItemPatch(...) no controller e executeVersionedMutation(...) no service.
+
+2. Para projeções 360° e coleções filhas relacionadas:
+   - exponha projeções executivas em @GetMapping("/{id}/...") com @UiSurface(kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, ...);
+   - para coleções filhas, informe o trio obrigatório relatedChildResourceKey, relatedChildResourcePath e relatedChildParentField e delegue o handler para filterRelatedChildResource(...).
+
+3. Para comandos explícitos de negócio (transições de estado ou operações coletivas):
+   - exponha @PostMapping("/{id}/actions/<acao>") ou @PostMapping("/actions/<acao>") com @WorkflowAction (NUNCA combine @UiSurface e @WorkflowAction no mesmo método);
+   - preencha interactionMode, riskLevel, confirmationRequired, allowedStates, icon, tone, modifiedFields, disallowedStateReason, legalPurpose/legalBasisRef e, quando versionado, resourceVersion + resourceVersionTransport (IF_MATCH em ITEM; SELECTION_MAP + selectionVersionsField em COLLECTION);
+   - use executeVersionedItemCommand(...) em comandos de item versionados (lembrando que Idempotency-Key exige um bean ResourceCommandIdempotencyStore).
+
+4. Valide com SemanticMetadataReviewer, verifique /schemas/surfaces?resource=..., /schemas/actions?resource=... e GET /{resource}/{id}/capabilities.
+```
+
+### Checklist de validação
+
+- [ ] Nenhum método do controller combina `@UiSurface` e `@WorkflowAction`.
+- [ ] Todo `PATCH` parcial orientado a recurso combina `@ResourceIntent` com `@UiSurface(kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM)` e DTO parcial próprio.
+- [ ] Toda `@UiSurface` de coleção relacionada declara `relatedChildResourceKey`, `relatedChildResourcePath` e `relatedChildParentField`, e delega para `filterRelatedChildResource(...)`.
+- [ ] Toda `@WorkflowAction` usa rota canônica (`/actions/...` ou `:action`), respeita `ActionPreconditionPolicy` e `ActionExecutionContract.validateFor(...)`, e não usa `DIRECT` com `confirmationRequired = true`.
+- [ ] Comandos versionados de item aplicam `If-Match` dentro da transação (`executeVersionedItemPatch` / `executeVersionedItemCommand` + `executeVersionedMutation`), e qualquer ação com `Idempotency-Key` possui `ResourceCommandIdempotencyStore` registrado.
+- [ ] `GET /schemas/surfaces?resource={resourceKey}`, `GET /schemas/actions?resource={resourceKey}` e `GET /{resource}/{id}/capabilities` publicam apenas referências canônicas (`schemaUrl` em `/schemas/filtered`, sem schema inline).
+- [ ] `SemanticMetadataReviewer.reviewResourceController(...)` retorna 0 erros.
+
+---
+
+## Onde isso aparece no starter e referências
+
+- **Decisão semântica (`resource` vs `surface` vs `action` vs `capability`):** [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+- **Sobrescrita segura de endpoints herdados:** [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
+- **Determinações reativas e fórmulas em formulários (`CREATE`/`EDIT`/`PATCH`):** [Guia 08 — Determinações Reativas, Fórmulas e Preenchimento Automático](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md)
+- **Disponibilidade contextual corporativa:** [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
+- **Quick View 360° e Curadoria Executiva:** [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
+- **Operações em lote governadas:** [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
+- **Exportação de coleções:** [Exportação de Coleções](COLLECTION-EXPORT.md)
+- **Conceitos e arquitetura:** [Modelo Semântico de Recursos](../concepts/semantic-resource-model.md), [Hub de Conceitos Fundamentais](../concepts/index.md) e [Visão Arquitetural](../architecture-overview.md)
+- **Classes canônicas no starter:** `AnnotationDrivenSurfaceDefinitionRegistry`, `AnnotationDrivenActionDefinitionRegistry`, `DefaultCapabilityService`, `CapabilitySnapshot`, `AbstractResourceQueryController` (`executeVersionedItemPatch`, `executeVersionedItemCommand`, `filterRelatedChildResource`) e `AbstractBaseResourceService` (`executeVersionedMutation`)
