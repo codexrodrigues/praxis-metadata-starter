@@ -93,11 +93,20 @@ public final class StatsDisclosureControlSupport {
     public record HierarchySdcOutcome<K>(
             Set<K> suppressedNodeIds,
             int suppressedRootCount,
-            SdcTotals totals
+            SdcTotals totals,
+            boolean hideSuppressedCount
     ) {
         public HierarchySdcOutcome {
             suppressedNodeIds = suppressedNodeIds == null ? Set.of() : Set.copyOf(suppressedNodeIds);
             totals = totals == null ? new SdcTotals(null, null) : totals;
+        }
+
+        public HierarchySdcOutcome(
+                Set<K> suppressedNodeIds,
+                int suppressedRootCount,
+                SdcTotals totals
+        ) {
+            this(suppressedNodeIds, suppressedRootCount, totals, false);
         }
     }
 
@@ -452,6 +461,7 @@ public final class StatsDisclosureControlSupport {
         }
 
         // 2. Bottom-up sibling complementary suppression for each visible parent.
+        boolean hideSuppressedCount = false;
         for (K parentId : postOrder) {
             if (suppressed.contains(parentId)) {
                 continue;
@@ -472,7 +482,7 @@ public final class StatsDisclosureControlSupport {
                 continue;
             }
 
-            applySiblingGroupSuppression(
+            if (applySiblingGroupSuppression(
                     parent,
                     nonEmptyChildren,
                     nodeById,
@@ -480,7 +490,9 @@ public final class StatsDisclosureControlSupport {
                     suppressed,
                     effectiveMinBucketCount,
                     safeComparator
-            );
+            )) {
+                hideSuppressedCount = true;
+            }
         }
 
         // 3. Root-level complementary suppression across root siblings.
@@ -518,7 +530,10 @@ public final class StatsDisclosureControlSupport {
                 suppressedRootCount,
                 effectiveMinBucketCount
         );
-        return new HierarchySdcOutcome<>(suppressed, suppressedRootCount, totals);
+        if (suppressedRootCount > 0 && totals.populationTotalCount() == null) {
+            hideSuppressedCount = true;
+        }
+        return new HierarchySdcOutcome<>(suppressed, suppressedRootCount, totals, hideSuppressedCount);
     }
 
     /**
@@ -559,7 +574,7 @@ public final class StatsDisclosureControlSupport {
         return effective;
     }
 
-    private static <K> void applySiblingGroupSuppression(
+    private static <K> boolean applySiblingGroupSuppression(
             HierarchyNodeSdcInput<K> parent,
             List<K> nonEmptyChildren,
             Map<K, HierarchyNodeSdcInput<K>> nodeById,
@@ -609,7 +624,7 @@ public final class StatsDisclosureControlSupport {
         }
 
         if (suppressedParts == 0) {
-            return;
+            return false;
         }
 
         // If parent has ownCount >= k and some children are suppressed, the residual difference
@@ -644,8 +659,19 @@ public final class StatsDisclosureControlSupport {
                 && needsComplementaryPartner(suppressedParts, suppressedRowSum, suppressedNumericSums, k, true)) {
             for (SuppressionCandidate1D<K> remaining : visibleChildren) {
                 markSubtreeSuppressed(remaining.key(), childrenByParent, suppressed);
+                suppressedParts++;
+                suppressedRowSum += remaining.rowCount();
+                addAlignedNumericCounts(suppressedNumericSums, remaining.positiveNumericCounts());
             }
+            visibleChildren.clear();
         }
+
+        // Pigeonhole metadata guard (P2-1): if all children collapsed under a visible parent whose
+        // total count is below suppressedParts + k - 1, exposing exact suppressedBucketCount leaks
+        // that every collapsed child is < k (and bounds singleton counts).
+        return visibleChildren.isEmpty()
+                && suppressedParts > 0
+                && parent.rolledUpCount() < (long) suppressedParts + k - 1L;
     }
 
     private static <K> void applyRootGroupSuppression(

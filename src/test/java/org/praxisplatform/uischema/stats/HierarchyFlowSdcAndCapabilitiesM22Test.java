@@ -55,6 +55,7 @@ import org.praxisplatform.uischema.security.PraxisMetadataRequestMatchers;
 import org.praxisplatform.uischema.service.base.AbstractReadOnlyResourceService;
 import org.praxisplatform.uischema.service.base.BaseResourceQueryService;
 import org.praxisplatform.uischema.stats.dto.FlowStatsMode;
+import org.praxisplatform.uischema.stats.dto.FlowStatsNode;
 import org.praxisplatform.uischema.stats.dto.FlowStatsRequest;
 import org.praxisplatform.uischema.stats.dto.FlowStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByBucket;
@@ -677,6 +678,143 @@ class HierarchyFlowSdcAndCapabilitiesM22Test {
         List<String> patterns = Arrays.asList(PraxisMetadataRequestMatchers.readOnlyPostPatterns());
         assertTrue(patterns.contains("/api/*/*/stats/hierarchy"));
         assertTrue(patterns.contains("/api/*/*/stats/flow"));
+    }
+
+    @Test
+    void multiStageFlowBlocksCrossStageSingletonReconstructionAndPigeonholeTotalsLeak() {
+        // Reproduce exact P0-1 adversarial dataset on AllocationEntity under TENANT_FLOW_SDC (k = 5):
+        // C1 -> S1 -> APPROVED (10), C1 -> S1 -> REJECTED (1)
+        // C2 -> S2 -> APPROVED (10), C2 -> S2 -> REJECTED (3)
+        // C3 -> S3 -> APPROVED (6),  C3 -> S3 -> REJECTED (3)
+        DepartmentEntity dDummy = departmentRepository.findAll().get(0);
+        for (int i = 0; i < 10; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_SDC", "C1", dDummy, "S1", "S1", "APPROVED", "OK", BigDecimal.TEN));
+        }
+        allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_SDC", "C1", dDummy, "S1", "S1", "REJECTED", "NOK", BigDecimal.TEN));
+        for (int i = 0; i < 10; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_SDC", "C2", dDummy, "S2", "S2", "APPROVED", "OK", BigDecimal.TEN));
+        }
+        for (int i = 0; i < 3; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_SDC", "C2", dDummy, "S2", "S2", "REJECTED", "NOK", BigDecimal.TEN));
+        }
+        for (int i = 0; i < 6; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_SDC", "C3", dDummy, "S3", "S3", "APPROVED", "OK", BigDecimal.TEN));
+        }
+        for (int i = 0; i < 3; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_SDC", "C3", dDummy, "S3", "S3", "REJECTED", "NOK", BigDecimal.TEN));
+        }
+        allocationRepository.flush();
+
+        StatsFieldDescriptor stage0 = StatsFieldDescriptor.categoricalGroupByBucket("region", "region");
+        StatsFieldDescriptor stage1 = StatsFieldDescriptor.categoricalGroupByBucket("deptCode", "deptCode");
+        StatsFieldDescriptor stage2 = StatsFieldDescriptor.categoricalGroupByBucket("role", "role");
+        StatsMetricRequest countMetric = new StatsMetricRequest(StatsMetric.COUNT, null, "count");
+        Specification<AllocationEntity> tenantSpec = (root, q, cb) -> cb.equal(root.get("tenantId"), "TENANT_FLOW_SDC");
+
+        FlowStatsResponse resp = statsQueryExecutor.executeFlow(
+                entityManager,
+                AllocationEntity.class,
+                tenantSpec,
+                null,
+                null,
+                List.of(stage0, stage1, stage2),
+                List.of(new ResolvedStatsMetric(countMetric, null)),
+                new FlowStatsRequest<>(
+                        new EmptyFilter(), FlowStatsMode.STAGES, null, null,
+                        List.of("region", "deptCode", "role"),
+                        countMetric, List.of(countMetric), 50, StatsBucketOrder.VALUE_DESC, true, false
+                ),
+                5, 50, 5, 1000
+        );
+
+        assertEquals(Boolean.TRUE, resp.suppressed());
+        // None of S1/S2/S3 may expose APPROVED visibly while REJECTED is suppressed (which would let totalIn - totalOut leak 1/3/3)!
+        assertTrue(
+                resp.links().stream().noneMatch(l -> Integer.valueOf(1).equals(l.stageIndex())),
+                "Stage 1->2 links must be suppressed to block totalIn - totalOut singleton reconstruction, got: " + resp.links()
+        );
+        for (FlowStatsNode node : resp.nodes()) {
+            if (Integer.valueOf(1).equals(node.stageIndex())) {
+                double diff = Math.abs((node.totalIn() == null ? 0d : node.totalIn().doubleValue())
+                        - (node.totalOut() == null ? 0d : node.totalOut().doubleValue()));
+                assertTrue(diff == 0d || diff >= 6d,
+                        "Intermediate node " + node.id() + " must never expose a < 6 residual difference, got diff=" + diff);
+            }
+        }
+
+        // Reproduce P0-1 part 2 (pigeonhole populationTotalCount bypass): 2 suppressed edges of 2 and 3 (total = 5 < 2 + 5 - 1 = 6)
+        for (int i = 0; i < 2; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_PIGEON", "P1", dDummy, "Q1", "Q1", "R1", "OK", BigDecimal.TEN));
+        }
+        for (int i = 0; i < 3; i++) {
+            allocationRepository.save(new AllocationEntity(null, "TENANT_FLOW_PIGEON", "P2", dDummy, "Q2", "Q2", "R2", "OK", BigDecimal.TEN));
+        }
+        allocationRepository.flush();
+
+        Specification<AllocationEntity> pigeonSpec = (root, q, cb) -> cb.equal(root.get("tenantId"), "TENANT_FLOW_PIGEON");
+        FlowStatsResponse pigeonResp = statsQueryExecutor.executeFlow(
+                entityManager,
+                AllocationEntity.class,
+                pigeonSpec,
+                null,
+                null,
+                List.of(stage0, stage1, stage2),
+                List.of(new ResolvedStatsMetric(countMetric, null)),
+                new FlowStatsRequest<>(
+                        new EmptyFilter(), FlowStatsMode.STAGES, null, null,
+                        List.of("region", "deptCode", "role"),
+                        countMetric, List.of(countMetric), 50, StatsBucketOrder.VALUE_DESC, true, false
+                ),
+                5, 50, 5, 1000
+        );
+        assertEquals(Boolean.TRUE, pigeonResp.suppressed());
+        assertNull(pigeonResp.populationTotalCount(), "populationTotalCount must be null when stage fails pigeonhole (5 < 2+5-1)");
+        assertNull(pigeonResp.suppressedBucketCount(), "suppressedBucketCount must be null when pigeonhole fails");
+        assertTrue(pigeonResp.links().isEmpty());
+
+        // P2-1: Collapsed parent with count=5 and 4 children (1,1,1,2) hides suppressedBucketCount (5 < 4 + 5 - 1 = 8)
+        StatsDisclosureControlSupport.HierarchySdcOutcome<String> pigeonHierarchy =
+                StatsDisclosureControlSupport.suppressHierarchyTreeBottomUp(
+                        List.of(
+                                new StatsDisclosureControlSupport.HierarchyNodeSdcInput<>("P", null, 0L, 5L, List.of(), List.of()),
+                                new StatsDisclosureControlSupport.HierarchyNodeSdcInput<>("C1", "P", 1L, 1L, List.of(), List.of()),
+                                new StatsDisclosureControlSupport.HierarchyNodeSdcInput<>("C2", "P", 1L, 1L, List.of(), List.of()),
+                                new StatsDisclosureControlSupport.HierarchyNodeSdcInput<>("C3", "P", 1L, 1L, List.of(), List.of()),
+                                new StatsDisclosureControlSupport.HierarchyNodeSdcInput<>("C4", "P", 2L, 2L, List.of(), List.of())
+                        ),
+                        5,
+                        String::compareTo
+                );
+        assertTrue(pigeonHierarchy.hideSuppressedCount());
+        assertFalse(pigeonHierarchy.suppressedNodeIds().contains("P"));
+
+        // P2-3: StatsProperties enforces 500 ceiling and StatsCapability.from requires >= 2 groupBy-eligible fields
+        StatsProperties capped = new StatsProperties(
+                true, 20, 100, StatsSupportMode.AUTO, 1000, 366, 2, 500, 366, 0, 100_000, 156, 120,
+                6, 9999, 5, 9999
+        );
+        assertEquals(StatsProperties.MAX_HIERARCHY_NODES_CEILING, capped.maxHierarchyNodes());
+        assertEquals(StatsProperties.MAX_FLOW_LINKS_CEILING, capped.maxFlowLinks());
+
+        StatsSupportConfig allAuto = new StatsSupportConfig(
+                StatsSupportMode.AUTO, StatsSupportMode.AUTO, StatsSupportMode.AUTO, StatsSupportMode.AUTO,
+                StatsSupportMode.AUTO, StatsSupportMode.AUTO, StatsSupportMode.AUTO, StatsSupportMode.AUTO,
+                StatsSupportMode.AUTO, StatsSupportMode.AUTO
+        );
+        StatsFieldRegistry singleFieldRegistry = StatsFieldRegistry.builder()
+                .add(StatsFieldDescriptor.categoricalGroupByBucket("onlyOne", "onlyOne"))
+                .build();
+        StatsCapability singleCap = StatsCapability.from(singleFieldRegistry, allAuto);
+        assertFalse(singleCap.hierarchy());
+        assertFalse(singleCap.flow());
+
+        StatsFieldRegistry twoFieldRegistry = StatsFieldRegistry.builder()
+                .add(StatsFieldDescriptor.categoricalGroupByBucket("first", "first"))
+                .add(StatsFieldDescriptor.categoricalGroupByBucket("second", "second"))
+                .build();
+        StatsCapability twoCap = StatsCapability.from(twoFieldRegistry, allAuto);
+        assertTrue(twoCap.hierarchy());
+        assertTrue(twoCap.flow());
     }
 
     @SpringBootConfiguration

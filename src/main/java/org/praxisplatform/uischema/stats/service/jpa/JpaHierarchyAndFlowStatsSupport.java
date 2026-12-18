@@ -56,7 +56,9 @@ final class JpaHierarchyAndFlowStatsSupport {
     }
 
     static boolean isSqlMaxCompatible(Class<?> javaType) {
-        if (javaType == null || CompositeIdSupport.isCompositeIdType(javaType)) {
+        if (javaType == null
+                || CompositeIdSupport.isCompositeIdType(javaType)
+                || !Comparable.class.isAssignableFrom(javaType)) {
             return false;
         }
         return String.class.equals(javaType)
@@ -240,6 +242,9 @@ final class JpaHierarchyAndFlowStatsSupport {
         }
 
         int suppressedNodeCount = suppressedIds.size();
+        Integer exposedSuppressedCount = (effectiveMinBucketCount > 0 && !sdcOutcome.hideSuppressedCount())
+                ? suppressedNodeCount
+                : null;
         return new HierarchyStatsResponse(
                 mode,
                 mode == HierarchyStatsMode.DIMENSIONS ? dimensionDescriptors.stream().map(StatsFieldDescriptor::field).toList() : null,
@@ -249,7 +254,7 @@ final class JpaHierarchyAndFlowStatsSupport {
                 metricRequests.size() > 1 ? metricRequests : null,
                 projected,
                 effectiveMinBucketCount > 0 ? (suppressedNodeCount > 0) : null,
-                effectiveMinBucketCount > 0 ? suppressedNodeCount : null,
+                exposedSuppressedCount,
                 effectiveMinBucketCount > 0 ? effectiveMinBucketCount : null,
                 sdcOutcome.totals().populationTotalCount(),
                 sdcOutcome.totals().suppressedPoolCount(),
@@ -315,12 +320,8 @@ final class JpaHierarchyAndFlowStatsSupport {
         List<StatsMetricRequest> metricRequests = resolvedMetrics.stream().map(ResolvedStatsMetric::metric).toList();
         StatsMetricRequest primaryMetric = metricRequests.get(0);
 
-        List<MutableFlowEdge> visibleEdges = new ArrayList<>();
-        int totalSuppressedEdges = 0;
-        long populationTotalRows = 0L;
-        long suppressedRowSumSinglePair = 0L;
         boolean singleStagePair = mode == FlowStatsMode.PAIR || stageDescriptors.size() == 2;
-
+        List<List<MutableFlowEdge>> stageEdgesList = new ArrayList<>();
         if (mode == FlowStatsMode.PAIR) {
             List<MutableFlowEdge> rawEdges = queryFlowEdgePair(
                     entityManager,
@@ -333,18 +334,7 @@ final class JpaHierarchyAndFlowStatsSupport {
                     request.effectiveExcludeSelfLoops(),
                     effectiveMinBucketCount
             );
-            for (MutableFlowEdge edge : rawEdges) {
-                populationTotalRows += edge.count;
-            }
-            Set<String> suppressedKeys = applyFlowEdgeSdc(rawEdges, effectiveMinBucketCount);
-            totalSuppressedEdges = suppressedKeys.size();
-            for (MutableFlowEdge edge : rawEdges) {
-                if (suppressedKeys.contains(edge.edgeKey())) {
-                    suppressedRowSumSinglePair += edge.count;
-                } else {
-                    visibleEdges.add(edge);
-                }
-            }
+            stageEdgesList.add(rawEdges);
         } else {
             for (int stageIdx = 0; stageIdx < stageDescriptors.size() - 1; stageIdx++) {
                 StatsFieldDescriptor fromDesc = stageDescriptors.get(stageIdx);
@@ -360,22 +350,54 @@ final class JpaHierarchyAndFlowStatsSupport {
                         false,
                         effectiveMinBucketCount
                 );
-                if (stageIdx == 0) {
-                    for (MutableFlowEdge edge : stageEdges) {
-                        populationTotalRows += edge.count;
-                    }
+                stageEdgesList.add(stageEdges);
+            }
+        }
+
+        // Apply 2D marginal anti-differentiation SDC per stage pair, then enforce fixed-point
+        // cross-stage flow-conservation SDC across intermediate nodes (closing P0-1).
+        Set<String> suppressedKeys = new LinkedHashSet<>();
+        for (List<MutableFlowEdge> stageEdges : stageEdgesList) {
+            suppressedKeys.addAll(applyFlowEdgeSdc(stageEdges, effectiveMinBucketCount));
+        }
+        if (effectiveMinBucketCount > 0 && stageEdgesList.size() >= 2) {
+            enforceMultiStageFlowConservationSdc(stageEdgesList, suppressedKeys, effectiveMinBucketCount);
+        }
+
+        List<MutableFlowEdge> visibleEdges = new ArrayList<>();
+        long populationTotalRows = 0L;
+        int totalSuppressedEdges = 0;
+        boolean allStageTotalsSafe = true;
+        SdcTotals firstStageTotals = new SdcTotals(0L, null);
+        for (int p = 0; p < stageEdgesList.size(); p++) {
+            List<MutableFlowEdge> stageEdges = stageEdgesList.get(p);
+            long stageTotalRows = 0L;
+            long stageSuppressedSum = 0L;
+            int stageSuppressedCount = 0;
+            for (MutableFlowEdge edge : stageEdges) {
+                stageTotalRows += edge.count;
+                if (suppressedKeys.contains(edge.edgeKey())) {
+                    stageSuppressedCount++;
+                    stageSuppressedSum += edge.count;
+                } else {
+                    visibleEdges.add(edge);
                 }
-                Set<String> suppressedKeys = applyFlowEdgeSdc(stageEdges, effectiveMinBucketCount);
-                totalSuppressedEdges += suppressedKeys.size();
-                for (MutableFlowEdge edge : stageEdges) {
-                    if (suppressedKeys.contains(edge.edgeKey())) {
-                        if (singleStagePair) {
-                            suppressedRowSumSinglePair += edge.count;
-                        }
-                    } else {
-                        visibleEdges.add(edge);
-                    }
-                }
+            }
+            if (p == 0) {
+                populationTotalRows = stageTotalRows;
+            }
+            totalSuppressedEdges += stageSuppressedCount;
+            SdcTotals pairTotals = StatsDisclosureControlSupport.resolveSdcTotals(
+                    stageTotalRows,
+                    stageSuppressedSum,
+                    stageSuppressedCount,
+                    effectiveMinBucketCount
+            );
+            if (p == 0) {
+                firstStageTotals = pairTotals;
+            }
+            if (effectiveMinBucketCount > 0 && stageSuppressedCount > 0 && pairTotals.populationTotalCount() == null) {
+                allStageTotalsSafe = false;
             }
         }
 
@@ -453,20 +475,19 @@ final class JpaHierarchyAndFlowStatsSupport {
 
         SdcTotals totals;
         if (singleStagePair) {
-            totals = StatsDisclosureControlSupport.resolveSdcTotals(
-                    populationTotalRows,
-                    suppressedRowSumSinglePair,
-                    totalSuppressedEdges,
-                    effectiveMinBucketCount
-            );
+            totals = firstStageTotals;
         } else if (effectiveMinBucketCount <= 0) {
             totals = new SdcTotals(populationTotalRows, null);
         } else if (totalSuppressedEdges == 0) {
             totals = StatsDisclosureControlSupport.resolveSdcTotals(populationTotalRows, 0L, 0, effectiveMinBucketCount);
         } else {
-            // Multi-stage flow has overlapping populations across stage pairs; hide pool totals conservatively when suppressed.
-            totals = new SdcTotals(populationTotalRows >= effectiveMinBucketCount ? populationTotalRows : null, null);
+            // Multi-stage flow has overlapping populations across stage pairs; expose populationTotalCount
+            // ONLY when every stage pair satisfies resolveSdcTotals' pigeonhole guard, and hide pool count.
+            totals = new SdcTotals(allStageTotalsSafe ? firstStageTotals.populationTotalCount() : null, null);
         }
+        Integer exposedSuppressedCount = (effectiveMinBucketCount > 0 && (totalSuppressedEdges == 0 || allStageTotalsSafe))
+                ? totalSuppressedEdges
+                : null;
 
         return new FlowStatsResponse(
                 mode,
@@ -479,7 +500,7 @@ final class JpaHierarchyAndFlowStatsSupport {
                 projectedLinks,
                 acyclic,
                 effectiveMinBucketCount > 0 ? (totalSuppressedEdges > 0) : null,
-                effectiveMinBucketCount > 0 ? totalSuppressedEdges : null,
+                exposedSuppressedCount,
                 effectiveMinBucketCount > 0 ? effectiveMinBucketCount : null,
                 totals.populationTotalCount(),
                 totals.suppressedPoolCount(),
@@ -1024,18 +1045,229 @@ final class JpaHierarchyAndFlowStatsSupport {
         if (effectiveMinBucketCount <= 0 || edges.isEmpty()) {
             return Set.of();
         }
-        List<SuppressionCandidate1D<String>> candidates = new ArrayList<>(edges.size());
+        List<StatsDisclosureControlSupport.MultiDimCellSdcInput<String>> cells = new ArrayList<>(edges.size());
         for (MutableFlowEdge edge : edges) {
             if (edge.count > 0L) {
-                candidates.add(new SuppressionCandidate1D<>(edge.edgeKey(), edge.count, edge.positiveNumericCounts));
+                cells.add(new StatsDisclosureControlSupport.MultiDimCellSdcInput<>(
+                        edge.edgeKey(),
+                        List.of(edge.sourceId, edge.targetId),
+                        edge.count,
+                        edge.positiveNumericCounts
+                ));
             }
         }
-        return StatsDisclosureControlSupport.apply1DComplementarySuppression(
-                candidates,
+        return StatsDisclosureControlSupport.suppressCellsAntiDifferentiation(
+                cells,
+                2,
                 effectiveMinBucketCount,
-                String::compareTo,
-                true
+                String::compareTo
         );
+    }
+
+    private static void enforceMultiStageFlowConservationSdc(
+            List<List<MutableFlowEdge>> stageEdgesList,
+            Set<String> suppressedKeys,
+            int k
+    ) {
+        if (k <= 0 || stageEdgesList.size() < 2) {
+            return;
+        }
+        boolean changed;
+        do {
+            changed = false;
+            for (int stageIdx = 0; stageIdx < stageEdgesList.size() - 1; stageIdx++) {
+                List<MutableFlowEdge> incomingStage = stageEdgesList.get(stageIdx);
+                List<MutableFlowEdge> outgoingStage = stageEdgesList.get(stageIdx + 1);
+                Map<String, List<MutableFlowEdge>> inByNode = new LinkedHashMap<>();
+                Map<String, List<MutableFlowEdge>> outByNode = new LinkedHashMap<>();
+                Set<String> intermediateNodes = new LinkedHashSet<>();
+                for (MutableFlowEdge edge : incomingStage) {
+                    if (edge.count > 0L) {
+                        inByNode.computeIfAbsent(edge.targetId, ignored -> new ArrayList<>()).add(edge);
+                        intermediateNodes.add(edge.targetId);
+                    }
+                }
+                for (MutableFlowEdge edge : outgoingStage) {
+                    if (edge.count > 0L) {
+                        outByNode.computeIfAbsent(edge.sourceId, ignored -> new ArrayList<>()).add(edge);
+                        intermediateNodes.add(edge.sourceId);
+                    }
+                }
+                for (String nodeId : intermediateNodes) {
+                    List<MutableFlowEdge> inEdges = inByNode.getOrDefault(nodeId, List.of());
+                    List<MutableFlowEdge> outEdges = outByNode.getOrDefault(nodeId, List.of());
+
+                    if (hasAnySuppressed(outEdges, suppressedKeys)) {
+                        EdgeGroupProtectionResult outResult = protectEdgeGroup(outEdges, suppressedKeys, k);
+                        if (outResult.addedAny()) {
+                            changed = true;
+                        }
+                        if (!outResult.safe()) {
+                            for (MutableFlowEdge inEdge : inEdges) {
+                                if (suppressedKeys.add(inEdge.edgeKey())) {
+                                    changed = true;
+                                }
+                            }
+                        }
+                    }
+                    if (hasAnySuppressed(inEdges, suppressedKeys)) {
+                        EdgeGroupProtectionResult inResult = protectEdgeGroup(inEdges, suppressedKeys, k);
+                        if (inResult.addedAny()) {
+                            changed = true;
+                        }
+                        if (!inResult.safe()) {
+                            for (MutableFlowEdge outEdge : outEdges) {
+                                if (suppressedKeys.add(outEdge.edgeKey())) {
+                                    changed = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Re-verify 2D row/col + 1D complementary protection on every stage pair after cascades.
+            for (List<MutableFlowEdge> stageEdges : stageEdgesList) {
+                if (hasAnySuppressed(stageEdges, suppressedKeys)) {
+                    Map<String, List<MutableFlowEdge>> bySource = new LinkedHashMap<>();
+                    Map<String, List<MutableFlowEdge>> byTarget = new LinkedHashMap<>();
+                    for (MutableFlowEdge edge : stageEdges) {
+                        if (edge.count > 0L) {
+                            bySource.computeIfAbsent(edge.sourceId, ignored -> new ArrayList<>()).add(edge);
+                            byTarget.computeIfAbsent(edge.targetId, ignored -> new ArrayList<>()).add(edge);
+                        }
+                    }
+                    for (List<MutableFlowEdge> group : bySource.values()) {
+                        if (hasAnySuppressed(group, suppressedKeys) && protectEdgeGroup(group, suppressedKeys, k).addedAny()) {
+                            changed = true;
+                        }
+                    }
+                    for (List<MutableFlowEdge> group : byTarget.values()) {
+                        if (hasAnySuppressed(group, suppressedKeys) && protectEdgeGroup(group, suppressedKeys, k).addedAny()) {
+                            changed = true;
+                        }
+                    }
+                    if (protectEdgeGroup(stageEdges, suppressedKeys, k).addedAny()) {
+                        changed = true;
+                    }
+                }
+            }
+        } while (changed);
+    }
+
+    private record EdgeGroupProtectionResult(boolean addedAny, boolean safe) {
+    }
+
+    private static boolean hasAnySuppressed(List<MutableFlowEdge> edges, Set<String> suppressedKeys) {
+        for (MutableFlowEdge edge : edges) {
+            if (edge.count > 0L && suppressedKeys.contains(edge.edgeKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static EdgeGroupProtectionResult protectEdgeGroup(
+            List<MutableFlowEdge> group,
+            Set<String> suppressedKeys,
+            int k
+    ) {
+        int numericWidth = 0;
+        for (MutableFlowEdge edge : group) {
+            if (edge.positiveNumericCounts != null) {
+                numericWidth = Math.max(numericWidth, edge.positiveNumericCounts.size());
+            }
+        }
+        int suppressedCount = 0;
+        long suppressedRowSum = 0L;
+        long[] suppressedNumericSums = new long[numericWidth];
+        List<MutableFlowEdge> visible = new ArrayList<>();
+        for (MutableFlowEdge edge : group) {
+            if (edge.count <= 0L) {
+                continue;
+            }
+            if (suppressedKeys.contains(edge.edgeKey())) {
+                suppressedCount++;
+                suppressedRowSum += edge.count;
+                accumulateNumericCounts(suppressedNumericSums, edge.positiveNumericCounts);
+            } else {
+                visible.add(edge);
+            }
+        }
+        if (suppressedCount == 0) {
+            return new EdgeGroupProtectionResult(false, true);
+        }
+
+        boolean addedAny = false;
+        while (!visible.isEmpty() && edgeGroupNeedsPartner(suppressedCount, suppressedRowSum, suppressedNumericSums, k)) {
+            MutableFlowEdge partner = visible.stream()
+                    .min((left, right) -> {
+                        int strengthCmp = Long.compare(effectiveEdgeStrength(left), effectiveEdgeStrength(right));
+                        if (strengthCmp != 0) {
+                            return strengthCmp;
+                        }
+                        return left.edgeKey().compareTo(right.edgeKey());
+                    })
+                    .orElse(null);
+            if (partner == null) {
+                break;
+            }
+            visible.remove(partner);
+            if (suppressedKeys.add(partner.edgeKey())) {
+                addedAny = true;
+            }
+            suppressedCount++;
+            suppressedRowSum += partner.count;
+            accumulateNumericCounts(suppressedNumericSums, partner.positiveNumericCounts);
+        }
+
+        boolean safe = !edgeGroupNeedsPartner(suppressedCount, suppressedRowSum, suppressedNumericSums, k);
+        return new EdgeGroupProtectionResult(addedAny, safe);
+    }
+
+    private static boolean edgeGroupNeedsPartner(
+            int suppressedCount,
+            long suppressedRowSum,
+            long[] suppressedNumericSums,
+            int k
+    ) {
+        if (suppressedCount <= 0) {
+            return false;
+        }
+        if (suppressedCount < 2 || suppressedRowSum < k || suppressedRowSum < (long) suppressedCount + k - 1L) {
+            return true;
+        }
+        for (long numericSum : suppressedNumericSums) {
+            if (numericSum > 0L && (numericSum < k || numericSum < (long) suppressedCount + k - 1L)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static long effectiveEdgeStrength(MutableFlowEdge edge) {
+        long strength = edge.count;
+        if (edge.positiveNumericCounts != null) {
+            for (Long nc : edge.positiveNumericCounts) {
+                if (nc != null && nc > 0L && nc < strength) {
+                    strength = nc;
+                }
+            }
+        }
+        return strength;
+    }
+
+    private static void accumulateNumericCounts(long[] target, List<Long> source) {
+        if (source == null || source.isEmpty()) {
+            return;
+        }
+        int len = Math.min(target.length, source.size());
+        for (int i = 0; i < len; i++) {
+            Long v = source.get(i);
+            if (v != null && v > 0L) {
+                target[i] += v;
+            }
+        }
     }
 
     private static boolean isDirectedGraphAcyclic(List<MutableFlowEdge> edges) {

@@ -396,12 +396,15 @@ public record StatsCapability(
     ) {
         StatsSupportConfig effective = config == null ? StatsSupportConfig.defaults() : config;
         boolean hasFields = registry != null && !registry.isEmpty();
+        long groupByEligibleCount = hasFields
+                ? registry.descriptors().stream().filter(StatsFieldDescriptor::groupByEligible).count()
+                : 0L;
         boolean inferenceEnabled = hasFields && effective.inference() != StatsSupportMode.DISABLED;
         boolean anomaliesEnabled = hasFields && effective.anomaly() != StatsSupportMode.DISABLED;
         boolean simulationEnabled = effective.simulation() != StatsSupportMode.DISABLED;
         boolean counterfactualEnabled = effective.counterfactual() != StatsSupportMode.DISABLED;
-        boolean hierarchyEnabled = hasFields && effective.hierarchy() != StatsSupportMode.DISABLED;
-        boolean flowEnabled = hasFields && effective.flow() != StatsSupportMode.DISABLED;
+        boolean hierarchyEnabled = groupByEligibleCount >= 2 && effective.hierarchy() != StatsSupportMode.DISABLED;
+        boolean flowEnabled = groupByEligibleCount >= 2 && effective.flow() != StatsSupportMode.DISABLED;
         if (!hasFields) {
             return new StatsCapability(
                     List.of(),

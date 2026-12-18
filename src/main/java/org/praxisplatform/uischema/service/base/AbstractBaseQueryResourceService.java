@@ -2316,13 +2316,39 @@ public abstract class AbstractBaseQueryResourceService<
         } else {
             String idField = request.idField() == null ? "" : request.idField().trim();
             String parentField = request.parentField() == null ? "" : request.parentField().trim();
+            if (parentField.isEmpty()) {
+                Class<?> dtoClass = org.springframework.core.ResolvableType
+                        .forClass(getClass())
+                        .as(AbstractBaseQueryResourceService.class)
+                        .getGeneric(1)
+                        .resolve();
+                org.praxisplatform.uischema.annotation.ResourceHierarchy hierarchyAnnotation =
+                        dtoClass != null
+                                ? AnnotatedElementUtils.findMergedAnnotation(
+                                        dtoClass,
+                                        org.praxisplatform.uischema.annotation.ResourceHierarchy.class)
+                                : null;
+                if (hierarchyAnnotation == null && getEntityClass() != null) {
+                    hierarchyAnnotation = AnnotatedElementUtils.findMergedAnnotation(
+                            getEntityClass(),
+                            org.praxisplatform.uischema.annotation.ResourceHierarchy.class);
+                }
+                if (hierarchyAnnotation != null && hierarchyAnnotation.parentField() != null) {
+                    parentField = hierarchyAnnotation.parentField().trim();
+                }
+            }
+            if (idField.isEmpty() && effectiveRegistry.resolve("id").isPresent()) {
+                idField = "id";
+            }
             if (idField.isEmpty() || parentField.isEmpty()) {
                 throw new IllegalArgumentException("Hierarchy ADJACENCY mode requires idField and parentField");
             }
-            idDescriptor = effectiveRegistry.resolve(idField).orElseThrow(() ->
-                    new IllegalArgumentException("Hierarchy idField is not registered in StatsFieldRegistry: " + idField));
-            parentDescriptor = effectiveRegistry.resolve(parentField).orElseThrow(() ->
-                    new IllegalArgumentException("Hierarchy parentField is not registered in StatsFieldRegistry: " + parentField));
+            final String resolvedIdField = idField;
+            final String resolvedParentField = parentField;
+            idDescriptor = effectiveRegistry.resolve(resolvedIdField).orElseThrow(() ->
+                    new IllegalArgumentException("Hierarchy idField is not registered in StatsFieldRegistry: " + resolvedIdField));
+            parentDescriptor = effectiveRegistry.resolve(resolvedParentField).orElseThrow(() ->
+                    new IllegalArgumentException("Hierarchy parentField is not registered in StatsFieldRegistry: " + resolvedParentField));
             if (!idDescriptor.groupByEligible() || !parentDescriptor.groupByEligible()) {
                 throw new IllegalArgumentException("Hierarchy ADJACENCY idField and parentField must be groupByEligible");
             }

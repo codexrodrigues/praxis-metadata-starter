@@ -27,8 +27,10 @@ public record StatsProperties(
     public static final int DEFAULT_MAX_TIME_SERIES_WINDOW_MONTHS = 120;
     public static final int DEFAULT_MAX_HIERARCHY_DEPTH = 6;
     public static final int DEFAULT_MAX_HIERARCHY_NODES = 200;
+    public static final int MAX_HIERARCHY_NODES_CEILING = 500;
     public static final int DEFAULT_MAX_FLOW_STAGES = 5;
     public static final int DEFAULT_MAX_FLOW_LINKS = 200;
+    public static final int MAX_FLOW_LINKS_CEILING = 500;
 
     public StatsProperties {
         if (maxBuckets <= 0) {
@@ -69,12 +71,16 @@ public record StatsProperties(
         }
         if (maxHierarchyNodes <= 0) {
             maxHierarchyNodes = DEFAULT_MAX_HIERARCHY_NODES;
+        } else if (maxHierarchyNodes > MAX_HIERARCHY_NODES_CEILING) {
+            maxHierarchyNodes = MAX_HIERARCHY_NODES_CEILING;
         }
         if (maxFlowStages <= 0) {
             maxFlowStages = DEFAULT_MAX_FLOW_STAGES;
         }
         if (maxFlowLinks <= 0) {
             maxFlowLinks = DEFAULT_MAX_FLOW_LINKS;
+        } else if (maxFlowLinks > MAX_FLOW_LINKS_CEILING) {
+            maxFlowLinks = MAX_FLOW_LINKS_CEILING;
         }
         defaultMode = defaultMode == null ? StatsSupportMode.DISABLED : defaultMode;
     }
