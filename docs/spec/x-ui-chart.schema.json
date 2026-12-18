@@ -182,7 +182,7 @@
     },
     "kind": {
       "type": "string",
-      "enum": ["bar", "combo", "horizontal-bar", "line", "pie", "donut", "area", "stacked-bar", "stacked-area", "scatter", "funnel", "pyramid", "treemap", "gauge"]
+      "enum": ["bar", "combo", "horizontal-bar", "line", "pie", "donut", "area", "stacked-bar", "stacked-area", "scatter", "funnel", "pyramid", "treemap", "sunburst", "sankey", "chord", "gauge"]
     },
     "preset": {
       "type": "string",
@@ -287,6 +287,24 @@
     },
     "events": {
       "$ref": "#/$defs/events"
+    },
+    "readingGuide": {
+      "$ref": "#/$defs/readingGuide"
+    },
+    "hierarchy": {
+      "type": "object"
+    },
+    "flow": {
+      "type": "object"
+    },
+    "sankey": {
+      "type": "object"
+    },
+    "chord": {
+      "type": "object"
+    },
+    "privacySuppressed": {
+      "type": "boolean"
     }
   },
   "$defs": {
@@ -350,7 +368,7 @@
         },
         "operation": {
           "type": "string",
-          "enum": ["group-by", "timeseries", "distribution"]
+          "enum": ["group-by", "timeseries", "distribution", "comparison", "hierarchy", "flow"]
         },
         "options": {
           "$ref": "#/$defs/sourceOptions"
@@ -390,7 +408,44 @@
         "limit": {
           "type": "integer",
           "minimum": 1
-        }
+        },
+        "hierarchyMode": {
+          "type": "string",
+          "enum": ["DIMENSIONS", "ADJACENCY"]
+        },
+        "flowMode": {
+          "type": "string",
+          "enum": ["PAIR", "STAGES"]
+        },
+        "idField": { "type": "string", "minLength": 1 },
+        "parentField": { "type": "string", "minLength": 1 },
+        "sourceField": { "type": "string", "minLength": 1 },
+        "targetField": { "type": "string", "minLength": 1 },
+        "stageFields": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "rootKey": { "type": "string", "minLength": 1 },
+        "maxDepth": { "type": "integer", "minimum": 1 },
+        "allowCycles": { "type": "boolean" },
+        "excludeSelfLoops": { "type": "boolean" }
+      }
+    },
+    "readingGuide": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/$defs/textValue" },
+        "summary": { "$ref": "#/$defs/textValue" },
+        "howToRead": { "$ref": "#/$defs/textValue" },
+        "businessDecision": { "$ref": "#/$defs/textValue" },
+        "caveats": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/textValue" }
+        },
+        "assistantPrompt": { "type": "string", "minLength": 1 },
+        "assistantTopicKey": { "type": "string", "minLength": 1 }
       }
     },
     "refresh": {

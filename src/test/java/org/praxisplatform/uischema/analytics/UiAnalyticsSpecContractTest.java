@@ -454,6 +454,88 @@ class UiAnalyticsSpecContractTest {
         assertTrue(schema.validate(extendedProjections).isEmpty());
     }
 
+    @Test
+    void hierarchyFlowProjectionsPreferredChartTypeAndRecipeKpiHintAreSchemaValid() throws Exception {
+        JsonNode schemaDocument = objectMapper.readTree(
+                Path.of("docs/spec/x-ui-analytics.schema.json").toFile());
+        JsonSchema schema = JsonSchemaFactory
+                .getInstance(SpecVersion.VersionFlag.V202012)
+                .getSchema(schemaDocument);
+
+        JsonNode payload = objectMapper.readTree("""
+                {
+                  "projections": [
+                    {
+                      "id": "unit-hierarchy-sunburst",
+                      "intent": "composition",
+                      "source": {
+                        "kind": "praxis.stats",
+                        "resource": "/api/workforce/units",
+                        "operation": "hierarchy"
+                      },
+                      "bindings": {
+                        "primaryDimension": { "field": "unitCode", "role": "category" },
+                        "primaryMetrics": [{ "field": "occupiedSlots", "aggregation": "sum" }]
+                      },
+                      "presentationHints": {
+                        "preferredFamilies": ["chart"],
+                        "preferredChartType": "sunburst"
+                      }
+                    },
+                    {
+                      "id": "slot-transfers-sankey",
+                      "intent": "flow",
+                      "source": {
+                        "kind": "praxis.stats",
+                        "resource": "/api/workforce/transfers",
+                        "operation": "flow"
+                      },
+                      "bindings": {
+                        "primaryDimension": { "field": "sourceUnit", "role": "category" },
+                        "secondaryDimension": { "field": "targetUnit", "role": "category" },
+                        "primaryMetrics": [{ "field": "quantity", "aggregation": "sum" }]
+                      },
+                      "presentationHints": {
+                        "preferredFamilies": ["chart"],
+                        "preferredChartType": "sankey"
+                      }
+                    }
+                  ],
+                  "verifiedRecipes": [
+                    {
+                      "id": "command-coverage-summary",
+                      "title": "Command coverage",
+                      "operation": "group-by",
+                      "endpointPath": "/api/workforce/units/stats/recipes/command-coverage-summary",
+                      "governanceTier": "CERTIFIED",
+                      "version": "1.0.0",
+                      "provenanceDigest": "0123456789abcdef",
+                      "preferredChartType": "donut",
+                      "kpiHint": {
+                        "polarity": "higher-is-better",
+                        "unitSingular": "unidade",
+                        "unitPlural": "unidades",
+                        "suggestedDerivationKind": "ratio",
+                        "suggestedVisualizationKind": "bullet",
+                        "referenceTarget": 95.0,
+                        "suggestedThresholds": [
+                          { "min": 0, "max": 80, "tone": "danger", "label": "Crítico" },
+                          { "min": 80, "max": 100, "tone": "success", "label": "Adequado" }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """);
+
+        assertTrue(schema.validate(payload).isEmpty(), () -> "Errors: " + schema.validate(payload));
+
+        ObjectNode invalid = (ObjectNode) payload.deepCopy();
+        ((ObjectNode) invalid.path("verifiedRecipes").path(0).path("kpiHint"))
+                .put("unknownKey", true);
+        assertFalse(schema.validate(invalid).isEmpty());
+    }
+
     private Set<String> requiredFields(JsonNode definition) {
         return objectMapper.convertValue(
                 definition.path("required"),

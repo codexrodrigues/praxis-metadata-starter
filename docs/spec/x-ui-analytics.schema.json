@@ -102,7 +102,9 @@
             "items": { "type": "string" }
           },
           "version": { "type": "string", "minLength": 1 },
-          "provenanceDigest": { "type": "string", "minLength": 16 }
+          "provenanceDigest": { "type": "string", "minLength": 16 },
+          "preferredChartType": { "type": "string", "minLength": 1 },
+          "kpiHint": { "$ref": "#/$defs/kpiHint" }
         }
       }
     }
@@ -153,7 +155,7 @@
         "resource": { "type": "string", "minLength": 1 },
         "operation": {
           "type": "string",
-          "enum": ["group-by", "timeseries", "distribution", "comparison", "inference", "anomalies", "simulation", "counterfactual"]
+          "enum": ["group-by", "timeseries", "distribution", "comparison", "hierarchy", "flow", "inference", "anomalies", "simulation", "counterfactual"]
         }
       }
     },
@@ -352,6 +354,34 @@
           "items": {
             "type": "string",
             "enum": ["chart", "analytic-table", "kpi", "summary-list"]
+          }
+        },
+        "preferredChartType": { "type": "string", "minLength": 1 }
+      }
+    },
+    "kpiHint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "polarity": { "type": "string", "minLength": 1 },
+        "unitSingular": { "type": "string", "minLength": 1 },
+        "unitPlural": { "type": "string", "minLength": 1 },
+        "suggestedDerivationKind": { "type": "string", "minLength": 1 },
+        "suggestedVisualizationKind": { "type": "string", "minLength": 1 },
+        "referenceTarget": { "type": "number" },
+        "suggestedThresholds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "value": { "type": "number" },
+              "operator": { "type": "string", "minLength": 1 },
+              "tone": { "type": "string", "minLength": 1 },
+              "label": { "type": "string", "minLength": 1 }
+            }
           }
         }
       }

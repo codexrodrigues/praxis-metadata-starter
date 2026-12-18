@@ -55,6 +55,62 @@ class UiChartSpecContractTest {
         assertFalse(schema.validate(example("x-ui-chart-gauge-limit.invalid.json")).isEmpty());
     }
 
+    @Test
+    void hierarchyFlowReadingGuideAndPrivacySuppressedChartsAreSchemaValid() throws Exception {
+        JsonSchema schema = chartSchema();
+
+        JsonNode sunburst = objectMapper.readTree("""
+                {
+                  "version": "0.1.0",
+                  "kind": "sunburst",
+                  "source": {
+                    "kind": "praxis.stats",
+                    "resource": "/api/workforce/units",
+                    "operation": "hierarchy",
+                    "options": {
+                      "hierarchyMode": "ADJACENCY",
+                      "idField": "unitCode",
+                      "parentField": "parentUnitCode",
+                      "maxDepth": 4
+                    }
+                  },
+                  "dimensions": [{ "field": "unitCode", "role": "category" }],
+                  "metrics": [{ "field": "occupiedSlots", "aggregation": "sum" }],
+                  "readingGuide": {
+                    "title": "Distribuição hierárquica",
+                    "summary": "Mostra ocupação por subárvore organizacional."
+                  },
+                  "privacySuppressed": false
+                }
+                """);
+        assertTrue(schema.validate(sunburst).isEmpty(), () -> "Sunburst errors: " + schema.validate(sunburst));
+
+        JsonNode chord = objectMapper.readTree("""
+                {
+                  "version": "0.1.0",
+                  "kind": "chord",
+                  "source": {
+                    "kind": "praxis.stats",
+                    "resource": "/api/workforce/transfers",
+                    "operation": "flow",
+                    "options": {
+                      "flowMode": "PAIR",
+                      "sourceField": "sourceUnit",
+                      "targetField": "targetUnit",
+                      "allowCycles": true,
+                      "excludeSelfLoops": true
+                    }
+                  },
+                  "dimensions": [
+                    { "field": "sourceUnit", "role": "category" },
+                    { "field": "targetUnit", "role": "category" }
+                  ],
+                  "metrics": [{ "field": "quantity", "aggregation": "sum" }]
+                }
+                """);
+        assertTrue(schema.validate(chord).isEmpty(), () -> "Chord errors: " + schema.validate(chord));
+    }
+
     private JsonSchema chartSchema() throws Exception {
         JsonNode schemaDocument = objectMapper.readTree(
                 Path.of("docs/spec/x-ui-chart.schema.json").toFile());
