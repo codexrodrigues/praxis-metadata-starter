@@ -1160,6 +1160,7 @@ public class EmployeeController extends AbstractResourceController<
 > - `_fieldAccess`: aparece automaticamente no JSON apenas quando houver restrições condicionais ou *row-level* de visibilidade/edição por campo (omitido quando vazio).
 > - Cabeçalhos HTTP: `X-Data-Version` (quando `getDatasetVersion()` retorna valor) e `ETag` forte (em recursos versionados com `praxis.resource-version.etag.secret`).
 > - **Regra de ouro ao customizar o Controller:** nunca recrie `@PostMapping`, `@PutMapping("/{id}")`, `@DeleteMapping("/{id}")` ou `@PostMapping("/filter")` com métodos paralelos no controller — isso gera ambiguidade de rota ou contorna HATEOAS, `availability` e `x-ui`. Quando precisar enriquecer documentação (`@Operation`, `@ApiResponses`) ou metadados (`@UiSurface`), sobrescreva o método herdado delegando ao `super.*`. Adicione métodos novos no controller apenas para **projeções especializadas** (`@UiSurface`) ou **comandos explícitos de negócio** (`@WorkflowAction`).
+> - **Do bootstrap minimalista à produção AI-native:** manter o controller enxuto como acima é ideal para o bootstrap do Dia 1, mas os endpoints herdados sem sobrescrita publicam `@Operation` genéricos (`"Listar itens"`, `"Filtrar registros"`, `"Criar item"`, `"Editar item"`, `"Excluir item"`) e surfaces automáticas sem contexto de negócio em OpenAPI, `/schemas/catalog`, `/schemas/surfaces` e `/schemas/domain`. Antes de levar um recurso à produção, siga o [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md) e o [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) para saber **quais** métodos sobrescrever e **como** fazer isso preservando `@Valid`, `RestApiErrorResponse`, `@BulkResourceOperation` e a regex de `DELETE`.
 
 ---
 
@@ -1386,6 +1387,7 @@ Antes de concluir a aplicação nova, valide cada item:
 - [Guia 02 — IA Backend: CRUD Metadata](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Guia 04 — Quando Usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
+- [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
 - [Checklist de Validação IA](CHECKLIST-VALIDACAO-IA.md)
 - [Caminhos de API e Fontes de Opções](API-PATHS-E-OPTION-SOURCES.md)
 - [Endpoint de Opções (`OPTIONS-ENDPOINT.md`)](OPTIONS-ENDPOINT.md)

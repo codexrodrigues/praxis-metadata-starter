@@ -12,9 +12,10 @@ Use os guias nesta ordem:
 3. [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 4. [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 5. [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
-6. [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
-7. [Guia 03 — Frontend: Runtime Angular de Recursos Completo](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
-8. [Checklist de Validação](CHECKLIST-VALIDACAO-IA.md)
+6. [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
+7. [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
+8. [Guia 03 — Frontend: Runtime Angular de Recursos Completo](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
+9. [Checklist de Validação](CHECKLIST-VALIDACAO-IA.md)
 
 Essa trilha foi organizada para que o desenvolvedor ou a LLM consiga percorrer todos os passos de forma autocontida.
 
@@ -46,6 +47,10 @@ Mostra visualmente como `@ResourceIntent`, `@UiSurface`, `@WorkflowAction` e `ca
 
 Use quando a tarefa for preencher ou revisar textos públicos de annotations, como `@Operation`, `@ResourceIntent`, `@UiSurface`, `@WorkflowAction`, `@Schema`, `@UISchema`, `@UiAnalytics`, tags e descrições consumidas por OpenAPI, `/schemas/catalog`, `/schemas/domain`, capabilities, RAG e assistentes.
 
+### Guia 07
+
+Use ao evoluir um controller do bootstrap minimalista para produção: define quais endpoints herdados sobrescrever (matriz em 3 níveis), traz templates compiláveis com `@Operation`, `@UiSurface`, `@UiAnalytics`, `@BulkResourceOperation` e `legalPurpose`/`legalBasisRef`, e previne armadilhas de Spring MVC e Springdoc.
+
 ### Enterprise Availability Adoption
 
 Use quando um recurso precisar de disponibilidade contextual corporativa em operações canônicas, actions ou surfaces, conectando `ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule`, `SurfaceAvailabilityRule` e `ResourceStateSnapshotProvider`.
@@ -71,6 +76,7 @@ Use após a implementação para validar build, endpoints, schemas, exportação
 - [Erros e Respostas](ERROS-E-RESPOSTAS.md)
 - [Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 - [Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
+- [Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
 - [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md)
 - [Annotations Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
