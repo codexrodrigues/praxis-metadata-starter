@@ -2,7 +2,7 @@
 
 > **Autoria de caminhos:** centralize todas as rotas reutilizadas em uma classe `final ApiPaths` do host e referencie apenas constantes de compilação em controllers, DTOs, `FilterDTO`s, comandos e registro de fontes de opções — nunca espalhe literais de URL. Consulte [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md).
 
-> **Blueprint Completo (20 Pilares em 3 Fases):** antes de gerar recursos corporativos de negócio, consulte obrigatoriamente o [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (também embarcado no `.jar` do starter em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`). Todo recurso corporativo deve contemplar os **20 Pilares** em **Fase 1** (100% das colunas da entidade nos DTOs, `@UISchema` editorial com labels ≤ 36 caracteres, `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` rico, Quick View 360° com `@ResourceReference`, `EntityLookupDescriptor` completo e `FilterDTO` exaustivo com omnibox e `@QuickFilter`), **Fase 2** (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction` com `If-Match`/`Idempotency-Key`, duplicação assistida não persistente, bulking governado nos 3 modos com `@BulkEditable`/`@BulkResourceOperation`/`@BulkOperation`, `@ResourceFact`, `@UiAnalytics` + `StatsFieldRegistry` e `CollectionExport`) e **Fase 3** (invariantes transacionais `409`/`422`, `@ReactiveDetermination`, `praxis-rules-engine`, `/praxis/cockpit`, orçamento N+1 e Gate JUnit Nativo com `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `ResourceSortRegistry` e `OptionSourcePublicationInventory`).
+> **Blueprint Completo (20 Pilares em 3 Fases):** antes de gerar recursos corporativos de negócio, consulte obrigatoriamente o [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (também embarcado no `.jar` do starter em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`). Todo recurso corporativo deve contemplar os **20 Pilares** em **Fase 1** (100% das colunas da entidade nos DTOs, `@UISchema` editorial com labels ≤ 36 caracteres, `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` rico, Quick View 360° com `@ResourceReference`, `EntityLookupDescriptor` completo e `FilterDTO` exaustivo com omnibox e `@QuickFilter`), **Fase 2** (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction` com `If-Match`/`Idempotency-Key`, duplicação assistida não persistente, bulking governado nos 3 modos com `@BulkEditable`/`@BulkResourceOperation`/`@BulkOperation`, `@ResourceFact`, `@UiAnalytics` + `StatsFieldRegistry` e exportação de coleção via `CollectionExportExecutor`/`POST /export`) e **Fase 3** (invariantes transacionais `409`/`422`, `@ReactiveDetermination`, `praxis-rules-engine`, `/praxis/cockpit`, orçamento N+1 e Gate JUnit Nativo com `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `ResourceSortRegistry` e `OptionSourcePublicationInventory`).
 
 Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre o baseline atual do `praxis-metadata-starter`, pronta para ser operada por interfaces tradicionais, UIs generativas, agentes de IA e integrações externas a partir de um único contrato semântico declarativo.
 
@@ -36,9 +36,9 @@ Toda aplicação nova nasce sobre a hierarquia canônica *resource-oriented*:
 
 E publica, desde o primeiro recurso, a superfície de discovery da plataforma:
 
-- `GET /schemas/filtered?path=...` — fonte estrutural canônica consumida pelos runtimes
+- `GET /schemas/filtered?path={path}&operation={method}&schemaType={request|response}` — fonte estrutural canônica consumida pelos runtimes (todo controller canônico também expõe `GET /{resource}/schemas` como atalho de redirecionamento para `path={resourcePath}/all&operation=get&schemaType=response`)
 - `GET /schemas/catalog` — discovery documental dos grupos e operações (não substitui `/schemas/filtered`)
-- `GET /schemas/domain` — catálogo semântico de domínio e governança (`@DomainGovernance`)
+- `GET /schemas/domain?resource={resourceKey}` (ou `?group={grupo}`) — catálogo semântico de domínio e governança (`@DomainGovernance`)
 - `GET /schemas/surfaces?resource={resourceKey}` — superfícies de UI declaradas e derivadas
 - `GET /schemas/actions?resource={resourceKey}` — ações de workflow declaradas via `@WorkflowAction`
 - `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` — capacidades operacionais da coleção e do item
@@ -314,7 +314,7 @@ Quando a IA começa pelo controller, tende a inventar nomes de métodos e tipos 
 5. Mapper (`implements ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>`)
 6. Service (`extends AbstractBaseResourceService` ou `AbstractReadOnlyResourceService`)
 7. Controller (`extends AbstractResourceController` ou `AbstractReadOnlyResourceController`)
-8. Superfícies e capacidades adicionais (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction`, `CollectionExport` etc.)
+8. Superfícies e capacidades adicionais (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction`, `CollectionExportExecutor` etc.)
 
 ### Como pensar `resourcePath` vs `resourceKey`
 
@@ -468,12 +468,13 @@ public interface EmployeeRepository extends BaseResourceRepository<Employee, Lon
 
 #### `EmployeeResponseDTO.java`
 
-Observe quatro detalhes essenciais que o `SemanticMetadataReviewer` valida automaticamente:
+Observe cinco detalhes essenciais para aprovação no `SemanticMetadataReviewer` e renderização limpa no Angular:
 
 1. **`@ResourceIdentity` no `ResponseDTO`:** obrigatório com `keyField`, `titleField` e entre **2 e 3** campos em `metadataFields` (quando houver ao menos 2 campos escalares elegíveis).
 2. **Sem duplicação no Quick View:** campos já listados em `@ResourceIdentity` (`keyField`, `titleField`, `subtitleField`, `avatarField`, `metadataFields`) **não** devem receber `quickViewVisible = true`; marque `quickViewVisible = true` apenas nos atributos complementares (aqui, `salary`).
-3. **Autorreferência para Quick View 360°:** o campo declarado como `titleField` (`name`) declara `@ResourceReference` apontando para o próprio `resourceKey` e `surfaceId = "detail"`.
-4. **Governança com presets:** `@DomainGovernance(preset = ...)` reduz repetição mantendo 100% da semântica em `x-domain-governance` e `/schemas/domain` (qualquer atributo explícito continua podendo sobrescrever o preset).
+3. **Autorreferência para Quick View 360°:** o campo declarado como `titleField` (`name`) declara `@ResourceReference` apontando para o próprio `resourceKey`, `surfaceId = "detail"` e **`previewSurfaceId = "detail"`** (obrigatório no `SemanticMetadataReviewer`; sem `previewSurfaceId`, a auditoria falha com `resource-reference-preview-surface-missing`).
+4. **Ordenação globalmente crescente (`order`):** use valores crescentes ao longo de todo o DTO (`1, 10, 20, 30, 40, 50`) em vez de reiniciar em `10` a cada `group` — assim a ordem permanece previsível tanto em formulários agrupados quanto em tabelas planas (`@praxisui/table`) sem `@TableView`.
+5. **Presets enxutos (`@DomainGovernance` e `@UISchema`):** `DomainGovernancePreset` reduz repetição mantendo 100% da semântica em `x-domain-governance` e `/schemas/domain`, enquanto `UISchemaPreset.MONETARY_AMOUNT` e `UISchemaPreset.BOOLEAN_FLAG` já preenchem `type`, `controlType`, `numericFormat`, `icon` e `toneTrue`/`toneFalse` automaticamente.
 
 ```java
 package com.example.hr.employee.dto;
@@ -523,6 +524,7 @@ public class EmployeeResponseDTO {
         resourceKey = "human-resources.employees",
         valueField = "id",
         surfaceId = "detail",
+        previewSurfaceId = "detail",
         detailPresentation = "drawer"
     )
     @Schema(description = "Nome civil completo do colaborador utilizado em contratos, listagens operacionais e identificação funcional.", example = "Ana Beatriz Costa")
@@ -560,12 +562,8 @@ public class EmployeeResponseDTO {
     @UISchema(
         preset = UISchemaPreset.MONETARY_AMOUNT,
         label = "Salário Base",
-        type = FieldDataType.NUMBER,
-        controlType = FieldControlType.CURRENCY_INPUT,
-        numericFormat = NumericFormat.CURRENCY,
         group = "Vínculo e Remuneração",
-        order = 10,
-        icon = "payments",
+        order = 30,
         quickViewVisible = true,
         quickViewOrder = 10,
         helpText = "Valor bruto mensal contratado."
@@ -580,7 +578,7 @@ public class EmployeeResponseDTO {
         numericFormat = NumericFormat.DATE,
         mask = "dd/MM/yyyy",
         group = "Vínculo e Remuneração",
-        order = 20,
+        order = 40,
         icon = "event_available",
         helpText = "Data oficial de admissão."
     )
@@ -592,13 +590,8 @@ public class EmployeeResponseDTO {
         label = "Ativo",
         labelTrue = "Ativo",
         labelFalse = "Inativo",
-        toneTrue = "success",
-        toneFalse = "neutral",
-        type = FieldDataType.BOOLEAN,
-        controlType = FieldControlType.CHECKBOX,
         group = "Situação Operacional",
-        order = 10,
-        icon = "toggle_on",
+        order = 50,
         helpText = "Indica se o colaborador está em exercício ativo."
     )
     private Boolean active;
@@ -662,16 +655,16 @@ public class CreateEmployeeDTO {
     @NotNull
     @DecimalMin("0.00")
     @Schema(description = "Salário mensal bruto inicial definido na contratação.", example = "12500.00")
-    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", type = FieldDataType.NUMBER, controlType = FieldControlType.CURRENCY_INPUT, numericFormat = NumericFormat.CURRENCY, required = true, min = "0.00", group = "Vínculo e Remuneração", order = 10, icon = "payments", helpText = "Informe a remuneração base mensal.")
+    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", required = true, min = "0.00", group = "Vínculo e Remuneração", order = 30, helpText = "Informe a remuneração base mensal.")
     private BigDecimal salary;
 
     @NotNull
     @Schema(description = "Data oficial de início do vínculo contratual do colaborador.", example = "2024-03-15")
-    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 20, icon = "event_available", helpText = "Selecione a data de admissão.")
+    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 40, icon = "event_available", helpText = "Selecione a data de admissão.")
     private LocalDate hireDate;
 
     @Schema(description = "Define se o registro já nasce ativo para operações imediatas.", example = "true")
-    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", type = FieldDataType.BOOLEAN, controlType = FieldControlType.CHECKBOX, group = "Situação Operacional", order = 10, icon = "toggle_on", helpText = "Marque para ativar o colaborador imediatamente.")
+    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação Operacional", order = 50, helpText = "Marque para ativar o colaborador imediatamente.")
     private Boolean active = Boolean.TRUE;
 
     public String getName() { return name; }
@@ -731,17 +724,17 @@ public class UpdateEmployeeDTO {
     @NotNull
     @DecimalMin("0.00")
     @Schema(description = "Salário mensal base vigente após revisão ou enquadramento.", example = "13200.00")
-    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", type = FieldDataType.NUMBER, controlType = FieldControlType.CURRENCY_INPUT, numericFormat = NumericFormat.CURRENCY, required = true, min = "0.00", group = "Vínculo e Remuneração", order = 10, icon = "payments", helpText = "Informe o salário base vigente.")
+    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", required = true, min = "0.00", group = "Vínculo e Remuneração", order = 30, helpText = "Informe o salário base vigente.")
     private BigDecimal salary;
 
     @NotNull
     @Schema(description = "Data oficial de admissão registrada no vínculo.", example = "2024-03-15")
-    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 20, icon = "event_available", helpText = "Data de início do vínculo.")
+    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 40, icon = "event_available", helpText = "Data de início do vínculo.")
     private LocalDate hireDate;
 
     @NotNull
     @Schema(description = "Indicador de vínculo ativo do colaborador no cadastro.", example = "true")
-    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", type = FieldDataType.BOOLEAN, controlType = FieldControlType.CHECKBOX, group = "Situação Operacional", order = 10, icon = "toggle_on", helpText = "Indica se o vínculo permanece ativo.")
+    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação Operacional", order = 50, helpText = "Indica se o vínculo permanece ativo.")
     private Boolean active;
 
     public String getName() { return name; }
@@ -957,7 +950,9 @@ public class EmployeeService extends AbstractBaseResourceService<
 }
 ```
 
-> **Dica:** `StatsSupportConfig.builder()` (e `StatsSupportConfig.defaults()`) já inicializa `groupBy`, `timeSeries`, `distribution` e `comparison` como `StatsSupportMode.AUTO`. Prefira sempre `getStatsSupportConfig()` em vez dos antigos métodos individuais `get*StatsSupportMode()`, que estão depreciados no baseline atual.
+> **Dicas sobre o Service:**
+> - **`StatsSupportConfig`:** `StatsSupportConfig.builder()` (e `StatsSupportConfig.defaults()`) já inicializa `groupBy`, `timeSeries`, `distribution` e `comparison` como `StatsSupportMode.AUTO`. Prefira sempre `getStatsSupportConfig()` em vez dos antigos métodos individuais `get*StatsSupportMode()`, que estão depreciados no baseline atual.
+> - **`getDatasetVersion()`:** o uso de `getRepository().count()` acima é apenas uma ilustração enxuta de bootstrap (emite `X-Data-Version`). Em produção, prefira compor a versão com um marcador de mutação (como `MAX(updatedAt)` ou contador de revisão) para que atualizações `PUT` in-place também invalidem o cache de opções sem adicionar `COUNT(*)` redundantes — ou mantenha o padrão herdado `Optional.empty()` quando não precisar de versionamento de dataset.
 
 ### 7. Controller canônico (`EmployeeController.java`)
 
@@ -970,6 +965,7 @@ import com.example.hr.employee.dto.EmployeeResponseDTO;
 import com.example.hr.employee.dto.UpdateEmployeeDTO;
 import com.example.hr.employee.dto.filter.EmployeeFilterDTO;
 import com.example.hr.employee.service.EmployeeService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.praxisplatform.uischema.annotation.ApiGroup;
 import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.annotation.FilterCriterion;
@@ -1044,6 +1040,10 @@ public class EmployeeController extends AbstractResourceController<
 
     @Override
     @GetMapping("/{id}")
+    @Operation(
+        summary = "Detalhes do colaborador",
+        description = "Retorna os dados cadastrais, remuneração base e situação operacional do colaborador."
+    )
     @UiSurface(
         id = "detail",
         kind = SurfaceKind.VIEW,
@@ -1060,7 +1060,9 @@ public class EmployeeController extends AbstractResourceController<
 }
 ```
 
-> **Consistência de `@ResourceIdentity`:** no `SemanticMetadataReviewer`, `@ResourceIdentity` no `ResponseDTO` é obrigatório. Você pode deixá-lo como fonte única no `ResponseDTO` ou espelhá-lo em `@ApiResource(identity = ...)` como acima; se declarar em ambos, os dois blocos precisam coincidir exatamente (divergências falham com `resource-identity-controller-dto-mismatch`).
+> **Consistência de `@ResourceIdentity` e `@UiSurface`:**
+> - No `SemanticMetadataReviewer`, `@ResourceIdentity` no `ResponseDTO` é obrigatório. Você pode deixá-lo como fonte única no `ResponseDTO` ou espelhá-lo em `@ApiResource(identity = ...)` como acima; se declarar em ambos, os dois blocos precisam coincidir exatamente (`resource-identity-controller-dto-mismatch`).
+> - Quando `@UiSurface(id = "detail", ...)` é declarado explicitamente em `getById`, o starter substitui a surface automática `detail` sem duplicação. Em superfícies de produção que projetam dados pessoais ou sensíveis (LGPD), recomenda-se também declarar o par `legalPurpose` + `legalBasisRef` em `@UiSurface`.
 
 ---
 
@@ -1070,7 +1072,9 @@ Quando o recurso representa uma consulta, projeção ou view de banco sem mutaç
 
 - estenda `AbstractReadOnlyResourceController<ResponseDTO, ID, FilterDTO>` no controller
 - estenda `AbstractReadOnlyResourceService<E, ResponseDTO, ID, FilterDTO>` no service
+- implemente `ResourceMapper<E, ResponseDTO, Void, Void, ID>` no mapper (lançando `UnsupportedOperationException` em `newEntity` e `applyUpdate`, já que não existe interface separada de mapper somente leitura)
 - **não gere** `CreateDTO`, `UpdateDTO` nem rotas `POST`, `PUT` ou `DELETE`
+- mantenha no `ResponseDTO` e no controller os mesmos requisitos do `SemanticMetadataReviewer` (`@ResourceIdentity`, `@ResourceReference` com `previewSurfaceId`, mínimo de 2 `@QuickFilter`s e `@UiSurface(id = "detail")` em `getById`)
 
 ### Service somente leitura
 
@@ -1104,7 +1108,25 @@ public class PayrollViewService extends AbstractReadOnlyResourceService<
     resourceKey = "human-resources.payroll-view",
     title = "Espelho de Folha",
     description = "Consulta consolidada de proventos, descontos e líquido de folha por competência.",
-    icon = "receipt_long"
+    icon = "receipt_long",
+    quickFilters = {
+        @QuickFilter(
+            id = "closed",
+            label = "Fechadas",
+            icon = "lock",
+            tone = QuickFilterTone.SUCCESS,
+            description = "Competências já homologadas e fechadas.",
+            criteria = @FilterCriterion(field = "closed", bool = true)
+        ),
+        @QuickFilter(
+            id = "open",
+            label = "Em Aberto",
+            icon = "pending",
+            tone = QuickFilterTone.WARNING,
+            description = "Competências ainda em apuração.",
+            criteria = @FilterCriterion(field = "closed", bool = false)
+        )
+    }
 )
 @ApiGroup("human-resources")
 public class PayrollViewController extends AbstractReadOnlyResourceController<
@@ -1127,6 +1149,23 @@ public class PayrollViewController extends AbstractReadOnlyResourceController<
     protected Long getResponseId(PayrollViewResponseDTO dto) {
         return dto.getId();
     }
+
+    @Override
+    @GetMapping("/{id}")
+    @Operation(summary = "Detalhes do espelho de folha")
+    @UiSurface(
+        id = "detail",
+        kind = SurfaceKind.VIEW,
+        scope = SurfaceScope.ITEM,
+        title = "Detalhes do Espelho de Folha",
+        description = "Visualização consolidada da competência selecionada.",
+        intent = "detail",
+        icon = "receipt_long",
+        order = 10
+    )
+    public ResponseEntity<RestApiResponse<PayrollViewResponseDTO>> getById(@PathVariable Long id) {
+        return super.getById(id);
+    }
 }
 ```
 
@@ -1138,9 +1177,9 @@ No baseline atual, um host novo expõe automaticamente a superfície completa de
 
 | Endpoint | Papel na plataforma |
 |---|---|
-| `GET /schemas/filtered?path={path}&operation={method}&schemaType={request\|response}` | Fonte estrutural canônica consumida por formulários, tabelas, CRUD e IA |
+| `GET /schemas/filtered?path={path}&operation={method}&schemaType={request\|response}` | Fonte estrutural canônica consumida por formulários, tabelas, CRUD e IA (use caminhos de operação reais, como `{resourcePath}/all`, `{resourcePath}/filter` ou `{resourcePath}/{id}`; o atalho `GET /{resource}/schemas` redireciona para `path={resourcePath}/all&operation=get&schemaType=response`) |
 | `GET /schemas/catalog` | Índice documental de grupos e operações (não substitui `/schemas/filtered`) |
-| `GET /schemas/domain` | Catálogo semântico de domínio e governança (`@DomainGovernance`) |
+| `GET /schemas/domain?resource={resourceKey}` (ou `?group={grupo}`) | Catálogo semântico de domínio e governança (`@DomainGovernance`) — exige exatamente um entre `resource`/`resourceKey` ou `group` (chamar sem parâmetro retorna `400`) |
 | `GET /schemas/surfaces?resource={resourceKey}` | Superfícies de UI do recurso (`list` e `detail` em todo controller canônico; `create` e `edit` apenas em recursos mutáveis; mais surfaces explícitas via `@UiSurface`) |
 | `GET /schemas/actions?resource={resourceKey}` | Comandos explícitos via `@WorkflowAction` — retorna **`404`** quando o recurso não declara nenhuma ação de workflow |
 | `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` | Capacidades operacionais efetivas de coleção e item, sem virar uma segunda fonte de verdade do schema |
@@ -1159,11 +1198,13 @@ No baseline atual, um host novo expõe automaticamente a superfície completa de
   - `AbstractBaseResourceService<E, ResponseDTO, ID, FilterDTO, CreateDTO, UpdateDTO>` (6 tipos, `ID` em 3º)
   - `AbstractResourceController<ResponseDTO, ID, FilterDTO, CreateDTO, UpdateDTO>` (5 tipos, sem `E`, `ID` em 2º)
 - **Usar DTO único para tudo** ou omitir `@Schema(description = ...)`, grupos, ícones em `snake_case`, `@UISchema(preset = ...)`, `@DomainGovernance` e `@ResourceIdentity`.
-- **Repetir campos de `@ResourceIdentity` com `quickViewVisible = true`**, declarar menos de 2 `metadataFields`, omitir `@ResourceReference` no `titleField` ou omitir `@UiSurface(id = "detail")` em `getById` — todos falham no `SemanticMetadataReviewer`.
+- **Reiniciar `@UISchema(order = 10, 20)` em cada grupo do `ResponseDTO`** — sem `@TableView`, a tabela Angular ordena colunas pelo `order` plano e embaralha campos de grupos diferentes.
+- **Repetir campos de `@ResourceIdentity` com `quickViewVisible = true`**, declarar menos de 2 `metadataFields`, omitir `@ResourceReference(..., previewSurfaceId = "detail")` no `titleField` ou omitir `@UiSurface(id = "detail")` em `getById` — todos falham no `SemanticMetadataReviewer`.
 - **Esquecer `implements GenericFilterDTO`** ou criar `FilterDTO` sem omnibox (`relations = {...}, primarySearch = true`), `@Filterable` e `@UISchema`.
 - **Esquecer `@OptionLabel` na entidade** (degradando `/options/filter` e `/options/by-ids`) ou `extends BaseResourceRepository<E, ID>` no repository.
 - **Implementar `ResourceMapper` sem `extractId`**, inverter `applyUpdate(E entity, UpdateDTO dto)` ou sobrescrever `entity.setId(...)` no update.
-- **Esquecer `praxis.stats.enabled: true` no `application.yml`** ou omitir `getResourceMapper()`, `getDatasetVersion()`, `getStatsFieldRegistry()` e `getStatsSupportConfig()` no service.
+- **Esquecer `praxis.stats.enabled: true` no `application.yml`** ou omitir `getResourceMapper()`, `getStatsFieldRegistry()` e `getStatsSupportConfig()` no service.
+- **Chamar `/schemas/filtered?path={resourcePath}&operation=get` (sem `/all`) ou `/schemas/domain` (sem `?resource=` ou `?group=`)** — o primeiro retorna `404` (não existe `GET` na raiz da coleção) e o segundo retorna `400`.
 - **Mapear colunas `CHAR(n)` no PostgreSQL** (`character(1)` / `bpchar`) com `ddl-auto: validate` como `String` sem `@JdbcTypeCode(SqlTypes.CHAR)`.
 - **Confundir o modo de resolução de `/schemas/filtered` em testes `@SpringBootTest`:** por padrão (`praxis.openapi.in-process.enabled=true` e `app.openapi.internal-base-url` vazio), `/schemas/filtered` resolve o documento OpenAPI **in-process** quando os beans WebMVC do Springdoc estão carregados. O loopback HTTP (`RANDOM_PORT` + `request.setServerPort(port)` + permissão de `/v3/api-docs/**` no `SecurityFilterChain`) só é exigido quando `app.openapi.internal-base-url` estiver configurado, quando `praxis.openapi.in-process.enabled=false` ou em fluxos que disparam captura HTTP externa.
 - **Tratar `resourceKey` como cópia cega da URL** ou criar endpoints genéricos de workflow sem `@WorkflowAction`.
@@ -1187,15 +1228,15 @@ Contratos obrigatórios por recurso:
 - @ApiGroup
 - Entidade JPA com @Id + @GeneratedValue, @Column, @OptionLabel e @DefaultSortColumn
 - BaseResourceRepository<E, ID>
-- ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>
+- ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID> (ou ResourceMapper<E, ResponseDTO, Void, Void, ID> em recursos somente leitura)
 - AbstractBaseResourceService<E, ResponseDTO, ID, FilterDTO, CreateDTO, UpdateDTO> ou AbstractReadOnlyResourceService<E, ResponseDTO, ID, FilterDTO>
 - AbstractResourceController<ResponseDTO, ID, FilterDTO, CreateDTO, UpdateDTO> ou AbstractReadOnlyResourceController<ResponseDTO, ID, FilterDTO>
 - DTOs separados: ResponseDTO, CreateDTO, UpdateDTO e FilterDTO
   - @Schema em PT-BR de domínio em todas as classes e propriedades
   - @ResourceIdentity no ResponseDTO com 2 a 3 metadataFields (e idêntico ao de @ApiResource, se repetido)
-  - @ResourceReference no campo titleField apontando para o próprio resourceKey e surfaceId="detail"
+  - @ResourceReference no campo titleField apontando para o próprio resourceKey, surfaceId="detail" e previewSurfaceId="detail"
   - quickViewVisible=true apenas em campos fora de @ResourceIdentity (zero sobreposição)
-  - @UISchema com grupos, ícones em snake_case minúsculo, presets, optionItems={@UiOption(...)} ou optionEnum (nunca options JSON legado)
+  - @UISchema com order globalmente crescente, grupos, ícones em snake_case minúsculo, presets, optionItems={@UiOption(...)} ou optionEnum (nunca options JSON legado)
   - @DomainGovernance (preferencialmente via DomainGovernancePreset + reason)
   - FilterDTO implementando GenericFilterDTO com busca ampla (primarySearch=true + relations) e @Filterable (LIKE, EQUAL, IN, BETWEEN, IN_LAST_DAYS)
 
@@ -1205,8 +1246,8 @@ Para recurso mutável, gere nesta ordem:
 3. Repository (extends BaseResourceRepository<E, ID>)
 4. DTOs (ResponseDTO, CreateDTO, UpdateDTO, FilterDTO)
 5. Mapper (implements ResourceMapper<E, ResponseDTO, CreateDTO, UpdateDTO, ID>)
-6. Service (com getResourceMapper(), getDatasetVersion(), getStatsFieldRegistry() e getStatsSupportConfig())
-7. Controller (com getService(), getResponseId() e override de getById anotado com @UiSurface(id="detail", kind=SurfaceKind.VIEW, scope=SurfaceScope.ITEM, ...))
+6. Service (com getResourceMapper(), getStatsFieldRegistry() e getStatsSupportConfig())
+7. Controller (com getService(), getResponseId() e override de getById anotado com @GetMapping("/{id}"), @Operation(...) e @UiSurface(id="detail", kind=SurfaceKind.VIEW, scope=SurfaceScope.ITEM, ...))
 
 Entrega esperada:
 - arquivos completos, imports corretos (org.praxisplatform.uischema.*) e código compilável na primeira tentativa
@@ -1219,11 +1260,11 @@ Entrega esperada:
 
 Antes de concluir a aplicação nova, valide cada item:
 
-- [ ] Testes unitários e de metadados passando sem banco (`mvn test` com `SemanticMetadataReviewer` reportando zero erros no controller, `ResponseDTO` e `FilterDTO`)
+- [ ] Testes unitários e de metadados passando sem banco (`mvn test` com `SemanticMetadataReviewer` e `PraxisExpressionStaticValidator` reportando zero erros no controller, `ResponseDTO` e `FilterDTO`)
 - [ ] Testes de integração validados contra PostgreSQL real com `ddl-auto: validate` (sem substituir por H2)
 - [ ] `GET /v3/api-docs/{grupo}` publicando OpenAPI 3.0 válido
-- [ ] `GET /schemas/filtered?path={resourcePath}&operation=get&schemaType=response` retornando `x-ui` completo
-- [ ] `GET /schemas/catalog` e `GET /schemas/domain` respondendo com o recurso registrado
+- [ ] `GET /schemas/filtered?path={resourcePath}/all&operation=get&schemaType=response` (e `path={resourcePath}/filter&operation=post&schemaType=request` para o `FilterDTO`) retornando `x-ui` completo
+- [ ] `GET /schemas/catalog` e `GET /schemas/domain?resource={resourceKey}` respondendo com o recurso registrado
 - [ ] `GET /schemas/surfaces?resource={resourceKey}` publicando `list`, `detail` (e `create`/`edit` quando mutável)
 - [ ] `GET /schemas/actions?resource={resourceKey}` retornando ações declaradas (ou `404` quando não houver `@WorkflowAction`)
 - [ ] `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` coerentes com o contrato do controller
