@@ -18,6 +18,7 @@ Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre
 | Escolher entre recurso somente leitura, escrita parcial ou CRUD completo | [Variante somente leitura e escada de herança](#variante-somente-leitura-e-escada-de-herança) |
 | Conferir a superfície de discovery e evitar erros clássicos de LLM | [Discovery que a aplicação nova deve publicar](#discovery-que-a-aplicação-nova-deve-publicar) |
 | Usar um prompt pronto e o checklist de validação final | [Prompt recomendado para IA](#prompt-recomendado-para-ia) |
+| Descobrir os recursos avançados da plataforma após o bootstrap (`PATCH`, CEP/fórmulas, bulk, etc.) | [Para onde ir depois do bootstrap](#para-onde-ir-depois-do-bootstrap) |
 
 ---
 
@@ -1378,6 +1379,28 @@ Antes de concluir a aplicação nova, valide cada item:
 - [ ] `GET /praxis/cockpit` acessível no ambiente de desenvolvimento
 - [ ] `@Valid` rejeitando payloads inválidos com erro estruturado `400` e `POST` persistindo registro com geração automática de `id`
 - [ ] Controller, service, mapper e repository compilando sem stubs nem classes legadas fora do baseline
+
+---
+
+## Para onde ir depois do bootstrap
+
+Este guia cobre apenas a **fundação mínima compilável** de uma aplicação nova. Assim que o primeiro recurso estiver de pé, a plataforma Praxis já entrega prontas diversas capacidades corporativas avançadas — consulte o guia correspondente conforme a necessidade do seu domínio:
+
+| Quando você precisar de... | Recurso da plataforma | Onde aprofundar |
+|---|---|---|
+| **Enriquecer OpenAPI, RAG e `@UiSurface` no controller** | Sobrescrita segura de endpoints herdados + redação semântica | [Guia 06](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md) e [Guia 07](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) |
+| **Atualização parcial do recurso (`PATCH`)** (ex.: alterar só endereço ou dados bancários com DTO focado) | `@ResourceIntent` + `@UiSurface(kind = PARTIAL_FORM)` | [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) e [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) |
+| **Fórmulas e preenchimento reativo no formulário** (ex.: digitar CEP e buscar endereço automaticamente ou calcular campos derivados) | `@ReactiveDetermination` + endpoint declarativo de determinação | [Especificação de Reactive Determinations](../spec/reactive-determinations.md) e [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md) |
+| **Operações em lote nos 3 modos** (edição em massa, ações em lote e confirmação governada) | `@BulkEditable`, `@BulkResourceOperations` e `@BulkOperation` | [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md) |
+| **Duplicação assistida não persistente** ("copiar para novo rascunho" antes de salvar) | `AbstractDuplicateDraftResourceController` + `POST /{id}/duplicate-draft` | [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md) |
+| **Comandos de negócio com transição de estado e concorrência otimista** | `@WorkflowAction`, `@Version`, `If-Match` e `Idempotency-Key` | [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) e [Core Resource Service](CORE-RESOURCE-SERVICE.md) |
+| **Disponibilidade contextual por estado, permissão ou política** | `ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule` e `SurfaceAvailabilityRule` | [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md) |
+| **Regras de negócio governadas e validação de admissão de escrita** | `praxis-rules-engine` e `ResourceMutationAdmission` | [Ponte de Regras Governadas](GOVERNED-RULE-BRIDGE.md) e [Admissão de Mutações](RESOURCE-MUTATION-ADMISSION.md) |
+| **Quick View 360° e projeções executivas de leitura** | `@ResourceReference`, `previewSurfaceId` e `/{id}/surfaces/{surfaceId}/summary` | [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) |
+| **Opções, lookups ricos e catálogos externos não JPA** | `OptionSourceDescriptor`, `EntityLookupDescriptor` e `OptionSourceProvider` | [Endpoint de Opções](OPTIONS-ENDPOINT.md) e [OptionSourceProvider SPI](OPTION-SOURCE-PROVIDER-SPI.md) |
+| **Exportação governada de coleções (`CSV`, `JSON`, `Excel`)** | `POST /export` + `CollectionExportExecutor` | [Exportação de Coleções](COLLECTION-EXPORT.md) |
+| **Analytics, receitas verificadas e inteligência estatística** | `@UiAnalytics`, `StatsFieldRegistry` e `@VerifiedAnalyticalRecipe` | [Receitas Analíticas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md) |
+| **Campos customizados multi-tenant (JSONB) e fatos de domínio** | `@CustomFields` e `@ResourceFact` | [Campos Customizados e Fatos de Domínio](../spec/custom-fields-and-resource-facts.md) |
 
 ---
 
