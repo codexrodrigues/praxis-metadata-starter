@@ -244,6 +244,10 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
                 && lookup.hasOperation(basePath + "/stats/simulation", "post"));
         capabilities.put("statsCounterfactual", structural.statsCounterfactual()
                 && lookup.hasOperation(basePath + "/stats/counterfactual", "post"));
+        capabilities.put("statsHierarchy", structural.statsHierarchy()
+                && lookup.hasOperation(basePath + "/stats/hierarchy", "post"));
+        capabilities.put("statsFlow", structural.statsFlow()
+                && lookup.hasOperation(basePath + "/stats/flow", "post"));
         return Map.copyOf(capabilities);
     }
 
@@ -426,6 +430,20 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
                 basePath + "/stats/counterfactual",
                 "stats-counterfactual",
                 structural.statsCounterfactual()
+        ));
+        operations.put("statsHierarchy", collectionPostOperation(
+                "statsHierarchy",
+                pathsNode,
+                basePath + "/stats/hierarchy",
+                "stats-hierarchy",
+                structural.statsHierarchy()
+        ));
+        operations.put("statsFlow", collectionPostOperation(
+                "statsFlow",
+                pathsNode,
+                basePath + "/stats/flow",
+                "stats-flow",
+                structural.statsFlow()
         ));
         return Map.copyOf(operations);
     }

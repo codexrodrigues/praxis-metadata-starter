@@ -5,6 +5,10 @@ import org.praxisplatform.uischema.action.ActionCatalogNotFoundException;
 import org.praxisplatform.uischema.action.ActionCatalogResponse;
 import org.praxisplatform.uischema.action.ActionCatalogService;
 import org.praxisplatform.uischema.action.ActionScope;
+import org.praxisplatform.uischema.analytics.ResolvedVerifiedAnalyticalRecipe;
+import org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeAuthorizationFilter;
+import org.praxisplatform.uischema.annotation.AnalyticsOperation;
+import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.praxisplatform.uischema.exporting.CollectionExportCapability;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentReaders;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
@@ -45,6 +49,7 @@ public class DefaultCapabilityService implements CapabilityService {
     private final ResourceStructuralCapabilityResolver structuralCapabilityResolver;
     private final java.util.function.Supplier<org.praxisplatform.uischema.bulk.BulkOperationLifecycle> bulkLifecycle;
     private final java.util.function.Supplier<org.praxisplatform.uischema.bulk.BulkCapabilityContractProvider> bulkContractProvider;
+    private final java.util.function.Supplier<VerifiedAnalyticalRecipeAuthorizationFilter> verifiedRecipeAuthzFilter;
 
     public DefaultCapabilityService(
             CanonicalCapabilityResolver canonicalCapabilityResolver,
@@ -115,8 +120,23 @@ public class DefaultCapabilityService implements CapabilityService {
             ResourceStructuralCapabilityResolver structuralCapabilityResolver,
             java.util.function.Supplier<org.praxisplatform.uischema.bulk.BulkOperationLifecycle> bulkLifecycle,
             java.util.function.Supplier<org.praxisplatform.uischema.bulk.BulkCapabilityContractProvider> bulkContractProvider) {
+        this(canonicalCapabilityResolver, surfaceCatalogService, actionCatalogService, openApiDocumentService,
+                resourceOperationAvailabilityProvider, resourceStateSnapshotProvider, structuralCapabilityResolver,
+                bulkLifecycle, bulkContractProvider, () -> null);
+    }
+
+    public DefaultCapabilityService(CanonicalCapabilityResolver canonicalCapabilityResolver,
+            SurfaceCatalogService surfaceCatalogService, ActionCatalogService actionCatalogService,
+            OpenApiDocumentService openApiDocumentService,
+            ResourceOperationAvailabilityProvider resourceOperationAvailabilityProvider,
+            ResourceStateSnapshotProvider resourceStateSnapshotProvider,
+            ResourceStructuralCapabilityResolver structuralCapabilityResolver,
+            java.util.function.Supplier<org.praxisplatform.uischema.bulk.BulkOperationLifecycle> bulkLifecycle,
+            java.util.function.Supplier<org.praxisplatform.uischema.bulk.BulkCapabilityContractProvider> bulkContractProvider,
+            java.util.function.Supplier<VerifiedAnalyticalRecipeAuthorizationFilter> verifiedRecipeAuthzFilter) {
         this.bulkLifecycle = java.util.Objects.requireNonNull(bulkLifecycle, "bulkLifecycle");
         this.bulkContractProvider = java.util.Objects.requireNonNull(bulkContractProvider, "bulkContractProvider");
+        this.verifiedRecipeAuthzFilter = verifiedRecipeAuthzFilter == null ? () -> null : verifiedRecipeAuthzFilter;
         this.canonicalCapabilityResolver = canonicalCapabilityResolver;
         this.surfaceCatalogService = surfaceCatalogService;
         this.actionCatalogService = actionCatalogService;
@@ -385,8 +405,9 @@ public class DefaultCapabilityService implements CapabilityService {
                         StatsCapability.DEFAULT_MAX_IN_MEMORY_SAMPLE_ROWS
                 )
         );
-        return snapshot.withOperations(applyCollectionAvailability(
+        CapabilitySnapshot withAvailability = snapshot.withOperations(applyCollectionAvailability(
                 withBulkOperations(snapshot.operations(), bulkContracts), resourceKey, resourcePath));
+        return enrichSnapshotWithVerifiedRecipes(withAvailability);
     }
 
     @Override
@@ -575,9 +596,70 @@ public class DefaultCapabilityService implements CapabilityService {
                             StatsCapability.DEFAULT_MAX_IN_MEMORY_SAMPLE_ROWS
                     )
             );
-            return snapshot.withOperations(applyItemAvailability(withBulkOperations(snapshot.operations(), bulkContracts),
+            CapabilitySnapshot withAvailability = snapshot.withOperations(applyItemAvailability(withBulkOperations(snapshot.operations(), bulkContracts),
                     resourceKey, resourcePath, resourceId, stateSnapshot));
+            return enrichSnapshotWithVerifiedRecipes(withAvailability);
         }
+    }
+
+    private CapabilitySnapshot enrichSnapshotWithVerifiedRecipes(CapabilitySnapshot snapshot) {
+        if (snapshot == null || structuralCapabilityResolver == null) {
+            return snapshot;
+        }
+        AbstractResourceQueryController<?, ?, ?> controller =
+                structuralCapabilityResolver.resolveController(snapshot.resourcePath()).orElse(null);
+        if (controller == null) {
+            return snapshot;
+        }
+        List<ResolvedVerifiedAnalyticalRecipe> candidates = controller.resolveVerifiedAnalyticalRecipesForDiscovery();
+        if (candidates == null || candidates.isEmpty()) {
+            return snapshot;
+        }
+        Map<String, CapabilityOperation> ops = snapshot.operations();
+        List<ResolvedVerifiedAnalyticalRecipe> operationAvailable = candidates.stream()
+                .filter(recipe -> isRecipeOperationAllowed(ops, recipe.operation()))
+                .toList();
+        if (operationAvailable.isEmpty()) {
+            return snapshot;
+        }
+        VerifiedAnalyticalRecipeAuthorizationFilter authzFilter = verifiedRecipeAuthzFilter.get();
+        List<ResolvedVerifiedAnalyticalRecipe> authorized = authzFilter == null
+                ? operationAvailable
+                : authzFilter.filterAuthorizedRecipes(controller, snapshot.resourceKey(), snapshot.resourcePath(), operationAvailable);
+        if (authorized == null || authorized.isEmpty()) {
+            return snapshot;
+        }
+        List<Map<String, Object>> metadataMaps = authorized.stream()
+                .map(ResolvedVerifiedAnalyticalRecipe::toMetadataMap)
+                .toList();
+        return snapshot.withStats(snapshot.stats().withVerifiedRecipes(metadataMaps));
+    }
+
+    private static boolean isRecipeOperationAllowed(
+            Map<String, CapabilityOperation> operations,
+            AnalyticsOperation operation
+    ) {
+        if (operations == null || operations.isEmpty()) {
+            return false;
+        }
+        String operationId = switch (operation == null ? AnalyticsOperation.GROUP_BY : operation) {
+            case GROUP_BY -> "statsGroupBy";
+            case TIMESERIES -> "statsTimeSeries";
+            case DISTRIBUTION -> "statsDistribution";
+            case COMPARISON -> "statsComparison";
+            case INFERENCE -> "statsInference";
+            case ANOMALIES -> "statsAnomalies";
+            case SIMULATION -> "statsSimulation";
+            case COUNTERFACTUAL -> "statsCounterfactual";
+            case HIERARCHY -> "statsHierarchy";
+            case FLOW -> "statsFlow";
+        };
+        CapabilityOperation capabilityOp = operations.get(operationId);
+        if (capabilityOp == null || !capabilityOp.supported()) {
+            return false;
+        }
+        AvailabilityDecision decision = capabilityOp.availability();
+        return decision == null || decision.allowed();
     }
 
     private Map<String, CapabilityOperation> withBulkOperations(Map<String, CapabilityOperation> ordinary,
@@ -617,6 +699,11 @@ public class DefaultCapabilityService implements CapabilityService {
                 && effective.anomaly() != StatsSupportMode.DISABLED;
         boolean supportsSimulation = effective.simulation() != StatsSupportMode.DISABLED;
         boolean supportsCounterfactual = effective.counterfactual() != StatsSupportMode.DISABLED;
+        long groupByEligibleCount = registry.descriptors().stream()
+                .filter(StatsFieldDescriptorPredicates::groupBy)
+                .count();
+        boolean supportsHierarchy = effective.hierarchy() != StatsSupportMode.DISABLED && groupByEligibleCount >= 2;
+        boolean supportsFlow = effective.flow() != StatsSupportMode.DISABLED && groupByEligibleCount >= 2;
         canonicalOperations.computeIfPresent("statsGroupBy", (key, present) -> present && supportsGroupBy);
         canonicalOperations.computeIfPresent("statsTimeSeries", (key, present) -> present && supportsTimeSeries);
         canonicalOperations.computeIfPresent("statsDistribution", (key, present) -> present && supportsDistribution);
@@ -625,6 +712,8 @@ public class DefaultCapabilityService implements CapabilityService {
         canonicalOperations.computeIfPresent("statsAnomalies", (key, present) -> present && supportsAnomalies);
         canonicalOperations.computeIfPresent("statsSimulation", (key, present) -> present && supportsSimulation);
         canonicalOperations.computeIfPresent("statsCounterfactual", (key, present) -> present && supportsCounterfactual);
+        canonicalOperations.computeIfPresent("statsHierarchy", (key, present) -> present && supportsHierarchy);
+        canonicalOperations.computeIfPresent("statsFlow", (key, present) -> present && supportsFlow);
     }
 
     // Only structural resolvers run inside the photograph. Host rules and state loading run

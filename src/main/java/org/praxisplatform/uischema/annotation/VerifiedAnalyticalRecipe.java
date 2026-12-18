@@ -117,4 +117,10 @@ public @interface VerifiedAnalyticalRecipe {
 
     /** Display priority order among recipes of the same resource. */
     int order() default 0;
+
+    /** Optional preferred chart type presentation hint (e.g. {@code "donut"}, {@code "sunburst"}, {@code "sankey"}). */
+    String preferredChartType() default "";
+
+    /** Optional declarative KPI presentation hint mirrored into {@code kpiHint}. */
+    AnalyticalRecipeKpiHint kpiHint() default @AnalyticalRecipeKpiHint;
 }

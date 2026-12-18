@@ -43,8 +43,10 @@ class FieldConfigPropertiesSchemaParityTest {
     private static final Set<String> SCHEMA_LEVEL_KEYS = Set.of(
             FieldConfigProperties.FORM_LAYOUT.getValue(),
             FieldConfigProperties.PROGRESSION.getValue(),
+            FieldConfigProperties.RELATIONSHIP_GRAPH.getValue(),
             FieldConfigProperties.SCHEDULE.getValue(),
-            FieldConfigProperties.TIMELINE.getValue()
+            FieldConfigProperties.TIMELINE.getValue(),
+            FieldConfigProperties.TIMELINE_LANES.getValue()
     );
 
     private final ObjectMapper objectMapper = new ObjectMapper();

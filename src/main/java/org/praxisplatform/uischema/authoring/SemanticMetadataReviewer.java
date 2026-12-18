@@ -5648,6 +5648,103 @@ public class SemanticMetadataReviewer {
             validateVisualizerField(targetType, "@ResourceSchedule", "allocatedField", schedule.allocatedField(), allPropertyNames, issues);
             validateVisualizerField(targetType, "@ResourceSchedule", "statusField", schedule.statusField(), allPropertyNames, issues);
         }
+        var timelineLanes = findTypeAnnotation(targetType, org.praxisplatform.uischema.annotation.ResourceTimelineLanes.class);
+        if (timelineLanes != null) {
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "laneKeyField", timelineLanes.laneKeyField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "laneLabelField", timelineLanes.laneLabelField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "groupField", timelineLanes.groupField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "titleField", timelineLanes.titleField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "subtitleField", timelineLanes.subtitleField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "startDateField", timelineLanes.startDateField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "endDateField", timelineLanes.endDateField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "kindField", timelineLanes.kindField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "statusField", timelineLanes.statusField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "categoryField", timelineLanes.categoryField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "toneField", timelineLanes.toneField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "iconField", timelineLanes.iconField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "badgeField", timelineLanes.badgeField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "referenceDateField", timelineLanes.referenceDateField(), allPropertyNames, issues);
+            validateVisualizerField(targetType, "@ResourceTimelineLanes", "mutuallyExclusiveGroupField", timelineLanes.mutuallyExclusiveGroupField(), allPropertyNames, issues);
+            String policy = normalize(timelineLanes.openEndedPolicy());
+            if (!policy.isBlank() && !Set.of("project-to-reference", "cap-at-today", "open-cap").contains(policy)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "resource-visualizer-enum-invalid",
+                        targetType.getName(),
+                        "openEndedPolicy",
+                        "@ResourceTimelineLanes(openEndedPolicy='" + policy + "') must be one of project-to-reference, cap-at-today, open-cap."
+                ));
+            }
+        }
+        var graph = findTypeAnnotation(targetType, org.praxisplatform.uischema.annotation.ResourceRelationshipGraph.class);
+        if (graph != null) {
+            boolean hasNestedCollections = !normalize(graph.nodesPath()).isBlank() || !normalize(graph.edgesPath()).isBlank();
+            validateVisualizerPathRoot(targetType, "@ResourceRelationshipGraph", "nodesPath", graph.nodesPath(), allPropertyNames, issues);
+            validateVisualizerPathRoot(targetType, "@ResourceRelationshipGraph", "edgesPath", graph.edgesPath(), allPropertyNames, issues);
+            validateVisualizerPathRoot(targetType, "@ResourceRelationshipGraph", "groupsPath", graph.groupsPath(), allPropertyNames, issues);
+            validateVisualizerPathRoot(targetType, "@ResourceRelationshipGraph", "sourcesPath", graph.sourcesPath(), allPropertyNames, issues);
+            if (!hasNestedCollections) {
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "nodeIdField", graph.nodeIdField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "nodeTypeField", graph.nodeTypeField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "nodeLabelField", graph.nodeLabelField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "nodeSubtitleField", graph.nodeSubtitleField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "nodeStatusField", graph.nodeStatusField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "nodeGroupIdField", graph.nodeGroupIdField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeIdField", graph.edgeIdField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeSourceField", graph.edgeSourceField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeTargetField", graph.edgeTargetField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeRelationField", graph.edgeRelationField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeLabelField", graph.edgeLabelField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeEvidenceField", graph.edgeEvidenceField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeTimestampField", graph.edgeTimestampField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeConfidenceField", graph.edgeConfidenceField(), allPropertyNames, issues);
+                validateVisualizerField(targetType, "@ResourceRelationshipGraph", "edgeSourceRefsField", graph.edgeSourceRefsField(), allPropertyNames, issues);
+            }
+            String algorithm = normalize(graph.defaultAlgorithm());
+            if (!algorithm.isBlank() && !Set.of("layered-dag", "ego-radial", "force-spring").contains(algorithm)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "resource-visualizer-enum-invalid",
+                        targetType.getName(),
+                        "defaultAlgorithm",
+                        "@ResourceRelationshipGraph(defaultAlgorithm='" + algorithm + "') must be one of layered-dag, ego-radial, force-spring."
+                ));
+            }
+            String orientation = normalize(graph.defaultOrientation());
+            if (!orientation.isBlank() && !Set.of("LR", "TB").contains(orientation)) {
+                issues.add(new SemanticMetadataReviewIssue(
+                        SemanticMetadataIssueSeverity.ERROR,
+                        "resource-visualizer-enum-invalid",
+                        targetType.getName(),
+                        "defaultOrientation",
+                        "@ResourceRelationshipGraph(defaultOrientation='" + orientation + "') must be LR or TB."
+                ));
+            }
+        }
+    }
+
+    private void validateVisualizerPathRoot(
+            Class<?> targetType,
+            String annotationName,
+            String attrName,
+            String rawPath,
+            Set<String> allPropertyNames,
+            List<SemanticMetadataReviewIssue> issues
+    ) {
+        String normalized = normalize(rawPath);
+        if (normalized.isBlank()) {
+            return;
+        }
+        String rootSegment = normalized.contains(".") ? normalized.substring(0, normalized.indexOf('.')) : normalized;
+        if (!allPropertyNames.contains(rootSegment)) {
+            issues.add(new SemanticMetadataReviewIssue(
+                    SemanticMetadataIssueSeverity.ERROR,
+                    "resource-visualizer-field-unknown",
+                    targetType.getName(),
+                    rootSegment,
+                    annotationName + "(" + attrName + "='" + normalized + "') references unknown root DTO property '" + rootSegment + "'."
+            ));
+        }
     }
 
     private void validateVisualizerField(

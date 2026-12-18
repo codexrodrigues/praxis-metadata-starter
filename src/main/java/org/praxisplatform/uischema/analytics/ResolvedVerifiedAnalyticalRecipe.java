@@ -50,8 +50,76 @@ public record ResolvedVerifiedAnalyticalRecipe(
         String version,
         int order,
         String provenanceDigest,
-        VerifiedAnalyticalRecipeDescriptor.KpiHint kpiHint
+        VerifiedAnalyticalRecipeDescriptor.KpiHint kpiHint,
+        String preferredChartType
 ) {
+
+    public ResolvedVerifiedAnalyticalRecipe(
+            String id,
+            String title,
+            String description,
+            String intent,
+            String resourceKey,
+            String resourcePath,
+            String endpointPath,
+            AnalyticsOperation operation,
+            String field,
+            List<VerifiedAnalyticalRecipeDescriptor.DimensionSpec> dimensions,
+            List<VerifiedAnalyticalRecipeDescriptor.MetricSpec> metrics,
+            StatsBucketOrder orderBy,
+            int limit,
+            TimeSeriesGranularity granularity,
+            boolean fillGaps,
+            DistributionMode distributionMode,
+            Integer bucketCount,
+            BigDecimal bucketSize,
+            String timezone,
+            String periodField,
+            ComparisonPeriodPreset periodPreset,
+            ComparisonPeriodMode periodMode,
+            Map<String, Object> lockedFilters,
+            List<VerifiedAnalyticalRecipeDescriptor.ParameterSpec> adjustableParams,
+            AnalyticalRecipeGovernanceTier governanceTier,
+            List<String> domainTags,
+            String version,
+            int order,
+            String provenanceDigest,
+            VerifiedAnalyticalRecipeDescriptor.KpiHint kpiHint
+    ) {
+        this(
+                id,
+                title,
+                description,
+                intent,
+                resourceKey,
+                resourcePath,
+                endpointPath,
+                operation,
+                field,
+                dimensions,
+                metrics,
+                orderBy,
+                limit,
+                granularity,
+                fillGaps,
+                distributionMode,
+                bucketCount,
+                bucketSize,
+                timezone,
+                periodField,
+                periodPreset,
+                periodMode,
+                lockedFilters,
+                adjustableParams,
+                governanceTier,
+                domainTags,
+                version,
+                order,
+                provenanceDigest,
+                kpiHint,
+                null
+        );
+    }
 
     public ResolvedVerifiedAnalyticalRecipe(
             String id,
@@ -246,6 +314,9 @@ public record ResolvedVerifiedAnalyticalRecipe(
         }
         payload.put("version", version);
         payload.put("provenanceDigest", provenanceDigest);
+        if (hasText(preferredChartType)) {
+            payload.put("preferredChartType", preferredChartType.trim());
+        }
         if (kpiHint != null) {
             Map<String, Object> hintMap = new LinkedHashMap<>();
             if (hasText(kpiHint.polarity())) {

@@ -46,7 +46,9 @@ public record StatsSupportConfig(
         StatsSupportMode inference,
         StatsSupportMode anomaly,
         StatsSupportMode simulation,
-        StatsSupportMode counterfactual
+        StatsSupportMode counterfactual,
+        StatsSupportMode hierarchy,
+        StatsSupportMode flow
 ) {
 
     public StatsSupportConfig {
@@ -58,6 +60,35 @@ public record StatsSupportConfig(
         anomaly = anomaly == null ? StatsSupportMode.DISABLED : anomaly;
         simulation = simulation == null ? StatsSupportMode.DISABLED : simulation;
         counterfactual = counterfactual == null ? StatsSupportMode.DISABLED : counterfactual;
+        hierarchy = hierarchy == null ? StatsSupportMode.DISABLED : hierarchy;
+        flow = flow == null ? StatsSupportMode.DISABLED : flow;
+    }
+
+    /**
+     * Construtor retrocompativel de 8 eixos (preserva {@code hierarchy=DISABLED} e {@code flow=DISABLED}).
+     */
+    public StatsSupportConfig(
+            StatsSupportMode groupBy,
+            StatsSupportMode timeSeries,
+            StatsSupportMode distribution,
+            StatsSupportMode comparison,
+            StatsSupportMode inference,
+            StatsSupportMode anomaly,
+            StatsSupportMode simulation,
+            StatsSupportMode counterfactual
+    ) {
+        this(
+                groupBy,
+                timeSeries,
+                distribution,
+                comparison,
+                inference,
+                anomaly,
+                simulation,
+                counterfactual,
+                StatsSupportMode.DISABLED,
+                StatsSupportMode.DISABLED
+        );
     }
 
     /**
@@ -127,6 +158,8 @@ public record StatsSupportConfig(
         private StatsSupportMode anomaly;
         private StatsSupportMode simulation;
         private StatsSupportMode counterfactual;
+        private StatsSupportMode hierarchy;
+        private StatsSupportMode flow;
 
         private Builder(StatsSupportConfig source) {
             StatsSupportConfig normalized = source == null ? defaults() : source;
@@ -138,6 +171,8 @@ public record StatsSupportConfig(
             this.anomaly = normalized.anomaly();
             this.simulation = normalized.simulation();
             this.counterfactual = normalized.counterfactual();
+            this.hierarchy = normalized.hierarchy();
+            this.flow = normalized.flow();
         }
 
         public Builder groupBy(StatsSupportMode groupBy) {
@@ -180,6 +215,16 @@ public record StatsSupportConfig(
             return this;
         }
 
+        public Builder hierarchy(StatsSupportMode hierarchy) {
+            this.hierarchy = Objects.requireNonNull(hierarchy, "hierarchy must not be null");
+            return this;
+        }
+
+        public Builder flow(StatsSupportMode flow) {
+            this.flow = Objects.requireNonNull(flow, "flow must not be null");
+            return this;
+        }
+
         public StatsSupportConfig build() {
             return new StatsSupportConfig(
                     groupBy,
@@ -189,7 +234,9 @@ public record StatsSupportConfig(
                     inference,
                     anomaly,
                     simulation,
-                    counterfactual
+                    counterfactual,
+                    hierarchy,
+                    flow
             );
         }
     }

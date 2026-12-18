@@ -43,6 +43,7 @@ import org.praxisplatform.uischema.stats.ComparisonPeriodMode;
 import org.praxisplatform.uischema.stats.ComparisonPeriodResolver;
 import org.praxisplatform.uischema.stats.StatsBucketOrder;
 import org.praxisplatform.uischema.stats.StatsCapability;
+import org.praxisplatform.uischema.stats.StatsMetric;
 import org.praxisplatform.uischema.stats.dto.ComparisonBucket;
 import org.praxisplatform.uischema.stats.dto.ComparisonMetricValue;
 import org.praxisplatform.uischema.stats.dto.ComparisonPeriodRequest;
@@ -53,13 +54,20 @@ import org.praxisplatform.uischema.stats.dto.GroupByBucket;
 import org.praxisplatform.uischema.stats.dto.ResolvedComparisonPeriod;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.FlowStatsMode;
+import org.praxisplatform.uischema.stats.dto.FlowStatsRequest;
+import org.praxisplatform.uischema.stats.dto.FlowStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsMode;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsRequest;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsResponse;
 import org.praxisplatform.uischema.stats.dto.StatsMetricRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
 import org.praxisplatform.uischema.stats.service.ResolvedStatsDimension;
 import org.praxisplatform.uischema.stats.service.ResolvedStatsMetric;
+import org.praxisplatform.uischema.stats.service.StatsDisclosureControlSupport;
 import org.praxisplatform.intelligence.contracts.error.IntelligenceErrorCode;
 import org.praxisplatform.intelligence.contracts.error.IntelligenceExecutionException;
 import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanRequest;
@@ -173,7 +181,9 @@ public abstract class AbstractBaseQueryResourceService<
             boolean overridesInference,
             boolean overridesAnomaly,
             boolean overridesSimulation,
-            boolean overridesCounterfactual
+            boolean overridesCounterfactual,
+            boolean overridesHierarchy,
+            boolean overridesFlow
     ) {}
 
     private static final ClassValue<StatsSupportOverrideProfile> STATS_SUPPORT_OVERRIDE_PROFILES =
@@ -189,6 +199,8 @@ public abstract class AbstractBaseQueryResourceService<
                     boolean overridesAnomaly = false;
                     boolean overridesSimulation = false;
                     boolean overridesCounterfactual = false;
+                    boolean overridesHierarchy = false;
+                    boolean overridesFlow = false;
                     for (Class<?> current = type;
                             current != null
                                     && current != AbstractBaseQueryResourceService.class
@@ -211,6 +223,8 @@ public abstract class AbstractBaseQueryResourceService<
                                 case "getAnomalyStatsSupportMode" -> overridesAnomaly = true;
                                 case "getSimulationStatsSupportMode" -> overridesSimulation = true;
                                 case "getCounterfactualStatsSupportMode" -> overridesCounterfactual = true;
+                                case "getHierarchyStatsSupportMode" -> overridesHierarchy = true;
+                                case "getFlowStatsSupportMode" -> overridesFlow = true;
                                 default -> {
                                 }
                             }
@@ -225,7 +239,9 @@ public abstract class AbstractBaseQueryResourceService<
                             overridesInference,
                             overridesAnomaly,
                             overridesSimulation,
-                            overridesCounterfactual
+                            overridesCounterfactual,
+                            overridesHierarchy,
+                            overridesFlow
                     );
                 }
             };
@@ -313,6 +329,15 @@ public abstract class AbstractBaseQueryResourceService<
                 && counterfactualSupportMode != StatsSupportMode.DISABLED
                 && ((cfOrchestrator != null && cfOrchestrator.isRuleValidatorReady(cfValidator))
                         || (intelligenceExecutor != null && cfValidator != null));
+        long groupByEligibleCount = registry.descriptors().stream()
+                .filter(StatsFieldDescriptor::groupByEligible)
+                .count();
+        boolean hierarchy = statsInfrastructure
+                && statsConfig.hierarchy() != StatsSupportMode.DISABLED
+                && groupByEligibleCount >= 2;
+        boolean flow = statsInfrastructure
+                && statsConfig.flow() != StatsSupportMode.DISABLED
+                && groupByEligibleCount >= 2;
         boolean export = supportsCollectionExport();
         StatsSupportConfig effectiveCapabilityConfig = new StatsSupportConfig(
                 groupBy ? StatsSupportMode.AUTO : StatsSupportMode.DISABLED,
@@ -322,7 +347,9 @@ public abstract class AbstractBaseQueryResourceService<
                 inference ? inferenceSupportMode : StatsSupportMode.DISABLED,
                 anomalies ? anomalySupportMode : StatsSupportMode.DISABLED,
                 simulation ? simulationSupportMode : StatsSupportMode.DISABLED,
-                counterfactual ? counterfactualSupportMode : StatsSupportMode.DISABLED
+                counterfactual ? counterfactualSupportMode : StatsSupportMode.DISABLED,
+                hierarchy ? statsConfig.hierarchy() : StatsSupportMode.DISABLED,
+                flow ? statsConfig.flow() : StatsSupportMode.DISABLED
         );
         return new ResourceStructuralCapabilities(
                 true,
@@ -335,6 +362,8 @@ public abstract class AbstractBaseQueryResourceService<
                 anomalies,
                 simulation,
                 counterfactual,
+                hierarchy,
+                flow,
                 export,
                 BaseResourceQueryService.super.getStructuralCapabilities().duplicateDraft(),
                 supportsCursorPagination(),
@@ -420,6 +449,12 @@ public abstract class AbstractBaseQueryResourceService<
         StatsSupportMode counterfactual = profile.overridesCounterfactual()
                 ? nonNullMode(getCounterfactualStatsSupportMode(), StatsSupportMode.DISABLED)
                 : StatsSupportMode.DISABLED;
+        StatsSupportMode hierarchy = profile.overridesHierarchy()
+                ? nonNullMode(getHierarchyStatsSupportMode(), StatsSupportMode.DISABLED)
+                : StatsSupportMode.DISABLED;
+        StatsSupportMode flow = profile.overridesFlow()
+                ? nonNullMode(getFlowStatsSupportMode(), StatsSupportMode.DISABLED)
+                : StatsSupportMode.DISABLED;
         return new StatsSupportConfig(
                 groupBy,
                 timeSeries,
@@ -428,7 +463,9 @@ public abstract class AbstractBaseQueryResourceService<
                 inference,
                 anomaly,
                 simulation,
-                counterfactual
+                counterfactual,
+                hierarchy,
+                flow
         );
     }
 
@@ -2236,6 +2273,162 @@ public abstract class AbstractBaseQueryResourceService<
         return enrichGroupByLabels(response, dimensions);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public HierarchyStatsResponse hierarchyStats(HierarchyStatsRequest<FilterDTO> request) {
+        StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
+        if (!properties.enabled() || statsQueryExecutor == null || statsEligibility == null) {
+            throw new UnsupportedOperationException("Hierarchy stats not implemented");
+        }
+        StatsFieldRegistry effectiveRegistry = resolveEffectiveStatsFieldRegistry();
+        StatsSupportConfig statsConfig = resolveStatsSupportConfig(effectiveRegistry);
+        if (statsConfig.hierarchy() == StatsSupportMode.DISABLED || effectiveRegistry.descriptors().isEmpty()) {
+            throw new UnsupportedOperationException("Hierarchy stats not implemented");
+        }
+        if (request == null) {
+            throw new IllegalArgumentException("Hierarchy stats request must not be null");
+        }
+
+        HierarchyStatsMode mode = request.effectiveMode();
+        List<StatsFieldDescriptor> dimensionDescriptors = new ArrayList<>();
+        StatsFieldDescriptor idDescriptor = null;
+        StatsFieldDescriptor parentDescriptor = null;
+        if (mode == HierarchyStatsMode.DIMENSIONS) {
+            List<String> dims = request.effectiveDimensions();
+            if (dims.size() < 2) {
+                throw new IllegalArgumentException("Hierarchy DIMENSIONS mode requires at least 2 dimensions");
+            }
+            if (dims.size() > properties.maxHierarchyDepth()) {
+                throw new IllegalArgumentException("Hierarchy dimensions exceed maxHierarchyDepth: " + properties.maxHierarchyDepth());
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String dimField : dims) {
+                if (!seen.add(dimField)) {
+                    throw new IllegalArgumentException("Duplicate hierarchy dimension: " + dimField);
+                }
+                StatsFieldDescriptor descriptor = effectiveRegistry.resolve(dimField).orElseThrow(() ->
+                        new IllegalArgumentException("Hierarchy dimension is not registered in StatsFieldRegistry: " + dimField));
+                if (!descriptor.groupByEligible()) {
+                    throw new IllegalArgumentException("Hierarchy dimension is not groupByEligible: " + dimField);
+                }
+                dimensionDescriptors.add(descriptor);
+            }
+        } else {
+            String idField = request.idField() == null ? "" : request.idField().trim();
+            String parentField = request.parentField() == null ? "" : request.parentField().trim();
+            if (idField.isEmpty() || parentField.isEmpty()) {
+                throw new IllegalArgumentException("Hierarchy ADJACENCY mode requires idField and parentField");
+            }
+            idDescriptor = effectiveRegistry.resolve(idField).orElseThrow(() ->
+                    new IllegalArgumentException("Hierarchy idField is not registered in StatsFieldRegistry: " + idField));
+            parentDescriptor = effectiveRegistry.resolve(parentField).orElseThrow(() ->
+                    new IllegalArgumentException("Hierarchy parentField is not registered in StatsFieldRegistry: " + parentField));
+            if (!idDescriptor.groupByEligible() || !parentDescriptor.groupByEligible()) {
+                throw new IllegalArgumentException("Hierarchy ADJACENCY idField and parentField must be groupByEligible");
+            }
+        }
+
+        List<StatsMetricRequest> requestedMetrics = request.effectiveMetrics();
+        if (requestedMetrics.isEmpty()) {
+            requestedMetrics = List.of(new StatsMetricRequest(StatsMetric.COUNT, null, "count"));
+        }
+        List<ResolvedStatsMetric> resolvedMetrics = resolveMetrics(requestedMetrics, "hierarchy", effectiveRegistry);
+        Specification<E> specification = resolveResourceFilterQuery(request.filter(), Pageable.unpaged()).effectiveSpecification();
+        StatsQueryExecutor effectiveExecutor = resolveEffectiveStatsQueryExecutor();
+        return effectiveExecutor.executeHierarchy(
+                entityManager,
+                entityClass,
+                specification,
+                List.copyOf(dimensionDescriptors),
+                idDescriptor,
+                parentDescriptor,
+                resolvedMetrics,
+                request,
+                properties.maxHierarchyDepth(),
+                properties.maxHierarchyNodes(),
+                properties.defaultMinBucketCount(),
+                properties.maxInMemorySampleRows()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FlowStatsResponse flowStats(FlowStatsRequest<FilterDTO> request) {
+        StatsProperties properties = statsProperties != null ? statsProperties : StatsProperties.defaults();
+        if (!properties.enabled() || statsQueryExecutor == null || statsEligibility == null) {
+            throw new UnsupportedOperationException("Flow stats not implemented");
+        }
+        StatsFieldRegistry effectiveRegistry = resolveEffectiveStatsFieldRegistry();
+        StatsSupportConfig statsConfig = resolveStatsSupportConfig(effectiveRegistry);
+        if (statsConfig.flow() == StatsSupportMode.DISABLED || effectiveRegistry.descriptors().isEmpty()) {
+            throw new UnsupportedOperationException("Flow stats not implemented");
+        }
+        if (request == null) {
+            throw new IllegalArgumentException("Flow stats request must not be null");
+        }
+
+        FlowStatsMode mode = request.effectiveMode();
+        StatsFieldDescriptor sourceDescriptor = null;
+        StatsFieldDescriptor targetDescriptor = null;
+        List<StatsFieldDescriptor> stageDescriptors = new ArrayList<>();
+        if (mode == FlowStatsMode.PAIR) {
+            String sourceField = request.sourceField() == null ? "" : request.sourceField().trim();
+            String targetField = request.targetField() == null ? "" : request.targetField().trim();
+            if (sourceField.isEmpty() || targetField.isEmpty()) {
+                throw new IllegalArgumentException("Flow PAIR mode requires sourceField and targetField");
+            }
+            sourceDescriptor = effectiveRegistry.resolve(sourceField).orElseThrow(() ->
+                    new IllegalArgumentException("Flow sourceField is not registered in StatsFieldRegistry: " + sourceField));
+            targetDescriptor = effectiveRegistry.resolve(targetField).orElseThrow(() ->
+                    new IllegalArgumentException("Flow targetField is not registered in StatsFieldRegistry: " + targetField));
+            if (!sourceDescriptor.groupByEligible() || !targetDescriptor.groupByEligible()) {
+                throw new IllegalArgumentException("Flow sourceField and targetField must be groupByEligible");
+            }
+        } else {
+            List<String> stages = request.effectiveStages();
+            if (stages.size() < 2) {
+                throw new IllegalArgumentException("Flow STAGES mode requires at least 2 stages");
+            }
+            if (stages.size() > properties.maxFlowStages()) {
+                throw new IllegalArgumentException("Flow stages exceed maxFlowStages: " + properties.maxFlowStages());
+            }
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String stageField : stages) {
+                if (!seen.add(stageField)) {
+                    throw new IllegalArgumentException("Duplicate flow stage field: " + stageField);
+                }
+                StatsFieldDescriptor descriptor = effectiveRegistry.resolve(stageField).orElseThrow(() ->
+                        new IllegalArgumentException("Flow stage field is not registered in StatsFieldRegistry: " + stageField));
+                if (!descriptor.groupByEligible()) {
+                    throw new IllegalArgumentException("Flow stage field is not groupByEligible: " + stageField);
+                }
+                stageDescriptors.add(descriptor);
+            }
+        }
+
+        List<StatsMetricRequest> requestedMetrics = request.effectiveMetrics();
+        if (requestedMetrics.isEmpty()) {
+            requestedMetrics = List.of(new StatsMetricRequest(StatsMetric.COUNT, null, "count"));
+        }
+        List<ResolvedStatsMetric> resolvedMetrics = resolveMetrics(requestedMetrics, "flow", effectiveRegistry);
+        Specification<E> specification = resolveResourceFilterQuery(request.filter(), Pageable.unpaged()).effectiveSpecification();
+        StatsQueryExecutor effectiveExecutor = resolveEffectiveStatsQueryExecutor();
+        return effectiveExecutor.executeFlow(
+                entityManager,
+                entityClass,
+                specification,
+                sourceDescriptor,
+                targetDescriptor,
+                List.copyOf(stageDescriptors),
+                resolvedMetrics,
+                request,
+                properties.maxFlowStages(),
+                properties.maxFlowLinks(),
+                properties.defaultMinBucketCount(),
+                properties.maxInMemorySampleRows()
+        );
+    }
+
     private ComparisonPeriodWindow resolveGroupByWindow(
             GroupByStatsRequest<FilterDTO> request,
             List<ResolvedStatsDimension> dimensions,
@@ -3511,37 +3704,18 @@ public abstract class AbstractBaseQueryResourceService<
         int limit = requestedLimit == null ? maxBuckets : Math.min(requestedLimit, maxBuckets);
         boolean truncated = buckets.size() > limit;
 
-        Long populationTotalCount;
-        Long suppressedPoolCount;
-        if (effectiveMinBucketCount <= 0) {
-            populationTotalCount = currentTotalRows;
-            suppressedPoolCount = null;
-        } else if (suppressedCurrentActiveCount == 0) {
-            if (currentTotalRows == 0L) {
-                populationTotalCount = 0L;
-                suppressedPoolCount = 0L;
-            } else if (currentTotalRows < effectiveMinBucketCount) {
-                populationTotalCount = null;
-                suppressedPoolCount = null;
-            } else {
-                populationTotalCount = currentTotalRows;
-                suppressedPoolCount = 0L;
-            }
-        } else if (currentTotalRows >= effectiveMinBucketCount
-                && suppressedCurrentRowSum >= effectiveMinBucketCount
-                && suppressedCurrentRowSum >= (long) suppressedCurrentActiveCount + effectiveMinBucketCount - 1L) {
-            populationTotalCount = currentTotalRows;
-            suppressedPoolCount = suppressedCurrentRowSum;
-        } else {
-            populationTotalCount = null;
-            suppressedPoolCount = null;
-        }
+        StatsDisclosureControlSupport.SdcTotals sdcTotals = StatsDisclosureControlSupport.resolveSdcTotals(
+                currentTotalRows,
+                suppressedCurrentRowSum,
+                suppressedCurrentActiveCount,
+                effectiveMinBucketCount
+        );
 
         return new ComparisonSuppressionResult(
                 buckets.stream().limit(limit).toList(),
                 suppressedKeys.size(),
-                populationTotalCount,
-                suppressedPoolCount,
+                sdcTotals.populationTotalCount(),
+                sdcTotals.suppressedPoolCount(),
                 truncated
         );
     }

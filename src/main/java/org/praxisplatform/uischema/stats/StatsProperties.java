@@ -16,11 +16,19 @@ public record StatsProperties(
         int defaultMinBucketCount,
         int maxInMemorySampleRows,
         int maxTimeSeriesWindowWeeks,
-        int maxTimeSeriesWindowMonths
+        int maxTimeSeriesWindowMonths,
+        int maxHierarchyDepth,
+        int maxHierarchyNodes,
+        int maxFlowStages,
+        int maxFlowLinks
 ) {
     public static final int DEFAULT_MAX_IN_MEMORY_SAMPLE_ROWS = 100_000;
     public static final int DEFAULT_MAX_TIME_SERIES_WINDOW_WEEKS = 156;
     public static final int DEFAULT_MAX_TIME_SERIES_WINDOW_MONTHS = 120;
+    public static final int DEFAULT_MAX_HIERARCHY_DEPTH = 6;
+    public static final int DEFAULT_MAX_HIERARCHY_NODES = 200;
+    public static final int DEFAULT_MAX_FLOW_STAGES = 5;
+    public static final int DEFAULT_MAX_FLOW_LINKS = 200;
 
     public StatsProperties {
         if (maxBuckets <= 0) {
@@ -56,7 +64,55 @@ public record StatsProperties(
         if (maxTimeSeriesWindowMonths <= 0) {
             maxTimeSeriesWindowMonths = DEFAULT_MAX_TIME_SERIES_WINDOW_MONTHS;
         }
+        if (maxHierarchyDepth <= 0) {
+            maxHierarchyDepth = DEFAULT_MAX_HIERARCHY_DEPTH;
+        }
+        if (maxHierarchyNodes <= 0) {
+            maxHierarchyNodes = DEFAULT_MAX_HIERARCHY_NODES;
+        }
+        if (maxFlowStages <= 0) {
+            maxFlowStages = DEFAULT_MAX_FLOW_STAGES;
+        }
+        if (maxFlowLinks <= 0) {
+            maxFlowLinks = DEFAULT_MAX_FLOW_LINKS;
+        }
         defaultMode = defaultMode == null ? StatsSupportMode.DISABLED : defaultMode;
+    }
+
+    public StatsProperties(
+            boolean enabled,
+            int maxBuckets,
+            int maxSeriesPoints,
+            StatsSupportMode defaultMode,
+            int maxComparisonCandidates,
+            int maxComparisonPeriodDays,
+            int maxDimensions,
+            int maxCells,
+            int maxTimeSeriesWindowDays,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows,
+            int maxTimeSeriesWindowWeeks,
+            int maxTimeSeriesWindowMonths
+    ) {
+        this(
+                enabled,
+                maxBuckets,
+                maxSeriesPoints,
+                defaultMode,
+                maxComparisonCandidates,
+                maxComparisonPeriodDays,
+                maxDimensions,
+                maxCells,
+                maxTimeSeriesWindowDays,
+                defaultMinBucketCount,
+                maxInMemorySampleRows,
+                maxTimeSeriesWindowWeeks,
+                maxTimeSeriesWindowMonths,
+                DEFAULT_MAX_HIERARCHY_DEPTH,
+                DEFAULT_MAX_HIERARCHY_NODES,
+                DEFAULT_MAX_FLOW_STAGES,
+                DEFAULT_MAX_FLOW_LINKS
+        );
     }
 
     public StatsProperties(

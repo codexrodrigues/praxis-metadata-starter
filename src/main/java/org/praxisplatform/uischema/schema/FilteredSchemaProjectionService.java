@@ -795,9 +795,17 @@ public class FilteredSchemaProjectionService {
             if (timeline.isPresent()) {
                 xUiMap.put("timeline", timeline.get());
             }
+            var timelineLanes = apiResourceIdentityResolver.resolveTimelineLanes(canonicalPath, normalizedOperation);
+            if (timelineLanes.isPresent()) {
+                xUiMap.put("timelineLanes", timelineLanes.get());
+            }
             var schedule = apiResourceIdentityResolver.resolveSchedule(canonicalPath, normalizedOperation);
             if (schedule.isPresent()) {
                 xUiMap.put("schedule", schedule.get());
+            }
+            var relationshipGraph = apiResourceIdentityResolver.resolveRelationshipGraph(canonicalPath, normalizedOperation);
+            if (relationshipGraph.isPresent()) {
+                xUiMap.put("relationshipGraph", relationshipGraph.get());
             }
             Optional<Map<String, Object>> resolvedIdentity = apiResourceIdentityResolver.resolve(
                     basePath,

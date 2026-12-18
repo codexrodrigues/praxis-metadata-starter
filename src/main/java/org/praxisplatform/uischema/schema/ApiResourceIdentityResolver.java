@@ -176,6 +176,34 @@ public class ApiResourceIdentityResolver {
         });
     }
 
+    public Optional<Map<String, Object>> resolveTimelineLanes(String canonicalPath, String httpMethod) {
+        return findHandlerMethod(canonicalPath, httpMethod).flatMap(handler -> {
+            Class<?> userType = resolveUserControllerType(handler);
+            Class<?> dto = resolveResponseDtoForHandler(handler, userType);
+            var annotation = findDtoOrControllerAnnotation(
+                    dto, handler, userType, org.praxisplatform.uischema.annotation.ResourceTimelineLanes.class);
+            if (annotation == null) {
+                return Optional.empty();
+            }
+            Map<String, Object> map = org.praxisplatform.uischema.extension.CustomOpenApiResolver.serializeResourceTimelineLanes(annotation);
+            return map.isEmpty() ? Optional.empty() : Optional.of(map);
+        });
+    }
+
+    public Optional<Map<String, Object>> resolveRelationshipGraph(String canonicalPath, String httpMethod) {
+        return findHandlerMethod(canonicalPath, httpMethod).flatMap(handler -> {
+            Class<?> userType = resolveUserControllerType(handler);
+            Class<?> dto = resolveResponseDtoForHandler(handler, userType);
+            var annotation = findDtoOrControllerAnnotation(
+                    dto, handler, userType, org.praxisplatform.uischema.annotation.ResourceRelationshipGraph.class);
+            if (annotation == null) {
+                return Optional.empty();
+            }
+            Map<String, Object> map = org.praxisplatform.uischema.extension.CustomOpenApiResolver.serializeResourceRelationshipGraph(annotation);
+            return map.isEmpty() ? Optional.empty() : Optional.of(map);
+        });
+    }
+
     private Class<?> resolveResponseDtoForHandler(HandlerMethod handler, Class<?> userType) {
         Method targetMethod = resolveTargetMethod(handler.getMethod(), userType);
         return resolveResponseDtoClass(ResolvableType.forMethodReturnType(targetMethod, userType));

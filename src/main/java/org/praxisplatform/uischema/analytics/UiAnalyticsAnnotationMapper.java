@@ -57,7 +57,10 @@ public class UiAnalyticsAnnotationMapper {
             result.put("defaults", defaults);
         }
 
-        Map<String, Object> presentationHints = buildPresentationHints(projection.preferredFamilies());
+        Map<String, Object> presentationHints = buildPresentationHints(
+                projection.preferredFamilies(),
+                projection.preferredChartType()
+        );
         if (!presentationHints.isEmpty()) {
             result.put("presentationHints", presentationHints);
         }
@@ -135,7 +138,9 @@ public class UiAnalyticsAnnotationMapper {
                 "/stats/inference",
                 "/stats/anomalies",
                 "/stats/simulation",
-                "/stats/counterfactual"
+                "/stats/counterfactual",
+                "/stats/hierarchy",
+                "/stats/flow"
         )) {
             if (normalizedPath.endsWith(suffix)) {
                 return normalizedPath.substring(0, normalizedPath.length() - suffix.length());
@@ -366,17 +371,21 @@ public class UiAnalyticsAnnotationMapper {
         return defaults;
     }
 
-    private Map<String, Object> buildPresentationHints(AnalyticsPresentationFamily[] preferredFamilies) {
+    private Map<String, Object> buildPresentationHints(
+            AnalyticsPresentationFamily[] preferredFamilies,
+            String preferredChartType
+    ) {
         Map<String, Object> presentationHints = new LinkedHashMap<>();
-        if (preferredFamilies == null || preferredFamilies.length == 0) {
-            return presentationHints;
+        if (preferredFamilies != null && preferredFamilies.length > 0) {
+            List<String> families = new ArrayList<>();
+            for (AnalyticsPresentationFamily family : preferredFamilies) {
+                families.add(family.wireValue());
+            }
+            presentationHints.put("preferredFamilies", families);
         }
-
-        List<String> families = new ArrayList<>();
-        for (AnalyticsPresentationFamily family : preferredFamilies) {
-            families.add(family.wireValue());
+        if (preferredChartType != null && !preferredChartType.isBlank()) {
+            presentationHints.put("preferredChartType", preferredChartType.trim());
         }
-        presentationHints.put("preferredFamilies", families);
         return presentationHints;
     }
 

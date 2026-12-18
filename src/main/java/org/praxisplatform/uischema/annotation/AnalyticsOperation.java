@@ -11,7 +11,9 @@ public enum AnalyticsOperation {
     INFERENCE("inference"),
     ANOMALIES("anomalies"),
     SIMULATION("simulation"),
-    COUNTERFACTUAL("counterfactual");
+    COUNTERFACTUAL("counterfactual"),
+    HIERARCHY("hierarchy"),
+    FLOW("flow");
 
     private final String wireValue;
 

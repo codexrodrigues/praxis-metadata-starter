@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.praxisplatform.uischema.annotation.AnalyticalRecipeGovernanceTier;
+import org.praxisplatform.uischema.annotation.AnalyticalRecipeKpiHint;
+import org.praxisplatform.uischema.annotation.AnalyticalRecipeKpiThreshold;
 import org.praxisplatform.uischema.annotation.AnalyticalRecipeParameter;
 import org.praxisplatform.uischema.annotation.AnalyticsOperation;
 import org.praxisplatform.uischema.annotation.ApiResource;
@@ -461,7 +463,7 @@ public class VerifiedAnalyticalRecipeResolver {
                         recipe.orderBy()
                 );
             }
-            case INFERENCE, ANOMALIES, SIMULATION, COUNTERFACTUAL -> throw new UnsupportedOperationException(
+            case INFERENCE, ANOMALIES, SIMULATION, COUNTERFACTUAL, HIERARCHY, FLOW -> throw new UnsupportedOperationException(
                     "Verified analytical recipes currently support GROUP_BY, TIMESERIES, DISTRIBUTION, and COMPARISON operations."
             );
         }
@@ -659,10 +661,57 @@ public class VerifiedAnalyticalRecipeResolver {
                 Arrays.stream(ann.domainTags()).filter(StringUtils::hasText).map(String::trim).toList(),
                 ann.version() != null && StringUtils.hasText(ann.version()) ? ann.version().trim() : "1.0.0",
                 ann.order(),
-                null,
+                resolveAnnotationKpiHint(ann.kpiHint()),
+                StringUtils.hasText(ann.preferredChartType()) ? ann.preferredChartType().trim() : null,
                 filterDtoClass,
                 filterFields,
                 statsRegistry
+        );
+    }
+
+    private static VerifiedAnalyticalRecipeDescriptor.KpiHint resolveAnnotationKpiHint(AnalyticalRecipeKpiHint hint) {
+        if (hint == null) {
+            return null;
+        }
+        BigDecimal referenceTarget = StringUtils.hasText(hint.referenceTarget())
+                ? new BigDecimal(hint.referenceTarget().trim())
+                : null;
+        List<Map<String, Object>> thresholds = new ArrayList<>();
+        for (AnalyticalRecipeKpiThreshold threshold : hint.suggestedThresholds()) {
+            if (threshold == null || !StringUtils.hasText(threshold.value())) {
+                continue;
+            }
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("value", new BigDecimal(threshold.value().trim()));
+            if (StringUtils.hasText(threshold.tone())) {
+                entry.put("tone", threshold.tone().trim());
+            }
+            if (StringUtils.hasText(threshold.label())) {
+                entry.put("label", threshold.label().trim());
+            }
+            if (StringUtils.hasText(threshold.operator())) {
+                entry.put("operator", threshold.operator().trim());
+            }
+            thresholds.add(Map.copyOf(entry));
+        }
+        boolean hasAny = StringUtils.hasText(hint.polarity())
+                || StringUtils.hasText(hint.unitSingular())
+                || StringUtils.hasText(hint.unitPlural())
+                || StringUtils.hasText(hint.suggestedDerivationKind())
+                || StringUtils.hasText(hint.suggestedVisualizationKind())
+                || referenceTarget != null
+                || !thresholds.isEmpty();
+        if (!hasAny) {
+            return null;
+        }
+        return new VerifiedAnalyticalRecipeDescriptor.KpiHint(
+                hint.polarity(),
+                hint.unitSingular(),
+                hint.unitPlural(),
+                hint.suggestedDerivationKind(),
+                hint.suggestedVisualizationKind(),
+                referenceTarget,
+                thresholds
         );
     }
 
@@ -733,6 +782,7 @@ public class VerifiedAnalyticalRecipeResolver {
                 descriptor.version(),
                 descriptor.order(),
                 descriptor.kpiHint(),
+                descriptor.preferredChartType(),
                 filterDtoClass,
                 filterFields,
                 statsRegistry
@@ -768,6 +818,7 @@ public class VerifiedAnalyticalRecipeResolver {
             String version,
             int order,
             VerifiedAnalyticalRecipeDescriptor.KpiHint kpiHint,
+            String preferredChartType,
             Class<?> filterDtoClass,
             Map<String, Field> filterFields,
             StatsFieldRegistry statsRegistry
@@ -861,7 +912,8 @@ public class VerifiedAnalyticalRecipeResolver {
                 version,
                 order,
                 provenanceDigest,
-                kpiHint
+                kpiHint,
+                preferredChartType
         );
 
         validateAgainstStatsRegistry(resolved, statsRegistry, false);
@@ -924,7 +976,7 @@ public class VerifiedAnalyticalRecipeResolver {
                         );
                     }
                 }
-                case INFERENCE, ANOMALIES, SIMULATION, COUNTERFACTUAL -> throw new IllegalStateException(
+                case INFERENCE, ANOMALIES, SIMULATION, COUNTERFACTUAL, HIERARCHY, FLOW -> throw new IllegalStateException(
                         "Verified analytical recipe '" + recipe.id() + "' uses unsupported operation '"
                                 + recipe.operation() + "'."
                 );

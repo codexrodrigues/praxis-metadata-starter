@@ -40,12 +40,18 @@ public final class AnnotationDrivenResourceStructuralCapabilityResolver
 
     @Override
     public ResourceStructuralCapabilities resolve(String resourcePath) {
+        return resolveController(resourcePath)
+                .map(AbstractResourceQueryController::getStructuralCapabilities)
+                .orElseGet(ResourceStructuralCapabilities::unsupported);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Optional<AbstractResourceQueryController<?, ?, ?>> resolveController(String resourcePath) {
         String expectedPath = normalize(resourcePath);
         Optional<AbstractResourceQueryController> controller =
                 controllerByPathCache.computeIfAbsent(expectedPath, this::findControllerForPath);
-        return controller
-                .map(AbstractResourceQueryController::getStructuralCapabilities)
-                .orElseGet(ResourceStructuralCapabilities::unsupported);
+        return controller.map(c -> (AbstractResourceQueryController<?, ?, ?>) c);
     }
 
     private Optional<AbstractResourceQueryController> findControllerForPath(String expectedPath) {

@@ -647,7 +647,11 @@ public class OpenApiUiSchemaAutoConfiguration {
             @Value("${praxis.stats.default-min-bucket-count:0}") int defaultMinBucketCount,
             @Value("${praxis.stats.max-in-memory-sample-rows:100000}") int maxInMemorySampleRows,
             @Value("${praxis.stats.max-time-series-window-weeks:156}") int maxTimeSeriesWindowWeeks,
-            @Value("${praxis.stats.max-time-series-window-months:120}") int maxTimeSeriesWindowMonths
+            @Value("${praxis.stats.max-time-series-window-months:120}") int maxTimeSeriesWindowMonths,
+            @Value("${praxis.stats.max-hierarchy-depth:6}") int maxHierarchyDepth,
+            @Value("${praxis.stats.max-hierarchy-nodes:200}") int maxHierarchyNodes,
+            @Value("${praxis.stats.max-flow-stages:5}") int maxFlowStages,
+            @Value("${praxis.stats.max-flow-links:200}") int maxFlowLinks
     ) {
         return new StatsProperties(
                 enabled,
@@ -662,7 +666,11 @@ public class OpenApiUiSchemaAutoConfiguration {
                 defaultMinBucketCount,
                 maxInMemorySampleRows,
                 maxTimeSeriesWindowWeeks,
-                maxTimeSeriesWindowMonths
+                maxTimeSeriesWindowMonths,
+                maxHierarchyDepth,
+                maxHierarchyNodes,
+                maxFlowStages,
+                maxFlowLinks
         );
     }
 
@@ -1522,7 +1530,8 @@ public class OpenApiUiSchemaAutoConfiguration {
             ResourceStateSnapshotProvider resourceStateSnapshotProvider,
             ResourceStructuralCapabilityResolver resourceStructuralCapabilityResolver,
             ObjectProvider<org.praxisplatform.uischema.bulk.BulkOperationLifecycle> bulkLifecycle,
-            ObjectProvider<org.praxisplatform.uischema.bulk.BulkCapabilityContractProvider> bulkContractProvider
+            ObjectProvider<org.praxisplatform.uischema.bulk.BulkCapabilityContractProvider> bulkContractProvider,
+            ObjectProvider<org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeAuthorizationFilter> verifiedRecipeAuthzFilter
     ) {
         return new DefaultCapabilityService(
                 canonicalCapabilityResolver,
@@ -1533,7 +1542,8 @@ public class OpenApiUiSchemaAutoConfiguration {
                 resourceStateSnapshotProvider,
                 resourceStructuralCapabilityResolver,
                 bulkLifecycle::getIfAvailable,
-                bulkContractProvider::getIfAvailable
+                bulkContractProvider::getIfAvailable,
+                verifiedRecipeAuthzFilter::getIfAvailable
         );
     }
 

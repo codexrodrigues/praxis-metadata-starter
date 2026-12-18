@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.annotation.PostConstruct;
 import org.praxisplatform.uischema.analytics.ResolvedVerifiedAnalyticalRecipe;
+import org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeAuthorizationFilter;
 import org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeDescriptor;
 import org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver;
 import org.praxisplatform.uischema.annotation.AnalyticsOperation;
@@ -65,7 +66,9 @@ import org.praxisplatform.uischema.rest.response.RestApiResource;
 import org.praxisplatform.uischema.rest.response.RestApiResponse;
 import org.praxisplatform.uischema.schema.QuickFilterDescriptor;
 import org.praxisplatform.uischema.rest.response.RestApiResponseDistributionStatsResponse;
+import org.praxisplatform.uischema.rest.response.RestApiResponseFlowStatsResponse;
 import org.praxisplatform.uischema.rest.response.RestApiResponseGroupByStatsResponse;
+import org.praxisplatform.uischema.rest.response.RestApiResponseHierarchyStatsResponse;
 import org.praxisplatform.uischema.rest.response.RestApiResponseTimeSeriesStatsResponse;
 import org.praxisplatform.intelligence.contracts.anomaly.AnomalyScanResponse;
 import org.praxisplatform.intelligence.contracts.counterfactual.CounterfactualResponse;
@@ -85,6 +88,8 @@ import org.praxisplatform.uischema.stats.StatsFieldRegistry;
 import org.praxisplatform.uischema.stats.StatsSupportConfig;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.FlowStatsRequest;
+import org.praxisplatform.uischema.stats.dto.FlowStatsResponse;
 import org.praxisplatform.uischema.stats.dto.AnomalyScanStatsRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonStatsRequest;
 import org.praxisplatform.uischema.stats.dto.CounterfactualStatsRequest;
@@ -92,6 +97,8 @@ import org.praxisplatform.uischema.stats.dto.InferenceStatsRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsRequest;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsResponse;
 import org.praxisplatform.uischema.stats.dto.StochasticSimulationStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
@@ -291,6 +298,9 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
 
     @Autowired(required = false)
     private VerifiedAnalyticalRecipeResolver verifiedAnalyticalRecipeResolver;
+
+    @Autowired(required = false)
+    private VerifiedAnalyticalRecipeAuthorizationFilter verifiedAnalyticalRecipeAuthorizationFilter;
 
     /** Optional constructor wiring for hosts; the same services are otherwise supplied by Spring. */
     protected final void configureResourceVersioning(ResourceVersionEtagService etags, ResourceVersionScopeProvider scopes) {
@@ -705,6 +715,68 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         });
     }
 
+    @PostMapping("/stats/hierarchy")
+    @Operation(summary = "Agregacao hierarquica single-resource com rollup e SDC bottom-up")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Hierarquia calculada com sucesso",
+                    content = @Content(schema = @Schema(implementation = RestApiResponseHierarchyStatsResponse.class))
+            ),
+            @ApiResponse(responseCode = "400", description = "Request de hierarquia invalido"),
+            @ApiResponse(responseCode = "501", description = "Hierarquia nao suportada pelo recurso")
+    })
+    public ResponseEntity<RestApiResponse<HierarchyStatsResponse>> hierarchyStats(
+            @RequestBody HierarchyStatsRequest<FD> request
+    ) {
+        return withOperationAvailabilityScope(() -> {
+            assertCollectionOperationAvailable("statsHierarchy");
+            try {
+                HierarchyStatsResponse result = getService().hierarchyStats(request);
+                List<Link> links = new ArrayList<>();
+                addCollectionOperationLink(links, "filter", linkToFilter());
+                links.add(linkToUiSchema("/stats/hierarchy", "post", "request"));
+                links.add(linkToUiSchema("/stats/hierarchy", "post", "response"));
+                return withVersion(ResponseEntity.ok(), RestApiResponse.success(result, hateoasOrNull(Links.of(links))));
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            } catch (UnsupportedOperationException ex) {
+                throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Not implemented.");
+            }
+        });
+    }
+
+    @PostMapping("/stats/flow")
+    @Operation(summary = "Agregacao de fluxo single-resource (Sankey/Chord) com SDC complementar")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Fluxo calculado com sucesso",
+                    content = @Content(schema = @Schema(implementation = RestApiResponseFlowStatsResponse.class))
+            ),
+            @ApiResponse(responseCode = "400", description = "Request de fluxo invalido"),
+            @ApiResponse(responseCode = "501", description = "Fluxo nao suportado pelo recurso")
+    })
+    public ResponseEntity<RestApiResponse<FlowStatsResponse>> flowStats(
+            @RequestBody FlowStatsRequest<FD> request
+    ) {
+        return withOperationAvailabilityScope(() -> {
+            assertCollectionOperationAvailable("statsFlow");
+            try {
+                FlowStatsResponse result = getService().flowStats(request);
+                List<Link> links = new ArrayList<>();
+                addCollectionOperationLink(links, "filter", linkToFilter());
+                links.add(linkToUiSchema("/stats/flow", "post", "request"));
+                links.add(linkToUiSchema("/stats/flow", "post", "response"));
+                return withVersion(ResponseEntity.ok(), RestApiResponse.success(result, hateoasOrNull(Links.of(links))));
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+            } catch (UnsupportedOperationException ex) {
+                throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Not implemented.");
+            }
+        });
+    }
+
     @PostMapping("/stats/inference")
     @Operation(summary = "Inferencia estatistica sobre conjunto filtrado do recurso")
     @ApiResponses({
@@ -1085,8 +1157,18 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
     @Operation(summary = "Listar receitas analiticas verificadas do recurso")
     public ResponseEntity<RestApiResponse<List<Map<String, Object>>>> listVerifiedAnalyticalRecipes() {
         return withOperationAvailabilityScope(() -> {
-            List<Map<String, Object>> payload = resolveControllerAnalyticalRecipes().stream()
+            List<ResolvedVerifiedAnalyticalRecipe> available = resolveVerifiedAnalyticalRecipesForDiscovery().stream()
                     .filter(recipe -> isCollectionOperationAvailable(resolveRecipeOperationId(recipe.operation())))
+                    .toList();
+            List<ResolvedVerifiedAnalyticalRecipe> authorized = verifiedAnalyticalRecipeAuthorizationFilter == null
+                    ? available
+                    : verifiedAnalyticalRecipeAuthorizationFilter.filterAuthorizedRecipes(
+                            this,
+                            getResourceKey(),
+                            getBasePath(),
+                            available
+                    );
+            List<Map<String, Object>> payload = (authorized == null ? List.<ResolvedVerifiedAnalyticalRecipe>of() : authorized).stream()
                     .map(ResolvedVerifiedAnalyticalRecipe::toMetadataMap)
                     .toList();
             List<Link> links = new ArrayList<>();
@@ -1155,7 +1237,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
                             null,
                             getService().comparisonStats(compiled.comparisonRequest())
                     );
-                    case INFERENCE, ANOMALIES, SIMULATION, COUNTERFACTUAL -> throw new UnsupportedOperationException(
+                    case INFERENCE, ANOMALIES, SIMULATION, COUNTERFACTUAL, HIERARCHY, FLOW -> throw new UnsupportedOperationException(
                             "Verified analytical recipes do not support operation: " + recipe.operation()
                     );
                 };
@@ -1196,7 +1278,32 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             case ANOMALIES -> "statsAnomalies";
             case SIMULATION -> "statsSimulation";
             case COUNTERFACTUAL -> "statsCounterfactual";
+            case HIERARCHY -> "statsHierarchy";
+            case FLOW -> "statsFlow";
         };
+    }
+
+    /**
+     * Resolve receitas verificadas do controller filtradas pela governanca estatica do DTO
+     * para consumo seguro por {@code CapabilityService} e {@code GET /stats/recipes}.
+     */
+    public List<ResolvedVerifiedAnalyticalRecipe> resolveVerifiedAnalyticalRecipesForDiscovery() {
+        List<ResolvedVerifiedAnalyticalRecipe> resolved = resolveControllerAnalyticalRecipes();
+        if (resolved == null || resolved.isEmpty()) {
+            return List.of();
+        }
+        return resolved.stream()
+                .filter(this::isVerifiedRecipeGovernanceAllowed)
+                .toList();
+    }
+
+    private boolean isVerifiedRecipeGovernanceAllowed(ResolvedVerifiedAnalyticalRecipe recipe) {
+        try {
+            enforceVerifiedRecipeGovernance(recipe);
+            return true;
+        } catch (ResponseStatusException | SecurityException ex) {
+            return false;
+        }
     }
 
     protected void enforceVerifiedRecipeGovernance(ResolvedVerifiedAnalyticalRecipe recipe) {

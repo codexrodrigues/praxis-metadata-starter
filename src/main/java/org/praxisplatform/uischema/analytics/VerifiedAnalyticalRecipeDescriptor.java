@@ -61,6 +61,7 @@ public final class VerifiedAnalyticalRecipeDescriptor<F extends GenericFilterDTO
     private final String version;
     private final int order;
     private final KpiHint kpiHint;
+    private final String preferredChartType;
 
     private VerifiedAnalyticalRecipeDescriptor(Builder<F> builder) {
         this.id = Objects.requireNonNull(builder.id, "id must not be null").trim();
@@ -92,6 +93,9 @@ public final class VerifiedAnalyticalRecipeDescriptor<F extends GenericFilterDTO
         this.version = builder.version == null || builder.version.isBlank() ? "1.0.0" : builder.version.trim();
         this.order = builder.order;
         this.kpiHint = builder.kpiHint;
+        this.preferredChartType = builder.preferredChartType == null || builder.preferredChartType.isBlank()
+                ? null
+                : builder.preferredChartType.trim();
     }
 
     public static <F extends GenericFilterDTO> Builder<F> builder(String id, String title) {
@@ -125,6 +129,7 @@ public final class VerifiedAnalyticalRecipeDescriptor<F extends GenericFilterDTO
     public String version() { return version; }
     public int order() { return order; }
     public KpiHint kpiHint() { return kpiHint; }
+    public String preferredChartType() { return preferredChartType; }
 
     public record DimensionSpec(String field, StatsDimensionExtraction extraction, String alias) {
         public DimensionSpec {
@@ -226,6 +231,7 @@ public final class VerifiedAnalyticalRecipeDescriptor<F extends GenericFilterDTO
         private String version = "1.0.0";
         private int order;
         private KpiHint kpiHint;
+        private String preferredChartType;
 
         private Builder(String id, String title) {
             this.id = id;
@@ -288,6 +294,7 @@ public final class VerifiedAnalyticalRecipeDescriptor<F extends GenericFilterDTO
         public Builder<F> version(String version) { this.version = version; return this; }
         public Builder<F> order(int order) { this.order = order; return this; }
         public Builder<F> kpiHint(KpiHint kpiHint) { this.kpiHint = kpiHint; return this; }
+        public Builder<F> preferredChartType(String preferredChartType) { this.preferredChartType = preferredChartType; return this; }
 
         public VerifiedAnalyticalRecipeDescriptor<F> build() {
             if (id == null || id.isBlank()) {

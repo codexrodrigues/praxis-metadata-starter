@@ -55,4 +55,18 @@ public record CapabilitySnapshot(
                 stats
         );
     }
+
+    public CapabilitySnapshot withStats(StatsCapability nextStats) {
+        return new CapabilitySnapshot(
+                resourceKey,
+                resourcePath,
+                group,
+                resourceId,
+                canonicalOperations,
+                operations,
+                surfaces,
+                actions,
+                nextStats
+        );
+    }
 }

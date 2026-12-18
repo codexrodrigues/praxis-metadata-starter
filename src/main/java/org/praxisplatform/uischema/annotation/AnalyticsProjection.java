@@ -98,6 +98,9 @@ public @interface AnalyticsProjection {
     /** Familias de apresentacao recomendadas ao runtime consumidor (ex.: chart, analytic-table, kpi). */
     AnalyticsPresentationFamily[] preferredFamilies() default {};
 
+    /** Tipo de grafico preferencial publicado em {@code presentationHints.preferredChartType} (ex.: {@code "sunburst"}, {@code "sankey"}, {@code "donut"}). */
+    String preferredChartType() default "";
+
     /** Habilita navegacao de drill-down hierarquico a partir dos buckets desta projecao. */
     boolean drillDown() default false;
 

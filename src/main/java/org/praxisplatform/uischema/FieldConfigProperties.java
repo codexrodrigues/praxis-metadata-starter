@@ -273,8 +273,12 @@ public enum FieldConfigProperties {
     PROGRESSION("progression"),
     /** Metadados de linha do tempo publicados em nivel de schema ({@code x-ui.timeline}) */
     TIMELINE("timeline"),
+    /** Metadados de linha do tempo em raias paralelas publicados em nivel de schema ({@code x-ui.timelineLanes}) */
+    TIMELINE_LANES("timelineLanes"),
     /** Metadados de agenda/escala publicados em nivel de schema ({@code x-ui.schedule}) */
     SCHEDULE("schedule"),
+    /** Metadados de grafo de relacionamentos publicados em nivel de schema ({@code x-ui.relationshipGraph}) */
+    RELATIONSHIP_GRAPH("relationshipGraph"),
 
     // ----------------------------------------------------------
     // 13. Faixas Monetárias e Sliders Inline (range / currency / time / distance / rating / score)

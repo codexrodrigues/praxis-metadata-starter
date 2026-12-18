@@ -12,6 +12,7 @@ public enum AnalyticsIntent {
     CORRELATION("correlation"),
     MATRIX("matrix"),
     FLOW("flow"),
+    HIERARCHY("hierarchy"),
     RANGE("range"),
     MULTIVARIATE("multivariate");
 

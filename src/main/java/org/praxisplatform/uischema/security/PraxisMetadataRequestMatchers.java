@@ -30,6 +30,8 @@ public final class PraxisMetadataRequestMatchers {
             "/stats/anomalies",
             "/stats/simulation",
             "/stats/counterfactual",
+            "/stats/hierarchy",
+            "/stats/flow",
             "/stats/recipes/*",
             "/options/filter",
             "/option-sources/*/options/filter",

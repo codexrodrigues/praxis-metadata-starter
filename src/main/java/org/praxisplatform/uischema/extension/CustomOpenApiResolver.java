@@ -217,11 +217,25 @@ public class CustomOpenApiResolver extends ModelResolver {
                     getUIExtensionMap(schema).put(FieldConfigProperties.TIMELINE.getValue(), timelineMap);
                 }
             }
+            var timelineLanes = rawClass.getAnnotation(org.praxisplatform.uischema.annotation.ResourceTimelineLanes.class);
+            if (timelineLanes != null) {
+                Map<String, Object> timelineLanesMap = serializeResourceTimelineLanes(timelineLanes);
+                if (!timelineLanesMap.isEmpty()) {
+                    getUIExtensionMap(schema).put(FieldConfigProperties.TIMELINE_LANES.getValue(), timelineLanesMap);
+                }
+            }
             var schedule = rawClass.getAnnotation(org.praxisplatform.uischema.annotation.ResourceSchedule.class);
             if (schedule != null) {
                 Map<String, Object> scheduleMap = serializeResourceSchedule(schedule);
                 if (!scheduleMap.isEmpty()) {
                     getUIExtensionMap(schema).put(FieldConfigProperties.SCHEDULE.getValue(), scheduleMap);
+                }
+            }
+            var relationshipGraph = rawClass.getAnnotation(org.praxisplatform.uischema.annotation.ResourceRelationshipGraph.class);
+            if (relationshipGraph != null) {
+                Map<String, Object> graphMap = serializeResourceRelationshipGraph(relationshipGraph);
+                if (!graphMap.isEmpty()) {
+                    getUIExtensionMap(schema).put(FieldConfigProperties.RELATIONSHIP_GRAPH.getValue(), graphMap);
                 }
             }
         }
@@ -4324,6 +4338,61 @@ public class CustomOpenApiResolver extends ModelResolver {
         putText(map, "capacityField", schedule.capacityField());
         putText(map, "allocatedField", schedule.allocatedField());
         putText(map, "statusField", schedule.statusField());
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static Map<String, Object> serializeResourceTimelineLanes(
+            org.praxisplatform.uischema.annotation.ResourceTimelineLanes timelineLanes
+    ) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        putText(map, "title", timelineLanes.title());
+        putText(map, "subtitle", timelineLanes.subtitle());
+        putText(map, "laneKeyField", timelineLanes.laneKeyField());
+        putText(map, "laneLabelField", timelineLanes.laneLabelField());
+        putText(map, "groupField", timelineLanes.groupField());
+        putText(map, "titleField", timelineLanes.titleField());
+        putText(map, "subtitleField", timelineLanes.subtitleField());
+        putText(map, "startDateField", timelineLanes.startDateField());
+        putText(map, "endDateField", timelineLanes.endDateField());
+        putText(map, "kindField", timelineLanes.kindField());
+        putText(map, "statusField", timelineLanes.statusField());
+        putText(map, "categoryField", timelineLanes.categoryField());
+        putText(map, "toneField", timelineLanes.toneField());
+        putText(map, "iconField", timelineLanes.iconField());
+        putText(map, "badgeField", timelineLanes.badgeField());
+        putText(map, "referenceDateField", timelineLanes.referenceDateField());
+        putText(map, "openEndedPolicy", timelineLanes.openEndedPolicy());
+        putText(map, "mutuallyExclusiveGroupField", timelineLanes.mutuallyExclusiveGroupField());
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static Map<String, Object> serializeResourceRelationshipGraph(
+            org.praxisplatform.uischema.annotation.ResourceRelationshipGraph graph
+    ) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        putText(map, "title", graph.title());
+        putText(map, "nodesPath", graph.nodesPath());
+        putText(map, "edgesPath", graph.edgesPath());
+        putText(map, "groupsPath", graph.groupsPath());
+        putText(map, "sourcesPath", graph.sourcesPath());
+        putText(map, "nodeIdField", graph.nodeIdField());
+        putText(map, "nodeTypeField", graph.nodeTypeField());
+        putText(map, "nodeLabelField", graph.nodeLabelField());
+        putText(map, "nodeSubtitleField", graph.nodeSubtitleField());
+        putText(map, "nodeStatusField", graph.nodeStatusField());
+        putText(map, "nodeGroupIdField", graph.nodeGroupIdField());
+        putText(map, "edgeIdField", graph.edgeIdField());
+        putText(map, "edgeSourceField", graph.edgeSourceField());
+        putText(map, "edgeTargetField", graph.edgeTargetField());
+        putText(map, "edgeRelationField", graph.edgeRelationField());
+        putText(map, "edgeLabelField", graph.edgeLabelField());
+        putText(map, "edgeEvidenceField", graph.edgeEvidenceField());
+        putText(map, "edgeTimestampField", graph.edgeTimestampField());
+        putText(map, "edgeConfidenceField", graph.edgeConfidenceField());
+        putText(map, "edgeSourceRefsField", graph.edgeSourceRefsField());
+        putText(map, "defaultAlgorithm", graph.defaultAlgorithm());
+        putText(map, "defaultOrientation", graph.defaultOrientation());
+        putText(map, "anchorNodeId", graph.anchorNodeId());
         return java.util.Collections.unmodifiableMap(map);
     }
 

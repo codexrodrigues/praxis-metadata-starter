@@ -28,9 +28,13 @@ import org.praxisplatform.uischema.stats.dto.ComparisonPeriodWindow;
 import org.praxisplatform.uischema.stats.dto.DistributionBucket;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.FlowStatsRequest;
+import org.praxisplatform.uischema.stats.dto.FlowStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByBucket;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsRequest;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsResponse;
 import org.praxisplatform.uischema.stats.dto.StatsDimensionRequest;
 import org.praxisplatform.uischema.stats.dto.StatsMetricRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesPoint;
@@ -38,6 +42,10 @@ import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
 import org.praxisplatform.uischema.stats.service.ResolvedStatsDimension;
 import org.praxisplatform.uischema.stats.service.ResolvedStatsMetric;
+import org.praxisplatform.uischema.stats.service.StatsDisclosureControlSupport;
+import org.praxisplatform.uischema.stats.service.StatsDisclosureControlSupport.MultiDimCellSdcInput;
+import org.praxisplatform.uischema.stats.service.StatsDisclosureControlSupport.SdcTotals;
+import org.praxisplatform.uischema.stats.service.StatsDisclosureControlSupport.SuppressionCandidate1D;
 import org.praxisplatform.uischema.stats.service.StatsQueryExecutor;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -371,6 +379,9 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
         Map<String, SelectionSlot> selectionSlotByPropertyPath = new LinkedHashMap<>();
         SelectionSlot[] dimKeySlots = new SelectionSlot[dimensions.size()];
         SelectionSlot[] dimLabelSlots = new SelectionSlot[dimensions.size()];
+        Path<?>[] dimLabelPaths = new Path<?>[dimensions.size()];
+        int[] sqlLabelTupleIndices = new int[dimensions.size()];
+        Arrays.fill(sqlLabelTupleIndices, -1);
         boolean[] hasDistinctLabel = new boolean[dimensions.size()];
         boolean canSqlGroupBy = dimensions.stream().allMatch(dim -> dim.extraction() == StatsDimensionExtraction.NONE)
                 && resolvedMetrics.stream().allMatch(m -> !m.metric().operation().isPercentile()
@@ -396,8 +407,10 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
                     && !Objects.equals(dim.descriptor().keyPropertyPath(), dim.descriptor().labelPropertyPath())) {
                 hasDistinctLabel[d] = true;
                 Path<?> labelPath = resolvePath(root, dim.descriptor().labelPropertyPath());
-                dimLabelSlots[d] = registerSelectionSlot(root, dim.descriptor().labelPropertyPath(), selections, selectionSlotByPropertyPath);
-                canSqlGroupBy = false;
+                dimLabelPaths[d] = labelPath;
+                if (!JpaHierarchyAndFlowStatsSupport.isSqlMaxCompatible(labelPath.getJavaType())) {
+                    canSqlGroupBy = false;
+                }
             }
         }
         for (ResolvedStatsMetric metric : resolvedMetrics) {
@@ -420,6 +433,12 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
         SelectionSlot[] metricSlots = new SelectionSlot[resolvedMetrics.size()];
         List<NumericFieldPlan> numericPlans = List.of();
         if (canSqlGroupBy) {
+            for (int d = 0; d < dimensions.size(); d++) {
+                if (hasDistinctLabel[d]) {
+                    sqlLabelTupleIndices[d] = selections.size();
+                    selections.add(JpaHierarchyAndFlowStatsSupport.sqlMaxExpression(cb, dimLabelPaths[d]));
+                }
+            }
             sqlCountTupleIndex = selections.size();
             selections.add(cb.count(root));
             for (int m = 0; m < resolvedMetrics.size(); m++) {
@@ -435,6 +454,16 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
             query.multiselect(selections);
             query.groupBy(groupByExpressions);
         } else {
+            for (int d = 0; d < dimensions.size(); d++) {
+                if (hasDistinctLabel[d]) {
+                    dimLabelSlots[d] = registerSelectionSlot(
+                            root,
+                            dimensions.get(d).descriptor().labelPropertyPath(),
+                            selections,
+                            selectionSlotByPropertyPath
+                    );
+                }
+            }
             Map<String, Boolean> needSamplesByPath = new LinkedHashMap<>();
             Map<String, SelectionSlot> numericSlotByPath = new LinkedHashMap<>();
             for (int m = 0; m < resolvedMetrics.size(); m++) {
@@ -487,7 +516,9 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
                 if (dim.extraction() == StatsDimensionExtraction.NONE) {
                     key = rawKey;
                     Object rawLabel = hasDistinctLabel[d]
-                            ? normalizeStatsKeyValue(extractSelectionValue(tuple, dimLabelSlots[d]))
+                            ? normalizeStatsKeyValue(canSqlGroupBy
+                                    ? tuple.get(sqlLabelTupleIndices[d])
+                                    : extractSelectionValue(tuple, dimLabelSlots[d]))
                             : rawKey;
                     label = rawLabel == null ? (key == null ? "null" : CompositeIdSupport.stringify(key)) : CompositeIdSupport.stringify(rawLabel);
                 } else {
@@ -1946,6 +1977,66 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
     }
 
     @Override
+    public <E> HierarchyStatsResponse executeHierarchy(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            List<StatsFieldDescriptor> dimensionDescriptors,
+            StatsFieldDescriptor idDescriptor,
+            StatsFieldDescriptor parentDescriptor,
+            List<ResolvedStatsMetric> resolvedMetrics,
+            HierarchyStatsRequest<?> request,
+            int maxDepth,
+            int maxNodes,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows
+    ) {
+        return JpaHierarchyAndFlowStatsSupport.executeHierarchy(
+                entityManager,
+                entityClass,
+                specification,
+                dimensionDescriptors,
+                idDescriptor,
+                parentDescriptor,
+                resolvedMetrics,
+                request,
+                maxDepth,
+                maxNodes,
+                defaultMinBucketCount
+        );
+    }
+
+    @Override
+    public <E> FlowStatsResponse executeFlow(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            StatsFieldDescriptor sourceDescriptor,
+            StatsFieldDescriptor targetDescriptor,
+            List<StatsFieldDescriptor> stageDescriptors,
+            List<ResolvedStatsMetric> resolvedMetrics,
+            FlowStatsRequest<?> request,
+            int maxStages,
+            int maxLinks,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows
+    ) {
+        return JpaHierarchyAndFlowStatsSupport.executeFlow(
+                entityManager,
+                entityClass,
+                specification,
+                sourceDescriptor,
+                targetDescriptor,
+                stageDescriptors,
+                resolvedMetrics,
+                request,
+                maxStages,
+                maxLinks,
+                defaultMinBucketCount
+        );
+    }
+
+    @Override
     public <E> Map<Object, Long> resolveComparisonPositiveNumericCounts(
             EntityManager entityManager,
             Class<E> entityClass,
@@ -2185,33 +2276,18 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
         return total == null ? 0L : total;
     }
 
-    private record SdcTotals(Long populationTotalCount, Long suppressedPoolCount) {
-    }
-
     private static SdcTotals resolveSdcTotals(
             long totalRows,
             long suppressedRowSum,
             int suppressedBucketCount,
             int effectiveMinBucketCount
     ) {
-        if (effectiveMinBucketCount <= 0) {
-            return new SdcTotals(totalRows, null);
-        }
-        if (suppressedBucketCount <= 0) {
-            if (totalRows == 0L) {
-                return new SdcTotals(0L, 0L);
-            }
-            if (totalRows < effectiveMinBucketCount) {
-                return new SdcTotals(null, null);
-            }
-            return new SdcTotals(totalRows, 0L);
-        }
-        if (totalRows < effectiveMinBucketCount
-                || suppressedRowSum < effectiveMinBucketCount
-                || suppressedRowSum < (long) suppressedBucketCount + effectiveMinBucketCount - 1L) {
-            return new SdcTotals(null, null);
-        }
-        return new SdcTotals(totalRows, suppressedRowSum);
+        return StatsDisclosureControlSupport.resolveSdcTotals(
+                totalRows,
+                suppressedRowSum,
+                suppressedBucketCount,
+                effectiveMinBucketCount
+        );
     }
 
     private BigDecimal computeNiceHistogramBucketSize(BigDecimal min, BigDecimal max, int effectiveBucketCount) {
@@ -2245,114 +2321,15 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
         return canonicalHistogramBoundary(step);
     }
 
-    private record SuppressionCandidate1D<K>(K key, long rowCount, List<Long> positiveNumericCounts) {
-        long effectiveStrength() {
-            long strength = rowCount;
-            if (positiveNumericCounts != null) {
-                for (Long num : positiveNumericCounts) {
-                    if (num != null && num > 0L && num < strength) {
-                        strength = num;
-                    }
-                }
-            }
-            return strength;
-        }
-    }
-
-    private static boolean violatesMinBucketCount(long rowCount, List<Long> positiveNumericCounts, int minBucketCount) {
-        if (minBucketCount <= 0) {
-            return false;
-        }
-        if (rowCount < minBucketCount) {
-            return true;
-        }
-        if (positiveNumericCounts != null) {
-            for (Long numericCount : positiveNumericCounts) {
-                if (numericCount != null && numericCount > 0L && numericCount < minBucketCount) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static void addAlignedNumericCounts(long[] targetSums, List<Long> counts) {
-        if (targetSums == null || targetSums.length == 0 || counts == null || counts.isEmpty()) {
-            return;
-        }
-        int bound = Math.min(targetSums.length, counts.size());
-        for (int i = 0; i < bound; i++) {
-            Long value = counts.get(i);
-            if (value != null && value > 0L) {
-                targetSums[i] += value;
-            }
-        }
-    }
-
-    private static boolean hasUnderprotectedNumericMetric(long[] suppressedNumericSums, int effectiveMinBucketCount) {
-        if (suppressedNumericSums == null || effectiveMinBucketCount <= 0) {
-            return false;
-        }
-        for (long sum : suppressedNumericSums) {
-            if (sum > 0L && sum < effectiveMinBucketCount) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private <K> Set<K> apply1DComplementarySuppression(
             List<SuppressionCandidate1D<K>> candidates,
             int effectiveMinBucketCount
     ) {
-        if (effectiveMinBucketCount <= 0 || candidates == null || candidates.isEmpty()) {
-            return Set.of();
-        }
-        int numericWidth = 0;
-        for (SuppressionCandidate1D<K> candidate : candidates) {
-            if (candidate.positiveNumericCounts() != null) {
-                numericWidth = Math.max(numericWidth, candidate.positiveNumericCounts().size());
-            }
-        }
-        Set<K> suppressed = new java.util.LinkedHashSet<>();
-        List<SuppressionCandidate1D<K>> visible = new ArrayList<>();
-        long suppressedRowSum = 0L;
-        long[] suppressedNumericSums = new long[numericWidth];
-        for (SuppressionCandidate1D<K> candidate : candidates) {
-            if (candidate.rowCount() <= 0L) {
-                continue;
-            }
-            if (violatesMinBucketCount(candidate.rowCount(), candidate.positiveNumericCounts(), effectiveMinBucketCount)) {
-                suppressed.add(candidate.key());
-                suppressedRowSum += candidate.rowCount();
-                addAlignedNumericCounts(suppressedNumericSums, candidate.positiveNumericCounts());
-            } else {
-                visible.add(candidate);
-            }
-        }
-        while (!suppressed.isEmpty()
-                && !visible.isEmpty()
-                && (suppressed.size() == 1
-                    || suppressedRowSum < effectiveMinBucketCount
-                    || hasUnderprotectedNumericMetric(suppressedNumericSums, effectiveMinBucketCount))) {
-            SuppressionCandidate1D<K> partner = visible.stream()
-                    .min((left, right) -> {
-                        int strengthCmp = Long.compare(left.effectiveStrength(), right.effectiveStrength());
-                        if (strengthCmp != 0) {
-                            return strengthCmp;
-                        }
-                        return compareCoordinateKey(left.key(), right.key());
-                    })
-                    .orElse(null);
-            if (partner == null) {
-                break;
-            }
-            visible.remove(partner);
-            suppressed.add(partner.key());
-            suppressedRowSum += partner.rowCount();
-            addAlignedNumericCounts(suppressedNumericSums, partner.positiveNumericCounts());
-        }
-        return suppressed;
+        return StatsDisclosureControlSupport.apply1DComplementarySuppression(
+                candidates,
+                effectiveMinBucketCount,
+                this::compareCoordinateKey
+        );
     }
 
     private Set<LocalDate> applyTimeSeriesSuppression(
@@ -2381,146 +2358,24 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
         if (effectiveMinBucketCount <= 0 || cells.isEmpty()) {
             return Set.of();
         }
-        if (dimensionCount <= 1) {
-            List<SuppressionCandidate1D<CellCoordinateKey>> candidates = new ArrayList<>(cells.size());
-            for (Map.Entry<CellCoordinateKey, MultiDimensionCellAggregate> entry : cells.entrySet()) {
-                MultiDimensionCellAggregate cell = entry.getValue();
-                if (cell.count() > 0L) {
-                    candidates.add(new SuppressionCandidate1D<>(
-                            entry.getKey(),
-                            cell.count(),
-                            cell.positiveNumericCounts()
-                    ));
-                }
-            }
-            return apply1DComplementarySuppression(candidates, effectiveMinBucketCount);
-        }
-
-        List<SuppressionCandidate1D<CellCoordinateKey>> nonEmptyEntries = new ArrayList<>(cells.size());
-        Map<CellCoordinateKey, SuppressionCandidate1D<CellCoordinateKey>> candidateByKey = new LinkedHashMap<>(cells.size());
-        Set<CellCoordinateKey> suppressed = new java.util.LinkedHashSet<>();
-        int numericWidth = 0;
-        long globalSuppressedRowSum = 0L;
+        List<MultiDimCellSdcInput<CellCoordinateKey>> inputs = new ArrayList<>(cells.size());
         for (Map.Entry<CellCoordinateKey, MultiDimensionCellAggregate> entry : cells.entrySet()) {
             MultiDimensionCellAggregate cell = entry.getValue();
-            if (cell.count() <= 0L) {
-                continue;
-            }
-            List<Long> numericCounts = cell.positiveNumericCounts();
-            numericWidth = Math.max(numericWidth, numericCounts.size());
-            SuppressionCandidate1D<CellCoordinateKey> candidate = new SuppressionCandidate1D<>(
-                    entry.getKey(),
-                    cell.count(),
-                    numericCounts
-            );
-            nonEmptyEntries.add(candidate);
-            candidateByKey.put(entry.getKey(), candidate);
-            if (violatesMinBucketCount(cell.count(), candidate.positiveNumericCounts(), effectiveMinBucketCount)) {
-                suppressed.add(entry.getKey());
+            if (cell.count() > 0L) {
+                inputs.add(new MultiDimCellSdcInput<>(
+                        entry.getKey(),
+                        entry.getKey().coordinates(),
+                        cell.count(),
+                        cell.positiveNumericCounts()
+                ));
             }
         }
-        if (suppressed.isEmpty()) {
-            return Set.of();
-        }
-
-        long[] globalSuppressedNumericSums = new long[numericWidth];
-        for (CellCoordinateKey key : suppressed) {
-            SuppressionCandidate1D<CellCoordinateKey> c = candidateByKey.get(key);
-            if (c != null) {
-                globalSuppressedRowSum += c.rowCount();
-                addAlignedNumericCounts(globalSuppressedNumericSums, c.positiveNumericCounts());
-            }
-        }
-
-        @SuppressWarnings("unchecked")
-        Map<CellCoordinateKey, List<SuppressionCandidate1D<CellCoordinateKey>>>[] slicesByAxis =
-                new Map[dimensionCount];
-        for (int axis = 0; axis < dimensionCount; axis++) {
-            slicesByAxis[axis] = new LinkedHashMap<>();
-        }
-        for (SuppressionCandidate1D<CellCoordinateKey> entry : nonEmptyEntries) {
-            List<Object> coords = entry.key().coordinates();
-            for (int axis = 0; axis < dimensionCount; axis++) {
-                List<Object> marginalCoords = new ArrayList<>(dimensionCount - 1);
-                for (int d = 0; d < dimensionCount; d++) {
-                    if (d != axis) {
-                        marginalCoords.add(coords.get(d));
-                    }
-                }
-                slicesByAxis[axis]
-                        .computeIfAbsent(new CellCoordinateKey(marginalCoords), ignored -> new ArrayList<>())
-                        .add(entry);
-            }
-        }
-
-        boolean globalAdded;
-        do {
-            boolean changed;
-            do {
-                changed = false;
-                for (int axis = 0; axis < dimensionCount; axis++) {
-                    for (List<SuppressionCandidate1D<CellCoordinateKey>> slice : slicesByAxis[axis].values()) {
-                        int suppressedInSlice = 0;
-                        long suppressedSliceRowSum = 0L;
-                        long[] suppressedSliceNumericSums = new long[numericWidth];
-                        SuppressionCandidate1D<CellCoordinateKey> smallestAvailable = null;
-                        for (SuppressionCandidate1D<CellCoordinateKey> entry : slice) {
-                            if (suppressed.contains(entry.key())) {
-                                suppressedInSlice++;
-                                suppressedSliceRowSum += entry.rowCount();
-                                addAlignedNumericCounts(suppressedSliceNumericSums, entry.positiveNumericCounts());
-                            } else if (smallestAvailable == null
-                                    || compareCellStrength(entry, smallestAvailable) < 0) {
-                                smallestAvailable = entry;
-                            }
-                        }
-                        if (suppressedInSlice > 0
-                                && smallestAvailable != null
-                                && (suppressedInSlice == 1
-                                    || suppressedSliceRowSum < effectiveMinBucketCount
-                                    || hasUnderprotectedNumericMetric(suppressedSliceNumericSums, effectiveMinBucketCount))) {
-                            if (suppressed.add(smallestAvailable.key())) {
-                                globalSuppressedRowSum += smallestAvailable.rowCount();
-                                addAlignedNumericCounts(globalSuppressedNumericSums, smallestAvailable.positiveNumericCounts());
-                                changed = true;
-                            }
-                        }
-                    }
-                }
-            } while (changed);
-
-            globalAdded = false;
-            if (!suppressed.isEmpty()
-                    && (suppressed.size() == 1
-                        || globalSuppressedRowSum < effectiveMinBucketCount
-                        || hasUnderprotectedNumericMetric(globalSuppressedNumericSums, effectiveMinBucketCount))) {
-                SuppressionCandidate1D<CellCoordinateKey> smallestGlobal = null;
-                for (SuppressionCandidate1D<CellCoordinateKey> entry : nonEmptyEntries) {
-                    if (!suppressed.contains(entry.key())
-                            && (smallestGlobal == null || compareCellStrength(entry, smallestGlobal) < 0)) {
-                        smallestGlobal = entry;
-                    }
-                }
-                if (smallestGlobal != null && suppressed.add(smallestGlobal.key())) {
-                    globalSuppressedRowSum += smallestGlobal.rowCount();
-                    addAlignedNumericCounts(globalSuppressedNumericSums, smallestGlobal.positiveNumericCounts());
-                    globalAdded = true;
-                }
-            }
-        } while (globalAdded);
-
-        return suppressed;
-    }
-
-    private int compareCellStrength(
-            SuppressionCandidate1D<CellCoordinateKey> left,
-            SuppressionCandidate1D<CellCoordinateKey> right
-    ) {
-        int strengthCmp = Long.compare(left.effectiveStrength(), right.effectiveStrength());
-        if (strengthCmp != 0) {
-            return strengthCmp;
-        }
-        return compareKeyLists(left.key().coordinates(), right.key().coordinates());
+        return StatsDisclosureControlSupport.suppressCellsAntiDifferentiation(
+                inputs,
+                dimensionCount,
+                effectiveMinBucketCount,
+                (left, right) -> compareKeyLists(left.coordinates(), right.coordinates())
+        );
     }
 
     private Map<String, Number> extractMetricValues(Tuple tuple, List<ResolvedStatsMetric> resolvedMetrics) {
@@ -2536,18 +2391,8 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
             List<ResolvedStatsMetric> resolvedMetrics,
             int defaultMinBucketCount
     ) {
-        int effective = 0;
-        for (ResolvedStatsDimension dimension : dimensions) {
-            effective = Math.max(effective, dimension.descriptor().resolveMinBucketCount(defaultMinBucketCount));
-        }
-        if (resolvedMetrics != null) {
-            for (ResolvedStatsMetric metric : resolvedMetrics) {
-                if (metric.descriptor() != null && metric.descriptor().minBucketCount() != null) {
-                    effective = Math.max(effective, Math.max(0, metric.descriptor().minBucketCount()));
-                }
-            }
-        }
-        return effective;
+        List<StatsFieldDescriptor> descriptors = dimensions.stream().map(ResolvedStatsDimension::descriptor).toList();
+        return StatsDisclosureControlSupport.resolveMinBucketCount(descriptors, resolvedMetrics, defaultMinBucketCount);
     }
 
     private int resolveFieldAndMetricsMinBucketCount(
@@ -2555,15 +2400,7 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
             List<ResolvedStatsMetric> resolvedMetrics,
             int defaultMinBucketCount
     ) {
-        int effective = primaryDescriptor.resolveMinBucketCount(defaultMinBucketCount);
-        if (resolvedMetrics != null) {
-            for (ResolvedStatsMetric metric : resolvedMetrics) {
-                if (metric.descriptor() != null && metric.descriptor().minBucketCount() != null) {
-                    effective = Math.max(effective, Math.max(0, metric.descriptor().minBucketCount()));
-                }
-            }
-        }
-        return effective;
+        return StatsDisclosureControlSupport.resolveMinBucketCount(List.of(primaryDescriptor), resolvedMetrics, defaultMinBucketCount);
     }
 
     private int resolveEffectiveMinBucketCount(
@@ -2571,11 +2408,7 @@ public class JpaStatsQueryExecutor implements StatsQueryExecutor {
             StatsFieldDescriptor metricDescriptor,
             int defaultMinBucketCount
     ) {
-        int effective = primaryDescriptor.resolveMinBucketCount(defaultMinBucketCount);
-        if (metricDescriptor != null && metricDescriptor.minBucketCount() != null) {
-            effective = Math.max(effective, Math.max(0, metricDescriptor.minBucketCount()));
-        }
-        return effective;
+        return StatsDisclosureControlSupport.resolveMinBucketCount(primaryDescriptor, metricDescriptor, defaultMinBucketCount);
     }
 
     private ZoneId resolveTimeSeriesZone(String timezone) {

@@ -1,6 +1,9 @@
 package org.praxisplatform.uischema.stats;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -33,7 +36,11 @@ public record StatsCapability(
         boolean inference,
         boolean anomalies,
         boolean simulation,
-        boolean counterfactual
+        boolean counterfactual,
+        boolean hierarchy,
+        boolean flow,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        List<Map<String, Object>> verifiedRecipes
 ) {
 
     public static final int DEFAULT_MAX_DIMENSIONS = 2;
@@ -53,6 +60,54 @@ public record StatsCapability(
         maxInMemorySampleRows = maxInMemorySampleRows <= 0
                 ? DEFAULT_MAX_IN_MEMORY_SAMPLE_ROWS
                 : maxInMemorySampleRows;
+        verifiedRecipes = verifiedRecipes == null ? List.of() : List.copyOf(verifiedRecipes);
+    }
+
+    public StatsCapability(
+            List<StatsFieldCapability> fields,
+            int maxDimensions,
+            int maxCells,
+            int maxTimeSeriesWindowDays,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows,
+            boolean inference,
+            boolean anomalies,
+            boolean simulation,
+            boolean counterfactual
+    ) {
+        this(
+                fields,
+                maxDimensions,
+                maxCells,
+                maxTimeSeriesWindowDays,
+                defaultMinBucketCount,
+                maxInMemorySampleRows,
+                inference,
+                anomalies,
+                simulation,
+                counterfactual,
+                false,
+                false,
+                List.of()
+        );
+    }
+
+    public StatsCapability withVerifiedRecipes(List<Map<String, Object>> recipes) {
+        return new StatsCapability(
+                fields,
+                maxDimensions,
+                maxCells,
+                maxTimeSeriesWindowDays,
+                defaultMinBucketCount,
+                maxInMemorySampleRows,
+                inference,
+                anomalies,
+                simulation,
+                counterfactual,
+                hierarchy,
+                flow,
+                recipes
+        );
     }
 
     public StatsCapability(
@@ -345,6 +400,8 @@ public record StatsCapability(
         boolean anomaliesEnabled = hasFields && effective.anomaly() != StatsSupportMode.DISABLED;
         boolean simulationEnabled = effective.simulation() != StatsSupportMode.DISABLED;
         boolean counterfactualEnabled = effective.counterfactual() != StatsSupportMode.DISABLED;
+        boolean hierarchyEnabled = hasFields && effective.hierarchy() != StatsSupportMode.DISABLED;
+        boolean flowEnabled = hasFields && effective.flow() != StatsSupportMode.DISABLED;
         if (!hasFields) {
             return new StatsCapability(
                     List.of(),
@@ -356,7 +413,10 @@ public record StatsCapability(
                     false,
                     false,
                     simulationEnabled,
-                    counterfactualEnabled
+                    counterfactualEnabled,
+                    false,
+                    false,
+                    List.of()
             );
         }
         boolean groupByEnabled = effective.groupBy() != StatsSupportMode.DISABLED;
@@ -364,7 +424,8 @@ public record StatsCapability(
         boolean distributionEnabled = effective.distribution() != StatsSupportMode.DISABLED;
         if (!groupByEnabled && !timeSeriesEnabled && !distributionEnabled
                 && !inferenceEnabled && !anomaliesEnabled
-                && !simulationEnabled && !counterfactualEnabled) {
+                && !simulationEnabled && !counterfactualEnabled
+                && !hierarchyEnabled && !flowEnabled) {
             return new StatsCapability(
                     List.of(),
                     maxDimensions,
@@ -375,16 +436,20 @@ public record StatsCapability(
                     false,
                     false,
                     false,
-                    false
+                    false,
+                    false,
+                    false,
+                    List.of()
             );
         }
         boolean retainAllForIntelligence = inferenceEnabled || anomaliesEnabled
                 || simulationEnabled || counterfactualEnabled;
+        boolean groupByLikeEnabled = groupByEnabled || hierarchyEnabled || flowEnabled;
         return new StatsCapability(
                 registry.descriptors().stream()
                         .map(descriptor -> restrictDescriptor(
                                 descriptor,
-                                groupByEnabled,
+                                groupByLikeEnabled,
                                 timeSeriesEnabled,
                                 distributionEnabled
                         ))
@@ -404,7 +469,10 @@ public record StatsCapability(
                 inferenceEnabled,
                 anomaliesEnabled,
                 simulationEnabled,
-                counterfactualEnabled
+                counterfactualEnabled,
+                hierarchyEnabled,
+                flowEnabled,
+                List.of()
         );
     }
 

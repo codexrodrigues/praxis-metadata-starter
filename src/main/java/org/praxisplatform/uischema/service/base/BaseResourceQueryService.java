@@ -24,12 +24,16 @@ import org.praxisplatform.uischema.stats.StatsSupportMode;
 import org.praxisplatform.uischema.stats.dto.CounterfactualStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.FlowStatsRequest;
+import org.praxisplatform.uischema.stats.dto.FlowStatsResponse;
 import org.praxisplatform.uischema.stats.dto.AnomalyScanStatsRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonStatsRequest;
 import org.praxisplatform.uischema.stats.dto.InferenceStatsRequest;
 import org.praxisplatform.uischema.stats.dto.ComparisonStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsRequest;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsResponse;
 import org.praxisplatform.uischema.stats.dto.StochasticSimulationStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
@@ -189,6 +193,24 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
     }
 
     /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
+    default StatsSupportMode getHierarchyStatsSupportMode() {
+        return StatsSupportMode.DISABLED;
+    }
+
+    /**
+     * @deprecated Prefira sobrescrever {@link #getStatsSupportConfig()}.
+     * @see #getStatsSupportConfig()
+     */
+    @Deprecated(forRemoval = false)
+    default StatsSupportMode getFlowStatsSupportMode() {
+        return StatsSupportMode.DISABLED;
+    }
+
+    /**
      * Configuracao consolidada dos modos de suporte estatistico e analitico do recurso.
      *
      * <p>Subclasses novas devem sobrescrever exclusivamente este metodo usando
@@ -206,7 +228,9 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
                 java.util.Objects.requireNonNullElse(getInferenceStatsSupportMode(), StatsSupportMode.DISABLED),
                 java.util.Objects.requireNonNullElse(getAnomalyStatsSupportMode(), StatsSupportMode.DISABLED),
                 java.util.Objects.requireNonNullElse(getSimulationStatsSupportMode(), StatsSupportMode.DISABLED),
-                java.util.Objects.requireNonNullElse(getCounterfactualStatsSupportMode(), StatsSupportMode.DISABLED)
+                java.util.Objects.requireNonNullElse(getCounterfactualStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getHierarchyStatsSupportMode(), StatsSupportMode.DISABLED),
+                java.util.Objects.requireNonNullElse(getFlowStatsSupportMode(), StatsSupportMode.DISABLED)
         );
     }
 
@@ -314,6 +338,14 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
 
     default IntelligenceJobReceipt submitCounterfactualJob(CounterfactualStatsRequest<FilterDTO> request) {
         throw new UnsupportedOperationException("Asynchronous counterfactual search not implemented");
+    }
+
+    default HierarchyStatsResponse hierarchyStats(HierarchyStatsRequest<FilterDTO> request) {
+        throw new UnsupportedOperationException("Hierarchy stats not implemented");
+    }
+
+    default FlowStatsResponse flowStats(FlowStatsRequest<FilterDTO> request) {
+        throw new UnsupportedOperationException("Flow stats not implemented");
     }
 
     default boolean supportsCollectionExport() {

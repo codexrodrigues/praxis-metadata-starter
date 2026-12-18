@@ -7,8 +7,12 @@ import org.praxisplatform.uischema.stats.StatsProperties;
 import org.praxisplatform.uischema.stats.dto.ComparisonPeriodWindow;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsRequest;
 import org.praxisplatform.uischema.stats.dto.DistributionStatsResponse;
+import org.praxisplatform.uischema.stats.dto.FlowStatsRequest;
+import org.praxisplatform.uischema.stats.dto.FlowStatsResponse;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsRequest;
 import org.praxisplatform.uischema.stats.dto.GroupByStatsResponse;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsRequest;
+import org.praxisplatform.uischema.stats.dto.HierarchyStatsResponse;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsRequest;
 import org.praxisplatform.uischema.stats.dto.TimeSeriesStatsResponse;
 import org.springframework.data.jpa.domain.Specification;
@@ -201,5 +205,47 @@ public interface StatsQueryExecutor {
             List<ResolvedStatsMetric> resolvedMetrics
     ) {
         return Map.of();
+    }
+
+    /**
+     * Executa agregacao hierarquica single-resource ({@code /stats/hierarchy}) com SDC bottom-up.
+     * Falha fechada por padrao; implementacoes governadas DEVEM sobrescrever este metodo (R10).
+     */
+    default <E> HierarchyStatsResponse executeHierarchy(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            List<StatsFieldDescriptor> dimensionDescriptors,
+            StatsFieldDescriptor idDescriptor,
+            StatsFieldDescriptor parentDescriptor,
+            List<ResolvedStatsMetric> resolvedMetrics,
+            HierarchyStatsRequest<?> request,
+            int maxDepth,
+            int maxNodes,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows
+    ) {
+        throw new UnsupportedOperationException("Hierarchy stats execution is not supported by this StatsQueryExecutor");
+    }
+
+    /**
+     * Executa agregacao de fluxo single-resource ({@code /stats/flow}) com SDC complementar.
+     * Falha fechada por padrao; implementacoes governadas DEVEM sobrescrever este metodo (R10).
+     */
+    default <E> FlowStatsResponse executeFlow(
+            EntityManager entityManager,
+            Class<E> entityClass,
+            Specification<E> specification,
+            StatsFieldDescriptor sourceDescriptor,
+            StatsFieldDescriptor targetDescriptor,
+            List<StatsFieldDescriptor> stageDescriptors,
+            List<ResolvedStatsMetric> resolvedMetrics,
+            FlowStatsRequest<?> request,
+            int maxStages,
+            int maxLinks,
+            int defaultMinBucketCount,
+            int maxInMemorySampleRows
+    ) {
+        throw new UnsupportedOperationException("Flow stats execution is not supported by this StatsQueryExecutor");
     }
 }
