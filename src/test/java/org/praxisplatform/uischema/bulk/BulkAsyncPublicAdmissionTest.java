@@ -89,10 +89,10 @@ class BulkAsyncPublicAdmissionTest {
                         public BulkOperationalProfile profile() { return BulkAsyncPublicAdmissionTest.profile(10000); }
                     })).isInstanceOf(IllegalArgumentException.class);
             var sync = BulkOperationalDescriptorComposer.compose(structure,original);
-            // Golden updated after statsSimulation/statsCounterfactual entered canonical capabilities.
+            // Golden updated after statsHierarchy/statsFlow entered canonical capabilities.
             // compiled outside this candidate against this same structural fixture; no database.
             assertThat(sync.descriptorFingerprint()).isEqualTo(
-                    "sha256:3d2a0f94e31e08a4a1a8c3670d5480da363112fc6784af0f9f4ac12361e6d6bf");
+                    "sha256:32b48cdc216bc19de950eb55ad1074b103213ce7e23d05ed7300993ab5ce0782");
             assertThat(sync.asynchronousCapacityBinding()).isEmpty();
             assertThat(BulkExecutionContract.from(sync).executionModes()).containsExactly(BulkExecutionMode.SYNC);
         }
