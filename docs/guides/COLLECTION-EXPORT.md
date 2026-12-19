@@ -1,59 +1,158 @@
 # Exportação de Coleções (*Collection Export*)
 
-> **Relação com os demais guias:** este guia detalha o contrato de backend do endpoint `POST /{resource}/export`, complementando o [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md), o [Core Resource Service](CORE-RESOURCE-SERVICE.md) e [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md).
+Este guia ensina como funciona e como personalizar a **exportação de coleções orientada a recursos** (`POST /{resource}/export`) no `praxis-metadata-starter`, gerando arquivos **CSV**, **JSON** e **Excel (`.xlsx`)** com governança LGPD, isolamento por linha, limites de volume e proteção contra *formula injection* diretamente no servidor.
 
-## Como ler este guia
+O foco aqui é **o contrato de backend, a governança de campos e o comportamento dos engines de exportação**. Para assuntos vizinhos, use os guias irmãos:
 
-| Se você precisa... | Vá direto para |
+- [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — como o mesmo `FilterDTO` e o `ResourceFilterAccessScope` protegem consultas e exportações;
+- [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md) — validação *fail-closed* da ordenação aplicada à exportação;
+- [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) e [Adoção Corporativa de Disponibilidade (*Enterprise Availability*)](ENTERPRISE-AVAILABILITY-ADOPTION.md) — como publicar e controlar disponibilidade de `operations.export` em `/capabilities`;
+- [Core Resource Service](CORE-RESOURCE-SERVICE.md) — ciclo de vida completo das classes-base de serviço.
+
+### Como ler este guia
+
+| Se você quer... | Vá direto para |
 |---|---|
-| Entender os códigos HTTP de `POST /{resource}/export` | [Superfície pública HTTP](#superfície-pública-http) |
-| Saber o que o starter já entrega pronto no Service e como personalizar limites/formatos | [O que o starter já entrega vs o que personalizar](#o-que-o-starter-já-entrega-vs-o-que-personalizar) |
-| Consultar o contrato completo de `CollectionExportRequest` (com payload JSON real) | [Request canônico (`CollectionExportRequest`)](#request-canônico-collectionexportrequest) |
-| Publicar corretamente `operations.export` em `/capabilities` | [Capabilities (`GET /{resource}/capabilities`)](#capabilities-get-resourcecapabilities) |
-| Entender allowlist de campos, governança LGPD e `CollectionExportFieldPresentation` | [Campos exportáveis e governança](#campos-exportáveis-e-governança) |
-| Tratar contagem de linhas, truncamento e avisos no cliente | [Headers de resultado](#headers-de-resultado) |
-| Escolher opções de CSV, JSON e Excel (`.xlsx`) com segurança contra *formula injection* | [Engines nativos: CSV, JSON e Excel (`.xlsx`)](#engines-nativos-csv-json-e-excel-xlsx) |
+| Entender por que exportar no navegador ou em controller ad hoc quebra governança | [1. O problema: exportação no navegador e planilhas sem governança](#1-o-problema-exportação-no-navegador-e-planilhas-sem-governança) |
+| Guardar os princípios antes de customizar a exportação | [2. As quatro regras essenciais](#2-as-quatro-regras-essenciais) |
+| Ver o contraste entre um endpoint manual de CSV e o contrato canônico | [3. Antes e depois: CSV artesanal vs. exportação governada](#3-antes-e-depois-csv-artesanal-vs-exportação-governada) |
+| Saber o que o starter já entrega pronto, customizar políticas e ver o JSON real | [4. Guia prático: o que vem pronto, política customizada e request canônico](#4-guia-prático-o-que-vem-pronto-política-customizada-e-request-canônico) |
+| Escolher opções de CSV, JSON e Excel (`.xlsx`) com segurança contra *formula injection* | [5. Engines nativos: CSV, JSON e Excel (`.xlsx`)](#5-engines-nativos-csv-json-e-excel-xlsx) |
+| Consultar os 6 códigos HTTP e todos os headers `X-Export-*` e `X-Data-Version` | [6. Referência: superfície HTTP e headers de resultado](#6-referência-superfície-http-e-headers-de-resultado) |
+| Decidir entre CSV, XLSX formatado, XLSX tipado, JSON ou job assíncrono (`202`) | [7. Quando usar vs. quando não usar](#7-quando-usar-vs-quando-não-usar) |
+| Revisar um PR ou homologar exportação em produção | [8. Lista de verificação para revisão](#8-lista-de-verificação-para-revisão) |
+
+Os termos em inglês usados neste guia estão explicados no [Glossário](#9-glossário).
 
 ---
 
-## Objetivo
+## 1. O problema: exportação no navegador e planilhas sem governança
 
-Este guia documenta o contrato canônico de backend para **exportação de coleções orientada a recursos** no `praxis-metadata-starter`.
+Imagine uma coordenadora de RH filtrando 4.000 colaboradores por unidade em `@praxisui/table` e clicando em **"Exportar Excel"**. Quando um projeto resolve exportação improvisando no frontend (ou criando um `@GetMapping("/csv")` separado no backend), quatro problemas graves aparecem em produção:
 
-A exportação atende componentes como tabelas e listas (`@praxisui/table`, `@praxisui/list`) mantendo no servidor todas as garantias de **segurança, escopo de acesso, limites de volume, ordenação e allowlist de campos**, sem deslocar regras sensíveis para o frontend.
+1. **Dados incompletos ou navegador travado:** exportar apenas os 20 itens da página atual frustra o usuário; tentar baixar todas as páginas no navegador para montar uma planilha em JavaScript trava a aba e derruba a API.
+2. **Vazamento de campos proibidos pela LGPD:** uma coluna sensível (`exportable = false` em `@DomainGovernance`) acaba indo para a planilha porque o endpoint manual serializa o DTO inteiro ou confia na lista de colunas enviada pelo cliente.
+3. **Ataque de *formula injection* em planilhas:** se um campo textual começar com `=`, `+`, `-` ou `@` (como `=HYPERLINK(...)`), abrir o CSV ou XLSX no Excel sem sanitização executa a fórmula na máquina do operador.
+4. **Quebra de isolamento e ordenação:** um endpoint separado de exportação frequentemente esquece o escopo de tenant (`ResourceFilterAccessScope`), deixa passar ordenação inválida ou carrega a tabela inteira em memória sem teto de linhas.
 
----
+### O que muda com `POST /{resource}/export` no `praxis-metadata-starter`
 
-## Superfície pública HTTP
+Todo controller que estende `AbstractResourceQueryController` (`AbstractResourceController` ou `AbstractReadOnlyResourceController`) já herda **`POST /{resource}/export`**, conectado ao `AbstractBaseQueryResourceService`:
 
-O endpoint canônico herdado por todo controller que estende `AbstractResourceQueryController` (`AbstractResourceController` ou `AbstractReadOnlyResourceController`) é:
+- A exportação reutiliza **exatamente** o `FilterDTO`, o `ResourceFilterAccessScope` (inclusive quando `scope = all`), o `ResourceSortRegistry` (*fail-closed*) e a autorização por registro (`AccessMode.EXPORT`).
+- A allowlist `governedExportFields()` aplica `@DomainGovernance` e `ResourceGovernanceInterceptor.filterExportFields(...)` de forma inviolável, rejeitando qualquer campo desconhecido ou proibido com `400 Bad Request`.
+- O serviço lê `windowSize + 1` linhas em `@Transactional(readOnly = true)` para detectar truncamento sem carregar toda a tabela, e os engines nativos de CSV e Excel neutralizam *formula injection* automaticamente.
 
-```http
-POST /{resource}/export
+### De onde o pedido sai e para onde vai
+
+```text
+@praxisui/table ou @praxisui/list (POST /{resource}/export com CollectionExportRequest)
+   │
+   ▼
+AbstractResourceQueryController
+   │
+   ▼
+AbstractBaseQueryResourceService (@Transactional(readOnly = true))
+   ├── ResourceGovernanceInterceptor.authorizeExport(...)
+   ├── resolveResourceFilterAccessScope() (RLS no SQL) + ResourceSortRegistry (fail-closed)
+   ├── governedExportFields() (allowlist final com @DomainGovernance + custom fields exportáveis)
+   └── Lê windowSize + 1 linhas + enforceEntitiesAccessAllowed(..., AccessMode.EXPORT)
+   │
+   ▼
+DefaultCollectionExportExecutor (reconcilia fields/maxRows)
+   ├── CsvCollectionExportEngine  (UTF-8, BOM/sep=; opcional, proteção contra formula injection)
+   ├── JsonCollectionExportEngine (ordem exata das colunas, valores crus ou formatados)
+   └── ExcelCollectionExportEngine (.xlsx real, typedCells ou applyFormatting, precisão > 15 dígitos)
+   │
+   ▼
+200 OK (arquivo + X-Export-Row-Count / X-Export-Truncated / X-Export-Warnings) ou 202 Accepted (deferred)
 ```
 
-O controller traduz `CollectionExportResult` em cinco respostas HTTP previsíveis:
+Por isso a regra central deste guia é:
 
-- **`200 OK` (arquivo inline):** corpo binário ou textual com `Content-Disposition: attachment; filename="..."` e headers `X-Export-*`;
-- **`200 OK` (JSON com link pronto):** quando `downloadUrl` é informado e `content` está vazio;
-- **`202 Accepted` (execução assíncrona):** JSON com `status: "deferred"`, `downloadUrl` e `jobId` (criado via `CollectionExportResult.deferred(...)`);
-- **`400 Bad Request`:** requisição inválida (`IllegalArgumentException`), como campo desconhecido/proibido, `maxRows` acima do teto do recurso, paginação `currentPage` inválida, ordenação fora do `ResourceSortRegistry` ou formato sem engine configurado;
-- **`501 Not Implemented`:** recurso com exportação desabilitada (`supportsCollectionExport() == false`) ou resultado `null`.
+> **Exportação é leitura governada no servidor — nunca uma cópia crua das linhas carregadas no navegador.**
 
 ---
 
-## O que o starter já entrega vs o que personalizar
+## 2. As quatro regras essenciais
+
+Antes de customizar limites, campos ou formatos, guarde estas quatro regras:
+
+### Regra 1: aproveite o que já vem pronto — personalize apenas política e limites
+
+Em qualquer recurso que estenda `AbstractBaseResourceService` ou `AbstractReadOnlyResourceService`, a exportação **já funciona pronta** assim que existe um `CollectionExportExecutor` ativo e ao menos um campo exportável no `ResponseDTO`. Só sobrescreva `supportsCollectionExport()`, `maxExportRows(format)`, `getCollectionExportCapability()` ou `exportFields()` quando o recurso exigir política própria.
+
+### Regra 2: anuncie em `/capabilities` somente os formatos que têm engine registrado
+
+O enum `CollectionExportFormat` possui 5 valores (`csv`, `json`, `excel`, `pdf`, `print`), e a implementação padrão de `getCollectionExportCapability()` em `AbstractBaseQueryResourceService` anuncia todos os 5 (`List.of(CollectionExportFormat.values())`). Contudo, a autoconfiguração padrão (`OpenApiUiSchemaAutoConfiguration`) registra **3 engines nativos** (`CSV`, `JSON` e `EXCEL`). Sobrescreva `getCollectionExportCapability()` sempre que quiser anunciar exatamente os formatos atendidos no host (ou registre um `CollectionExportEngine` customizado para formatos extras).
+
+### Regra 3: jamais confie nos `fields` ou no `maxRows` enviados pelo cliente
+
+O cliente pode escolher quais colunas quer ver, em que ordem e até um `label` amigável, mas `key`, `exportable`, `type`, `valuePath`, `format` e `presentation` **sempre prevalecem a partir da definição canônica do servidor**. Qualquer campo fora de `governedExportFields()` ou `maxRows` acima de `maxExportRows(format)` falha imediatamente com `400 Bad Request`.
+
+### Regra 4: trate truncamento com transparência e use `deferred` (`202`) para volumes grandes
+
+O executor síncrono recebe as linhas resolvidas em memória até `maxExportRows(format)` (padrão `10_000`). Quando atingir o limite, devolva os headers `X-Export-Truncated: true`, `X-Export-Max-Rows` e `X-Export-Warnings` para que a UI avise o operador; para exportações muito grandes, retorne `CollectionExportResult.deferred(...)` (`202 Accepted`) apontando para um job assíncrono do host.
+
+---
+
+## 3. Antes e depois: CSV artesanal vs. exportação governada
+
+Compare um endpoint artesanal de exportação CSV com o modelo governado do starter.
+
+### Antes (anti-padrão — sem RLS, vulnerável a *formula injection* e sem limite)
+
+```java
+// Anti-padrão ilustrativo — não crie endpoints manuais de CSV fora do contrato do starter
+@GetMapping(value = "/export-csv", produces = "text/csv")
+public String exportCsv() {
+    // 1) Carrega toda a tabela em memória; 2) Ignora filtros e tenant; 3) Vaza campos sensíveis; 4) Sem escape de "=SUM(...)"
+    return repository.findAll().stream()
+            .map(e -> e.getRegistration() + "," + e.getFullName() + "," + e.getCpf())
+            .collect(Collectors.joining("\n"));
+}
+```
+
+### Depois (exportação governada herdada em `POST /{resource}/export`)
+
+No trilho canônico, o endpoint `POST /{resource}/export` já existe no controller. Quando você precisa de política customizada (como teto de `5_000` linhas em Excel, formatação `pt-BR` e allowlist explícita), basta centralizar a política e conectá-la aos ganchos do Service — como no `EmployeeExportPolicy` da seção 4.
+
+### O que muda na prática
+
+| Aspecto | Antes (`@GetMapping("/export-csv")` manual) | Depois (`POST /{resource}/export`) |
+|---|---|---|
+| **Filtros e isolamento por tenant** | Ignorados ou duplicados manualmente | Reutiliza `FilterDTO`, `ResourceFilterAccessScope` e `AccessMode.EXPORT` |
+| **Campos LGPD (`exportable = false`)** | Podem vazar facilmente no CSV | Filtrados de forma inviolável por `governedExportFields()` (`final`) |
+| **Proteção contra *formula injection*** | Texto `=SUM(A1:A2)` vira fórmula no Excel | Prefixado com apóstrofo (`'=SUM(A1:A2)`) em CSV e XLSX |
+| **Limite de memória e truncamento** | `findAll()` sem teto pode gerar OOM | `maxExportRows(format)` + leitura `windowSize + 1` + headers `X-Export-*` |
+| **Descoberta pela UI (`@praxisui/table`)** | Botão hardcoded no frontend | Anunciado automaticamente em `GET /{resource}/capabilities` (`operations.export`) |
+
+**Exemplo de headers HTTP reais devolvidos na resposta inline (`200 OK`):**
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+Content-Disposition: attachment; filename="colaboradores-ativos.xlsx"
+X-Export-Row-Count: 1000
+X-Export-Truncated: false
+X-Export-Max-Rows: 5000
+```
+
+---
+
+## 4. Guia prático: o que vem pronto, política customizada e request canônico
+
+### 4.1 O que o starter já entrega vs. o que personalizar
 
 Em `AbstractBaseQueryResourceService` (base de `AbstractBaseResourceService` e `AbstractReadOnlyResourceService`), o starter **já fornece a implementação completa da exportação** quando o bean `CollectionExportExecutor` está ativo e o `ResponseDTO` possui ao menos um campo exportável permitido pela governança:
 
 - **`supportsCollectionExport()`:** retorna `true` automaticamente quando há `CollectionExportExecutor` e ao menos um campo permitido em `governedExportFields()`; sobrescreva retornando `false` se um recurso específico não puder ser exportado.
-- **`maxExportRows(CollectionExportFormat format)`:** teto padrão de **`10_000`** linhas; sobrescreva para impor tetos diferenciados por formato (por exemplo, `5_000` para Excel e `10_000` para CSV).
-- **`exportFields()` / `governedExportFields()`:** por padrão deriva os campos exportáveis do `ResponseDTO` via `ResourceExportSupport.defaults(getResponseType())`; `governedExportFields()` (método `final`) **sempre reaplica** `@DomainGovernance` e `ResourceGovernanceInterceptor.filterExportFields(...)`, mesmo quando o host customiza `exportFields()`, e integra *custom fields* ativos marcados como exportáveis.
-- **`exportCollection(CollectionExportRequest<FilterDTO> request)`:** executa em `@Transactional(readOnly = true)`, aciona `ResourceGovernanceInterceptor.authorizeExport(...)`, aplica `ResourceFilterAccessScope` (inclusive quando `scope = all`), valida `sort` pelo `ResourceSortRegistry` (*fail-closed*), aplica `enforceEntitiesAccessAllowed(entities, AccessMode.EXPORT)` e busca `windowSize + 1` registros para detectar truncamento sem carregar a tabela inteira.
+- **`maxExportRows(CollectionExportFormat format)`:** teto padrão de **`10_000`** linhas; deve sempre retornar um valor `>= 1` e `< Integer.MAX_VALUE` (caso contrário o starter falha com `IllegalStateException`). Sobrescreva para impor tetos diferenciados por formato (por exemplo, `5_000` para Excel e `10_000` para CSV).
+- **`getCollectionExportCapability()`:** por padrão anuncia todos os valores de `CollectionExportFormat.values()` (inclusive `pdf` e `print`, mesmo sem engine registrado); sobrescreva para anunciar somente os formatos realmente suportados no host (`CSV`, `JSON`, `EXCEL`), os escopos aceitos e o mapa `maxRows` por formato.
+- **`exportFields()` / `governedExportFields()`:** por padrão deriva os campos exportáveis do `ResponseDTO` via `ResourceExportSupport.defaults(getResponseType())`, incluindo apenas propriedades anotadas com `@UISchema` que **não** tenham `tableHidden = true` e passem por `@DomainGovernance`/`@DomainLineage` (use `ResourceExportSupport.allExportableFields(getResponseType())` se quiser incluir colunas `tableHidden = true` como selecionáveis sob demanda). `governedExportFields()` (método `final`) **sempre reaplica** `@DomainGovernance` e `ResourceGovernanceInterceptor.filterExportFields(...)`, mesmo quando o host customiza `exportFields()`, e integra *custom fields* ativos marcados como exportáveis.
+- **`exportCollection(CollectionExportRequest<FilterDTO> request)`:** executa em `@Transactional(readOnly = true)`, aciona `ResourceGovernanceInterceptor.authorizeExport(...)`, aplica `ResourceFilterAccessScope` (inclusive quando `scope = all`), valida `sort` pelo `ResourceSortRegistry` (*fail-closed*), aplica `enforceEntitiesAccessAllowed(entities, AccessMode.EXPORT)`, lê `windowSize + 1` registros para detectar truncamento sem carregar a tabela inteira e valida o valor concreto de cada célula via `ResourceExportSupport.requireExportableValue(...)` (bloqueando `JsonNode`, tipos com `@JsonAnyGetter`/`@JsonValue` ou subtipos concretos que ocultem propriedades restritas por `@DomainGovernance`).
 
-> **Atenção aos formatos anunciados:** o enum `CollectionExportFormat` possui 5 valores (`csv`, `json`, `excel`, `pdf`, `print`), mas a autoconfiguração padrão do starter registra **3 engines nativos**: `CsvCollectionExportEngine`, `JsonCollectionExportEngine` e `ExcelCollectionExportEngine`. Sobrescreva `getCollectionExportCapability()` sempre que quiser restringir os formatos anunciados em `/capabilities` exatamente aos engines disponíveis no host (ou registre um `CollectionExportEngine` customizado para formatos adicionais).
-
-### Exemplo 1 — Personalizando política, campos e execução no Service (compilável)
+#### Exemplo compilável — Personalizando política, campos e execução (`EmployeeExportPolicy`)
 
 ```java
 package com.example.hr.employee.export;
@@ -147,14 +246,38 @@ public final class EmployeeExportPolicy {
 }
 ```
 
+#### Conectando a política ao Service do recurso
+
+No `AbstractBaseResourceService` (ou `AbstractReadOnlyResourceService`), basta delegar os três ganchos de política para o `EmployeeExportPolicy` — o fluxo transacional, a autorização, o `ResourceFilterAccessScope` e o `DefaultCollectionExportExecutor` continuam inteiramente herdados:
+
+```java
+// Dentro do seu EmployeeService (que estende AbstractBaseResourceService / AbstractReadOnlyResourceService)
+@Override
+protected int maxExportRows(CollectionExportFormat format) {
+    return exportPolicy.maxExportRows(format);
+}
+
+@Override
+public Optional<CollectionExportCapability> getCollectionExportCapability() {
+    return supportsCollectionExport() ? Optional.of(exportPolicy.capability()) : Optional.empty();
+}
+
+@Override
+protected List<CollectionExportField> exportFields() {
+    return exportPolicy.canonicalFields(); // governedExportFields() (final) ainda reaplica @DomainGovernance
+}
+```
+
 ---
 
-## Request canônico (`CollectionExportRequest`)
+### 4.2 Request canônico (`CollectionExportRequest`)
 
 O payload `CollectionExportRequest<FilterDTO>` preserva todo o estado da consulta da interface:
 
 - **`format`:** formato solicitado (`csv`, `json`, `excel` — padrão `csv` quando omitido);
 - **`scope`:** `auto` (padrão: resolve para `selected` se houver `selectedKeys` ou `allMatchingSelected = true`; caso contrário, `filtered`), `selected`, `filtered`, `currentPage` ou `all`;
+  - Em `selected`, `selection` é obrigatório: com `allMatchingSelected = true`, aplica `effectiveSpecification` (filtros + RLS) excluindo `excludedKeys`; caso contrário, aplica `accessSpecification` (RLS) + `selectedKeys` excluindo `excludedKeys`.
+  - Em `currentPage`, `pagination.pageSize` deve ser positivo e `<= maxExportRows(format)`; `X-Export-Truncated` só fica `true` quando `pageSize > windowSize` (existir página seguinte na coleção não sinaliza truncamento).
 - **`selection`:** `{ mode, keyField, selectedKeys, allMatchingSelected, excludedKeys }`;
 - **`fields`:** lista opcional de `CollectionExportField` solicitados pelo cliente (reconciliada contra a allowlist do recurso);
 - **`filters`:** `FilterDTO` canônico do recurso;
@@ -167,7 +290,7 @@ O payload `CollectionExportRequest<FilterDTO>` preserva todo o estado da consult
 - **`formatOptions`:** subcontratos `csv` (`CollectionExportCsvOptions`) e `excel` (`CollectionExportExcelOptions`);
 - **`localization`:** `{ locale, timeZone }` usados na formatação quando `applyFormatting = true`.
 
-### Exemplo 2 — Payload JSON canônico de exportação XLSX com células tipadas
+#### Payload JSON canônico de exportação XLSX com células tipadas
 
 ```json
 {
@@ -205,66 +328,36 @@ O payload `CollectionExportRequest<FilterDTO>` preserva todo o estado da consult
 
 ---
 
-## Capabilities (`GET /{resource}/capabilities`)
+### 4.3 Capabilities (`GET /{resource}/capabilities`) e governança de campos
 
-No snapshot de **coleção** (`GET /{resource}/capabilities`), quando `supportsCollectionExport()` é `true`, o starter publica `canonicalOperations.export = true` e preenche `operations.export` a partir de `getCollectionExportCapability()`:
-
-- `formats`: formatos aceitos pelo recurso;
-- `scopes`: escopos aceitos pelo recurso;
-- `maxRows`: mapa de teto de linhas por formato;
-- `async`: indica se o recurso pode devolver resposta assíncrona (`202 Accepted` com `CollectionExportResult.deferred(...)`).
-
-Quando `supportsCollectionExport()` retorna `false`, `operations.export` não anuncia detalhes operacionais de exportação como se o recurso estivesse habilitado.
+- **Descoberta em `/capabilities`:** no snapshot de coleção (`GET /{resource}/capabilities`), quando `supportsCollectionExport()` é `true`, o starter publica `canonicalOperations.export = true` e preenche `operations.export` a partir de `getCollectionExportCapability()` (`formats`, `scopes`, `maxRows` por formato e `async`). Quando `supportsCollectionExport()` retorna `false`, `operations.export` não anuncia detalhes operacionais de exportação.
+- **Reconciliação estrita no `DefaultCollectionExportExecutor`:**
+  - *Requisição sem `fields`:* exporta todos os campos padrão visíveis e exportáveis do recurso;
+  - *Requisição com `fields`:* o cliente pode escolher subconjunto, ordem e `label` (quando não vazio), mas `key`, `exportable`, `type`, `valuePath`, `format` e `presentation` **sempre prevalecem a partir do servidor**;
+  - *Campo desconhecido ou proibido:* qualquer campo ausente de `governedExportFields()` falha imediatamente com **`400 Bad Request`**, sem fallback silencioso.
+- **Apresentação serializável (`CollectionExportFieldPresentation`):** suporta `semanticType` (`currency`, `number`/`integer`/`decimal`, `percent`/`percentage`, `enum`, `date`, `datetime`/`date-time`/`timestamp`, `boolean`/`bool`), `format` (incluindo `NumericFormat.YEAR` serializado sem separador de milhar como `"0"`), `currency`, `locale`, `timeZone`, `trueLabel`, `falseLabel`, `nullDisplay` e `valueLabels`.
 
 ---
 
-## Campos exportáveis e governança
+## 5. Engines nativos: CSV, JSON e Excel (`.xlsx`)
 
-Em `DefaultCollectionExportExecutor`, a lista de campos solicitada pelo cliente passa por reconciliação estrita contra a allowlist canônica do recurso (`governedExportFields()`):
-
-- **Requisição sem `fields`:** exporta todos os campos padrão visíveis e exportáveis do recurso;
-- **Requisição com `fields`:** o cliente pode escolher o subconjunto, a ordem e um `label` amigável (quando não vazio), mas `key`, `exportable`, `type`, `valuePath`, `format` e `presentation` **sempre prevalecem a partir da definição canônica do servidor**;
-- **Campo desconhecido ou proibido:** qualquer campo ausente da allowlist faz a requisição falhar imediatamente com **`400 Bad Request`**, sem fallback silencioso nem ampliação de dados.
-
-A apresentação serializável (`CollectionExportFieldPresentation`) suporta `semanticType` (`currency`, `number`/`integer`/`decimal`, `percent`/`percentage`, `enum`, `date`, `datetime`/`date-time`/`timestamp`, `boolean`/`bool`), `format` (incluindo `NumericFormat.YEAR` serializado sem separador de milhar como `"0"`), `currency`, `locale`, `timeZone`, `trueLabel`, `falseLabel`, `nullDisplay` e `valueLabels`.
-
----
-
-## Headers de resultado
-
-Na conclusão inline (`200 OK`), `AbstractResourceQueryController` publica os seguintes headers de observabilidade:
-
-- **`Content-Disposition`:** `attachment; filename="..."`;
-- **`X-Export-Row-Count`:** quantidade efetiva de linhas retornadas;
-- **`X-Export-Truncated`:** `true` quando o resultado atingiu o teto do servidor (proveniente de `result.metadata().get("truncated")`);
-- **`X-Export-Max-Rows`:** teto efetivo aplicado pelo servidor (`result.metadata().get("maxRows")`);
-- **`X-Export-Candidate-Row-Count`:** quantidade de linhas candidatas antes do corte, quando informada em `result.metadata().get("candidateRows")`;
-- **`X-Export-Warnings`:** avisos legíveis concatenados com `" | "` (por exemplo, o aviso padrão de truncamento).
-
-A interface deve tratar `X-Export-Truncated: true` como resultado parcial e exibir o aviso de `X-Export-Warnings` ao operador.
-
----
-
-## Engines nativos: CSV, JSON e Excel (`.xlsx`)
-
-### CSV (`CsvCollectionExportEngine`)
+### 5.1 CSV (`CsvCollectionExportEngine`)
 
 - Content-Type padrão: `text/csv; charset=UTF-8` (com delimitador `,` e quebra de linha `\r\n`, ou `;` quando `excelCompatibility = true`).
 - **Proteção contra *formula injection*:** valores iniciados por `=`, `+`, `-` ou `@` — inclusive após espaços em branco iniciais — são prefixados com apóstrofo (`'`) antes da serialização entre aspas.
 - Quando `applyFormatting = true`, aplica `CollectionExportFieldPresentation`.
-- Para máxima compatibilidade com abertura direta no Excel em `pt-BR`, o cliente pode enviar em `formatOptions.csv`: `delimiter = ";"`, `encoding = "UTF-8"`, `includeBom = true`, `lineEnding = "crlf"` e, quando desejado, `includeSepDirective = true` (emite `sep=;` na primeira linha). Mesmo nesse modo, o arquivo continua sendo CSV — não XLSX real.
+- Para máxima compatibilidade com abertura direta no Excel em `pt-BR`, basta enviar `formatOptions.csv.excelCompatibility = true` — esse atalho ativa automaticamente delimitador `;` (quando não informado), `includeBom = true` e `includeSepDirective = true` (quando o delimitador efetivo é `;`, emitindo `sep=;` na primeira linha). As opções `delimiter`, `encoding`, `includeBom`, `lineEnding` (`crlf` ou `lf`) e `includeSepDirective` também podem ser ajustadas individualmente. Mesmo nesse modo, o arquivo continua sendo CSV — não XLSX real.
 
-### JSON (`JsonCollectionExportEngine`)
+### 5.2 JSON (`JsonCollectionExportEngine`)
 
 - Preserva a ordem exata das colunas resolvidas e serializa uma lista de objetos tabulares.
 - Com `applyFormatting = true`, materializa a apresentação governada dos campos; com `applyFormatting = false`, preserva valores normalizados crus (`BigDecimal.toPlainString()`, datas ISO, IDs compostos codificados).
-- Prefira JSON para integração entre sistemas ou reprocessamento automatizado; prefira CSV ou XLSX para consumo humano em planilhas.
 
-### Excel (`.xlsx` — `ExcelCollectionExportEngine`)
+### 5.3 Excel (`.xlsx` — `ExcelCollectionExportEngine`)
 
 - Produz arquivo `.xlsx` real com Content-Type `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
 - Preserva a ordem governada das colunas, respeita `includeHeaders`, aplica `CollectionExportFieldPresentation` quando `applyFormatting = true` e neutraliza *formula injection* em textos iniciados por `=`, `+`, `-` ou `@` (inclusive após espaços iniciais).
-- **Fidelidade visual vs células tipadas:**
+- **Fidelidade visual vs. células tipadas:**
   - Com `applyFormatting = true`, a prioridade é fidelidade visual ao contrato de apresentação publicado pelo recurso; nesse modo, os valores são gravados como texto formatado.
   - Com `formatOptions.excel.typedCells = true` **e** `applyFormatting = false`, o engine grava células numéricas, booleanas e de data (`dd/MM/yyyy` e `dd/MM/yyyy HH:mm:ss`) como tipos nativos do Excel.
 - **Preservação de precisão em células tipadas:** campos declarados como `string` permanecem textuais mesmo quando o valor Java é numérico. Valores `BigDecimal`, `BigInteger` e `Long` que excedam a precisão de 15 dígitos significativos ou o intervalo seguro do Excel (conforme a [documentação da Microsoft](https://support.microsoft.com/en-us/excel/excel-specifications-and-limits)) são gravados automaticamente como texto com dígitos e sinal intactos, evitando arredondamento silencioso de identificadores longos ou decimais financeiros.
@@ -279,25 +372,101 @@ A interface deve tratar `X-Export-Truncated: true` como resultado parcial e exib
 
 ---
 
-## Checklist de aceite para publicação
+## 6. Referência: superfície HTTP e headers de resultado
 
-Antes de habilitar ou homologar exportação em um recurso:
+### Respostas HTTP de `POST /{resource}/export`
 
-- [ ] `supportsCollectionExport()` retorna `true` apenas quando há campos exportáveis governados e um `CollectionExportExecutor` ativo;
-- [ ] `getCollectionExportCapability()` anuncia somente formatos realmente suportados por um `CollectionExportEngine` registrado no host (ex.: `CSV`, `JSON`, `EXCEL`), além dos escopos, tetos por formato e flag `async`;
-- [ ] `maxExportRows(format)` define limites seguros no servidor e rejeita `maxRows` acima do teto com `400 Bad Request`;
-- [ ] A consulta aplica `ResourceFilterAccessScope`, `ResourceSortRegistry` (*fail-closed*) e `AccessMode.EXPORT`;
-- [ ] Campos sensíveis ou não exportáveis estão excluídos por `@DomainGovernance` / `governedExportFields()`;
-- [ ] Campos desconhecidos ou proibidos no request falham com `400 Bad Request` (sem fallback silencioso);
-- [ ] Truncamento publica `X-Export-Truncated: true`, `X-Export-Max-Rows` e `X-Export-Warnings`;
-- [ ] CSV e XLSX neutralizam *formula injection*;
-- [ ] Testes HTTP cobrem sucesso (CSV/JSON/XLSX), truncamento/teto de linhas e rejeição de campo inválido.
+| Status HTTP | Quando ocorre | Corpo / contrato |
+|---|---|---|
+| **`200 OK` (arquivo inline)** | Exportação síncrona concluída com bytes em `content` | Arquivo binário ou textual com `Content-Disposition: attachment; filename="..."`, headers `X-Export-*` e `X-Data-Version` (quando presente) |
+| **`200 OK` (link pronto)** | `downloadUrl` informado e `content` vazio | JSON com `status`, `format`, `scope`, `fileName`, `downloadUrl`, `jobId`, `rowCount`, `warnings` e `metadata` (+ `X-Data-Version`, quando presente) |
+| **`202 Accepted`** | `CollectionExportResult.deferred(...)` | Mesmo envelope JSON de 9 campos (`status: "deferred"`, `format`, `scope`, `fileName`, `downloadUrl`, `jobId`, `rowCount`, `warnings`, `metadata`) + `X-Data-Version` |
+| **`400 Bad Request`** | Campo desconhecido/proibido, valor opaco/restrito (`requireExportableValue`), `maxRows` fora do teto, `currentPage`/`selection` inválido, `sort` fora do `ResourceSortRegistry` ou formato sem engine | `ResponseStatusException(BAD_REQUEST)` mapeada pelo `GlobalExceptionHandler` (ver [Erros e Respostas](ERROS-E-RESPOSTAS.md)) |
+| **`403 Forbidden`** | Negação em `ResourceGovernanceInterceptor.authorizeExport(...)` ou `enforceEntitiesAccessAllowed(..., AccessMode.EXPORT)` | Erro padronizado de acesso negado pelo handler de segurança/exceções do host |
+| **`501 Not Implemented`** | `supportsCollectionExport() == false` ou resultado `null` | `ResponseStatusException(NOT_IMPLEMENTED)` mapeada pelo `GlobalExceptionHandler` |
+
+### Headers de resultado (`200 OK` inline)
+
+- **`Content-Disposition`:** `attachment; filename="..."`;
+- **`X-Export-Row-Count`:** quantidade efetiva de linhas retornadas;
+- **`X-Export-Truncated`:** `true` quando o resultado atingiu o teto do servidor (`result.metadata().get("truncated")`);
+- **`X-Export-Max-Rows`:** teto efetivo aplicado pelo servidor (`result.metadata().get("maxRows")`);
+- **`X-Export-Candidate-Row-Count`:** quantidade de linhas candidatas antes do corte, quando informada em `result.metadata().get("candidateRows")`;
+- **`X-Export-Warnings`:** avisos legíveis concatenados com `" | "` (por exemplo, o aviso padrão de truncamento);
+- **`X-Data-Version`:** versão atual do dataset publicada por `withVersion(...)` quando `getDatasetVersion()` está disponível (presente também em `200` link pronto e `202 Accepted`).
+
+**Exemplo real de corpo JSON em `202 Accepted` (`exportResultBody`):**
+
+```json
+{
+  "status": "deferred",
+  "format": "excel",
+  "scope": "all",
+  "fileName": "colaboradores-ativos.xlsx",
+  "downloadUrl": "/api/exports/job-123/download",
+  "jobId": "job-123",
+  "rowCount": 0,
+  "warnings": [],
+  "metadata": {
+    "maxRows": 50000
+  }
+}
+```
+
+A interface deve tratar `X-Export-Truncated: true` como resultado parcial e exibir o aviso de `X-Export-Warnings` ao operador.
 
 ---
 
-## Referências
+## 7. Quando usar vs. quando não usar
+
+| Necessidade do usuário / integrador | Escolha recomendada | Por quê |
+|---|---|---|
+| Análise em planilha com somas, filtros e gráficos no Excel | **`excel` com `typedCells = true` e `applyFormatting = false`** | Grava números, datas e booleanos nativos no `.xlsx` preservando precisão > 15 dígitos. |
+| Relatório pronto para leitura/impressão idêntico à tela | **`excel` ou `csv` com `applyFormatting = true`** | Materializa exatamente a formatação de `CollectionExportFieldPresentation` (`pt-BR`, `BRL`, `Sim`/`Não`). |
+| Abertura rápida em Excel brasileiro sem gerar `.xlsx` binário | **`csv` com `delimiter = ";"`, `includeBom = true`, `lineEnding = "crlf"`** | Arquivo leve com proteção contra *formula injection* e acentuação preservada. |
+| Integração entre sistemas ou reprocessamento automatizado | **`json` com `applyFormatting = false`** | Preserva valores normalizados crus (`BigDecimal.toPlainString()`, datas ISO) sem ambiguidade de separador. |
+| Extração acima do teto síncrono (`> 10_000` linhas) | **`CollectionExportResult.deferred(...)` (`202 Accepted`)** | Evita estourar memória ou timeout HTTP, delegando para job assíncrono governado. |
+
+---
+
+## 8. Lista de verificação para revisão
+
+Antes de habilitar ou homologar exportação em um recurso:
+
+1. `supportsCollectionExport()` retorna `true` apenas quando há campos exportáveis governados e um `CollectionExportExecutor` ativo?
+2. `getCollectionExportCapability()` anuncia somente formatos realmente suportados por um `CollectionExportEngine` registrado no host (ex.: `CSV`, `JSON`, `EXCEL`), além dos escopos, tetos por formato e flag `async`?
+3. `maxExportRows(format)` define limites seguros no servidor e rejeita `maxRows` acima do teto com `400 Bad Request`?
+4. A consulta aplica `ResourceFilterAccessScope`, `ResourceSortRegistry` (*fail-closed*) e `AccessMode.EXPORT`?
+5. Campos sensíveis ou não exportáveis estão excluídos por `@DomainGovernance` / `governedExportFields()`?
+6. Campos desconhecidos ou proibidos no request falham com `400 Bad Request` (sem fallback silencioso)?
+7. Truncamento publica `X-Export-Truncated: true`, `X-Export-Max-Rows` e `X-Export-Warnings`, e a UI exibe o aviso ao operador?
+8. Testes HTTP cobrem sucesso (CSV/JSON/XLSX), truncamento/teto de linhas e rejeição de campo inválido?
+
+### O que o starter já garante automaticamente vs. o que depende de revisão humana
+
+| Garantido automaticamente pelo starter | Depende de revisão humana |
+|---|---|
+| Execução em `@Transactional(readOnly = true)`, aplicação de `ResourceFilterAccessScope` e `ResourceSortRegistry`, reconciliação estrita de `fields` em `DefaultCollectionExportExecutor`, reaplicação inviolável de `@DomainGovernance` em `governedExportFields()` (`final`), leitura `windowSize + 1` para detectar truncamento, proteção contra *formula injection* e preservação de precisão > 15 dígitos em XLSX. | Definir tetos realistas em `maxExportRows(format)`, restringir `getCollectionExportCapability()` aos engines efetivamente registrados, decidir quando desabilitar exportação (`supportsCollectionExport() = false`) ou usar job assíncrono (`202`), e marcar corretamente `exportable = false` nos campos sensíveis do DTO. |
+
+---
+
+## 9. Glossário
+
+| Termo | Significado neste guia |
+|---|---|
+| **Allowlist (`governedExportFields`)** | Lista fechada e autoritativa de campos permitidos para exportação após aplicação de `@DomainGovernance` e `ResourceGovernanceInterceptor` |
+| ***Formula injection*** | Vulnerabilidade de planilhas em que textos iniciados por `=`, `+`, `-` ou `@` são interpretados como fórmulas executáveis pelo Excel; neutralizada automaticamente com prefixo `'` |
+| **`typedCells`** | Modo do `ExcelCollectionExportEngine` (com `applyFormatting = false`) que grava números, datas e booleanos como tipos nativos do Excel em vez de texto formatado |
+| **Truncamento (`X-Export-Truncated`)** | Sinalização de que havia mais linhas elegíveis do que o teto `maxExportRows(format)` do servidor, detectado lendo `windowSize + 1` registros |
+| **`deferred` (`202 Accepted`)** | Resposta assíncrona criada com `CollectionExportResult.deferred(...)` para delegar exportações extensas a um job com `jobId` e `downloadUrl` |
+| **BOM / `sep=;`** | Marcador UTF-8 (`\uFEFF`) e diretiva opcional de separador que ajudam o Excel em português a abrir arquivos CSV com acentos e colunas corretas |
+
+---
+
+## Relação com os demais guias
 
 - [Core Resource Service](CORE-RESOURCE-SERVICE.md)
+- [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
 - [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Adoção Corporativa de Disponibilidade (*Enterprise Availability*)](ENTERPRISE-AVAILABILITY-ADOPTION.md)
 - [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
