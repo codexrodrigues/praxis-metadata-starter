@@ -54,53 +54,125 @@ public class OpenApiUiUtils {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(OpenApiUiUtils.class);
 
+    private static final Map<String, String> PRESERVED_LABEL_TOKENS = Map.ofEntries(
+            Map.entry("id", "ID"),
+            Map.entry("url", "URL"),
+            Map.entry("uri", "URI"),
+            Map.entry("api", "API"),
+            Map.entry("http", "HTTP"),
+            Map.entry("https", "HTTPS"),
+            Map.entry("json", "JSON"),
+            Map.entry("xml", "XML"),
+            Map.entry("csv", "CSV"),
+            Map.entry("pdf", "PDF"),
+            Map.entry("xlsx", "XLSX"),
+            Map.entry("html", "HTML"),
+            Map.entry("css", "CSS"),
+            Map.entry("sql", "SQL"),
+            Map.entry("uuid", "UUID"),
+            Map.entry("etag", "ETag"),
+            Map.entry("cpf", "CPF"),
+            Map.entry("cnpj", "CNPJ"),
+            Map.entry("rg", "RG"),
+            Map.entry("cep", "CEP"),
+            Map.entry("uf", "UF"),
+            Map.entry("cnh", "CNH"),
+            Map.entry("pis", "PIS"),
+            Map.entry("pasep", "PASEP"),
+            Map.entry("nis", "NIS"),
+            Map.entry("clt", "CLT"),
+            Map.entry("rh", "RH"),
+            Map.entry("ia", "IA"),
+            Map.entry("ai", "AI"),
+            Map.entry("kpi", "KPI"),
+            Map.entry("sla", "SLA"),
+            Map.entry("sso", "SSO"),
+            Map.entry("jwt", "JWT"),
+            Map.entry("rbac", "RBAC"),
+            Map.entry("abac", "ABAC"),
+            Map.entry("opa", "OPA"),
+            Map.entry("lgpd", "LGPD"),
+            Map.entry("gdpr", "GDPR"),
+            Map.entry("iso", "ISO"),
+            Map.entry("utc", "UTC"),
+            Map.entry("ttl", "TTL"),
+            Map.entry("crud", "CRUD"),
+            Map.entry("dto", "DTO"),
+            Map.entry("rest", "REST"),
+            Map.entry("sse", "SSE"),
+            Map.entry("ui", "UI"),
+            Map.entry("ux", "UX"),
+            Map.entry("brl", "BRL"),
+            Map.entry("usd", "USD"),
+            Map.entry("eur", "EUR"),
+            Map.entry("sms", "SMS"),
+            Map.entry("otp", "OTP"),
+            Map.entry("mfa", "MFA"),
+            Map.entry("crm", "CRM"),
+            Map.entry("erp", "ERP"),
+            Map.entry("bi", "BI"),
+            Map.entry("etl", "ETL"),
+            Map.entry("ocr", "OCR"),
+            Map.entry("qr", "QR")
+    );
+
     private OpenApiUiUtils() {
         // Private constructor to prevent instantiation
     }
 
     /**
-     * <h3>Formata um nome de campo técnico (camelCase ou snake_case) em um label legível para humanos.</h3>
+     * <h3>Formata um nome de campo técnico (camelCase, snake_case ou kebab-case) em um label legível em Sentence case.</h3>
      *
-     * <p>Este método é crucial para a experiência do usuário, pois converte nomes de variáveis
-     * como "userName" ou "user_name" em "User Name", que é muito mais apresentável em
-     * formulários e tabelas da UI.</p>
+     * <p>Converte identificadores técnicos como {@code "nomeCompletoDoUsuario"} ou {@code "user_email_address"}
+     * em rótulos naturais em capitalização de frase ({@code "Nome completo do usuario"}, {@code "User email address"}),
+     * preservando siglas conhecidas ({@code ID}, {@code CPF}, {@code URL}, {@code API}, {@code ETag}, etc.).</p>
      *
-     * <h4>Lógica de Transformação:</h4>
-     * <ol>
-     *   <li>Substitui underscores (_) por espaços.</li>
-     *   <li>Insere um espaço antes de cada letra maiúscula (exceto a primeira) para separar palavras em camelCase.</li>
-     *   <li>Converte a primeira letra de cada palavra para maiúscula.</li>
-     * </ol>
-     *
-     * @param fieldName O nome do campo a ser formatado (ex: "firstName", "last_name", "userAddress").
-     * @return Uma string formatada como label (ex: "First Name", "Last Name", "User Address"). Retorna uma string vazia se a entrada for nula ou vazia.
+     * @param fieldName O nome do campo a ser formatado (ex: "firstName", "last_name", "cpfServidor").
+     * @return Uma string formatada como label em Sentence case (ex: "First name", "Last name", "CPF servidor").
+     *         Retorna uma string vazia se a entrada for nula ou vazia.
      *
      * <h4>Exemplos de Uso:</h4>
      * <pre>{@code
-     * formatFieldNameAsLabel("nomeCompletoDoUsuario") // Retorna "Nome Completo Do Usuario"
-     * formatFieldNameAsLabel("user_email_address")    // Retorna "User Email Address"
-     * formatFieldNameAsLabel("id")                    // Retorna "Id"
+     * formatFieldNameAsLabel("nomeCompletoDoUsuario") // Retorna "Nome completo do usuario"
+     * formatFieldNameAsLabel("user_email_address")    // Retorna "User email address"
+     * formatFieldNameAsLabel("cpfServidor")           // Retorna "CPF servidor"
+     * formatFieldNameAsLabel("id")                    // Retorna "ID"
      * }</pre>
-     *
-     * <h4>Considerações Técnicas:</h4>
-     * <p>O método é projetado para ser robusto e lidar com diferentes convenções de nomenclatura de forma consistente.
-     * É um dos métodos mais utilizados em toda a aplicação para garantir a padronização de labels.</p>
      */
     public static String formatFieldNameAsLabel(String fieldName) {
-        if (fieldName == null || fieldName.isEmpty()) {
+        if (fieldName == null || fieldName.isBlank()) {
             return "";
         }
-        String label = fieldName.replace('_', ' ');
+        String separated = fieldName.trim()
+                .replace('_', ' ')
+                .replace('-', ' ')
+                .replaceAll("(?<=[A-Z])(?=[A-Z][a-z])", " ")
+                .replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ")
+                .trim();
+        if (separated.isEmpty()) {
+            return "";
+        }
+        String[] tokens = separated.split("\\s+");
         StringBuilder result = new StringBuilder();
-        for (int i = 0; i < label.length(); i++) {
-            char c = label.charAt(i);
-            if (i > 0 && Character.isUpperCase(c) && !Character.isWhitespace(label.charAt(i - 1))) {
+        for (int i = 0; i < tokens.length; i++) {
+            String token = tokens[i];
+            if (token.isEmpty()) {
+                continue;
+            }
+            if (!result.isEmpty()) {
                 result.append(' ');
             }
-            if (i == 0 || Character.isWhitespace(label.charAt(Math.max(0, i - 1)))) {
-                result.append(Character.toUpperCase(c));
+            String lower = token.toLowerCase(Locale.ROOT);
+            String preserved = PRESERVED_LABEL_TOKENS.get(lower);
+            if (preserved != null) {
+                result.append(preserved);
+            } else if (i == 0) {
+                result.append(Character.toUpperCase(lower.charAt(0)));
+                if (lower.length() > 1) {
+                    result.append(lower.substring(1));
+                }
             } else {
-                result.append(c);
+                result.append(lower);
             }
         }
         return result.toString();
