@@ -2,6 +2,16 @@
 
 Este documento é embarcado em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md` dentro do artefato Maven `io.github.codexrodrigues:praxis-metadata-starter` para servir como fonte canônica autocontida a qualquer desenvolvedor ou assistente de IA (Codex, Claude, Antigravity, Copilot) que crie ou evolua um serviço Spring Boot sobre a plataforma Praxis — mesmo fora do monorepo oficial.
 
+## Como navegar neste Blueprint
+
+| Se você precisa... | Vá direto para |
+| --- | --- |
+| Entender o princípio anti-minimalismo e a entrega em 3 fases verticais | [1. Princípio Anti-Minimalismo e Execução em 3 Fases](#1-princípio-anti-minimalismo-e-execução-em-3-fases-de-profundidade-100) |
+| Consultar os 20 pilares obrigatórios por fase | [2. Matriz Canônica dos 20 Pilares](#2-matriz-canônica-dos-20-pilares-de-um-recurso-praxis) |
+| Configurar o Gate JUnit Nativo com os 5 validadores do starter | [3. Gate JUnit Nativo de Completude](#3-gate-junit-nativo-de-completude-para-todo-projeto-host--interno-ou-externo) |
+| Aplicar filtros omnibox, bulking nos 3 modos, determinações e ontologia em 5 raízes | [4. Protocolo de Descoberta Profunda ("Além do Óbvio")](#4-protocolo-de-descoberta-profunda-de-domínio-e-síntese-relacional-além-do-óbvio) |
+| Conferir a lista de padrões abertos e guias complementares | [Padrões Abertos e Guias Relacionados](#padrões-abertos-e-guias-relacionados) |
+
 ---
 
 ## 1. Princípio Anti-Minimalismo e Execução em 3 Fases de Profundidade 100%
@@ -20,6 +30,12 @@ O valor da plataforma Praxis reside em publicar um **contrato semântico complet
 > - **Fase 1:** Dados, Contabilidade 100% Entity-to-DTO, Qualidade Editorial `@UISchema`, `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` Rico, Quick View 360° (`@ResourceReference`), `OptionSourceDescriptor` + `EntityLookupDescriptor` Rico e Matriz `FilterDTO` + `@QuickFilter` + `ResourceFilterAccessScope`.
 > - **Fase 2:** Superfícies Semânticas (`@UiSurface` `READ_PROJECTION` / `PARTIAL_FORM` / `VIEW` e coleções filhas), `@ResourceIntent` (`PATCH`), `@WorkflowAction` com `If-Match`/`Idempotency-Key`, **Bulking Governado** (`@BulkEditable`, `@BulkResourceOperations`, `@BulkOperation` para `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e `DOMAIN_COMMAND`), `@ResourceFact`, Analytics (`StatsFieldRegistry` + `@UiAnalytics`/`@AnalyticsProjection`) e `CollectionExport` (`CSV`/`JSON`/`EXCEL` com `CollectionExportFieldPresentation`).
 > - **Fase 3:** Regras de Negócio Transacionais (erros estruturados `409`/`422`), Determinações Reativas (`ReactiveDeterminationDefinitionProvider`), Motor de Regras (`praxis-rules-engine` / decisões governadas `praxis-config-starter`), Cockpit (`/praxis/cockpit`), Orçamento N+1 e Gates Automatizados.
+
+```mermaid
+flowchart LR
+    F1["Fase 1: Fundação, DTOs 100%, @UISchema, Quick View 360°, Lookups e Filtros"] --> F2["Fase 2: @UiSurface, @ResourceIntent, @WorkflowAction, Bulking 3 Modos, @ResourceFact, Analytics e Export"]
+    F2 --> F3["Fase 3: Invariantes, @ReactiveDetermination, RuleSet JSON Logic, /praxis/cockpit e Gate JUnit Nativo"]
+```
 
 ---
 
@@ -335,7 +351,18 @@ Para que o starter publique `x-ui.reactiveDeterminations` em `/schemas/filtered`
 - Todo `input.fieldPath` e `output.fieldPath` **deve existir como propriedade no `CreateDTO` / `UpdateDTO`** da operação (campos de prévia/cálculo preenchidos pela determinação devem constar no `CreateDTO`/`UpdateDTO` com `@UISchema(readOnly = true)`), e `inputs` e `outputs` **nunca podem se sobrepor**.
 
 ### 4.5. Arquitetura Ontológica de Fatos e Regras Declarativas (Padrão SAP BDC Ontology & SHACL-Style JSON Logic)
-Inspirada na arquitetura de **Ontology & Knowledge Graph + SHACL Shapes** do SAP Business Data Cloud (BDC), a Fase 3 da plataforma Praxis separa estritamente a **Topologia Semântica do Domínio (Grafo Ontológico de Fatos)** das **Restrições Declarativas de Negócio (`RuleSet` JSON Logic)**:
+Inspirada na arquitetura de **Ontology & Knowledge Graph + [W3C SHACL](https://www.w3.org/TR/shacl/) Shapes**, a Fase 3 da plataforma Praxis separa estritamente a **Topologia Semântica do Domínio (Grafo Ontológico de Fatos)** das **Restrições Declarativas de Negócio (`RuleSet` em [JSON Logic](https://jsonlogic.com/))**:
+
+```mermaid
+flowchart LR
+    R1["draft (estado candidato pós-hidratação)"] --> TREE["PraxisFactTreeBuilder"]
+    R2["current (estado persistido anterior)"] --> TREE
+    R3["conceito (nós 1-hop via FK)"] --> TREE
+    R4["neighborhood (cardinalidade N-hop)"] --> TREE
+    R5["context (tenant, operação, janela)"] --> TREE
+    TREE --> RS["RuleSet (JSON Logic determinístico)"]
+    RS --> DB["DecisionBinding + Erro 422/409"]
+```
 
 1. **As 5 Raízes Ontológicas Canônicas (`PraxisFactTreeBuilder`):**
    É proibido empacotar variáveis de múltiplas entidades num saco escalar achatado (`facts.*`). Todo provedor de fatos (`*Facts.java`) deve construir a árvore JSON via `PraxisFactTreeBuilder` organizando os nós nas **5 raízes ontológicas canônicas**:
@@ -403,3 +430,21 @@ pelo starter. Selects com enum/opções estáticas não precisam de endpoint.
 Valide os endpoints das annotations contra o runtime do descritor e o mapping
 do controller, preservando fixtures literais independentes e recompilando o host.
 A classe de caminhos é do host; bibliotecas universais não recebem rotas de produtos.
+
+---
+
+## Padrões Abertos e Guias Relacionados
+
+### Padrões abertos sobre os quais o Blueprint se apoia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 6901 — JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901)
+- **HTTP, Concorrência, PATCH e Idempotência:** [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 6585 — `428 Precondition Required`](https://datatracker.ietf.org/doc/html/rfc6585#section-3) · [IETF Draft — `Idempotency-Key` HTTP Header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
+- **Regras, Ontologia, Autorização, IA e Segurança:** [JSON Logic](https://jsonlogic.com/) · [W3C SHACL](https://www.w3.org/TR/shacl/) · [OPA Rego](https://www.openpolicyagent.org/docs/latest/policy-language/) · [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) · [OWASP API Security Top 10 — API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/) · [PostgreSQL JSON/JSONB](https://www.postgresql.org/docs/current/datatype-json.html)
+
+### Trilha operacional no repositório (`praxis-metadata-starter`)
+
+- Bootstrap e aplicação nova: `docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md`
+- Recurso semântico metadata-driven e concorrência otimista: `docs/guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md`
+- Decisão `resource` vs. `@ResourceIntent` vs. `@UiSurface` vs. `@WorkflowAction` vs. `capabilities`: `docs/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md` e `docs/guides/GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md`
+- Redação semântica, sobrescrita segura e determinações reativas: `docs/guides/GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md`, `docs/guides/GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md` e `docs/guides/GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md`
+- Frontend Angular (`@praxisui/*`) e conceitos fundamentais: `docs/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md` e `docs/concepts/index.md`
