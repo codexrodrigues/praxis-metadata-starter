@@ -179,6 +179,10 @@ class CustomOpenApiResolverSwaggerPipelineTest {
         // Use Springdoc's actual @Content path; passing its implementation annotation
         // back as the same AnnotatedType's context fabricates a recursive override.
         synchronized (ModelConverters.class) {
+            Boolean previousExplicitObjectType = io.swagger.v3.core.util.PrimitiveType.explicitObjectType;
+            if (!openApi31) {
+                io.swagger.v3.core.util.PrimitiveType.explicitObjectType = null;
+            }
             ModelConverters converters = ModelConverters.getInstance(openApi31);
             CustomOpenApiResolver resolver = resolver(openApi31);
             converters.addConverter(resolver);
@@ -201,6 +205,7 @@ class CustomOpenApiResolverSwaggerPipelineTest {
                 assertFalse(serialized.has("additionalProperties"));
             } finally {
                 converters.removeConverter(resolver);
+                io.swagger.v3.core.util.PrimitiveType.explicitObjectType = previousExplicitObjectType;
             }
         }
     }
@@ -359,18 +364,26 @@ class CustomOpenApiResolverSwaggerPipelineTest {
 
     private static Schema<?> schema(AnnotatedType type, boolean openApi31) {
         // DTO-only cases own their converter chain independently of Springdoc's content path.
-        CustomOpenApiResolver resolver = resolver(openApi31);
-        ModelConverters converters = new ModelConverters(openApi31);
-        converters.addConverter(resolver);
-        var resolved = converters.resolveAsResolvedSchema(type);
-        Schema<?> schema = resolved.schema;
-        assertNotNull(schema);
-        if (type.isResolveAsRef()) {
-            assertNotNull(schema.get$ref());
-            schema = resolved.referencedSchemas.get(schema.get$ref().substring("#/components/schemas/".length()));
-            assertNotNull(schema);
+        Boolean previousExplicitObjectType = io.swagger.v3.core.util.PrimitiveType.explicitObjectType;
+        if (!openApi31) {
+            io.swagger.v3.core.util.PrimitiveType.explicitObjectType = null;
         }
-        return schema;
+        try {
+            CustomOpenApiResolver resolver = resolver(openApi31);
+            ModelConverters converters = new ModelConverters(openApi31);
+            converters.addConverter(resolver);
+            var resolved = converters.resolveAsResolvedSchema(type);
+            Schema<?> schema = resolved.schema;
+            assertNotNull(schema);
+            if (type.isResolveAsRef()) {
+                assertNotNull(schema.get$ref());
+                schema = resolved.referencedSchemas.get(schema.get$ref().substring("#/components/schemas/".length()));
+                assertNotNull(schema);
+            }
+            return schema;
+        } finally {
+            io.swagger.v3.core.util.PrimitiveType.explicitObjectType = previousExplicitObjectType;
+        }
     }
 
     private static Map<?, ?> ui(Schema<?> property) {

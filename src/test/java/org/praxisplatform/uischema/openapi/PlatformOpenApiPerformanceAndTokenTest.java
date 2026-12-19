@@ -360,33 +360,50 @@ class PlatformOpenApiPerformanceAndTokenTest {
 
     @Test
     void applicationOpenApiGroupIsRegisteredByDefaultAndCanBeDisabled() {
-        var runner = new WebApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(
-                        ConfigurationPropertiesAutoConfiguration.class,
-                        JacksonAutoConfiguration.class,
-                        WebMvcAutoConfiguration.class,
-                        SpringDocConfiguration.class,
-                        SpringDocWebMvcConfiguration.class,
-                        OpenApiUiSchemaAutoConfiguration.class,
-                        OpenApiResponseGenerationAutoConfiguration.class,
-                        OpenApiWriterAutoConfiguration.class,
-                        PraxisMetadataAutoConfiguration.class))
-                .withBean(SpringDocConfigProperties.class, SpringDocConfigProperties::new);
+        Boolean previousExplicitObjectType = io.swagger.v3.core.util.PrimitiveType.explicitObjectType;
+        String previousUseArbitrary = System.getProperty("use-arbitrary-schema");
+        String previousExplicitObjectProp = System.getProperty("explicit-object-schema");
+        try {
+            var runner = new WebApplicationContextRunner()
+                    .withConfiguration(AutoConfigurations.of(
+                            ConfigurationPropertiesAutoConfiguration.class,
+                            JacksonAutoConfiguration.class,
+                            WebMvcAutoConfiguration.class,
+                            SpringDocConfiguration.class,
+                            SpringDocWebMvcConfiguration.class,
+                            OpenApiUiSchemaAutoConfiguration.class,
+                            OpenApiResponseGenerationAutoConfiguration.class,
+                            OpenApiWriterAutoConfiguration.class,
+                            PraxisMetadataAutoConfiguration.class))
+                    .withBean(SpringDocConfigProperties.class, SpringDocConfigProperties::new);
 
-        runner.run(context -> {
-            assertThat(context).hasNotFailed();
-            assertThat(context.getBeansOfType(GroupedOpenApi.class)).containsKey("praxisMetadataApplicationOpenApi");
-            assertThat(context.getBean("praxisMetadataApplicationOpenApi", GroupedOpenApi.class).getGroup())
-                    .isEqualTo("application");
-        });
+            runner.run(context -> {
+                assertThat(context).hasNotFailed();
+                assertThat(context.getBeansOfType(GroupedOpenApi.class)).containsKey("praxisMetadataApplicationOpenApi");
+                assertThat(context.getBean("praxisMetadataApplicationOpenApi", GroupedOpenApi.class).getGroup())
+                        .isEqualTo("application");
+            });
 
-        runner.withPropertyValues("praxis.openapi.application-group.enabled=false")
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
-                    assertThat(context.getBeansOfType(GroupedOpenApi.class))
-                            .doesNotContainKey("praxisMetadataApplicationOpenApi")
-                            .containsKey("praxisMetadataInfraOpenApi");
-                });
+            runner.withPropertyValues("praxis.openapi.application-group.enabled=false")
+                    .run(context -> {
+                        assertThat(context).hasNotFailed();
+                        assertThat(context.getBeansOfType(GroupedOpenApi.class))
+                                .doesNotContainKey("praxisMetadataApplicationOpenApi")
+                                .containsKey("praxisMetadataInfraOpenApi");
+                    });
+        } finally {
+            io.swagger.v3.core.util.PrimitiveType.explicitObjectType = previousExplicitObjectType;
+            if (previousUseArbitrary == null) {
+                System.clearProperty("use-arbitrary-schema");
+            } else {
+                System.setProperty("use-arbitrary-schema", previousUseArbitrary);
+            }
+            if (previousExplicitObjectProp == null) {
+                System.clearProperty("explicit-object-schema");
+            } else {
+                System.setProperty("explicit-object-schema", previousExplicitObjectProp);
+            }
+        }
     }
 
     @Test
