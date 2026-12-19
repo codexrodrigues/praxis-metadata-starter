@@ -49,7 +49,10 @@ flowchart TD
     Q2 -- "Sim (360°, tabela filha, gráfico, árvore)" --> US["@UiSurface (VIEW / READ_PROJECTION / CHART / HIERARCHY_TREE)"]
     Q2 -- "Não" --> Q3{"É transição de estado ou comando explícito de negócio?"}
     Q3 -- "Sim (approve, cancel, deactivate)" --> WA["@WorkflowAction (If-Match + Idempotency-Key)"]
-    Q3 -- "Preciso saber o que está permitido agora" --> CAP["CapabilitySnapshot (GET /capabilities)"]
+    Q3 -- "Não" --> Q4{"Qual é a necessidade?"}
+    Q4 -- "Descobrir o que está permitido agora" --> CAP["CapabilitySnapshot (GET /capabilities)"]
+    Q4 -- "Simular ou preencher campos ao digitar" --> RD["@ReactiveDetermination (POST /determinations/...)"]
+    Q4 -- "Alterar vários itens em lote (2 fases)" --> BK["AbstractBulkGovernedResourceController"]
 ```
 
 ---
@@ -266,7 +269,7 @@ public interface OperationalProofWorkflowContract {
 }
 ```
 
-Os dois atributos são atômicos (`ActionPreconditionPolicy` e `ActionExecutionContract.validateFor(COLLECTION)` rejeitam no bootstrap uma ação de coleção com `IF_MATCH` sem alvo *cross-resource* completo). Para proteger múltiplos registros do **próprio** recurso em lote, use `ActionResourceVersionTransport.SELECTION_MAP` + `selectionIdsField` + `selectionVersionsField` (ou o [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)).
+Os dois atributos são atômicos (`ActionPreconditionPolicy` e `ActionExecutionContract.validateFor(COLLECTION)` rejeitam no bootstrap uma ação de coleção com `IF_MATCH` sem alvo *cross-resource* completo). Para proteger múltiplos registros do **próprio** recurso em lote, use `ActionResourceVersionTransport.SELECTION_MAP` (um mapa `{ id -> ETag }` enviado no corpo da requisição para validar simultaneamente a versão otimista de cada registro selecionado em lote) + `selectionIdsField` + `selectionVersionsField` (ou o [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)).
 
 ---
 
@@ -287,7 +290,7 @@ sequenceDiagram
     Note over UI: UI/Agente habilita só ações e abas permitidas agora
     UI->>API: GET /schemas/filtered?path=... (schema da surface ou action escolhida)
     API-->>UI: JSON Schema + x-ui
-    UI->>API: PATCH /employees/42/profile ou POST /employees/42/actions/deactivate
+    UI->>API: PATCH /employees/42/profile ou POST /employees/42/actions/deactivate (com If-Match / Idempotency-Key quando exigidos)
     API-->>UI: 200 OK (com novo ETag se versionado)
 ```
 
