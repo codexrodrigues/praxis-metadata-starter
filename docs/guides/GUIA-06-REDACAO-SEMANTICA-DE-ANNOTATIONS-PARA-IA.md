@@ -440,10 +440,16 @@ Seguindo o princípio de **Linguagem Ubíqua (*Ubiquitous Language*)** do *Domai
 Use termos técnicos apenas quando fizerem parte do contrato público ou quando
 a precisão técnica for necessária.
 
-### 4.6 Escreva em português correto, com acentos
+### 4.6 Escreva em português correto, com acentos e *Sentence case*
 
-`title`, `summary`, `description`, `label`, `helpText` e `successMessage` são
-textos de produto. Escreva-os em PT-BR, com acentos e cedilha.
+`title`, `summary`, `description`, `label`, `group`, `helpText` e `successMessage` são
+textos de produto. Escreva-os em PT-BR, com acentos e cedilha, e adote **Sentence case**
+(capitalização de frase: apenas a primeira palavra, nomes próprios e siglas levam inicial
+maiúscula).
+
+- Prefira `"Salário base"`, `"Data de admissão"`, `"Vínculo e remuneração"`, `"Folhas de pagamento"`, `"Aprovar eventos pendentes"`.
+- Evite *Title Case* em estilo inglês (`"Salário Base"`, `"Data de Admissão"`, `"Vínculo e Remuneração"`) e evite frases inteiras em `CAIXA ALTA` (preserve siglas como `CPF`, `CNPJ`, `ID`, `URL`, `RH`, `LGPD` e nomes próprios oficiais).
+- Prefira a conjunção `e` no lugar de `&` em títulos e grupos em português.
 
 A falta de acento não é só estética. "Não e salário" não significa "não é
 salário", e uma busca por "situação" pode não encontrar "situacao".
