@@ -300,6 +300,8 @@ public final class FilteredSchemaProjection {
                 "/stats/distribution",
                 "/stats/timeseries",
                 "/stats/comparison",
+                "/stats/hierarchy",
+                "/stats/flow",
                 "/stats/group-by",
                 "/options/by-ids",
                 "/options/filter",

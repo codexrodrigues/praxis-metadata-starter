@@ -613,6 +613,8 @@ public class DomainCatalogController {
                 case "timeseries" -> Boolean.TRUE.equals(capabilities.get("statsTimeSeries"));
                 case "distribution" -> Boolean.TRUE.equals(capabilities.get("statsDistribution"));
                 case "comparison" -> Boolean.TRUE.equals(capabilities.get("statsComparison"));
+                case "hierarchy" -> Boolean.TRUE.equals(capabilities.get("statsHierarchy"));
+                case "flow" -> Boolean.TRUE.equals(capabilities.get("statsFlow"));
                 case "inference" -> Boolean.TRUE.equals(capabilities.get("statsInference"));
                 case "anomalies" -> Boolean.TRUE.equals(capabilities.get("statsAnomalies"));
                 case "simulation" -> Boolean.TRUE.equals(capabilities.get("statsSimulation"));
@@ -643,6 +645,8 @@ public class DomainCatalogController {
                 || Boolean.TRUE.equals(capabilities.get("statsTimeSeries"))
                 || Boolean.TRUE.equals(capabilities.get("statsDistribution"))
                 || Boolean.TRUE.equals(capabilities.get("statsComparison"))
+                || Boolean.TRUE.equals(capabilities.get("statsHierarchy"))
+                || Boolean.TRUE.equals(capabilities.get("statsFlow"))
                 || Boolean.TRUE.equals(capabilities.get("statsInference"))
                 || Boolean.TRUE.equals(capabilities.get("statsAnomalies"))
                 || Boolean.TRUE.equals(capabilities.get("statsSimulation"))

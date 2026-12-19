@@ -1363,6 +1363,8 @@ public class FilteredSchemaProjectionService {
                         || path.endsWith("/stats/timeseries")
                         || path.endsWith("/stats/distribution")
                         || path.endsWith("/stats/comparison")
+                        || path.endsWith("/stats/hierarchy")
+                        || path.endsWith("/stats/flow")
         );
     }
 
