@@ -200,7 +200,7 @@ Se houver endpoint dedicado por domínio:
 }
 ```
 
-**Por que usar `baseUrl = window.location.origin` com `proxy.conf.js`?** Para um app Angular novo fora do workspace oficial, encaminhar `/api` e `/schemas` pelo proxy de desenvolvimento do Angular garante que frontend e backend respondam no **mesmo *origin*** (`http://127.0.0.1:4200`), evitando bloqueios de **[CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)** e falhas de cabeçalhos expostos (`ETag`, `X-Schema-Hash`) no navegador — além de espelhar exatamente a topologia de produção atrás de Nginx ou Kubernetes Ingress.
+**Por que usar `baseUrl = window.location.origin` com `proxy.conf.js`?** Para um app Angular novo fora do workspace oficial, encaminhar `/api` e `/schemas` pelo proxy de desenvolvimento do Angular garante que frontend e backend respondam no **mesmo *origin*** (`http://127.0.0.1:4200`). Mesmo com o backend expondo `Access-Control-Expose-Headers` (`ETag`, `X-Schema-Hash`, `X-Praxis-Schema-Publication`), rodar no mesmo *origin* elimina pré-voos de **[CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)** no desenvolvimento local e espelha exatamente a topologia de produção atrás de Nginx ou Kubernetes Ingress.
 
 Para app novo, o bootstrap também deve prover:
 
@@ -258,13 +258,13 @@ sequenceDiagram
 
     UI->>API: GET /api/human-resources/funcionarios/schemas
     API-->>UI: 302 Found -> /schemas/filtered?path=...&schemaType=response
-    UI->>API: GET /schemas/filtered?... (envia If-None-Match se ja em cache)
-    alt Contrato mudou ou 1a carga
+    UI->>API: GET /schemas/filtered?... (envia If-None-Match se já em cache)
+    alt Contrato mudou ou 1ª carga
         API-->>UI: 200 OK | ETag + X-Schema-Hash + JSON Schema (x-ui)
-    else Contrato identico ao cache local
+    else Contrato idêntico ao cache local
         API-->>UI: 304 Not Modified
     end
-    Note over UI: Materializa colunas da tabela, filtros e grupos do formulario
+    Note over UI: Materializa colunas da tabela, filtros e grupos do formulário
 ```
 
 ---
@@ -281,17 +281,19 @@ Para evitar essa perda (**Optimistic Offline Lock** — [Martin Fowler, PoEAA](h
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as "Formulario (@praxisui/dynamic-form)"
+    participant UI as "Formulário (@praxisui/dynamic-form)"
     participant API as "Backend Versionado"
 
     UI->>API: GET /api/human-resources/funcionarios/42
     API-->>UI: 200 OK | ETag: "v1-hmac" | Cache-Control: no-transform
-    UI->>API: PUT /api/human-resources/funcionarios/42 | If-Match: "v1-hmac"
-    alt Nenhum outro usuario salvou antes
+    UI->>API: PUT /api/human-resources/funcionarios/42 (com ou sem If-Match)
+    alt Header If-Match ausente
+        API-->>UI: 428 RESOURCE_VERSION_REQUIRED
+    else Nenhum outro usuário salvou antes
         API-->>UI: 200 OK | novo ETag: "v2-hmac"
-    else Outro usuario ja atualizou (versao 2 no banco)
+    else Outro usuário já atualizou (versão 2 no banco)
         API-->>UI: 412 STALE_RESOURCE_VERSION
-        Note over UI: Recarrega o registro e pede decisao explicita do usuario (nunca repete PUT automatico)
+        Note over UI: Recarrega o registro e pede decisão explícita do usuário (nunca repete PUT automático)
     end
 ```
 
@@ -332,6 +334,8 @@ formulário:
     -> schema-driven (layoutPolicy.source = 'schema')
     -> usa GenericCrudService quando depende de resourcePath/resourceId
 ```
+
+> **Por que `crudContext` precisa ser estável?** Mantenha o objeto `crudContext` em uma propriedade imutável ou `signal` do componente host — nunca em um *getter* que cria um objeto novo `{ ... }` a cada ciclo de *change detection* do Angular. Trocar a referência de `crudContext` reinicia o `praxis-crud` e dispara recargas repetidas de `/schemas/filtered` e `/filter`.
 
 ---
 
