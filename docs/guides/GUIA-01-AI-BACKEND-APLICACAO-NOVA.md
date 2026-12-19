@@ -573,8 +573,8 @@ public class EmployeeResponseDTO {
     @Schema(description = "Remuneração mensal base vigente do colaborador em moeda corrente.", example = "12500.00")
     @UISchema(
         preset = UISchemaPreset.MONETARY_AMOUNT,
-        label = "Salário Base",
-        group = "Vínculo e Remuneração",
+        label = "Salário base",
+        group = "Vínculo e remuneração",
         order = 30,
         quickViewVisible = true,
         quickViewOrder = 10,
@@ -584,12 +584,12 @@ public class EmployeeResponseDTO {
 
     @Schema(description = "Data de início efetivo do vínculo do colaborador na organização.", example = "2024-03-15")
     @UISchema(
-        label = "Data de Admissão",
+        label = "Data de admissão",
         type = FieldDataType.DATE,
         controlType = FieldControlType.DATE_PICKER,
         numericFormat = NumericFormat.DATE,
         mask = "dd/MM/yyyy",
-        group = "Vínculo e Remuneração",
+        group = "Vínculo e remuneração",
         order = 40,
         icon = "event_available",
         helpText = "Data oficial de admissão."
@@ -602,7 +602,7 @@ public class EmployeeResponseDTO {
         label = "Ativo",
         labelTrue = "Ativo",
         labelFalse = "Inativo",
-        group = "Situação Operacional",
+        group = "Situação operacional",
         order = 50,
         helpText = "Indica se o colaborador está em exercício ativo."
     )
@@ -667,16 +667,16 @@ public class CreateEmployeeDTO {
     @NotNull
     @DecimalMin("0.00")
     @Schema(description = "Salário mensal bruto inicial definido na contratação.", example = "12500.00")
-    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", required = true, min = "0.00", group = "Vínculo e Remuneração", order = 30, helpText = "Informe a remuneração base mensal.")
+    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário base", required = true, min = "0.00", group = "Vínculo e remuneração", order = 30, helpText = "Informe a remuneração base mensal.")
     private BigDecimal salary;
 
     @NotNull
     @Schema(description = "Data oficial de início do vínculo contratual do colaborador.", example = "2024-03-15")
-    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 40, icon = "event_available", helpText = "Selecione a data de admissão.")
+    @UISchema(label = "Data de admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e remuneração", order = 40, icon = "event_available", helpText = "Selecione a data de admissão.")
     private LocalDate hireDate;
 
     @Schema(description = "Define se o registro já nasce ativo para operações imediatas.", example = "true")
-    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação Operacional", order = 50, helpText = "Marque para ativar o colaborador imediatamente.")
+    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação operacional", order = 50, helpText = "Marque para ativar o colaborador imediatamente.")
     private Boolean active = Boolean.TRUE;
 
     public String getName() { return name; }
@@ -736,17 +736,17 @@ public class UpdateEmployeeDTO {
     @NotNull
     @DecimalMin("0.00")
     @Schema(description = "Salário mensal base vigente após revisão ou enquadramento.", example = "13200.00")
-    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", required = true, min = "0.00", group = "Vínculo e Remuneração", order = 30, helpText = "Informe o salário base vigente.")
+    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário base", required = true, min = "0.00", group = "Vínculo e remuneração", order = 30, helpText = "Informe o salário base vigente.")
     private BigDecimal salary;
 
     @NotNull
     @Schema(description = "Data oficial de admissão registrada no vínculo.", example = "2024-03-15")
-    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 40, icon = "event_available", helpText = "Data de início do vínculo.")
+    @UISchema(label = "Data de admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e remuneração", order = 40, icon = "event_available", helpText = "Data de início do vínculo.")
     private LocalDate hireDate;
 
     @NotNull
     @Schema(description = "Indicador de vínculo ativo do colaborador no cadastro.", example = "true")
-    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação Operacional", order = 50, helpText = "Indica se o vínculo permanece ativo.")
+    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação operacional", order = 50, helpText = "Indica se o vínculo permanece ativo.")
     private Boolean active;
 
     public String getName() { return name; }
@@ -803,12 +803,12 @@ public class EmployeeFilterDTO implements GenericFilterDTO {
     private Boolean active;
 
     @Schema(description = "Faixa de remuneração base mensal (mínimo e máximo) para recortes orçamentários.")
-    @UISchema(label = "Faixa Salarial", type = FieldDataType.NUMBER, controlType = FieldControlType.PRICE_RANGE, numericFormat = NumericFormat.CURRENCY, numericStep = "0.01", order = 30, icon = "payments", helpText = "Informe o salário mínimo e máximo.")
+    @UISchema(label = "Faixa salarial", type = FieldDataType.NUMBER, controlType = FieldControlType.PRICE_RANGE, numericFormat = NumericFormat.CURRENCY, numericStep = "0.01", order = 30, icon = "payments", helpText = "Informe o salário mínimo e máximo.")
     @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "salary")
     private List<BigDecimal> salaryBetween;
 
     @Schema(description = "Intervalo de datas de admissão para análise de coortes de contratação.")
-    @UISchema(label = "Período de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_RANGE, order = 40, icon = "event", helpText = "Selecione a data inicial e final de admissão.")
+    @UISchema(label = "Período de admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_RANGE, order = 40, icon = "event", helpText = "Selecione a data inicial e final de admissão.")
     @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "hireDate")
     private List<LocalDate> hireDateRange;
 
