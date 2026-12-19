@@ -1,6 +1,7 @@
 package org.praxisplatform.uischema.stats;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.praxisplatform.uischema.util.OpenApiUiUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -171,17 +172,6 @@ public record StatsFieldCapability(
     }
 
     private static String humanize(String field) {
-        if (field == null || field.isBlank()) {
-            return "";
-        }
-        String spaced = field
-                .replace('_', ' ')
-                .replace('-', ' ')
-                .replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ")
-                .trim();
-        if (spaced.isEmpty()) {
-            return "";
-        }
-        return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+        return OpenApiUiUtils.formatFieldNameAsLabel(field);
     }
 }
