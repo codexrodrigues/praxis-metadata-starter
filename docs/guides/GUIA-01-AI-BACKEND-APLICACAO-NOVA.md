@@ -2,7 +2,10 @@
 
 > **Autoria de caminhos:** centralize todas as rotas reutilizadas em uma classe `final ApiPaths` do host e referencie apenas constantes de compilação em controllers, DTOs, `FilterDTO`s, comandos e registro de fontes de opções — nunca espalhe literais de URL. Consulte [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md).
 
-> **Blueprint Completo (20 Pilares em 3 Fases):** antes de gerar recursos corporativos de negócio, consulte obrigatoriamente o [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (também embarcado no `.jar` do starter em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`). Todo recurso corporativo deve contemplar os **20 Pilares** em **Fase 1** (100% das colunas da entidade nos DTOs, `@UISchema` editorial com labels ≤ 36 caracteres, `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` rico, Quick View 360° com `@ResourceReference`, `EntityLookupDescriptor` completo e `FilterDTO` exaustivo com omnibox e `@QuickFilter`), **Fase 2** (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction` com `If-Match`/`Idempotency-Key`, duplicação assistida não persistente, bulking governado nos 3 modos com `@BulkEditable`/`@BulkResourceOperation`/`@BulkOperation`, `@ResourceFact`, `@UiAnalytics` + `StatsFieldRegistry` e exportação de coleção via `CollectionExportExecutor`/`POST /export`) e **Fase 3** (invariantes transacionais `409`/`422`, `@ReactiveDetermination`, `praxis-rules-engine`, `/praxis/cockpit`, orçamento N+1 e Gate JUnit Nativo com `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `ResourceSortRegistry` e `OptionSourcePublicationInventory`).
+> **Blueprint Completo (20 Pilares em 3 Fases):** antes de gerar recursos corporativos de negócio, consulte obrigatoriamente o [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (também embarcado no `.jar` do starter em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`) e o [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md). Todo recurso corporativo deve evoluir em **3 fases verticais completas**:
+> - **Fase 1 (Fundação e UX rica):** 100% das colunas de negócio nos DTOs, `@UISchema` editorial (`label` ≤ 36 caracteres), `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` rico, Quick View 360° (`@ResourceReference`), `EntityLookupDescriptor` completo e `FilterDTO` exaustivo (`omnibox` + `@QuickFilter`).
+> - **Fase 2 (Fluxos, Lote, Fatos e Analytics):** `@UiSurface`, `@ResourceIntent`, `@WorkflowAction` com `If-Match`/`Idempotency-Key`, duplicação assistida (`duplicate-draft`), bulking governado nos 3 modos (`@BulkEditable`/`@BulkResourceOperations`/`@BulkOperation`), `@ResourceFact`, `@UiAnalytics` + `StatsFieldRegistry` e exportação (`POST /export`).
+> - **Fase 3 (Regras, Reatividade e Prova Estática):** invariantes transacionais `409`/`422`, `@ReactiveDetermination`, `praxis-rules-engine`, `/praxis/cockpit`, orçamento N+1 e Gate JUnit Nativo (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `ResourceSortRegistry` e `OptionSourcePublicationInventory`).
 
 Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre o baseline atual do `praxis-metadata-starter`, pronta para ser operada por interfaces tradicionais, UIs generativas, agentes de IA e integrações externas a partir de um único contrato semântico declarativo.
 
@@ -499,7 +502,10 @@ public class Employee {
 }
 ```
 
-> **Atenção:** sempre declare `@GeneratedValue` (ou gere o identificador explicitamente no `Service`/`Mapper`) quando `CreateDTO` ignorar `id`. Uma entidade com `@Id` nu sem estratégia de geração falha em runtime com `IdentifierGenerationException` no primeiro `POST`.
+> **Notas essenciais desta entidade:**
+> - **Geração de ID (`@GeneratedValue`):** sempre declare `@GeneratedValue` (ou gere o identificador explicitamente no `Service`/`Mapper`) quando `CreateDTO` ignorar `id`. Uma entidade com `@Id` nu sem estratégia de geração falha em runtime com `IdentifierGenerationException` no primeiro `POST`.
+> - **Rótulo humano em lookups (`@OptionLabel`):** define automaticamente o texto amigável exibido por `/options/filter` e `/options/by-ids`, garantindo que selects e autocompletes mostrem `"Ana Beatriz Costa"` em vez de `"101"`.
+> - **Ordenação determinística (`@DefaultSortColumn`):** garante uma cláusula `ORDER BY` estável quando o cliente não envia `?sort=`, evitando paginação imprevisível no PostgreSQL.
 
 ### 3. Repository (`EmployeeRepository.java`)
 
@@ -1337,6 +1343,10 @@ No baseline atual, um host novo expõe automaticamente a superfície completa de
 | `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` | Capacidades operacionais efetivas de coleção e item, sem virar uma segunda fonte de verdade do schema |
 | `GET /praxis/cockpit` | Cockpit técnico embutido para inspeção de recursos, schemas e discovery |
 
+> **Por que esses códigos de retorno em discovery?**
+> - `GET /schemas/actions?resource=...` devolve **`404`** (em vez de uma lista vazia `200 []`) quando não há nenhuma `@WorkflowAction` declarada: é uma escolha *fail-closed* para distinguir claramente "recurso não possui comandos de workflow declarados" de "o usuário não tem ações disponíveis agora".
+> - `GET /schemas/domain` exige `?resource=` ou `?group=` (`400` sem filtro) para evitar serializar toda a ontologia da aplicação sem recorte.
+
 ---
 
 ## Erros mais comuns de LLM ao criar uma aplicação nova
@@ -1439,7 +1449,7 @@ Este guia cobre apenas a **fundação mínima compilável** de uma aplicação n
 | **Duplicação assistida não persistente** ("copiar para novo rascunho" antes de salvar) | `AbstractDuplicateDraftResourceController` + `POST /{id}/duplicate-draft` | [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md) |
 | **Comandos de negócio com transição de estado e concorrência otimista** | `@WorkflowAction`, `@Version`, `If-Match` e `Idempotency-Key` | [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) e [Core Resource Service](CORE-RESOURCE-SERVICE.md) |
 | **Disponibilidade contextual por estado, permissão ou política** | `ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule` e `SurfaceAvailabilityRule` | [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md) |
-| **Regras de negócio governadas e validação de admissão de escrita** | `praxis-rules-engine` e `ResourceMutationAdmission` | [Ponte de Regras Governadas](GOVERNED-RULE-BRIDGE.md) e [Admissão de Mutações](RESOURCE-MUTATION-ADMISSION.md) |
+| **Regras de negócio governadas e validação de admissão de escrita** | `praxis-rules-engine`, `ResourceMutationContext` e hooks `validateCreate`/`validateUpdate`/`validateDelete` | [Ponte de Regras Governadas](GOVERNED-RULE-BRIDGE.md) e [Admissão de Mutações](RESOURCE-MUTATION-ADMISSION.md) |
 | **Quick View 360° e projeções executivas de leitura** | `@ResourceReference`, `previewSurfaceId` e `/{id}/surfaces/{surfaceId}/summary` | [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) |
 | **Opções, lookups ricos e catálogos externos não JPA** | `OptionSourceDescriptor`, `EntityLookupDescriptor` e `OptionSourceProvider` | [Endpoint de Opções](OPTIONS-ENDPOINT.md) e [OptionSourceProvider SPI](OPTION-SOURCE-PROVIDER-SPI.md) |
 | **Exportação governada de coleções (`CSV`, `JSON`, `Excel`)** | `POST /export` + `CollectionExportExecutor` | [Exportação de Coleções](COLLECTION-EXPORT.md) |
