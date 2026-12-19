@@ -158,6 +158,49 @@ class UiChartSpecContractTest {
         assertFalse(schema.validate(invalidLegacyGuideAndStageFields).isEmpty());
     }
 
+    @Test
+    void legendFeatureSupportsEnabledAndCanonicalPositions() throws Exception {
+        JsonSchema schema = chartSchema();
+
+        JsonNode validLegend = objectMapper.readTree("""
+                {
+                  "version": "0.1.0",
+                  "kind": "donut",
+                  "source": {
+                    "kind": "praxis.stats",
+                    "resource": "/api/workforce/units",
+                    "operation": "group-by"
+                  },
+                  "dimensions": [{ "field": "status", "role": "category" }],
+                  "metrics": [{ "field": "id", "aggregation": "count" }],
+                  "legend": {
+                    "enabled": true,
+                    "position": "bottom"
+                  }
+                }
+                """);
+        assertTrue(schema.validate(validLegend).isEmpty(), () -> "Legend errors: " + schema.validate(validLegend));
+
+        JsonNode invalidLegendPosition = objectMapper.readTree("""
+                {
+                  "version": "0.1.0",
+                  "kind": "donut",
+                  "source": {
+                    "kind": "praxis.stats",
+                    "resource": "/api/workforce/units",
+                    "operation": "group-by"
+                  },
+                  "dimensions": [{ "field": "status", "role": "category" }],
+                  "metrics": [{ "field": "id", "aggregation": "count" }],
+                  "legend": {
+                    "enabled": true,
+                    "position": "floating"
+                  }
+                }
+                """);
+        assertFalse(schema.validate(invalidLegendPosition).isEmpty());
+    }
+
     private JsonSchema chartSchema() throws Exception {
         JsonNode schemaDocument = objectMapper.readTree(
                 Path.of("docs/spec/x-ui-chart.schema.json").toFile());

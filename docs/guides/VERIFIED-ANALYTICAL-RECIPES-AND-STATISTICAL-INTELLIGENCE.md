@@ -36,13 +36,14 @@ A anotação `@VerifiedAnalyticalRecipe` (repetível via `@VerifiedAnalyticalRec
 | `lockedCriteria` | Critérios de filtro (`@FilterCriterion`) aplicados **incondicionalmente no servidor por último** durante a compilação da consulta; nem clientes HTTP nem agentes de IA podem removê-los ou ampliá-los. |
 | `adjustableParams` | Parâmetros limitados (`@AnalyticalRecipeParameter`) que o chamador pode enviar na execução (`parameters`), sujeitos à allowlist de `name`, `filterField`, `dataType`, `required`, `defaultValue`, `allowedValues`, `minValue` e `maxValue`. |
 | `governanceTier` / `version` / `domainTags` | Nível de certificação (`AnalyticalRecipeGovernanceTier`: `CERTIFIED`, `OPERATIONAL`, `EXPLORATORY`), versão semântica e tags incluídas no digest determinístico. |
+| `preferredChartType` / `kpiHint` | Dica visual preferencial (`"donut"`, `"bar"`, `"sunburst"`, `"treemap"`, `"sankey"`, `"chord"`, etc.) e metadados declarativos de KPI via `@AnalyticalRecipeKpiHint` (`polarity`, `unitSingular`, `unitPlural`, `suggestedDerivationKind`, `suggestedVisualizationKind`, `referenceTarget`, `suggestedThresholds` com `@AnalyticalRecipeKpiThreshold(min, max, value, tone, label, operator)`). |
 
 Exemplo neutro de declaração em controller:
 
 ```java
 @VerifiedAnalyticalRecipe(
     id = "active-headcount-by-department",
-    title = "Quadro Ativo por Unidade",
+    title = "Quadro ativo por unidade",
     description = "Distribui o efetivo ativo por unidade organizacional com filtro travado para status ACTIVE.",
     intent = "headcount ativo por departamento",
     operation = AnalyticsOperation.GROUP_BY,
@@ -78,7 +79,7 @@ Para receitas geradas programaticamente fora do controller (por exemplo a partir
 
 - **OpenAPI / Schema (`x-ui.analytics.verifiedRecipes` e `/schemas/domain`):** expõe os metadados completos, parâmetros ajustáveis e indicadores de critérios travados.
 - **HATEOAS (`stats-recipes`):** quando o recurso possui receitas anotadas ou via `VerifiedAnalyticalRecipeProvider`, o link `stats-recipes` aponta para `GET /{resource}/stats/recipes`.
-- **`GET /{resource}/stats/recipes`:** retorna apenas as receitas cuja operação estatística subjacente (`statsGroupBy`, `statsTimeSeries`, `statsDistribution`, `statsComparison`) está disponível no escopo de availability atual.
+- **`GET /{resource}/stats/recipes`:** retorna apenas as receitas cuja operação estatística subjacente (`statsGroupBy`, `statsTimeSeries`, `statsDistribution`, `statsComparison`) está disponível no escopo de availability atual e aprovada pelos beans `VerifiedAnalyticalRecipeAuthorizationFilter` ativos (por exemplo, `AuthzVerifiedAnalyticalRecipeAuthorizationFilter` quando o host utiliza `praxis-authz-starter`, ocultando receitas que referenciam campos negados por `FIELD_USE`).
 - **`POST /{resource}/stats/recipes/{recipeId}`:** executa a receita selecionada em modo **fail-closed**, recebendo `VerifiedRecipeExecutionRequest(parameters, timezone)`:
   1. Verifica existência da receita (`404 Not Found` se desconhecida);
   2. Verifica availability da operação estatística (`assertCollectionOperationAvailable`) e governança da receita (`enforceVerifiedRecipeGovernance`);
@@ -126,6 +127,26 @@ Por padrão *fail-closed*, `AbstractBaseQueryResourceService` também mantém `s
 2. **Derivação no servidor (`resolveSimulationModelPoints` / `resolveCounterfactualRequest`):** executa dentro de transação curta somente leitura (`resolveReadOnlyStatsTransactionTemplate()`) antes de chamadas remotas. Quando `resolveSimulationModelPoints` retorna lista vazia não nula, o serviço lança `INSUFFICIENT_SAMPLE_SIZE` (`422`) e nunca aceita fallback para `modelPoints` do cliente.
 3. **Revalidação determinística (`0.02d` = 2%):** tanto na orquestração via `StochasticRevalidationPolicy` quanto na revalidação inline, qualquer célula suprimida por k-anonimato bloqueia revalidação exata (`K_ANONYMITY_SUPPRESSED`, `422`), âncoras não revalidadas são rejeitadas (`CONTRACT_VERSION_MISMATCH`, `503`), e `getFailOnAnchorDriftExceeded() == true` abre o circuito com `DRIFT_CIRCUIT_OPEN` (`409`).
 4. **Endpoints stateful de jobs vs CSRF:** rotas `/stats/simulation/jobs` e `/stats/counterfactual/jobs` criam estado e pertencem a `PraxisMetadataRequestMatchers.intelligenceJobPostPatterns(...)` (e `/api/praxis/intelligence/jobs/*` em `intelligenceJobPollAndCancelPatterns(...)`), nunca misturadas em `readOnlyPostPatterns()`.
+
+---
+
+## 5. Agregações Hierárquicas e de Fluxo (`/stats/hierarchy` e `/stats/flow`)
+
+Para visualizações de decomposição estrutural (`sunburst`, `treemap`) e de transição/origem-destino (`sankey`, `chord`), `AbstractResourceQueryController` publica dois endpoints analíticos single-resource **opt-in** (*fail-closed* como `StatsSupportMode.DISABLED` por padrão no `StatsSupportConfig` de 10 eixos):
+
+| Operação | Endpoint HTTP | Request DTO | Modos (`effectiveMode()`) | Availability & Opt-in |
+| --- | --- | --- | --- | --- |
+| Hierarquia | `POST /{resource}/stats/hierarchy` | `HierarchyStatsRequest<FD>` | `HierarchyStatsMode.DIMENSIONS` (`dimensions[]` 2..N níveis) ou `HierarchyStatsMode.ADJACENCY` (`idField` + `parentField`, `rootKey`, `maxDepth`, `maxNodes`) | `"statsHierarchy"` + `StatsSupportConfig.builder().hierarchy(StatsSupportMode.AUTO)` |
+| Fluxo | `POST /{resource}/stats/flow` | `FlowStatsRequest<FD>` | `FlowStatsMode.PAIR` (`sourceField` + `targetField`, `excludeSelfLoops`, `allowCycles`) ou `FlowStatsMode.STAGES` (`stages[]` sequenciais) | `"statsFlow"` + `StatsSupportConfig.builder().flow(StatsSupportMode.AUTO)` |
+
+### Invariantes de segurança, projeção de rótulos e *k*-anonimato (SDC)
+
+1. **Allowlist estrita no `StatsFieldRegistry` e `ResourceFilterAccessScope`:** todos os campos referenciados (`dimensions`, `idField`, `parentField`, `sourceField`, `targetField`, `stages` e métricas) são validados contra `StatsFieldRegistry` e executados sob o `ResourceFilterAccessScope` resolvido no servidor.
+2. **Projeção determinística de rótulos em `ADJACENCY`:** quando o campo hierárquico publica uma coluna associada de rótulo, o suporte JPA projeta `MAX(label)` agrupado por nó pai/filho, evitando chaves técnicas cruas nos anéis de `sunburst` e blocos de `treemap`.
+3. **Supressão *Statistical Disclosure Control* (SDC):**
+   - Em **`/stats/hierarchy`**, aplica supressão *bottom-up* por `minBucketCount` (evitando vazamento de folhas pequenas por subtração contra o nó pai) e sinaliza `privacySuppressed` / `suppressedNodeCount` no payload.
+   - Em **`/stats/flow`**, aplica supressão de arestas abaixo do piso de *k*-anonimato preservando conservação de fluxo e rejeitando ciclos quando `allowCycles = false` (padrão seguro para Sankey).
+4. **Projeção de schema e segurança HTTP:** `/schemas/filtered` e `/schemas/domain` projetam `POST /{resource}/stats/hierarchy` e `POST /{resource}/stats/flow`, e `PraxisMetadataRequestMatchers.readOnlyPostPatterns()` já inclui ambos os sufixos para isenção CSRF limpa de consultas read-only.
 
 ## Referências
 

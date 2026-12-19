@@ -76,7 +76,16 @@ pelo cliente em autorização; mantenha `ResourceFilterAccessScope` no serviço.
   veja o [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md).
 - **Busca ampla primária (`@Filterable(primarySearch = true)`):** sinaliza o campo de busca textual
   unificada (`relations = {...}`) com `x-ui.primarySearch = true` para hidratação imediata da caixa
-  de busca principal (*omnibox*) em `@praxisui/table`.
+  de busca principal (*omnibox*) em `@praxisui/table`. Evite incluir campos PII ou sujeitos a
+  restrição `FIELD_USE` em `relations = {...}` quando o recurso for governado por `praxis-authz-starter`,
+  pois a consulta textual em campo restrito é bloqueada *fail-closed* por `FieldUseQueryGuard` (`403`).
+- **Dimensão semântica para páginas compostas (`@SemanticDimension`):** anote campos de `FilterDTO`
+  (ou de `ResponseDTO`, ou estereótipos de domínio) com `@SemanticDimension("workforce.unit_code")`
+  para publicar `x-ui.semanticDimensionKey` em `/schemas/filtered`. O token canônico
+  (`^[a-z][a-z0-9._:-]*$`) é ortogonal a `@ContextScopeBinding` (restrito ao enum fechado
+  `ScopeDimension` de sessão) e permite que um filtro global em páginas/dashboards declarativos
+  (`@praxisui/page-builder`) propague valores automaticamente para widgets de recursos distintos
+  que compartilham a mesma dimensão semântica — sem aliases manuais no frontend.
 
 <a id="escopo-de-acesso"></a>
 <details>

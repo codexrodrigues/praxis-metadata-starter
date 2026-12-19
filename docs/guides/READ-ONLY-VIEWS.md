@@ -18,6 +18,7 @@ Acelere telas baseadas em views do banco, relatorios analiticos ou entidades mar
 - `POST /options/filter` - opcoes `OptionDTO{id,label}` paginadas para selects/autocompletes
 - `GET /options/by-ids` - reidratacao de opcoes por IDs com ordem preservada
 - `POST /stats/group-by`, `POST /stats/timeseries`, `POST /stats/distribution`, `POST /stats/comparison` - agregacoes analiticas automaticas quando `StatsFieldRegistry` + `getStatsSupportConfig()` (`StatsSupportMode.AUTO`) estao ativos no service
+- `POST /stats/hierarchy`, `POST /stats/flow` - agregacoes hierarquicas (`ADJACENCY`/`DIMENSIONS` para Sunburst/Treemap) e de fluxo (`PAIR`/`STAGES` para Sankey/Chord) quando habilitadas opt-in via `getStatsSupportConfig()` (`.hierarchy(StatsSupportMode.AUTO)` / `.flow(StatsSupportMode.AUTO)`)
 - `GET /capabilities` e `GET /{id}/capabilities` - snapshot agregado de operacoes, surfaces, actions e stats/export
 - `GET /schemas` - redirect para `/schemas/filtered` do recurso
 
@@ -225,6 +226,8 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
 - Defina `@DefaultSortColumn` na entidade para ordenacao padrao (e configure `@UISchema(sortPath = ...)` / `sortable = false` conforme o `ResourceSortRegistry` *fail-closed*) e `@OptionLabel` para projecao automatica de `OptionDTO`.
 - O starter publica `x-ui.valuePresentation` automaticamente para `currency` (`UISchemaPreset.MONETARY_AMOUNT` / `NumericFormat.CURRENCY`), `percentage` (`NumericFormat.FRACTION`), `date`, `datetime`, `time`, `number` e `boolean`.
 - Para endpoints analíticos read-only que exigem sigilo agregacional por coorte, veja [Declarative `k-anonymity` (`READ-ONLY-K-ANONYMITY-RFC.md`)](../technical/READ-ONLY-K-ANONYMITY-RFC.md).
+- Em views `@Immutable` que projetam uma linha operacional por unidade/registro combinando tabelas filhas `1:N` (por exemplo, titular vigente ou evento mais recente), prefira `LEFT JOIN LATERAL (... ORDER BY ... LIMIT 1)` (ou agregação prévia em CTE) para evitar duplicação de linhas (*double-counting*) em `POST /stats/*` e `/filter`.
+- Views hierárquicas ou de escalas temporais paralelas podem anotar o `ResponseDTO` com `@ResourceHierarchy` (`x-ui.hierarchy`) ou `@ResourceTimelineLanes` (`x-ui.timelineLanes`) e habilitar `.hierarchy(StatsSupportMode.AUTO)` / `.flow(StatsSupportMode.AUTO)` em `getStatsSupportConfig()`.
 
 </details>
 
@@ -233,7 +236,7 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
 <summary><strong>Beneficios</strong></summary>
 
 - **Sem riscos de escrita**: o controller nao expoe operacoes mutaveis.
-- **Analytics nativo**: `/stats/group-by`, `/stats/timeseries`, `/stats/distribution` e `/stats/comparison` prontos para `@praxisui/charts` e tabelas analiticas.
+- **Analytics nativo**: `/stats/group-by`, `/stats/timeseries`, `/stats/distribution`, `/stats/comparison`, `/stats/hierarchy` e `/stats/flow` prontos para `@praxisui/charts`, dashboards declarativos e tabelas analiticas.
 - **Integracao direta** com `/schemas/filtered`, `/capabilities`, `options/*` e runtime Angular.
 
 </details>

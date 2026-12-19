@@ -258,6 +258,19 @@ private BigDecimal approvedCeiling;
 | Regras de UX customizadas por tenant em runtime sem deploy Java | `@praxisui/visual-builder` + `praxis-config-starter` |
 | Invariantes de negócio autoritativas, validações cross-record e bloqueios de transição | `praxis-rules-engine` (e `conditionalValidation[]` quando config-driven) |
 
+---
+
+## 8. Metadados Declarativos de Páginas Compostas e Visualizações Especializadas
+
+Além das annotations de campo acima, o starter oferece annotations tipadas para acoplamento semântico entre widgets, árvores hierárquicas, raias temporais paralelas e dicas de visualização analítica:
+
+| Annotation | Alvo | Contrato publicado em `x-ui` | Uso principal |
+|---|---|---|---|
+| `@SemanticDimension("workforce.unit_code")` | Campo / getter / componente de `record` / estereótipo (`ANNOTATION_TYPE`) | `x-ui.semanticDimensionKey` (regex `^[a-z][a-z0-9._:-]*$`) | Liga filtros globais de dashboards declarativos a campos equivalentes em recursos diferentes, de forma ortogonal a `@ContextScopeBinding` (`ScopeDimension`). |
+| `@ResourceHierarchy(...)` | Classe `ResponseDTO` (`TYPE`) | `x-ui.hierarchy` (`parentField`, `parentLabelField`, `hierarchyPathField`, `levelField`, `childrenCountField`, `leafIndicatorField`, `effectiveFromField`, `effectiveToField`, `extinctField`, `referenceDateFilterField`, `subtreeFilterField`, `includeSubtreeFilterField`, `hierarchyKindFilterField`, `auxiliaryParentFields`) | Descreve contratos auto-referenciados pai-filho para `<praxis-organogram>` e agregações `/stats/hierarchy`. |
+| `@ResourceTimelineLanes(...)` | Classe `ResponseDTO` (`TYPE`) | `x-ui.timelineLanes` (`laneKeyField`, `laneLabelField`, `groupField`, `titleField`, `startDateField`, `endDateField`, `kindField`, `statusField`, `toneField`, `openEndedPolicy`, `mutuallyExclusiveGroupField`, ...) | Publica contratos neutros de raias temporais paralelas (Gantt / escalas) com paridade 1:1 com `PraxisSchemaTimelineLanesMetadata` (`<praxis-timeline-lanes>`). |
+| `@VerifiedAnalyticalRecipe(preferredChartType = ..., kpiHint = @AnalyticalRecipeKpiHint(...))` | Controller / método (`TYPE`, `METHOD`) | `x-ui.analytics.verifiedRecipes[]` (`preferredChartType`, `kpiHint` com `polarity`, `unitSingular`, `unitPlural`, `suggestedDerivationKind`, `suggestedVisualizationKind`, `referenceTarget`, `suggestedThresholds[]` via `@AnalyticalRecipeKpiThreshold(min, max, value, tone, label, operator)`) | Informa ao `@praxisui/charts`, KPI cards e agentes de IA a visualização preferencial (`donut`, `sunburst`, `treemap`, `sankey`, `chord`, etc.) e limiares semânticos governados no backend. |
+
 ## Referências
 
 - [Conceito: UI Schema (`x-ui`)](../concepts/ui-schema.md)

@@ -268,7 +268,7 @@
       "minimum": 1
     },
     "legend": {
-      "$ref": "#/$defs/toggleableFeature"
+      "$ref": "#/$defs/legendFeature"
     },
     "labels": {
       "$ref": "#/$defs/toggleableFeature"
@@ -628,6 +628,27 @@
         },
         {
           "required": ["values"]
+        }
+      ]
+    },
+    "legendFeature": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "position": {
+              "type": "string",
+              "enum": ["top", "bottom", "left", "right"]
+            }
+          },
+          "required": ["enabled"]
         }
       ]
     },
