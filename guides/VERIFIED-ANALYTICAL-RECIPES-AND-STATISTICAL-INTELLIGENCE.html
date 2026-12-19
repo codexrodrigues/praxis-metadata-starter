@@ -480,13 +480,25 @@ allowlist de <code>name</code>, <code>filterField</code>,
 <code>EXPLORATORY</code>), versão semântica e tags incluídas no digest
 determinístico.</td>
 </tr>
+<tr>
+<td><code>preferredChartType</code> / <code>kpiHint</code></td>
+<td>Dica visual preferencial (<code>"donut"</code>, <code>"bar"</code>,
+<code>"sunburst"</code>, <code>"treemap"</code>, <code>"sankey"</code>,
+<code>"chord"</code>, etc.) e metadados declarativos de KPI via
+<code>@AnalyticalRecipeKpiHint</code> (<code>polarity</code>,
+<code>unitSingular</code>, <code>unitPlural</code>,
+<code>suggestedDerivationKind</code>,
+<code>suggestedVisualizationKind</code>, <code>referenceTarget</code>,
+<code>suggestedThresholds</code> com
+<code>@AnalyticalRecipeKpiThreshold(min, max, value, tone, label, operator)</code>).</td>
+</tr>
 </tbody>
 </table>
 <p>Exemplo neutro de declaração em controller:</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@VerifiedAnalyticalRecipe</span><span class="op">(</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;active-headcount-by-department&quot;</span><span class="op">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Quadro Ativo por Unidade&quot;</span><span class="op">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Quadro ativo por unidade&quot;</span><span class="op">,</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Distribui o efetivo ativo por unidade organizacional com filtro travado para status ACTIVE.&quot;</span><span class="op">,</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    intent <span class="op">=</span> <span class="st">&quot;headcount ativo por departamento&quot;</span><span class="op">,</span></span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    operation <span class="op">=</span> AnalyticsOperation<span class="op">.</span><span class="fu">GROUP_BY</span><span class="op">,</span></span>
@@ -532,7 +544,12 @@ recurso possui receitas anotadas ou via
 apenas as receitas cuja operação estatística subjacente
 (<code>statsGroupBy</code>, <code>statsTimeSeries</code>,
 <code>statsDistribution</code>, <code>statsComparison</code>) está
-disponível no escopo de availability atual.</li>
+disponível no escopo de availability atual e aprovada pelos beans
+<code>VerifiedAnalyticalRecipeAuthorizationFilter</code> ativos (por
+exemplo, <code>AuthzVerifiedAnalyticalRecipeAuthorizationFilter</code>
+quando o host utiliza <code>praxis-authz-starter</code>, ocultando
+receitas que referenciam campos negados por
+<code>FIELD_USE</code>).</li>
 <li><strong><code>POST /{resource}/stats/recipes/{recipeId}</code>:</strong>
 executa a receita selecionada em modo <strong>fail-closed</strong>,
 recebendo
@@ -760,6 +777,99 @@ abre o circuito com <code>DRIFT_CIRCUIT_OPEN</code>
 (e <code>/api/praxis/intelligence/jobs/*</code> em
 <code>intelligenceJobPollAndCancelPatterns(...)</code>), nunca
 misturadas em <code>readOnlyPostPatterns()</code>.</li>
+</ol>
+<hr />
+<h2
+id="agregações-hierárquicas-e-de-fluxo-statshierarchy-e-statsflow">5.
+Agregações Hierárquicas e de Fluxo (<code>/stats/hierarchy</code> e
+<code>/stats/flow</code>)</h2>
+<p>Para visualizações de decomposição estrutural (<code>sunburst</code>,
+<code>treemap</code>) e de transição/origem-destino
+(<code>sankey</code>, <code>chord</code>),
+<code>AbstractResourceQueryController</code> publica dois endpoints
+analíticos single-resource <strong>opt-in</strong> (<em>fail-closed</em>
+como <code>StatsSupportMode.DISABLED</code> por padrão no
+<code>StatsSupportConfig</code> de 10 eixos):</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Operação</th>
+<th>Endpoint HTTP</th>
+<th>Request DTO</th>
+<th>Modos (<code>effectiveMode()</code>)</th>
+<th>Availability &amp; Opt-in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hierarquia</td>
+<td><code>POST /{resource}/stats/hierarchy</code></td>
+<td><code>HierarchyStatsRequest&lt;FD&gt;</code></td>
+<td><code>HierarchyStatsMode.DIMENSIONS</code>
+(<code>dimensions[]</code> 2..N níveis) ou
+<code>HierarchyStatsMode.ADJACENCY</code> (<code>idField</code> +
+<code>parentField</code>, <code>rootKey</code>, <code>maxDepth</code>,
+<code>maxNodes</code>)</td>
+<td><code>"statsHierarchy"</code> +
+<code>StatsSupportConfig.builder().hierarchy(StatsSupportMode.AUTO)</code></td>
+</tr>
+<tr>
+<td>Fluxo</td>
+<td><code>POST /{resource}/stats/flow</code></td>
+<td><code>FlowStatsRequest&lt;FD&gt;</code></td>
+<td><code>FlowStatsMode.PAIR</code> (<code>sourceField</code> +
+<code>targetField</code>, <code>excludeSelfLoops</code>,
+<code>allowCycles</code>) ou <code>FlowStatsMode.STAGES</code>
+(<code>stages[]</code> sequenciais)</td>
+<td><code>"statsFlow"</code> +
+<code>StatsSupportConfig.builder().flow(StatsSupportMode.AUTO)</code></td>
+</tr>
+</tbody>
+</table>
+<h3
+id="invariantes-de-segurança-projeção-de-rótulos-e-k-anonimato-sdc">Invariantes
+de segurança, projeção de rótulos e <em>k</em>-anonimato (SDC)</h3>
+<ol type="1">
+<li><strong>Allowlist estrita no <code>StatsFieldRegistry</code> e
+<code>ResourceFilterAccessScope</code>:</strong> todos os campos
+referenciados (<code>dimensions</code>, <code>idField</code>,
+<code>parentField</code>, <code>sourceField</code>,
+<code>targetField</code>, <code>stages</code> e métricas) são validados
+contra <code>StatsFieldRegistry</code> e executados sob o
+<code>ResourceFilterAccessScope</code> resolvido no servidor.</li>
+<li><strong>Projeção determinística de rótulos em
+<code>ADJACENCY</code>:</strong> quando o campo hierárquico publica uma
+coluna associada de rótulo, o suporte JPA projeta
+<code>MAX(label)</code> agrupado por nó pai/filho, evitando chaves
+técnicas cruas nos anéis de <code>sunburst</code> e blocos de
+<code>treemap</code>.</li>
+<li><strong>Supressão <em>Statistical Disclosure Control</em>
+(SDC):</strong>
+<ul>
+<li>Em <strong><code>/stats/hierarchy</code></strong>, aplica supressão
+<em>bottom-up</em> por <code>minBucketCount</code> (evitando vazamento
+de folhas pequenas por subtração contra o nó pai) e sinaliza
+<code>privacySuppressed</code> / <code>suppressedNodeCount</code> no
+payload.</li>
+<li>Em <strong><code>/stats/flow</code></strong>, aplica supressão de
+arestas abaixo do piso de <em>k</em>-anonimato preservando conservação
+de fluxo e rejeitando ciclos quando <code>allowCycles = false</code>
+(padrão seguro para Sankey).</li>
+</ul></li>
+<li><strong>Projeção de schema e segurança HTTP:</strong>
+<code>/schemas/filtered</code> e <code>/schemas/domain</code> projetam
+<code>POST /{resource}/stats/hierarchy</code> e
+<code>POST /{resource}/stats/flow</code>, e
+<code>PraxisMetadataRequestMatchers.readOnlyPostPatterns()</code> já
+inclui ambos os sufixos para isenção CSRF limpa de consultas
+read-only.</li>
 </ol>
 <h2 id="referências">Referências</h2>
 <ul>

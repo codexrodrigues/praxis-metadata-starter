@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Guia 04 - Quando usar Resource, Surface, Action e Capability</title>
+  <title>Guia 04 — Quando usar Resource, Surface, Action e Capability</title>
   <style>
     html {
       color: #1a1a1a;
@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Este guia evita o erro mais comum na adocao do baseline atual da Praxis Platform: misturar os papeis de resource, surface, action e capability ao descrever...">
+  <meta name="description" content="Relação com os demais guias: este guia é a matriz de decisão arquitetural para evitar o erro mais comum na adoção do praxis-metadata-starter: misturar os...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Guia 04 - Quando usar Resource, Surface, Action e Capability">
-  <meta property="og:description" content="Este guia evita o erro mais comum na adocao do baseline atual da Praxis Platform: misturar os papeis de resource, surface, action e capability ao descrever...">
+  <meta property="og:title" content="Guia 04 — Quando usar Resource, Surface, Action e Capability">
+  <meta property="og:description" content="Relação com os demais guias: este guia é a matriz de decisão arquitetural para evitar o erro mais comum na adoção do praxis-metadata-starter: misturar os...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Guia 04 - Quando usar Resource, Surface, Action e Capability">
-  <meta name="twitter:description" content="Este guia evita o erro mais comum na adocao do baseline atual da Praxis Platform: misturar os papeis de resource, surface, action e capability ao descrever...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guia 04 - Quando usar Resource, Surface, Action e Capability", "description": "Este guia evita o erro mais comum na adocao do baseline atual da Praxis Platform: misturar os papeis de resource, surface, action e capability ao descrever...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Guia 04 — Quando usar Resource, Surface, Action e Capability">
+  <meta name="twitter:description" content="Relação com os demais guias: este guia é a matriz de decisão arquitetural para evitar o erro mais comum na adoção do praxis-metadata-starter: misturar os...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guia 04 — Quando usar Resource, Surface, Action e Capability", "description": "Relação com os demais guias: este guia é a matriz de decisão arquitetural para evitar o erro mais comum na adoção do praxis-metadata-starter: misturar os...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -350,347 +350,775 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Guia 04 - Quando usar Resource, Surface, Action e
+<h1 class="title">Guia 04 — Quando usar Resource, Surface, Action e
 Capability</h1>
 </header>
-<h1 id="guia-04---quando-usar-resource-surface-action-e-capability">Guia
-04 - Quando usar Resource, Surface, Action e Capability</h1>
+<h1 id="guia-04-quando-usar-resource-surface-action-e-capability">Guia
+04 — Quando usar Resource, Surface, Action e Capability</h1>
+<blockquote>
+<p><strong>Relação com os demais guias:</strong> este guia é a
+<strong>matriz de decisão arquitetural</strong> para evitar o erro mais
+comum na adoção do <code>praxis-metadata-starter</code>: misturar os
+papéis de <code>resource</code>, <code>@ResourceIntent</code>,
+<code>@UiSurface</code>, <code>@WorkflowAction</code> e
+<code>capability</code>. Para ver o código completo de cada camada
+funcionando em conjunto, avance em seguida para o <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do Cadastro
+Básico ao Contrato Semântico</a>.</p>
+</blockquote>
+<h2 id="como-ler-este-guia">Como ler este guia</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você precisa…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decidir em 30 segundos qual mecanismo da plataforma escolher</td>
+<td><a href="#matriz-rápida-de-decisão">Matriz rápida de
+decisão</a></td>
+</tr>
+<tr>
+<td>Saber quando manter a operação no contrato principal do recurso (e
+como publicar identidade visual)</td>
+<td><a href="#resource-contrato-canônico-do-recurso">Resource (contrato
+canônico do recurso)</a></td>
+</tr>
+<tr>
+<td>Modelar um <code>PATCH</code> parcial sem transformá-lo
+artificialmente em workflow</td>
+<td><a
+href="#resourceintent-escrita-parcial-orientada-a-recurso"><code>@ResourceIntent</code>
+(escrita parcial orientada a recurso)</a></td>
+</tr>
+<tr>
+<td>Publicar experiências de leitura, 360°, coleções filhas ou
+formulários parciais</td>
+<td><a
+href="#uisurface-descoberta-semântica-de-experiências"><code>@UiSurface</code>
+(descoberta semântica de experiências)</a></td>
+</tr>
+<tr>
+<td>Modelar comandos de negócio com <code>If-Match</code>,
+<code>Idempotency-Key</code> e alvo <em>cross-resource</em></td>
+<td><a
+href="#workflowaction-comandos-explícitos-de-negócio"><code>@WorkflowAction</code>
+(comandos explícitos de negócio)</a></td>
+</tr>
+<tr>
+<td>Entender o que entra em <code>/capabilities</code> vs catálogos
+dedicados</td>
+<td><a href="#capability-capabilitysnapshot">Capability
+(<code>CapabilitySnapshot</code>)</a></td>
+</tr>
+<tr>
+<td>Configurar disponibilidade contextual e materialização de coleções
+filhas mutáveis</td>
+<td><a
+href="#disponibilidade-contextual-e-materialização-de-coleções-filhas">Disponibilidade
+contextual e materialização de coleções filhas</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="objetivo">Objetivo</h2>
-<p>Este guia evita o erro mais comum na adocao do baseline atual da
-<strong>Praxis Platform</strong>: misturar os papeis de
-<code>resource</code>, <code>surface</code>, <code>action</code> e
-<code>capability</code> ao descrever recursos, regras, acoes, dados e
-politicas uma unica vez para operacao por interfaces tradicionais,
-interfaces generativas, agentes de IA e integracoes.</p>
-<h2 id="resource">Resource</h2>
-<p>Use <code>resource-oriented</code> quando a operacao e parte do
-contrato canonico do recurso.</p>
-<p>Entram aqui:</p>
+<p>Na <strong>Praxis Platform</strong>, recursos, regras, ações, dados e
+políticas são descritos uma única vez sobre operações HTTP reais e
+operados por quatro canais sem contratos paralelos: <strong>interfaces
+tradicionais (<code>@praxisui/*</code>)</strong>, <strong>interfaces
+generativas</strong>, <strong>agentes de IA</strong> e
+<strong>integrações HTTP</strong>.</p>
+<p>Para que essa arquitetura funcione sem duplicação de schemas nem
+<em>dispatchers</em> genéricos, cada camada semântica tem uma
+responsabilidade bem definida.</p>
+<hr />
+<h2 id="matriz-rápida-de-decisão">Matriz rápida de decisão</h2>
+<p>Antes de criar um novo endpoint ou adicionar uma anotação ao
+controller, consulte a tabela abaixo:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cenário de negócio</th>
+<th>Mecanismo canônico</th>
+<th>Onde aprofundar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Leitura, listagem, filtro, criação, edição completa ou exclusão do
+recurso</td>
+<td>Operação canônica de <strong><code>resource</code></strong>
+(<code>AbstractResourceController</code> /
+<code>AbstractReadOnlyResourceController</code>)</td>
+<td><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01</a>, <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a> e <a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07</a></td>
+</tr>
+<tr>
+<td>Edição parcial focada do mesmo recurso
+(<code>PATCH /{id}/profile</code>, dados bancários, endereço)</td>
+<td><strong><code>resource</code></strong> +
+<strong><code>@ResourceIntent</code></strong> +
+<strong><code>@UiSurface(kind = PARTIAL_FORM, scope = ITEM)</code></strong></td>
+<td><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia
+05</a></td>
+</tr>
+<tr>
+<td>Visão executiva 360°, projeção de leitura, gráfico, árvore
+hierárquica ou coleção filha relacionada</td>
+<td><strong><code>@UiSurface</code></strong> (<code>VIEW</code>,
+<code>READ_PROJECTION</code>, <code>CHART</code>,
+<code>HIERARCHY_TREE</code>)</td>
+<td><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05</a> e
+<a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View
+360°</a></td>
+</tr>
+<tr>
+<td>Transição de estado ou comando explícito de negócio
+(<code>approve</code>, <code>reject</code>, <code>deactivate</code>,
+<code>reopen</code>)</td>
+<td><strong><code>@WorkflowAction</code></strong> (<code>POST</code> ou
+<code>PATCH</code> em <code>/actions/...</code> ou
+<code>:action</code>)</td>
+<td><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia
+05</a></td>
+</tr>
+<tr>
+<td>Saber em uma única chamada o que está suportado e permitido agora
+para a coleção ou para um item</td>
+<td><strong><code>CapabilitySnapshot</code></strong>
+(<code>GET /{resource}/capabilities</code> ou
+<code>GET /{resource}/{id}/capabilities</code>)</td>
+<td><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
+Availability Adoption</a></td>
+</tr>
+<tr>
+<td>Preencher campos automaticamente durante a digitação no formulário
+(CEP, fórmulas, prévias)</td>
+<td><strong><code>@ReactiveDetermination</code></strong>
+(<code>POST</code> não persistente em
+<code>/determinations/...</code>)</td>
+<td><a href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia
+08</a></td>
+</tr>
+<tr>
+<td>Alteração em massa governada em 2 fases (avaliação → proposta →
+confirmação idempotente)</td>
+<td><strong><code>AbstractBulkGovernedResourceController</code></strong>
+(<code>@BulkEditable</code>, <code>@BulkResourceOperations</code>,
+<code>@BulkOperation</code>)</td>
+<td><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="resource-contrato-canônico-do-recurso">Resource (contrato
+canônico do recurso)</h2>
+<p>Use o <strong>modelo orientado a recursos
+(<em>resource-oriented</em>)</strong> sempre que a operação fizer parte
+do contrato principal de leitura ou manutenção do recurso.</p>
+<p>Entram nesta camada:</p>
 <ul>
-<li><code>GET /{id}</code></li>
-<li><code>GET /all</code></li>
-<li><code>POST /</code></li>
-<li><code>PUT /{id}</code></li>
-<li><code>DELETE /{id}</code></li>
-<li><code>POST /filter</code></li>
-<li><code>PATCH /{id}/profile</code> quando isso ainda for manutencao do
-recurso</li>
+<li><code>GET /{resource}/all</code> e
+<code>GET /{resource}/{id}</code></li>
+<li><code>POST /{resource}/filter</code>,
+<code>POST /{resource}/filter/cursor</code> e
+<code>POST /{resource}/locate</code></li>
+<li><code>POST /{resource}</code>, <code>PUT /{resource}/{id}</code>,
+<code>DELETE /{resource}/{id}</code> e
+<code>DELETE /{resource}/batch</code></li>
+<li><code>POST /{resource}/export</code>,
+<code>POST /{resource}/options/filter</code> e
+<code>GET /{resource}/options/by-ids</code></li>
+<li><code>PATCH /{resource}/{id}/profile</code> (quando a operação
+continua sendo manutenção cadastral do mesmo recurso)</li>
 </ul>
-<p>Regra:</p>
+<h3 id="regras-da-camada-resource">Regras da camada
+<code>resource</code></h3>
 <ul>
-<li><code>resource</code> define o contrato real</li>
-<li><code>resource</code> e a fonte da verdade de payload e schema</li>
-<li><code>/schemas/filtered</code> e a superficie estrutural canonica
-desse contrato</li>
+<li>O recurso HTTP é a <strong>fonte única da verdade</strong> de rotas,
+payloads e validações.</li>
+<li><code>/schemas/filtered</code> é a superfície estrutural canônica
+desse contrato (<code>schemaType=request</code> ou
+<code>schemaType=response</code>).</li>
+<li>Nenhuma camada semântica superior (<code>@UiSurface</code>,
+<code>@WorkflowAction</code> ou <code>capabilities</code>) redefine
+payloads nem duplica schemas inline.</li>
 </ul>
-<h3 id="identidade-visual-de-dominio-e-recurso">Identidade visual de
-dominio e recurso</h3>
-<p>Use <code>@ApiGroup</code> para publicar identidade visual de dominio
-ou bounded context, como titulo, descricao, icone e tom visual. Use
-<code>@ApiResource</code> para publicar a identidade visual do recurso
-especifico. Esses valores sao tokens canonicos de discovery; nao sao
-CSS, classes de frontend nem instrucao de layout.</p>
-<p>Precedencia recomendada para consumidores:</p>
-<ol type="1">
-<li><code>@ApiGroup</code> materializado como <code>groupVisual</code>
-em <code>/schemas/catalog</code></li>
-<li><code>@ApiResource</code> materializado como
-<code>resourceVisual</code> em cada endpoint</li>
-<li>inferencia governada por <code>resourceKey</code></li>
-<li>manifesto derivado ou fallback local do runtime</li>
-</ol>
-<p>Assim, o cockpit e outros runtimes nao precisam manter tabelas
-proprias de cores e icones para cada microservico.</p>
-<h2 id="resourceintent">ResourceIntent</h2>
+<h3 id="identidade-visual-de-domínio-e-de-recurso">Identidade visual de
+domínio e de recurso</h3>
+<p>Use <code>@ApiGroup</code> para publicar a identidade visual do
+<strong>domínio ou <em>bounded context</em></strong> (título, descrição,
+ícone e tom visual) e <code>@ApiResource</code> para publicar a
+identidade visual do <strong>recurso específico</strong>. Esses valores
+são tokens canônicos de descoberta — não são classes CSS nem instruções
+de layout de frontend.</p>
+<ul>
+<li><strong>Para o grupo (<code>groupVisual</code> em
+<code>/schemas/catalog</code>):</strong> prevalece a declaração de
+<code>@ApiGroup</code> (e, na ausência dela, o fallback por nome do
+grupo).</li>
+<li><strong>Para o recurso (<code>resourceVisual</code> em cada endpoint
+de <code>/schemas/catalog</code>):</strong> prevalece
+<code>@ApiResource</code> → herança/contexto de <code>@ApiGroup</code> →
+inferência governada por <code>resourceKey</code> → fallback local do
+runtime.</li>
+</ul>
+<p>Assim, o Cockpit e os runtimes Angular não precisam manter tabelas
+manuais de cores e ícones para cada microsserviço.</p>
+<hr />
+<h2
+id="resourceintent-escrita-parcial-orientada-a-recurso"><code>@ResourceIntent</code>
+(escrita parcial orientada a recurso)</h2>
 <p>Use <code>@ResourceIntent</code> quando um <code>PATCH</code>
-continua sendo resource-oriented, mas com semantica propria.</p>
-<p>Exemplo:</p>
+continua sendo manutenção cadastral do mesmo recurso, mas com escopo
+parcial e semântica própria (por exemplo,
+<code>PATCH /api/human-resources/employees/{id}/profile</code> ou
+<code>PATCH .../bank-details</code>).</p>
+<h3 id="regras-de-resourceintent">Regras de
+<code>@ResourceIntent</code></h3>
 <ul>
-<li><code>PATCH /employees/{id}/profile</code></li>
+<li>A operação <strong>continua no eixo <code>resource</code></strong>:
+ter nome próprio ou DTO parcial não transforma uma manutenção cadastral
+em workflow.</li>
+<li><code>@ResourceIntent</code> atua hoje como <strong>anotação
+marcadora declarativa</strong> (não existe endpoint
+<code>/schemas/intents</code> separado).</li>
+<li>Para que o <code>PATCH</code> parcial apareça em
+<code>/schemas/surfaces</code>,
+<code>GET /{resource}/{id}/surfaces</code> e
+<code>GET /{resource}/{id}/capabilities</code> — e seja aberto
+automaticamente como formulário parcial no <code>@praxisui/crud</code>,
+no Quick View 360° e no Dossiê — <strong>combine
+<code>@ResourceIntent</code> com
+<code>@UiSurface(kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM, intent = "...")</code></strong>
+(veja exemplo completo e compilável no <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05</a>).</li>
 </ul>
-<p>Regra:</p>
+<hr />
+<h2
+id="uisurface-descoberta-semântica-de-experiências"><code>@UiSurface</code>
+(descoberta semântica de experiências)</h2>
+<p>Use <code>@UiSurface</code> quando a interface, um assistente ou um
+integrador precisar descobrir semanticamente uma experiência visual
+sobre uma operação HTTP real.</p>
+<p>O starter suporta <strong>seis tipos semânticos
+(<code>SurfaceKind</code>)</strong>:</p>
 <ul>
-<li>continua sendo <code>resource</code></li>
-<li>o <code>intent</code> nomeia a manutencao parcial</li>
-<li>nao vira workflow so porque tem nome proprio</li>
+<li><code>FORM</code> — formulário completo de criação
+(<code>COLLECTION</code>) ou edição (<code>ITEM</code>), resolvendo
+<code>schemaType=request</code>;</li>
+<li><code>PARTIAL_FORM</code> — formulário parcial focado
+(<code>PATCH</code> com <code>@ResourceIntent</code>, escopo
+<code>ITEM</code>), resolvendo <code>schemaType=request</code>;</li>
+<li><code>VIEW</code> — listagem (<code>list</code>,
+<code>COLLECTION</code>) ou detalhe canônico (<code>detail</code> em
+<code>getById</code>, <code>ITEM</code>), resolvendo
+<code>schemaType=response</code>;</li>
+<li><code>READ_PROJECTION</code> — projeção executiva de leitura / Visão
+360° (<code>GET /{id}/hero-profile</code>) ou coleção filha relacionada
+(<code>GET /{id}/dependents</code>), resolvendo
+<code>schemaType=response</code>;</li>
+<li><code>CHART</code> — visualização analítica primária ancorada em
+<code>@UiAnalytics</code> (<code>POST /stats/*</code>), resolvendo
+<code>schemaType=response</code>;</li>
+<li><code>HIERARCHY_TREE</code> — projeção hierárquica em árvore,
+resolvendo <code>schemaType=response</code>.</li>
 </ul>
-<h2 id="uisurface">UiSurface</h2>
-<p>Use <code>@UiSurface</code> quando a UI precisa descobrir
-semanticamente uma experiencia sobre uma operacao real.</p>
-<p>Entram aqui:</p>
+<h3 id="regras-de-uisurface">Regras de <code>@UiSurface</code></h3>
 <ul>
-<li>formulario parcial</li>
-<li>view detalhada</li>
-<li>projecao de leitura</li>
+<li><strong>Sem schema paralelo:</strong> uma surface nunca define
+payload; ela aponta para uma operação HTTP real e para o schema canônico
+em <code>/schemas/filtered</code> (<code>schemaId</code> e
+<code>schemaUrl</code>).</li>
+<li><strong>Exclusividade com <code>@WorkflowAction</code>:</strong>
+nunca declare <code>@UiSurface</code> e <code>@WorkflowAction</code> no
+mesmo método do controller (com <code>conflictMode = FAIL</code>, o
+starter falha no bootstrap).</li>
+<li><strong>Governança legal (<code>LGPD</code> /
+<code>LAI</code>):</strong> declare <code>legalPurpose</code>
+(<code>LegalTreatmentPurpose</code>) e <code>legalBasisRef</code> sempre
+que a surface projetar ou editar dados pessoais ou sensíveis.</li>
+<li><strong>Cardinalidade de resposta
+(<code>SurfaceResponseCardinality</code>):</strong> o starter deriva
+automaticamente <code>OBJECT</code>, <code>COLLECTION</code>,
+<code>PAGE</code>, <code>VOID</code> ou <code>UNKNOWN</code> a partir do
+retorno HTTP do método, permitindo que o runtime saiba se deve
+renderizar ficha, lista ou tabela sem adivinhar apenas por
+<code>kind</code> e <code>scope</code>.</li>
+<li><strong>Descoberta vs disponibilidade:</strong> em
+<code>GET /schemas/surfaces?resource={resourceKey}</code>, surfaces de
+escopo <code>ITEM</code> são apenas de descoberta
+(<em>discovery-only</em>, sem <code>resourceId</code>); a
+disponibilidade real de um registro específico vem de
+<code>GET /{resource}/{id}/surfaces</code> (ou
+<code>GET /{resource}/{id}/capabilities</code>).</li>
+<li><strong>Coleções filhas relacionadas
+(<code>relatedResource</code>):</strong> declare o trio obrigatório
+validado por <code>RelatedResourceSurface</code>
+(<code>relatedChildResourceKey</code>,
+<code>relatedChildResourcePath</code> e
+<code>relatedChildParentField</code>). Liste em
+<code>relatedChildOperations</code> somente operações publicadas por
+HTTP; ao montar <code>/schemas/surfaces</code>, o starter filtra
+<code>relatedChildOperations</code> contra as capacidades reais do
+<code>relatedChildResourcePath</code>, removendo automaticamente
+operações sem endpoint correspondente.</li>
 </ul>
-<p>Regra:</p>
+<h3 id="exemplos-típicos-de-uisurface">Exemplos típicos de
+<code>@UiSurface</code></h3>
 <ul>
-<li><code>surface</code> nao define payload</li>
-<li><code>surface</code> aponta para operacao real + schema
-canonico</li>
-<li>o schema continua vindo de <code>/schemas/filtered</code>, nao de
-<code>/schemas/surfaces</code></li>
-<li>para colecoes relacionadas, <code>surface.relatedResource</code>
-descreve o filho, o binding do pai, selecao e operacoes da colecao
-filha; ainda assim nao cria schema paralelo</li>
-<li><code>surface.relatedResource</code> deve informar o trio
-<code>childResourceKey</code>, <code>childResourcePath</code> e
-<code>childParentField</code>; <code>childOperations</code> deve listar
-somente operacoes realmente publicadas por HTTP</li>
-<li>ao publicar <code>/schemas/surfaces</code>, o starter filtra
-<code>childOperations</code> contra as capabilities canonicas do
-<code>childResourcePath</code>; operacoes declaradas sem endpoint real
-nao viram affordance disponivel para runtimes</li>
-<li><code>responseCardinality</code> descreve a cardinalidade da
-resposta da operacao (<code>OBJECT</code>, <code>COLLECTION</code>,
-<code>PAGE</code>, <code>VOID</code> ou <code>UNKNOWN</code>), sem criar
-um segundo schema</li>
-<li><code>ITEM</code> em <code>/schemas/surfaces</code> e discovery-only
-sem <code>resourceId</code>; a availability real vem de
-<code>GET /{resource}/{id}/surfaces</code></li>
+<li><code>GET /api/human-resources/employees/{id}/hero-profile</code> →
+<code>kind = READ_PROJECTION</code>, <code>scope = ITEM</code>,
+<code>responseCardinality = OBJECT</code> (projeção 360°).</li>
+<li><code>GET /api/human-resources/employees/{id}/dependents</code> →
+<code>kind = READ_PROJECTION</code>, <code>scope = ITEM</code>,
+<code>responseCardinality = PAGE</code> (ou <code>COLLECTION</code>),
+com <code>relatedChildResourceKey = "human-resources.dependents"</code>,
+<code>relatedChildResourcePath = ApiPaths.HumanResources.DEPENDENTS</code>,
+<code>relatedChildParentField = "employeeId"</code>,
+<code>relatedSelectable = true</code> e
+<code>relatedChildOperations = {LIST, CREATE, DELETE}</code>.</li>
+<li><code>POST /api/human-resources/indicators/stats/timeseries</code> →
+<code>kind = CHART</code>, <code>scope = COLLECTION</code>, acompanhado
+de <code>@UiAnalytics</code> para declarar projeção, dimensões, métricas
+e famílias de gráficos.</li>
 </ul>
-<p>Exemplo importante:</p>
-<ul>
-<li><code>GET /employees/{id}/hero-profile</code> pode ser uma surface
-<code>ITEM</code> com <code>responseCardinality = OBJECT</code></li>
-<li><code>GET /employees/{id}/payroll-history</code> tambem pode ser uma
-surface <code>ITEM</code>, mas com
-<code>responseCardinality = COLLECTION</code>, porque projeta uma
-colecao relacionada ao funcionario</li>
-<li><code>GET /employees/{id}/certifications</code> pode publicar
-<code>relatedResource.childResourceKey</code>,
-<code>childParentField = employeeId</code>,
-<code>selectable = true</code> e <code>childOperations = [LIST]</code>
-para que o runtime saiba renderizar a lista filha; inclua
-<code>CREATE</code> ou <code>DELETE</code> somente quando houver
-endpoints HTTP reais publicados para esses comandos da colecao
-relacionada</li>
-<li><code>POST /indicadores/stats/timeseries</code> pode ser uma surface
-<code>COLLECTION</code> com <code>kind = CHART</code> quando a
-experiencia primaria for uma visualizacao analitica; use
-<code>@UiAnalytics</code> para declarar projection, dimensoes, metricas
-e families</li>
-</ul>
-<p>Essa distincao evita que runtimes precisem inferir se devem
-renderizar um form de leitura, uma tabela, uma lista ou uma pagina a
-partir apenas de <code>kind</code> e <code>scope</code>. Para conectar
-celulas de tabela, titulos e lookups ao QuickView / Visao 360° de uma
-<code>@UiSurface</code> (<code>READ_PROJECTION</code> ou
-<code>VIEW</code>), declare
-<code>@ResourceIdentity(keyField, titleField, subtitleField, metadataFields)</code>,
-marque de 4 a 8 campos executivos inéditos com
+<h3 id="conectando-tabelas-e-lookups-ao-quick-view-360">Conectando
+tabelas e lookups ao Quick View 360°</h3>
+<p>Para ligar células de tabela, títulos e lookups a uma
+<code>@UiSurface</code> de leitura (<code>READ_PROJECTION</code> ou
+<code>VIEW</code>), alinhe quatro declarações:</p>
+<ol type="1">
+<li><code>@ResourceIdentity(keyField, titleField, subtitleField, metadataFields, displayLabelField)</code>
+no <code>ResponseDTO</code>;</li>
+<li>de 4 a 8 campos executivos inéditos com
 <code>@UISchema(quickViewVisible = true, quickViewOrder = ...)</code>
-(sem repetir
-<code>titleField</code>/<code>subtitleField</code>/<code>metadataFields</code>),
-e aponte
-<code>@ResourceReference(resourceKey, valueField, surfaceId, previewSurfaceId)</code>
-e
-<code>LookupDetailDescriptor.forSurface(resourceKey, surfaceId, previewSurfaceId)</code>
-para a surface publicada.</p>
-<h2 id="workflowaction">WorkflowAction</h2>
-<p>Use <code>@WorkflowAction</code> quando a operacao e um comando de
-negocio explicito.</p>
-<p>Entram aqui:</p>
+(sem repetir campos de <code>@ResourceIdentity</code>);</li>
+<li><code>@ResourceReference(resourceKey, valueField, surfaceId, previewSurfaceId)</code>
+no <code>titleField</code> e nos campos textuais de exibição de chaves
+estrangeiras;</li>
+<li><code>LookupDetailDescriptor.forSurface(resourceKey, surfaceId, previewSurfaceId)</code>
+nos option-sources relacionados.</li>
+</ol>
+<hr />
+<h2
+id="workflowaction-comandos-explícitos-de-negócio"><code>@WorkflowAction</code>
+(comandos explícitos de negócio)</h2>
+<p>Use <code>@WorkflowAction</code> quando a operação representar um
+<strong>comando explícito de negócio</strong> ou <strong>transição de
+estado</strong> (<code>approve</code>, <code>reject</code>,
+<code>deactivate</code>, <code>resubmit</code>,
+<code>bulk-approve</code>), e não manutenção cadastral comum.</p>
+<h3 id="regras-de-workflowaction">Regras de
+<code>@WorkflowAction</code></h3>
 <ul>
-<li><code>approve</code></li>
-<li><code>reject</code></li>
-<li><code>resubmit</code></li>
-<li><code>bulk-approve</code></li>
-</ul>
-<p>Regra:</p>
+<li><strong>Shape HTTP canônico obrigatório:</strong>
+<code>AnnotationDrivenActionDefinitionRegistry</code> exige
+<code>@PostMapping</code> ou <code>@PatchMapping</code> em rotas
+<code>/actions/...</code>, alias <code>:action</code> ou no comando
+<code>/{id}/duplicate-draft</code>.</li>
+<li><strong>Execução por endpoint real:</strong>
+<code>/schemas/actions</code> publica apenas metadados semânticos e
+referências canônicas (<code>requestSchemaUrl</code> /
+<code>responseSchemaUrl</code>); não cria <em>dispatcher</em> genérico
+nem payload inline.</li>
+<li><strong>Restrições estáticas e UX:</strong>
+<code>allowedStates</code> e <code>requiredAuthorities</code> são
+avaliados em tempo de execução; quando bloqueada por estado em
+<code>AllowedStatesActionAvailabilityRule</code>,
+<code>availability.reason</code> recebe o texto de
+<code>disallowedStateReason</code> (ou
+<code>"resource-state-blocked"</code> quando omitido), e metadados de UX
+(<code>icon</code>, <code>tone</code>, <code>modifiedFields</code>,
+<code>legalPurpose</code>, <code>legalBasisRef</code>) orientam botões e
+auditoria.</li>
+<li><strong>Descoberta vs disponibilidade:</strong> em
+<code>GET /schemas/actions?resource={resourceKey}</code>, ações de
+escopo <code>ITEM</code> são apenas de descoberta (sem
+<code>resourceId</code>); a disponibilidade real vem de
+<code>GET /{resource}/{id}/actions</code> ou
+<code>GET /{resource}/{id}/capabilities</code>.</li>
+<li><strong>Contrato de execução
+(<code>ActionExecutionContract</code>):</strong> toda ação publica cinco
+blocos separados do schema de payload:
 <ul>
-<li><code>action</code> nao e persistencia basica de cadastro</li>
-<li><code>action</code> nao e patch de manutencao do recurso</li>
-<li>execucao sempre por endpoint tipado real</li>
-<li><code>/schemas/actions</code> faz discovery semantico; nao publica
-um segundo contrato de payload</li>
-<li>quando <code>@WorkflowAction.allowedStates</code> for declarado,
-<code>/schemas/actions</code> publica esses estados como restricao
-estatica da action para runtimes e cockpit</li>
-<li><code>ITEM</code> em <code>/schemas/actions</code> e discovery-only
-sem <code>resourceId</code>; a availability real vem de
-<code>GET /{resource}/{id}/actions</code></li>
+<li><code>interaction</code>: modo (<code>DIRECT</code>,
+<code>CONFIRM</code> ou <code>FORM</code>), nível de risco
+(<code>riskLevel</code>), exigência de confirmação
+(<code>confirmationRequired</code> — proibido com <code>DIRECT</code>) e
+reversibilidade (<code>reversible</code>);</li>
+<li><code>preconditions</code>: exigências de
+<code>Idempotency-Key</code>, <code>X-Correlation-ID</code> e versão
+persistida (<code>IF_MATCH</code> ou <code>SELECTION_MAP</code>);</li>
+<li><code>selection</code>: campos do request que recebem IDs e versões
+de seleção múltipla (exclusivo de
+<code>ActionScope.COLLECTION</code>);</li>
+<li><code>outcome</code>: resultado único (<code>SINGLE</code>) ou por
+item (<code>PER_ITEM</code>, exclusivo de coleção) e atomicidade
+(<code>NOT_APPLICABLE</code>, <code>ATOMIC</code>,
+<code>PER_ITEM</code>);</li>
+<li><code>refresh</code>: projeções que ficam obsoletas após o sucesso
+(<code>item</code>, <code>collection</code>, <code>actions</code>,
+<code>capabilities</code>, <code>resourceKeys</code>).</li>
+</ul></li>
 </ul>
-<p>Toda action publica tambem <code>execution</code>, separado do
-request/response schema:</p>
+<h3
+id="controle-de-concorrência-otimista-if-match-e-replay-idempotente">Controle
+de concorrência otimista (<code>If-Match</code>) e replay
+idempotente</h3>
+<p>Quando uma ação <code>ITEM</code> exige versão persistida
+(<code>resourceVersion = ActionRequirement.REQUIRED</code>,
+<code>resourceVersionTransport = ActionResourceVersionTransport.IF_MATCH</code>):</p>
 <ul>
-<li><code>interaction</code>: <code>DIRECT</code>, <code>CONFIRM</code>
-ou <code>FORM</code>, risco, confirmacao e reversibilidade</li>
-<li><code>preconditions</code>: requisitos de
-<code>Idempotency-Key</code>, <code>X-Correlation-ID</code> e versao
-persistida</li>
-<li><code>selection</code>: campos do request que recebem ids e versoes
-de uma selecao de colecao</li>
-<li><code>outcome</code>: resultado unico ou por item e atomicidade
-declarada</li>
-<li><code>refresh</code>: projections que ficam obsoletas depois do
-sucesso</li>
+<li>O host deve validar o <code>ETag</code> antes da reserva idempotente
+e novamente <strong>dentro da transação</strong> que carrega e altera o
+agregado (ou delegar para os helpers nativos
+<code>executeVersionedItemCommand(...)</code> /
+<code>executeVersionedMutation(...)</code>). O <code>@Version</code>
+fecha a condição de corrida entre duas escritas simultâneas,
+materializando a colisão como <code>STALE_RESOURCE_VERSION</code> / HTTP
+<code>412</code>.</li>
+<li><strong>Não engula
+<code>ResourceVersionPreconditionException</code>:</strong> deixe-a
+propagar ao handler global para que o transporte HTTP preserve os três
+contratos distintos:
+<ul>
+<li><code>RESOURCE_VERSION_REQUIRED</code>
+(<code>428 Precondition Required</code>) — header <code>If-Match</code>
+ausente;</li>
+<li><code>INVALID_RESOURCE_VERSION</code> (<code>400 Bad Request</code>)
+— header fraco (<code>W/</code>), curinga (<code>*</code>) ou com
+múltiplos valores;</li>
+<li><code>STALE_RESOURCE_VERSION</code>
+(<code>412 Precondition Failed</code>) — versão desatualizada.</li>
+</ul></li>
+<li><strong>Caminho de replay idempotente:</strong> antes de devolver um
+replay concluído, chame
+<code>ResourceVersionPreconditions.requireStrongEtag(ifMatch)</code>
+para exigir um único <code>If-Match</code> forte <strong>sem</strong>
+compará-lo à versão corrente (pois o <code>ETag</code> original
+tornou-se naturalmente obsoleto após o primeiro sucesso).</li>
 </ul>
-<p>Quando uma action <code>ITEM</code> exige versao, o host deve validar
-o ETag antes da reserva idempotente e novamente dentro da transacao que
-carrega e altera o agregado. O <code>@Version</code> fecha a corrida
-entre duas escritas simultaneas; o executor governado materializa a
-colisao resultante como <code>PRECONDITION_FAILED</code>/HTTP
-<code>412</code>, sem expor o tipo da entidade persistida.</p>
-<p>Se a revalidacao transacional lançar
-<code>ResourceVersionPreconditionException</code>, o executor preserva
-essa decisao tipada para o handler global. O host nao deve capturá-la
-como erro genérico: os contratos <code>RESOURCE_VERSION_REQUIRED</code>
-(<code>428</code>), <code>INVALID_RESOURCE_VERSION</code>
-(<code>400</code>) e <code>STALE_RESOURCE_VERSION</code>
-(<code>412</code>) precisam continuar distinguíveis no transporte
-HTTP.</p>
-<p>Antes de devolver um replay, o host deve chamar
-<code>ResourceVersionPreconditions.requireStrongEtag</code> para exigir
-um unico <code>If-Match</code> forte. Nesse caminho ele nao compara o
-token com a versao corrente: o ETag original tornou-se naturalmente
-obsoleto depois do primeiro sucesso.</p>
-<p>Exemplo de comando de item protegido por versao:</p>
+<h3
+id="exemplo-1-comando-de-item-protegido-por-versão-e-idempotência">Exemplo
+1 — Comando de item protegido por versão e idempotência</h3>
 <div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;deactivate&quot;</span><span class="op">,</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Inativar funcionario&quot;</span><span class="op">,</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    interactionMode <span class="op">=</span> ActionInteractionMode<span class="op">.</span><span class="fu">FORM</span><span class="op">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    riskLevel <span class="op">=</span> ActionRiskLevel<span class="op">.</span><span class="fu">HIGH</span><span class="op">,</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    confirmationRequired <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    idempotencyKey <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    correlationId <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">OPTIONAL</span><span class="op">,</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    refreshItem <span class="op">=</span> <span class="kw">true</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
-<p>Declarar o requisito nao substitui enforcement. O endpoint continua
-responsavel por rejeitar header ausente, versao stale, replay
-conflitante e autoridade/estado invalidos. O runtime consome essa
-metadata; ele nao deve inferir protocolo por path, label ou verbo
-HTTP.</p>
-<p>Quando uma collection action protege a versão de outro recurso,
-declare também o alvo semântico e o binding de identidade do
-request:</p>
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionInteractionMode</span><span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRiskLevel</span><span class="op">;</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">LegalTreatmentPurpose</span><span class="op">;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PathVariable</span><span class="op">;</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> EmployeeWorkflowActionContract <span class="op">{</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/deactivate&quot;</span><span class="op">)</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;deactivateEmployee&quot;</span><span class="op">,</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Inativar vínculo do colaborador&quot;</span><span class="op">,</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Encerra operacionalmente o vínculo ativo mediante justificativa, ETag forte (If-Match) e Idempotency-Key.&quot;</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;deactivate&quot;</span><span class="op">,</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Inativar colaborador&quot;</span><span class="op">,</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Encerra o vínculo ativo do colaborador no cadastro funcional.&quot;</span><span class="op">,</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;person_off&quot;</span><span class="op">,</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>        tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">DANGER</span><span class="op">,</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>        allowedStates <span class="op">=</span> <span class="op">{</span><span class="st">&quot;ACTIVE&quot;</span><span class="op">},</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        modifiedFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;deactivatedAt&quot;</span><span class="op">},</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        disallowedStateReason <span class="op">=</span> <span class="st">&quot;Somente colaboradores com vínculo ativo podem ser inativados.&quot;</span><span class="op">,</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>        interactionMode <span class="op">=</span> ActionInteractionMode<span class="op">.</span><span class="fu">FORM</span><span class="op">,</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>        riskLevel <span class="op">=</span> ActionRiskLevel<span class="op">.</span><span class="fu">HIGH</span><span class="op">,</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>        confirmationRequired <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>        idempotencyKey <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>        correlationId <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">OPTIONAL</span><span class="op">,</span></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>        refreshItem <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>        legalPurpose <span class="op">=</span> LegalTreatmentPurpose<span class="op">.</span><span class="fu">HUMAN_RESOURCES_ADMINISTRATION</span><span class="op">,</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        legalBasisRef <span class="op">=</span> <span class="st">&quot;LGPD Art. 7, V&quot;</span></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    ResponseEntity<span class="op">&lt;?&gt;</span> <span class="fu">deactivate</span><span class="op">(</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>            <span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;If-Match&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> ifMatch<span class="op">,</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;Idempotency-Key&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> idempotencyKey<span class="op">);</span></span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Metadado não substitui enforcement:</strong> declarar os
+requisitos em <code>@WorkflowAction</code> informa ao runtime o
+protocolo esperado, mas o endpoint continua responsável por rejeitar
+header ausente, versão obsoleta, replay conflitante e autoridade/estado
+inválidos.</p>
+</blockquote>
+<h3
+id="exemplo-2-comando-de-coleção-com-precondição-if_match-cross-resource">Exemplo
+2 — Comando de coleção com precondição <code>IF_MATCH</code>
+<em>cross-resource</em></h3>
+<p>Quando uma ação de coleção (<code>ActionScope.COLLECTION</code>)
+protege a versão de <strong>outro recurso</strong> (por exemplo, um
+workspace de mudança governada), declare juntos
+<code>resourceVersionTargetResourceKey</code> e
+<code>resourceVersionTargetIdField</code>:</p>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;run-operational-proof&quot;</span><span class="op">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Executar prova operacional&quot;</span><span class="op">,</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    resourceVersionTargetResourceKey <span class="op">=</span> <span class="st">&quot;policy.change-workspaces&quot;</span><span class="op">,</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    resourceVersionTargetIdField <span class="op">=</span> <span class="st">&quot;workspaceId&quot;</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
-<p>Os dois campos são atômicos. Uma collection action com
-<code>IF_MATCH</code> sem alvo cross-resource é inválida; o runtime não
-pode inferir o owner da versão pelo path ou pelo nome do comando.</p>
-<h2 id="capability">Capability</h2>
-<p>Use <code>GET /{resource}/capabilities</code> ou
-<code>GET /{resource}/{id}/capabilities</code> quando o cliente precisa
-de um snapshot agregado do que pode ser feito agora.</p>
-<p>O snapshot agrega:</p>
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">policy</span><span class="op">.</span><span class="im">proof</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> OperationalProofWorkflowContract <span class="op">{</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/run-operational-proof&quot;</span><span class="op">)</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;runOperationalProof&quot;</span><span class="op">,</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Executar prova operacional do workspace&quot;</span><span class="op">,</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Dispara a prova operacional exigindo If-Match correspondente à versão atual do workspace informado no corpo.&quot;</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;run-operational-proof&quot;</span><span class="op">,</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Executar prova operacional&quot;</span><span class="op">,</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Valida em execução controlada o conjunto de mudanças associado ao workspace.&quot;</span><span class="op">,</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        resourceVersionTargetResourceKey <span class="op">=</span> <span class="st">&quot;policy.change-workspaces&quot;</span><span class="op">,</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        resourceVersionTargetIdField <span class="op">=</span> <span class="st">&quot;workspaceId&quot;</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    ResponseEntity<span class="op">&lt;?&gt;</span> <span class="fu">runOperationalProof</span><span class="op">(</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;If-Match&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> ifMatch<span class="op">);</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Os dois atributos são atômicos (<code>ActionPreconditionPolicy</code>
+e <code>ActionExecutionContract.validateFor(COLLECTION)</code> rejeitam
+no bootstrap uma ação de coleção com <code>IF_MATCH</code> sem alvo
+<em>cross-resource</em> completo). Para proteger múltiplos registros do
+<strong>próprio</strong> recurso em lote, use
+<code>ActionResourceVersionTransport.SELECTION_MAP</code> +
+<code>selectionIdsField</code> + <code>selectionVersionsField</code> (ou
+o <a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a>).</p>
+<hr />
+<h2 id="capability-capabilitysnapshot">Capability
+(<code>CapabilitySnapshot</code>)</h2>
+<p>Use <code>GET /{resource}/capabilities</code> (coleção) ou
+<code>GET /{resource}/{id}/capabilities</code> (item) quando o cliente
+precisar de um <strong>snapshot agregado</strong> do que está suportado
+e disponível agora.</p>
+<p>O snapshot (<code>CapabilitySnapshot</code>) unifica:</p>
 <ul>
-<li>operacoes canonicas publicadas</li>
-<li><code>surfaces</code></li>
-<li><code>actions</code></li>
-<li>detalhes governados de <code>export</code>, quando o service publica
-suporte real a exportacao de colecao</li>
+<li><code>canonicalOperations</code> — mapa booleano de suporte
+estrutural (<code>all</code>, <code>byId</code>, <code>filter</code>,
+<code>create</code>, <code>update</code>, <code>delete</code>,
+<code>duplicate-draft</code>, <code>export</code>, <code>stats*</code>,
+etc.);</li>
+<li><code>operations</code> — mapa de <code>CapabilityOperation</code>
+com escopo, método preferencial, <code>rel</code>, decisão atual de
+<code>availability</code> e — no snapshot de <strong>coleção</strong>
+(<code>GET /{resource}/capabilities</code>) — os detalhes governados de
+<code>export</code> (<code>formats</code>, <code>scopes</code>,
+<code>maxRows</code>, <code>async</code>) e contratos de
+<code>bulk</code> (<code>operations.&lt;bulkOp&gt;.bulk</code>);</li>
+<li><code>surfaces</code> — superfícies aplicáveis ao escopo
+consultado;</li>
+<li><code>actions</code> — comandos <code>@WorkflowAction</code>
+aplicáveis ao escopo consultado;</li>
+<li><code>stats</code> — inventário estatístico
+(<code>StatsCapability</code>) do recurso.</li>
 </ul>
-<p>Regra:</p>
+<h3 id="regras-de-capabilitysnapshot">Regras de
+<code>CapabilitySnapshot</code></h3>
 <ul>
-<li><code>capability</code> nao substitui catalogos dedicados</li>
-<li><code>capability</code> nao define schema inline</li>
-<li><code>capability</code> agrega ausencia de <code>surfaces</code> e
-<code>actions</code> como listas vazias, mas os catalogos dedicados
-mantem sua propria semantica (<code>surfaces</code> automaticas;
-<code>actions</code> <code>404</code> sem workflow)</li>
-<li><code>capability</code> pode anunciar formatos, escopos, limites e
-async de exportacao, mas a execucao, seguranca, filtros e allowlist de
-campos continuam no service do recurso</li>
+<li>Não substitui os catálogos dedicados
+(<code>/schemas/filtered</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>) nem embute schemas inline.</li>
+<li>Agrega ausência de surfaces ou actions como listas vazias
+<code>[]</code>, enquanto os catálogos dedicados preservam sua semântica
+própria (<code>/schemas/surfaces</code> publica surfaces automáticas;
+<code>/schemas/actions</code>, <code>GET /{resource}/actions</code> e
+<code>GET /{resource}/{id}/actions</code> retornam <code>404</code>
+quando não há ação declarada para o recurso/escopo consultado).</li>
+<li>Anunciar exportação em <code>operations.export</code> não substitui
+a segurança: filtros, autorização e <em>allowlist</em> de colunas
+continuam sendo aplicados pelo serviço do recurso (veja <a
+href="COLLECTION-EXPORT.html">Exportação de Coleções</a>).</li>
 </ul>
-<h2 id="regra-pratica-de-decisao">Regra pratica de decisao</h2>
-<p>Pergunta 1: a operacao altera ou le o recurso como parte do contrato
-principal?</p>
+<hr />
+<h2 id="regra-prática-de-decisão-em-4-perguntas">Regra prática de
+decisão (em 4 perguntas)</h2>
+<ol type="1">
+<li><strong>A operação lê ou altera o recurso como parte do contrato
+principal?</strong>
 <ul>
-<li>sim -&gt; <code>resource</code></li>
-</ul>
-<p>Pergunta 2: a operacao ainda e manutencao do recurso, mas parcial ou
-com UX propria?</p>
+<li>Sim → <strong><code>resource</code></strong>
+(<code>AbstractResourceController</code> /
+<code>AbstractReadOnlyResourceController</code>).</li>
+</ul></li>
+<li><strong>A operação continua sendo manutenção do mesmo recurso, mas
+parcial ou com experiência visual dedicada?</strong>
 <ul>
-<li>sim -&gt; <code>resource</code> + opcionalmente
-<code>@ResourceIntent</code> + <code>@UiSurface</code></li>
-</ul>
-<p>Pergunta 3: a operacao e um comando de negocio explicito?</p>
+<li>Sim → <strong><code>resource</code></strong> +
+<strong><code>@ResourceIntent</code></strong> (para <code>PATCH</code>
+parcial) + <strong><code>@UiSurface</code></strong>.</li>
+</ul></li>
+<li><strong>A operação é um comando explícito de negócio ou transição de
+estado?</strong>
 <ul>
-<li>sim -&gt; <code>@WorkflowAction</code></li>
-</ul>
-<p>Pergunta 4: a UI so precisa saber o que existe ou o que esta
-disponivel agora?</p>
+<li>Sim → <strong><code>@WorkflowAction</code></strong> (em
+<code>/actions/...</code> ou <code>:action</code>).</li>
+</ul></li>
+<li><strong>A interface precisa descobrir o que existe ou o que está
+permitido agora?</strong>
 <ul>
-<li>catalogo semantico especifico -&gt; <code>surfaces</code> ou
-<code>actions</code></li>
-<li>visao agregada -&gt; <code>capabilities</code></li>
-</ul>
-<h2 id="exemplos-rapidos">Exemplos rapidos</h2>
+<li>Catálogo dedicado → <code>/schemas/surfaces</code> ou
+<code>/schemas/actions</code>.</li>
+<li>Visão agregada pronta para renderizar a tela →
+<code>GET /{resource}/capabilities</code> ou
+<code>GET /{resource}/{id}/capabilities</code>.</li>
+</ul></li>
+</ol>
+<h3 id="exemplos-rápidos-de-mapeamento">Exemplos rápidos de
+mapeamento</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Endpoint HTTP</th>
+<th>Camada canônica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PATCH /api/human-resources/employees/{id}/profile</code></td>
+<td><code>resource</code> + <code>@ResourceIntent</code> +
+<code>@UiSurface(kind = PARTIAL_FORM)</code></td>
+</tr>
+<tr>
+<td><code>POST /api/human-resources/employees/{id}/actions/approve</code></td>
+<td><code>@WorkflowAction</code> (<code>scope = ITEM</code>)</td>
+</tr>
+<tr>
+<td><code>GET /api/human-resources/employees/{id}/surfaces</code></td>
+<td>Descoberta semântica contextual de surfaces do item</td>
+</tr>
+<tr>
+<td><code>GET /api/human-resources/employees/{id}/actions</code></td>
+<td>Descoberta contextual de comandos de workflow do item</td>
+</tr>
+<tr>
+<td><code>GET /api/human-resources/employees/{id}/capabilities</code></td>
+<td><code>CapabilitySnapshot</code> agregado contextual do item</td>
+</tr>
+<tr>
+<td><code>POST /api/human-resources/employees/export</code></td>
+<td>Operação canônica de coleção (<a
+href="COLLECTION-EXPORT.html">Exportação de Coleções</a>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2
+id="disponibilidade-contextual-e-materialização-de-coleções-filhas">Disponibilidade
+contextual e materialização de coleções filhas</h2>
+<p>O baseline distingue <strong>descoberta</strong> (o que existe
+estruturalmente no recurso) de <strong>disponibilidade</strong> (o que
+está permitido agora para o usuário e o estado atuais):</p>
 <ul>
-<li><code>PATCH /employees/{id}/profile</code> -&gt;
-<code>resource</code> + <code>@ResourceIntent</code> + opcionalmente
-<code>@UiSurface</code></li>
-<li><code>POST /employees/{id}/actions/approve</code> -&gt;
-<code>@WorkflowAction</code></li>
-<li><code>GET /employees/{id}/surfaces</code> -&gt; discovery semantico
-contextual</li>
-<li><code>GET /employees/{id}/actions</code> -&gt; discovery de workflow
-contextual</li>
-<li><code>GET /employees/{id}/capabilities</code> -&gt; snapshot
-agregado contextual</li>
-<li><code>POST /employees/export</code> -&gt; operacao canonica de
-colecao, com contrato detalhado em <a
-href="COLLECTION-EXPORT.html">Exportacao de Colecoes</a></li>
+<li><strong><code>allowedStates</code> e
+<code>requiredAuthorities</code></strong> em <code>@UiSurface</code> e
+<code>@WorkflowAction</code> declaram restrições estáticas avaliadas
+pelo starter.</li>
+<li><strong><code>ResourceOperationAvailabilityProvider</code>:</strong>
+plugue quando a disponibilidade depender de regras contextuais sobre
+operações canônicas (<code>create</code>, <code>view</code>,
+<code>byId</code>, <code>edit</code>, <code>update</code>,
+<code>delete</code>, <code>duplicate-draft</code>, <code>all</code>,
+<code>filter</code>, <code>cursor</code>, <code>options</code>,
+<code>optionSources</code>, <code>stats*</code> ou <code>export</code>).
+<code>canonicalOperations</code> informa apenas suporte estrutural; a
+decisão atual fica em <code>operations.{operationId}.availability</code>
+e o enforcement executável continua no host.</li>
+<li><strong><code>ActionAvailabilityRule</code>:</strong> plugue para
+regras contextuais sobre comandos <code>@WorkflowAction</code>.</li>
+<li><strong><code>SurfaceAvailabilityRule</code>:</strong> plugue para
+regras contextuais sobre experiências <code>@UiSurface</code>.</li>
+<li><strong><code>ResourceStateSnapshotProvider</code>:</strong> plugue
+quando operações, surfaces e actions dependem do mesmo estado do item,
+compartilhando o snapshot por requisição sem consultas N+1.</li>
 </ul>
-<h2 id="disponibilidade-contextual">Disponibilidade Contextual</h2>
-<p>O baseline distingue <strong>descoberta</strong> (o que existe) de
-<strong>disponibilidade</strong> (o que esta permitido agora).</p>
-<ul>
-<li><code>allowedStates</code> e <code>requiredAuthorities</code> (nas
-anotacoes <code>@UiSurface</code> e <code>@WorkflowAction</code>)
-declaram restricoes estaticas.</li>
-<li>Quando a disponibilidade depende de operacoes canonicas como
-<code>create</code>, <code>edit</code>, <code>delete</code>,
-<code>duplicate-draft</code>, <code>all</code>, <code>filter</code>,
-<code>cursor</code>, <code>options</code>, <code>optionSources</code>,
-<code>stats*</code> ou <code>export</code>, o host deve plugar
-<code>ResourceOperationAvailabilityProvider</code>.</li>
-<li><code>canonicalOperations</code> informa suporte estrutural;
-autorizacao/disponibilidade atual pertence a
-<code>operations.{operationId}.availability</code> e o enforcement
-executavel continua no host.</li>
-<li>Quando a disponibilidade depende de workflow action publicada por
-<code>@WorkflowAction</code>, use
-<code>ActionAvailabilityRule</code>.</li>
-<li>Quando a disponibilidade depende de experiencia publicada por
-<code>@UiSurface</code>, use <code>SurfaceAvailabilityRule</code>.</li>
-<li>Quando action, surface e operation dependem do mesmo estado do item,
-use <code>ResourceStateSnapshotProvider</code> para compartilhar o
-estado sem N+1.</li>
-</ul>
-<p>A UI obtem a disponibilidade real via
+<p>A interface obtém a disponibilidade real via
 <code>GET /{resource}/capabilities</code>,
 <code>GET /{resource}/{id}/capabilities</code>,
 <code>GET /{resource}/{id}/actions</code> e
-<code>GET /{resource}/{id}/surfaces</code>. Collection capabilities nao
-substituem item capabilities quando a decisao depende de
-<code>resourceId</code> ou estado do registro.</p>
-<p>Quando uma surface pai retorna uma coleção de um recurso filho
+<code>GET /{resource}/{id}/surfaces</code>. Capacidades de coleção nunca
+substituem capacidades de item quando a decisão depende de
+<code>resourceId</code> ou do estado do registro.</p>
+<h3
+id="coleção-de-recurso-filho-mutável-projetada-por-uma-surface-pai">Coleção
+de recurso filho mutável projetada por uma surface pai</h3>
+<p>Quando uma surface pai retornar uma coleção de um recurso filho
 mutável, use
-<code>ResourceRepresentationMaterializer.materializeAll(relatedChildResourceKey, dtos)</code>.
-Isso mantém <code>_links.self</code>, actions e discovery contextual
-pertencendo ao recurso filho. O endpoint pai não deve sintetizar links,
-copiar regras de availability nem injetar o controller filho. O
-<code>resourceKey</code> explícito é a única chave de resolução; nomes,
-labels e paths aproximados não são fallbacks válidos.</p>
-<p>Para adocao corporativa, metadata publica segura e criterios de
-aceite, siga <a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
-Availability Adoption</a> e consulte <a
-href="../concepts/semantic-resource-model.html">Conceito: Modelo
-Semântico de Recursos</a>.</p>
+<strong><code>ResourceRepresentationMaterializer.materializeAll(relatedChildResourceKey, dtos)</code></strong>:</p>
+<ul>
+<li>mantém <code>_links.self</code>, actions e descoberta contextual sob
+responsabilidade do recurso filho;</li>
+<li>evita que o endpoint pai sintetize links, copie regras de
+disponibilidade ou injete o controller filho;</li>
+<li>usa o <code>resourceKey</code> explícito como única chave de
+resolução (nomes, rótulos ou caminhos aproximados nunca são fallbacks
+válidos).</li>
+</ul>
+<hr />
+<h2 id="referências">Referências</h2>
+<ul>
+<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
+Cadastro Básico ao Contrato Semântico</a></li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
+Availability Adoption</a></li>
+<li><a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita e Enriquecimento de Endpoints Herdados no
+Controller</a></li>
+<li><a href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08 —
+Determinações Reativas, Fórmulas e Preenchimento Automático</a></li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a></li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a></li>
+<li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
+e Curadoria Executiva Inteligente</a></li>
+<li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
+Semântico de Recursos</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

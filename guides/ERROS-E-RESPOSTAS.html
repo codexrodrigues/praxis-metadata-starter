@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Como lidar com respostas padronizadas e tratamento de erros.">
+  <meta name="description" content="Este guia ensina como funcionam o envelope HTTP canônico de sucesso (RestApiResponse ), o envelope estruturado de falhas (CustomProblemDetail / RFC 7807)...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/ERROS-E-RESPOSTAS.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Erros e Envelope de Respostas">
-  <meta property="og:description" content="Como lidar com respostas padronizadas e tratamento de erros.">
+  <meta property="og:description" content="Este guia ensina como funcionam o envelope HTTP canônico de sucesso (RestApiResponse ), o envelope estruturado de falhas (CustomProblemDetail / RFC 7807)...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/ERROS-E-RESPOSTAS.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Erros e Envelope de Respostas">
-  <meta name="twitter:description" content="Como lidar com respostas padronizadas e tratamento de erros.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Erros e Envelope de Respostas", "description": "Como lidar com respostas padronizadas e tratamento de erros.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/ERROS-E-RESPOSTAS.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:description" content="Este guia ensina como funcionam o envelope HTTP canônico de sucesso (RestApiResponse ), o envelope estruturado de falhas (CustomProblemDetail / RFC 7807)...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Erros e Envelope de Respostas", "description": "Este guia ensina como funcionam o envelope HTTP canônico de sucesso (RestApiResponse ), o envelope estruturado de falhas (CustomProblemDetail / RFC 7807)...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/ERROS-E-RESPOSTAS.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -354,193 +354,1157 @@
 </header>
 <h1 id="erros-e-envelope-de-respostas">Erros e Envelope de
 Respostas</h1>
-<p>Como lidar com respostas padronizadas e tratamento de erros.</p>
+<p>Este guia ensina como funcionam o <strong>envelope HTTP canônico de
+sucesso</strong> (<code>RestApiResponse&lt;T&gt;</code>), o
+<strong>envelope estruturado de falhas</strong>
+(<code>CustomProblemDetail</code> / RFC 7807), as <strong>falhas
+governadas de recurso</strong> (<code>ResourceOperationFailure</code>) e
+o mapeamento central do
+<strong><code>GlobalExceptionHandler</code></strong> no
+<code>praxis-metadata-starter</code>.</p>
+<p>O foco aqui é <strong>como a aplicação comunica sucesso, restrição de
+campo e falha de forma previsível, segura e legível por máquinas e
+humanos</strong>. Para assuntos vizinhos, use os guias irmãos:</p>
 <ul>
-<li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/rest/response/RestApiResponse.html"><code>RestApiResponse</code></a></li>
-<li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/rest/response/CustomProblemDetail.html"><code>CustomProblemDetail</code></a></li>
-<li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/rest/exceptionhandler/GlobalExceptionHandler.html"><code>GlobalExceptionHandler</code></a></li>
-<li>Javadoc: <a
-href="../apidocs/org/praxisplatform/uischema/rest/exceptionhandler/ErrorCategory.html"><code>ErrorCategory</code></a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a> — diferença
+entre escrita cadastral, surface, comando de negócio e
+disponibilidade;</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> — erros
+de payload de filtro (<code>FILTER_PAYLOAD_INVALID</code>) e ordenação
+(<code>INVALID_SORT_FIELD</code>);</li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a> — protocolo e exceções específicas de operações em
+lote;</li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
+de Disponibilidade (<em>Enterprise Availability</em>)</a> — como
+publicar bloqueios antecipados em <code>/capabilities</code> antes mesmo
+de o usuário acionar um comando.</li>
 </ul>
-<a id="estrutura-de-sucesso"></a>
-<details>
-<summary>
-<strong>Estrutura de sucesso</strong>
-</summary>
-<p>Use o helper <code>RestApiResponse.success(data, links)</code> nos
-controllers base.</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;success&quot;</span><span class="fu">,</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Requisição realizada com sucesso&quot;</span><span class="fu">,</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="er">/*</span> <span class="er">payload</span> <span class="er">*/</span> <span class="fu">},</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;_links&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;self&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;href&quot;</span><span class="fu">:</span> <span class="st">&quot;https://api.exemplo.com/api/recurso/1&quot;</span> <span class="fu">}</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2024-01-01T10:00:00&quot;</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>O contrato publico canonico usa <code>_links</code> em formato de
-objeto por <code>rel</code>, nao <code>links</code> em array nem
-envelope HAL completo com <code>_embedded</code>. Cada <code>rel</code>
-aponta para um objeto de link unico (<code>{ "href": "..." }</code>) ou
-para uma lista desses objetos quando houver multiplas ocorrencias para o
-mesmo <code>rel</code>.</p>
-</details>
-<a id="estrutura-de-falha"></a>
-<details>
-<summary>
-<strong>Estrutura de falha</strong>
-</summary>
-<p>Erros são padronizados com <code>CustomProblemDetail</code> e
-categorias (<code>ErrorCategory</code>).</p>
-<p>Cada membro aparece uma única vez no objeto JSON. <code>code</code>,
-<code>target</code>, <code>message</code>, <code>category</code> e os
-membros RFC (<code>type</code>, <code>title</code>, <code>status</code>,
-<code>detail</code>, <code>instance</code>) têm fonte tipada única. Leia
-<code>errors[].code</code> e <code>errors[].target</code>; não há
-espelhamento em <code>errors[].properties</code>. <code>target</code>
-nulo ou em branco representa ausência e é omitido na serialização
-Spring.</p>
-<p>Extensões legítimas, como <code>traceId</code> e
-<code>outcome</code>, aparecem nesse mesmo nível. Na API Java, use
-<code>setProperty</code> ou <code>setProperties</code> para escrevê-las;
-nomes tipados/RFC e <code>properties</code> são reservados e rejeitados.
-<code>setProperties</code> valida todo o mapa antes de substituí-lo e
-aceita valores nulos. <code>getProperties()</code> devolve um snapshot
-superficial imutável, vazio quando não há extensões; os campos tipados
-são lidos por seus getters. O JSON de leitura é um objeto, com extensões
-desconhecidas preservadas; o wrapper <code>properties</code> (inclusive
-nulo ou vazio) é rejeitado, e uma string isolada não representa um
-problema.</p>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender o problema que o envelope único e o
+<code>GlobalExceptionHandler</code> resolvem</td>
+<td><a
+href="#1-o-problema-quando-cada-erro-fala-um-idioma-diferente-ou-vaza-sql">1.
+O problema: quando cada erro fala um idioma diferente (ou vaza
+SQL)</a></td>
+</tr>
+<tr>
+<td>Guardar os princípios antes de escrever código</td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
+</tr>
+<tr>
+<td>Ver o contraste imediato entre <code>catch</code> artesanal e falha
+governada</td>
+<td><a href="#3-antes-e-depois-exceção-crua-vs-falha-governada">3. Antes
+e depois: exceção crua vs. falha governada</a></td>
+</tr>
+<tr>
+<td>Entender <code>RestApiResponse</code>,
+<code>CustomProblemDetail</code>, <code>ResourceOperationFailure</code>,
+comandos e <code>traceId</code></td>
+<td><a href="#4-guia-prático-dos-envelopes-e-falhas-governadas">4. Guia
+prático dos envelopes e falhas governadas</a></td>
+</tr>
+<tr>
+<td>Consultar a tabela completa de todas as exceções mapeadas pelo
+starter</td>
+<td><a href="#5-referência-completa-do-globalexceptionhandler">5.
+Referência completa do <code>GlobalExceptionHandler</code></a></td>
+</tr>
+<tr>
+<td>Escolher qual exceção lançar em cada cenário</td>
+<td><a href="#6-quando-usar-vs-quando-não-usar">6. Quando usar
+vs. quando não usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR e saber o que o starter já protege sozinho</td>
+<td><a href="#7-lista-de-verificação-para-revisão">7. Lista de
+verificação para revisão</a></td>
+</tr>
+</tbody>
+</table>
+<p>Os termos em inglês usados neste guia estão explicados no <a
+href="#8-glossário">Glossário</a>.</p>
+<hr />
+<h2
+id="o-problema-quando-cada-erro-fala-um-idioma-diferente-ou-vaza-sql">1.
+O problema: quando cada erro fala um idioma diferente (ou vaza SQL)</h2>
+<p>Imagine duas cenas cotidianas em um sistema de RH:</p>
+<ol type="1">
+<li>Uma analista preenche o formulário de cadastro de colaborador e
+digita uma <strong>matrícula que já existe</strong> no banco.</li>
+<li>Na aba ao lado, outro colega tenta aprovar um registro cujo valor
+acabou de ser alterado por um terceiro usuário segundos antes (conflito
+de versão).</li>
+</ol>
+<p>Quando uma API Spring Boot não tem um contrato único de respostas e
+erros, três dores aparecem imediatamente:</p>
+<ul>
+<li><strong>Vazamento técnico para o cliente:</strong> uma
+<code>DataIntegrityViolationException</code> sem tratamento devolve ao
+navegador detalhes internos como
+<code>ERROR: duplicate key value violates unique constraint "uk_emp_registration" on table "tb_employees"</code>
+— expondo nomes de tabelas/constraints e exibindo uma mensagem
+incompreensível para o usuário.</li>
+<li><strong><em>Parsing</em> frágil no frontend:</strong> um controller
+devolve <code>Map.of("erro", "...")</code>, outro devolve texto puro e
+outro retorna o JSON padrão do Spring Boot. O frontend acaba cheio de
+<code>if (err.message.includes("matrícula"))</code> para tentar
+adivinhar qual campo destacar em vermelho.</li>
+<li><strong>Perda de contexto para IA, Cockpit e suporte:</strong> um
+conflito de concorrência (<code>412</code>) vira <code>500</code>
+genérico, ou uma validação de negócio volta sem código estável
+(<code>code</code>), sem campo alvo (<code>target</code>) e sem
+identificador de correlação (<code>traceId</code>) para achar o erro nos
+logs.</li>
+</ul>
+<h3
+id="o-que-muda-com-o-contrato-unificado-do-praxis-metadata-starter">O
+que muda com o contrato unificado do
+<code>praxis-metadata-starter</code></h3>
+<p>No <code>praxis-metadata-starter</code>, <strong>toda resposta da
+superfície canônica segue um único envelope previsível</strong>
+(<code>RestApiResponse&lt;T&gt;</code>), e toda falha é traduzida pelo
+<strong><code>GlobalExceptionHandler</code></strong> para
+<strong><code>CustomProblemDetail</code></strong> (RFC 7807):</p>
+<ul>
+<li>No <strong>sucesso</strong>, o consumidor sabe exatamente onde ler
+os dados (<code>data</code>), quais campos têm restrição de
+visualização/mascaramento (<code>_fieldAccess</code>) e quais ações de
+navegação existem (<code>_links</code>).</li>
+<li>Na <strong>falha</strong>, o runtime Angular
+(<code>@praxisui/dynamic-form</code>), o Cockpit e os agentes de IA leem
+<code>errors[].category</code>, <code>errors[].code</code> e
+<code>errors[].target</code> para destacar o campo exato, diferenciar
+validação de concorrência/permissão e exibir mensagens seguras ao
+usuário — enquanto o suporte correlaciona o incidente nos logs pelo
+<code>traceId</code>.</li>
+</ul>
+<h3 id="de-onde-a-resposta-sai-e-para-onde-vai">De onde a resposta sai e
+para onde vai</h3>
+<pre class="text"><code>Controller / Service / JPA / Rules Engine / Bulk / Intelligence
+   │
+   ├──(sucesso)──▶ RestApiResponse.success(data, links, fieldAccess)
+   │                  └── data + _fieldAccess (opcional) + _links + timestamp
+   │
+   └──(falha)────▶ Exceção (ResourceOperationFailureException, Bean Validation, JPA, Rules, ...)
+                      │
+                      ▼
+                   GlobalExceptionHandler (@RestControllerAdvice)
+                      ├── Deriva status HTTP + ErrorCategory + code + target
+                      ├── Sanitiza detalhes internos (SQL, stack trace, cause privada)
+                      └── Injeta traceId (headers HTTP → MDC)
+                      │
+                      ▼
+                   RestApiResponse.failure(message, List&lt;CustomProblemDetail&gt;)
+                      └── @praxisui/dynamic-form (marca campo target), Cockpit, IA e Logs</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Erro público é contrato de produto — nunca despeje SQL, stack
+trace ou mensagem interna no cliente.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Se você quiser guardar os princípios práticos antes de consultar as
+tabelas de referência, guarde estes quatro:</p>
+<h3
+id="regra-1-lance-resourceoperationfailureexception-para-falhas-funcionais-conhecidas">Regra
+1: lance <code>ResourceOperationFailureException</code> para falhas
+funcionais conhecidas</h3>
+<p>Não monte <code>ResponseEntity</code> de erro manualmente em
+controllers nem retorne <code>Map.of("error", ...)</code>. Para regras
+de domínio conhecidas (duplicidade, dependência ativa, entidade
+inválida, ausência, pré-condição), lance
+<code>ResourceOperationFailureException</code> (ou
+<code>BusinessException</code>, que é um atalho para
+<code>BUSINESS_RULE_VIOLATION</code>). O
+<code>GlobalExceptionHandler</code> garante status HTTP,
+<code>ErrorCategory</code>, estrutura RFC 7807 e <code>traceId</code>
+uniformes.</p>
+<h3
+id="regra-2-informe-em-target-apenas-o-caminho-público-do-campo-no-dto">Regra
+2: informe em <code>target</code> apenas o caminho público do campo no
+DTO</h3>
+<p>O campo <code>errors[].target</code> existe para que o formulário
+destaque exatamente o campo que o usuário pode corrigir (por exemplo,
+<code>"registration"</code> ou <code>"fullName"</code>). Nunca coloque
+em <code>target</code> rótulos de UI, nomes de coluna SQL, nomes de
+constraint, triggers ou localizadores internos.</p>
+<h3 id="regra-3-não-mascare-erro-técnico-desconhecido-como-400">Regra 3:
+não mascare erro técnico desconhecido como <code>400</code></h3>
+<p>Falhas inesperadas de infraestrutura ou programação devem cair no
+<code>500 Internal Server Error</code> sanitizado do
+<code>GlobalExceptionHandler</code>, correlacionado por
+<code>traceId</code>. Por segurança, a própria
+<code>ResourceOperationFailureException</code> <strong>proíbe</strong> o
+uso de <code>ResourceOperationFailureKind.UNEXPECTED_SANITIZED</code> —
+evitando que erros internos desconhecidos sejam disfarçados de exceções
+funcionais.</p>
+<h3
+id="regra-4-não-engula-exceções-de-concorrência-nem-de-segurança">Regra
+4: não engula exceções de concorrência nem de segurança</h3>
+<p>Nunca faça <code>catch (Exception e)</code> genérico no
+service/controller convertendo tudo para <code>400</code> ou
+<code>BusinessException</code>. Deixe
+<code>ResourceVersionPreconditionException</code>
+(<code>428</code>/<code>400</code>/<code>412</code>),
+<code>ObjectOptimisticLockingFailureException</code> (<code>412</code>)
+e exceções de autorização (<code>401</code>/<code>403</code>) chegarem
+ao <code>GlobalExceptionHandler</code> para preservar os contratos que o
+frontend e os testes esperam.</p>
+<hr />
+<h2 id="antes-e-depois-exceção-crua-vs.-falha-governada">3. Antes e
+depois: exceção crua vs. falha governada</h2>
+<p>Compare o tratamento artesanal de um erro de matrícula duplicada com
+o contrato governado do starter.</p>
+<h3
+id="antes-anti-padrão-vaza-banco-quebra-o-envelope-e-impede-destacar-o-campo">Antes
+(anti-padrão — vaza banco, quebra o envelope e impede destacar o
+campo)</h3>
 <div class="sourceCode" id="cb2"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Erro de validação&quot;</span><span class="fu">,</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;errors&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Campo obrigatório&quot;</span><span class="fu">,</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="dv">400</span><span class="fu">,</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;nome&quot;</span><span class="fu">,</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.com/probs/validation-error&quot;</span><span class="fu">,</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;instance&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/human-resources/funcionarios&quot;</span><span class="fu">,</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;VALIDATION&quot;</span><span class="fu">,</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;INVALID_PARAMETER&quot;</span><span class="fu">,</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="st">&quot;nome&quot;</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2024-01-01T10:00:00&quot;</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-</details>
-<a id="tratamento-global-de-excecoes"></a>
-<details>
-<summary>
-<strong>Tratamento global de exceções</strong>
-</summary>
-<p><code>GlobalExceptionHandler</code> converte exceções comuns
-(validação, not found, regra de negócio, etc.) em respostas
-padronizadas.</p>
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo — não faça isso em services ou controllers Praxis</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> repository<span class="op">.</span><span class="fu">saveAndFlush</span><span class="op">(</span>entity<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>DataIntegrityViolationException ex<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1) Formato fora de RestApiResponse; 2) Vaza mensagem SQL/constraint; 3) Sem target nem traceId</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">throw</span> <span class="kw">new</span> <span class="fu">ResponseStatusException</span><span class="op">(</span>HttpStatus<span class="op">.</span><span class="fu">BAD_REQUEST</span><span class="op">,</span> ex<span class="op">.</span><span class="fu">getMostSpecificCause</span><span class="op">().</span><span class="fu">getMessage</span><span class="op">());</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="depois-falha-governada-segura-tipada-e-pronta-para-a-ui">Depois
+(falha governada — segura, tipada e pronta para a UI)</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Forma canônica — delega para tradutor tipado com ResourceOperationFailureException</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> repository<span class="op">.</span><span class="fu">saveAndFlush</span><span class="op">(</span>entity<span class="op">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>DataIntegrityViolationException ex<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">throw</span> failureTranslator<span class="op">.</span><span class="fu">duplicateRegistration</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">getRegistration</span><span class="op">(),</span> ex<span class="op">);</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="o-que-muda-na-prática">O que muda na prática</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (<code>ResponseStatusException</code> com mensagem SQL)</th>
+<th>Depois (<code>ResourceOperationFailureException</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Status HTTP</strong></td>
+<td><code>400 Bad Request</code> (inadequado para conflito)</td>
+<td><code>409 Conflict</code> derivado de
+<code>CONFLICT_DUPLICATE</code></td>
+</tr>
+<tr>
+<td><strong>Mensagem ao cliente</strong></td>
+<td>Nome de tabela e constraint SQL expostos</td>
+<td><code>"Já existe um colaborador cadastrado com a matrícula informada."</code></td>
+</tr>
+<tr>
+<td><strong>Campo alvo (<code>target</code>)</strong></td>
+<td>Ausente — o usuário precisa caçar o campo no formulário</td>
+<td><code>"registration"</code> — o <code>@praxisui/dynamic-form</code>
+destaca o campo exato</td>
+</tr>
+<tr>
+<td><strong>Causa privada (<code>ex</code>)</strong></td>
+<td>Vazada na resposta HTTP</td>
+<td>Mantida apenas internamente; o log registra os tokens públicos
+seguros</td>
+</tr>
+<tr>
+<td><strong>Rastreabilidade</strong></td>
+<td>Sem correlação padrão</td>
+<td><code>traceId</code> injetado automaticamente no item de
+<code>errors[]</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resposta HTTP real gerada pelo
+<code>GlobalExceptionHandler</code> para o “Depois”
+(<code>409 Conflict</code>):</strong></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Já existe um colaborador cadastrado com a matrícula informada.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;errors&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.com/probs/conflict&quot;</span><span class="fu">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Conflict&quot;</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="dv">409</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;instance&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/human-resources/employees&quot;</span><span class="fu">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Já existe um colaborador cadastrado com a matrícula informada.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;BUSINESS_LOGIC&quot;</span><span class="fu">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;EMPLOYEE_REGISTRATION_ALREADY_EXISTS&quot;</span><span class="fu">,</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="st">&quot;registration&quot;</span><span class="fu">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;traceId&quot;</span><span class="fu">:</span> <span class="st">&quot;req-9f2a4c&quot;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-01-15T10:30:00&quot;</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<hr />
+<h2 id="guia-prático-dos-envelopes-e-falhas-governadas">4. Guia prático
+dos envelopes e falhas governadas</h2>
+<h3
+id="envelope-de-sucesso-restapiresponse-restapiresource-e-fieldaccessprojection">4.1
+Envelope de sucesso (<code>RestApiResponse</code>,
+<code>RestApiResource</code> e <code>FieldAccessProjection</code>)</h3>
+<p>Os controllers base (<code>AbstractResourceQueryController</code> /
+<code>AbstractResourceController</code>) utilizam os helpers
+<code>RestApiResponse.success(data, links)</code> e
+<code>RestApiResponse.success(data, links, fieldAccess)</code>:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;success&quot;</span><span class="fu">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Request processed successfully.&quot;</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="dv">42</span><span class="fu">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;fullName&quot;</span><span class="fu">:</span> <span class="st">&quot;Ana Silva&quot;</span><span class="fu">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;_fieldAccess&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;salary&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;visible&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;writable&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;masked&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;reason&quot;</span><span class="fu">:</span> <span class="st">&quot;restricted&quot;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;_links&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;self&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;href&quot;</span><span class="fu">:</span> <span class="st">&quot;https://api.example.com/api/human-resources/employees/42&quot;</span> <span class="fu">}</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-01-15T10:30:00&quot;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Entenda o papel de cada bloco do envelope de sucesso:</p>
 <ul>
-<li><code>MethodArgumentNotValidException</code> → 400 com lista de
-<code>CustomProblemDetail</code></li>
-<li><code>MissingRequestHeaderException</code> → 400 (header obrigatório
-ausente)</li>
-<li><code>MissingServletRequestParameterException</code> → 400
-(parâmetro obrigatório ausente)</li>
-<li><code>ResponseStatusException</code> → preserva status original
-(ex.: 400/403/404/409/410/429/503), sem rebaixar para 500</li>
-<li>Lifecycle governado de publicação OpenAPI:
-<code>GovernedOpenApiPublicationUnavailableException</code> → 503 com
-categoria <code>SYSTEM</code> e código
-<code>GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE</code>. A leitura
-governada sem fotografia utilizável não recaptura a origem nem repete
-mutações; a recuperação exige publicação/reconciliação explícita. O
-handler usa mensagem pública fixa e não expõe a causa privada. Demais
-<code>IllegalStateException</code> não recebem esse mapeamento. Ver <a
+<li><strong><code>data</code>:</strong> transporta o payload principal
+(item, lista, página, estatística ou resultado de comando). Em coleções
+(<code>/all</code>, <code>/filter</code>, <code>/filter/cursor</code>)
+com HATEOAS habilitado, cada item é serializado por
+<strong><code>RestApiResource&lt;T&gt;</code></strong>
+(<code>@JsonUnwrapped</code> + <code>_links</code> no topo do próprio
+objeto), preservando os campos do DTO sem wrapper extra.</li>
+<li><strong><code>_fieldAccess</code> (opcional):</strong> transporta
+projeções condicionais ou <em>row-level</em> por campo modeladas com
+<strong><code>FieldAccessProjection</code></strong>
+(<code>hidden(reason)</code>, <code>readOnly(reason)</code>,
+<code>masked(maskStrategy, revealable, reason)</code> ou
+<code>builder()</code> com <code>visible</code>, <code>writable</code>,
+<code>creatable</code>, <code>updatable</code>, <code>masked</code>,
+<code>maskStrategy</code>, <code>revealable</code>,
+<code>forbiddenFieldUses</code> e <code>reason</code>); é
+<strong>totalmente omitido</strong> na serialização
+(<code>JsonInclude.Include.NON_EMPTY</code>) quando nulo ou vazio.</li>
+<li><strong><code>_links</code> (opcional):</strong> objeto indexado por
+<code>rel</code> (<code>RestApiLinks</code>), nunca um array
+<code>links</code> nem um envelope HAL completo com
+<code>_embedded</code>. Cada <code>rel</code> aponta para um objeto de
+link único (<code>{ "href": "..." }</code>) ou para uma lista desses
+objetos quando houver múltiplas ocorrências para o mesmo
+<code>rel</code>.</li>
+<li><strong><code>timestamp</code>:</strong> serializado no formato
+<code>yyyy-MM-dd'T'HH:mm:ss</code>.</li>
+<li><strong>Projeção OpenAPI de erro:</strong>
+<code>RestApiErrorResponse</code> (subclasse concreta de
+<code>RestApiResponse&lt;Object&gt;</code>) é o tipo de referência usado
+na documentação OpenAPI para respostas de falha.</li>
+</ul>
+<hr />
+<h3 id="envelope-de-falha-e-customproblemdetail-rfc-7807">4.2 Envelope
+de falha e <code>CustomProblemDetail</code> (RFC 7807)</h3>
+<p>Em respostas de erro,
+<code>RestApiResponse.failure(message, errors)</code> retorna
+<code>status: "failure"</code>, uma <code>message</code> resumida e a
+lista <code>errors</code> composta por objetos
+<code>CustomProblemDetail</code> (extensão de
+<code>org.springframework.http.ProblemDetail</code>, RFC 7807):</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Validation error.&quot;</span><span class="fu">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;errors&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.com/probs/validation-error&quot;</span><span class="fu">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;fullName&quot;</span><span class="fu">,</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="dv">400</span><span class="fu">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;instance&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/human-resources/employees&quot;</span><span class="fu">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Campo obrigatório&quot;</span><span class="fu">,</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;VALIDATION&quot;</span><span class="fu">,</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;INVALID_PARAMETER&quot;</span><span class="fu">,</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="st">&quot;fullName&quot;</span><span class="fu">,</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;traceId&quot;</span><span class="fu">:</span> <span class="st">&quot;req-9f2a4c&quot;</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-01-15T10:30:00&quot;</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h4 id="invariantes-de-serialização-de-customproblemdetail">Invariantes
+de serialização de <code>CustomProblemDetail</code></h4>
+<ul>
+<li><strong>Fonte tipada única:</strong> os campos RFC
+(<code>type</code>, <code>title</code>, <code>status</code>,
+<code>detail</code>, <code>instance</code>) e os campos tipados
+(<code>message</code>, <code>category</code>, <code>code</code>,
+<code>target</code>) aparecem uma única vez no nível raiz de cada item
+de <code>errors[]</code>. Leia sempre <code>errors[].code</code> e
+<code>errors[].target</code> — não há espelhamento em
+<code>errors[].properties</code>.</li>
+<li><strong>Extensões planas:</strong> extensões legítimas (como
+<code>traceId</code>, <code>decision</code>, <code>errorCode</code>,
+<code>outcome</code> ou <code>correlationId</code>) são serializadas no
+mesmo nível raiz via <code>@JsonAnyGetter</code> /
+<code>@JsonAnySetter</code>.</li>
+<li><strong>Nomes reservados protegidos:</strong> na API Java,
+<code>setProperty(name, value)</code> e <code>setProperties(map)</code>
+rejeitam com <code>IllegalArgumentException</code> nomes nulos ou
+reservados (<code>type</code>, <code>title</code>, <code>status</code>,
+<code>detail</code>, <code>instance</code>, <code>message</code>,
+<code>category</code>, <code>code</code>, <code>target</code>,
+<code>properties</code>). Na desserialização JSON, um wrapper
+<code>"properties"</code> (mesmo nulo ou vazio) também é rejeitado.</li>
+<li><strong><code>target</code> opcional:</strong> valores nulos ou em
+branco são normalizados para <code>null</code> e omitidos na
+serialização.</li>
+<li><strong>Categorias (<code>ErrorCategory</code>):</strong>
+<code>BUSINESS_LOGIC</code>, <code>CONFLICT</code>,
+<code>VALIDATION</code>, <code>SYSTEM</code>, <code>SECURITY</code> e
+<code>UNKNOWN</code>.</li>
+</ul>
+<hr />
+<h3 id="falhas-governadas-de-recurso-resourceoperationfailure">4.3
+Falhas governadas de recurso
+(<code>ResourceOperationFailure</code>)</h3>
+<p>Para falhas funcionais conhecidas em operações de
+<code>create</code>, <code>update</code>, <code>delete</code> ou
+comandos de domínio, prefira lançar
+<strong><code>ResourceOperationFailureException</code></strong> (ou
+<code>BusinessException</code>, que é subclasse pré-configurada para
+<code>BUSINESS_RULE_VIOLATION</code>) em vez de combinar status HTTP e
+categorias arbitrariamente no controller.</p>
+<p>O <code>ResourceOperationFailureKind</code> deriva de forma
+determinística o status HTTP, a <code>ErrorCategory</code>, o
+<code>title</code> e o <code>problemSlug</code>:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th><code>ResourceOperationFailureKind</code></th>
+<th>Status HTTP</th>
+<th><code>ErrorCategory</code></th>
+<th><code>problemSlug</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INVALID_INPUT</code></td>
+<td><code>400 Bad Request</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>validation-error</code></td>
+</tr>
+<tr>
+<td><code>BUSINESS_RULE_VIOLATION</code></td>
+<td><code>400 Bad Request</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>business-logic</code></td>
+</tr>
+<tr>
+<td><code>INVALID_ENTITY</code></td>
+<td><code>422 Unprocessable Entity</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>validation-error</code></td>
+</tr>
+<tr>
+<td><code>PERMISSION_DENIED</code></td>
+<td><code>403 Forbidden</code></td>
+<td><code>SECURITY</code></td>
+<td><code>security</code></td>
+</tr>
+<tr>
+<td><code>NOT_FOUND</code></td>
+<td><code>404 Not Found</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>resource-not-found</code></td>
+</tr>
+<tr>
+<td><code>CONFLICT_DUPLICATE</code></td>
+<td><code>409 Conflict</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>conflict</code></td>
+</tr>
+<tr>
+<td><code>CONFLICT_DEPENDENCY</code></td>
+<td><code>409 Conflict</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>conflict</code></td>
+</tr>
+<tr>
+<td><code>PRECONDITION_FAILED</code></td>
+<td><code>412 Precondition Failed</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>precondition-failed</code></td>
+</tr>
+<tr>
+<td><code>UNAVAILABLE</code></td>
+<td><code>503 Service Unavailable</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>service-unavailable</code></td>
+</tr>
+<tr>
+<td><code>UNEXPECTED_SANITIZED</code></td>
+<td><code>500 Internal Server Error</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>internal-server-error</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="proteções-embutidas-no-contrato">Proteções embutidas no
+contrato</h4>
+<ul>
+<li><code>ResourceOperationFailure</code> limita <code>code</code> a
+<strong>200</strong> caracteres e <code>target</code> a
+<strong>512</strong> caracteres, rejeitando caracteres de controle
+ISO.</li>
+<li><code>ResourceOperationFailureException</code>
+<strong>proíbe</strong> o uso de <code>UNEXPECTED_SANITIZED</code>:
+falhas internas desconhecidas não podem ser levantadas como exceções
+funcionais públicas — elas devem cair no <code>500</code> sanitizado do
+<code>GlobalExceptionHandler</code>.</li>
+<li>Quando uma causa privada (<code>cause</code>) é anexada à
+<code>ResourceOperationFailureException</code>, o
+<code>GlobalExceptionHandler</code> registra em log apenas os tokens
+públicos (<code>kind</code>, <code>code</code>, <code>target</code>),
+<strong>nunca</strong> expondo a mensagem privada ao cliente.</li>
+</ul>
+<h4
+id="exemplo-compilável-traduzindo-violações-de-domínio-para-resourceoperationfailureexception">Exemplo
+compilável — Traduzindo violações de domínio para
+<code>ResourceOperationFailureException</code></h4>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">service</span><span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">rest</span><span class="op">.</span><span class="im">failure</span><span class="op">.</span><span class="im">ResourceOperationFailure</span><span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">rest</span><span class="op">.</span><span class="im">failure</span><span class="op">.</span><span class="im">ResourceOperationFailureException</span><span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">rest</span><span class="op">.</span><span class="im">failure</span><span class="op">.</span><span class="im">ResourceOperationFailureKind</span><span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> EmployeeFailureTranslator <span class="op">{</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResourceOperationFailureException <span class="fu">duplicateRegistration</span><span class="op">(</span><span class="bu">String</span> registration<span class="op">,</span> <span class="bu">Throwable</span> privateCause<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">ResourceOperationFailureException</span><span class="op">(</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">ResourceOperationFailure</span><span class="op">(</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>                        ResourceOperationFailureKind<span class="op">.</span><span class="fu">CONFLICT_DUPLICATE</span><span class="op">,</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;EMPLOYEE_REGISTRATION_ALREADY_EXISTS&quot;</span><span class="op">,</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;Já existe um colaborador cadastrado com a matrícula informada.&quot;</span><span class="op">,</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;registration&quot;</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>                <span class="op">),</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>                privateCause</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResourceOperationFailureException <span class="fu">activeDependencies</span><span class="op">(</span><span class="bu">Throwable</span> privateCause<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">ResourceOperationFailureException</span><span class="op">(</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>                ResourceOperationFailure<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>                        ResourceOperationFailureKind<span class="op">.</span><span class="fu">CONFLICT_DEPENDENCY</span><span class="op">,</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;EMPLOYEE_HAS_ACTIVE_PAYROLL_LINKS&quot;</span><span class="op">,</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;Não é possível excluir o colaborador enquanto houver lançamentos ativos vinculados.&quot;</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>                <span class="op">),</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>                privateCause</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h3
+id="resultados-de-comandos-governados-resourcecommandhttpresponseadapter">4.4
+Resultados de comandos governados
+(<code>ResourceCommandHttpResponseAdapter</code>)</h3>
+<p>Quando comandos <code>@WorkflowAction</code> retornam
+<code>ResourceCommandExecutionResult</code> pelo
+<code>ResourceCommandHttpResponseAdapter</code>, o mesmo padrão de
+envelope é mantido:</p>
+<ul>
+<li><strong>Sucessos</strong> são convertidos conforme
+<code>responsePolicy()</code>: <code>200 OK</code> com
+<code>RestApiResponse.success(...)</code>, <code>202 Accepted</code> com
+<code>RestApiResponse.success(...)</code> ou
+<code>204 No Content</code>.</li>
+<li><strong>Falhas</strong> produzem o mesmo envelope
+<code>RestApiResponse.failure(...)</code> com
+<code>type = https://example.com/probs/resource-command/&lt;outcome&gt;</code>,
+status e categoria derivados do
+<code>ResourceOperationFailureKind</code> equivalente e a extensão plana
+<code>outcome</code> (por exemplo, <code>VALIDATION_FAILED</code>,
+<code>PERMISSION_DENIED</code>, <code>CONFLICT_DUPLICATE</code>,
+<code>PRECONDITION_FAILED</code>, <code>UNAVAILABLE</code>). Em
+<code>UNAVAILABLE</code>, a mensagem e os códigos internos são
+substituídos pela mensagem pública sanitizada para não vazar detalhes de
+infraestrutura.</li>
+</ul>
+<hr />
+<h3 id="correlação-automática-traceid">4.5 Correlação automática
+(<code>traceId</code>)</h3>
+<p>O <code>GlobalExceptionHandler</code> enriquece automaticamente cada
+<code>CustomProblemDetail</code> com a propriedade plana
+<code>traceId</code> na seguinte ordem de precedência:</p>
+<ol type="1">
+<li><strong>Headers HTTP da requisição:</strong>
+<code>X-Request-ID</code> → <code>X-Correlation-ID</code> →
+<code>X-Trace-ID</code> → <code>traceparent</code>;</li>
+<li><strong>Contexto MDC de logging:</strong> <code>traceId</code> →
+<code>X-B3-TraceId</code>.</li>
+</ol>
+<p>Assim, mesmo quando uma requisição falha com <code>500</code>
+sanitizado, o usuário ou o cliente HTTP recebe o <code>traceId</code>
+exato para localizar a pilha real nos logs do servidor.</p>
+<hr />
+<h2 id="referência-completa-do-globalexceptionhandler">5. Referência
+completa do <code>GlobalExceptionHandler</code></h2>
+<p>O <code>@RestControllerAdvice</code>
+<code>GlobalExceptionHandler</code> traduz automaticamente exceções do
+ecossistema Spring, JPA, Praxis Rules, Bulk e Intelligence para
+<code>RestApiResponse.failure(...)</code>. Consulte esta referência para
+saber exatamente qual status, categoria e código saem em cada caso.</p>
+<h3 id="validação-payload-filtros-e-ordenação">5.1 Validação, payload,
+filtros e ordenação</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Exceção</th>
+<th>Status HTTP</th>
+<th><code>ErrorCategory</code></th>
+<th><code>errors[].code</code> / comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MethodArgumentNotValidException</code> /
+<code>CustomFieldValidationException</code></td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>INVALID_PARAMETER</code> + <code>target = field</code> por
+campo inválido (atenção: <code>MethodArgumentNotValidException</code>
+mapeia <code>getFieldErrors()</code>, não
+<code>getGlobalErrors()</code>; constraints em nível de classe devem
+vincular o erro com <code>addPropertyNode(...)</code> ou lançar
+<code>ResourceOperationFailureException</code>)</td>
+</tr>
+<tr>
+<td><code>InvalidFilterPayloadException</code> (ou causa raiz em
+<code>HttpMessageNotReadableException</code> /
+<code>InvalidDataAccessApiUsageException</code>)</td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>FILTER_PAYLOAD_INVALID</code></td>
+</tr>
+<tr>
+<td><code>InvalidSortParameterException</code> /
+<code>PropertyReferenceException</code></td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>INVALID_SORT_FIELD</code> + <code>target</code>
+sanitizado</td>
+</tr>
+<tr>
+<td><code>BulkProtocolPayloadException</code></td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>BULK_PROTOCOL_PAYLOAD_INVALID</code> com mensagem pública fixa
+(sem expor Jackson ou payload)</td>
+</tr>
+<tr>
+<td><code>HttpMessageNotReadableException</code> (genérica ou contrato
+<code>org.praxisplatform.intelligence.contracts.*</code>)</td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>REQUEST_PAYLOAD_INVALID</code> (preserva a mensagem do
+invariante quando <code>IllegalArgumentException</code> vier de
+<code>intelligence.contracts.*</code>)</td>
+</tr>
+<tr>
+<td><code>MissingRequestHeaderException</code></td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>MISSING_REQUEST_HEADER</code></td>
+</tr>
+<tr>
+<td><code>MissingServletRequestParameterException</code></td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>MISSING_REQUEST_PARAMETER</code></td>
+</tr>
+<tr>
+<td><code>MethodArgumentTypeMismatchException</code></td>
+<td><code>400</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>INVALID_PARAMETER</code></td>
+</tr>
+<tr>
+<td><code>HttpRequestMethodNotSupportedException</code></td>
+<td><code>405</code></td>
+<td><code>VALIDATION</code></td>
+<td><code>METHOD_NOT_ALLOWED</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="negócio-regras-concorrência-e-integridade">5.2 Negócio, regras,
+concorrência e integridade</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Exceção</th>
+<th>Status HTTP</th>
+<th><code>ErrorCategory</code></th>
+<th><code>errors[].code</code> / comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PraxisRuleViolationException</code></td>
+<td><code>422</code> ou <code>409</code></td>
+<td><code>BUSINESS_LOGIC</code> (<code>422</code>) /
+<code>CONFLICT</code> (<code>409</code>)</td>
+<td>Um item por violação (<code>code</code>, <code>target</code>,
+<code>type = .../rule-violation</code>); propriedades diagnósticas
+(<code>decision</code>, proveniência de slot) anexadas no primeiro
+item</td>
+</tr>
+<tr>
+<td><code>ResourceOperationFailureException</code> /
+<code>BusinessException</code></td>
+<td>Derivado de <code>kind</code></td>
+<td>Derivada de <code>kind</code></td>
+<td><code>failure.code()</code> e <code>failure.target()</code>
+(<code>BusinessException</code> usa <code>400</code> /
+<code>BUSINESS_RULE_VIOLATION</code>)</td>
+</tr>
+<tr>
+<td><code>EntityNotFoundException</code></td>
+<td><code>404</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>RESOURCE_NOT_FOUND</code></td>
+</tr>
+<tr>
+<td><code>ResourceVersionPreconditionException</code></td>
+<td><code>428</code> / <code>400</code> / <code>412</code></td>
+<td><code>BUSINESS_LOGIC</code> (<code>428</code>/<code>412</code>) /
+<code>VALIDATION</code> (<code>400</code>)</td>
+<td><code>RESOURCE_VERSION_REQUIRED</code> (<code>428</code>),
+<code>INVALID_RESOURCE_VERSION</code> (<code>400</code>),
+<code>STALE_RESOURCE_VERSION</code> (<code>412</code>)</td>
+</tr>
+<tr>
+<td><code>ObjectOptimisticLockingFailureException</code></td>
+<td><code>412</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>STALE_RESOURCE_VERSION</code> — fecha a corrida entre
+validação de <code>If-Match</code> e commit JPA</td>
+</tr>
+<tr>
+<td><code>DataIntegrityViolationException</code> / Hibernate
+<code>ConstraintViolationException</code></td>
+<td><code>409</code></td>
+<td><code>BUSINESS_LOGIC</code></td>
+<td><code>DATA_INTEGRITY_VIOLATION</code> com mensagem pública fixa
+(nunca vaza SQL ou nomes de constraint)</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="operações-em-lote-bulk-inteligência-estatística-segurança-e-infraestrutura">5.3
+Operações em lote (<em>Bulk</em>), inteligência estatística, segurança e
+infraestrutura</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Exceção</th>
+<th>Status HTTP</th>
+<th><code>ErrorCategory</code></th>
+<th><code>errors[].code</code> / comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BulkDurableExecutionException</code></td>
+<td><code>404</code> / <code>409</code> / <code>410</code> /
+<code>422</code> / <code>429</code> / <code>503</code></td>
+<td>Derivada do status</td>
+<td><code>BULK_EXECUTION_&lt;REASON&gt;</code> com mensagem pública
+sanitizada</td>
+</tr>
+<tr>
+<td><code>BulkProposalStorageException</code></td>
+<td><code>409</code> / <code>422</code> / <code>429</code> /
+<code>503</code></td>
+<td>Derivada do status</td>
+<td><code>BULK_PROPOSAL_&lt;REASON&gt;</code> com mensagem pública
+sanitizada</td>
+</tr>
+<tr>
+<td><code>BulkDiscoveryUnavailableException</code></td>
+<td><code>503</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>BULK_DISCOVERY_UNAVAILABLE</code></td>
+</tr>
+<tr>
+<td><code>BulkAuthorizationDeniedException</code></td>
+<td><code>403</code> / <code>503</code></td>
+<td><code>SECURITY</code> / <code>SYSTEM</code></td>
+<td><code>ex.reasonCode()</code> (<em>fail-closed</em>)</td>
+</tr>
+<tr>
+<td><code>IntelligenceExecutionException</code></td>
+<td>Derivado de <code>IntelligenceErrorCode</code> (<code>409</code>,
+<code>413</code>, <code>422</code>, <code>502</code>, <code>503</code>,
+<code>504</code>)</td>
+<td>Derivada do status</td>
+<td><code>ex.errorCode().name()</code>, títulos semânticos
+(<code>DRIFT_CIRCUIT_OPEN</code>, <code>K_ANONYMITY_SUPPRESSED</code>,
+<code>JOB_TIMEOUT</code>, etc.) e propagação de
+<code>X-Correlation-ID</code></td>
+</tr>
+<tr>
+<td><code>GovernedOpenApiPublicationUnavailableException</code></td>
+<td><code>503</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE</code> com mensagem
+pública fixa (ver <a
 href="../spec/BULK-OPERATION-LIFECYCLE.html">lifecycle
-governado</a>.</li>
-<li><code>InvalidFilterPayloadException</code> → 400 (payload de filtro
-inválido)</li>
-<li><code>BulkProtocolPayloadException</code> → 400 com categoria
-<code>VALIDATION</code>, código
-<code>BULK_PROTOCOL_PAYLOAD_INVALID</code> e mensagem pública fixa
-(<code>"Invalid JSON payload or payload incompatible with the bulk protocol contract."</code>),
-sem expor causa Jackson ou conteúdo do payload de entrada</li>
-<li><code>HttpMessageNotReadableException</code> com
-<code>IllegalArgumentException</code> na instanciação de contratos em
-<code>org.praxisplatform.intelligence.contracts.*</code> → 400
-preservando a mensagem canônica do invariante violado</li>
-<li><code>IntelligenceExecutionException</code> → status e título
-semântico mapeados por <code>IntelligenceErrorCode</code>:
-<ul>
-<li><code>DRIFT_CIRCUIT_OPEN</code> → <code>409 Conflict</code>
-(<code>Anchor drift circuit open</code>)</li>
-<li><code>PAYLOAD_TOO_LARGE</code> → <code>413 Payload Too Large</code>
-(<code>https://example.com/probs/validation-error</code>)</li>
-<li><code>INSUFFICIENT_SAMPLE_SIZE</code> /
-<code>K_ANONYMITY_SUPPRESSED</code> /
-<code>NON_CONVERGENT_OPTIMIZER</code> →
-<code>422 Unprocessable Entity</code></li>
-<li><code>INTELLIGENCE_ENGINE_UNAVAILABLE</code> /
-<code>CONTRACT_VERSION_MISMATCH</code> → <code>503</code> /
-<code>502</code> conforme contrato do código</li>
-<li><code>JOB_TIMEOUT</code> → <code>504 Gateway Timeout</code></li>
-</ul></li>
-<li><code>BusinessException</code> → 400 com categoria
-<code>BUSINESS_LOGIC</code></li>
-<li><code>ResourceOperationFailureException</code> → status, categoria,
-codigo e target derivados de uma decisao governada
-<code>ResourceOperationFailure</code>; o handler registra apenas a
-decisao publica e nunca imprime a causa privada no log central</li>
-<li><code>EntityNotFoundException</code> → 404</li>
-<li><code>IllegalArgumentException</code> fora de validação explícita de
-schema → 500 (evita mascarar erro interno como erro do cliente)</li>
-<li><code>Exception</code> → 500</li>
-</ul>
-</details>
-<a id="boas-praticas"></a>
-<details>
-<summary>
-<strong>Boas práticas</strong>
-</summary>
-<ul>
-<li>Preencha mensagens claras nos <code>ProblemDetail</code> para
-facilitar a UX</li>
-<li>Categorize adequadamente para telemetria/observabilidade</li>
-<li>Use <code>ResourceOperationFailure</code> para falhas funcionais
-conhecidas de create/update/delete. O host traduz a excecao privada para
-um <code>kind</code> canonico; nao combine status e categoria
-livremente.</li>
-<li>Use em <code>target</code> somente o path estavel do DTO publico que
-o consumidor pode corrigir. Nunca publique label de UI, coluna,
-constraint, SQL, trigger, provider ou locator privado.</li>
-<li><code>code</code> e <code>target</code> rejeitam caracteres de
-controle e possuem limites de tamanho. Esses limites sao defesa de
-transporte/observabilidade, nao autorizacao para publicar
-identificadores privados.</li>
-<li>Falhas tecnicas ou desconhecidas nao devem ser convertidas em falhas
-funcionais: elas permanecem no <code>500</code> sanitizado e
-correlacionado.</li>
-<li>Padronize os links <code>type</code> para catálogos internos de
-erros</li>
-</ul>
-</details>
-<a id="referencias"></a>
-<details>
-<summary>
-<strong>Referências</strong>
-</summary>
+governado</a>)</td>
+</tr>
+<tr>
+<td><code>TransactionTimedOutException</code></td>
+<td><code>503</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>TRANSACTION_TIMEOUT</code> — orienta a consultar o estado
+atual antes de reenviar uma escrita</td>
+</tr>
+<tr>
+<td><code>ResponseStatusException</code> ou exceções anotadas com
+<code>@ResponseStatus</code></td>
+<td>Status original</td>
+<td>Derivada do status</td>
+<td>Preserva status
+(<code>400</code>/<code>403</code>/<code>404</code>/<code>409</code>/<code>410</code>/<code>422</code>/<code>429</code>/<code>503</code>)
+sem rebaixar para <code>500</code></td>
+</tr>
+<tr>
+<td><code>AccessDeniedException</code> /
+<code>AuthorizationDeniedException</code> /
+<code>AuthenticationException</code></td>
+<td><code>403</code> / <code>401</code></td>
+<td><code>SECURITY</code></td>
+<td>Mapeamento automático por nome de classe Spring Security (sem
+acoplamento obrigatório)</td>
+</tr>
+<tr>
+<td><code>NoHandlerFoundException</code> /
+<code>NoResourceFoundException</code> /
+<code>OpenApiResourceNotFoundException</code></td>
+<td><code>404</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>RESOURCE_NOT_FOUND</code></td>
+</tr>
+<tr>
+<td><code>IllegalArgumentException</code></td>
+<td><code>400</code> em <code>/schemas</code> e
+<code>/schemas/filtered</code>; <strong><code>500</code> fora desses
+endpoints</strong></td>
+<td><code>VALIDATION</code> (<code>400</code>) / <code>SYSTEM</code>
+(<code>500</code>)</td>
+<td>Evita mascarar erro interno de programação como erro do cliente
+(exceto causas <code>InvalidSortParameterException</code> /
+<code>PropertyReferenceException</code>, que viram <code>400</code> /
+<code>INVALID_SORT_FIELD</code>)</td>
+</tr>
+<tr>
+<td><code>InvalidDataAccessApiUsageException</code> (sem causa de
+filtro/sort)</td>
+<td><code>500</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>DATA_ACCESS_ERROR</code> com mensagem pública sanitizada
+(quando encapsula <code>InvalidFilterPayloadException</code> ou
+<code>InvalidSortParameterException</code>/<code>PropertyReferenceException</code>,
+delega para <code>400</code>)</td>
+</tr>
+<tr>
+<td><code>AsyncRequestNotUsableException</code> /
+<code>ClientAbortException</code> / <code>EOFException</code></td>
+<td><code>204 No Content</code></td>
+<td>—</td>
+<td>Conexão encerrada pelo cliente antes da escrita da resposta
+(registrada em <code>debug</code>)</td>
+</tr>
+<tr>
+<td><code>Exception</code> (fallback geral)</td>
+<td><code>500</code></td>
+<td><code>SYSTEM</code></td>
+<td><code>INTERNAL_SERVER_ERROR</code> com mensagem pública
+sanitizada</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="quando-usar-vs.-quando-não-usar">6. Quando usar vs. quando não
+usar</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cenário no código Java</th>
+<th>Mecanismo canônico</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Validação estrutural de campo individual (<code>@NotBlank</code>,
+<code>@Size</code>, <code>@Email</code>, <code>@Min</code>)</td>
+<td><strong>Jakarta Bean Validation</strong> no DTO</td>
+<td>Gera automaticamente <code>400</code> /
+<code>INVALID_PARAMETER</code> + <code>target = field</code> via
+<code>MethodArgumentNotValidException</code>.</td>
+</tr>
+<tr>
+<td>Constraint em nível de classe (<code>@ValidPeriod</code>) que
+precisa aparecer em um campo</td>
+<td><strong>Bean Validation com
+<code>addPropertyNode("endDate")</code></strong> ou
+<code>ResourceOperationFailureException</code></td>
+<td><code>MethodArgumentNotValidException</code> mapeia
+<code>getFieldErrors()</code>, não <code>getGlobalErrors()</code>.</td>
+</tr>
+<tr>
+<td>Violação funcional conhecida (duplicidade, dependência ativa, estado
+inválido)</td>
+<td><strong><code>ResourceOperationFailureException</code></strong> (ou
+<code>BusinessException</code>)</td>
+<td>Deriva status
+(<code>400</code>/<code>404</code>/<code>409</code>/<code>412</code>/<code>422</code>),
+<code>ErrorCategory</code>, <code>code</code> e <code>target</code> com
+sanitização garantida.</td>
+</tr>
+<tr>
+<td>Decisão determinística governada por regras de negócio
+(<code>BUSINESS</code>)</td>
+<td><strong><code>PraxisRuleViolationException</code></strong>
+(<code>praxis-rules-engine</code>)</td>
+<td>Publica <code>422</code>/<code>409</code> com lista de violações e
+proveniência de slot/decisão.</td>
+</tr>
+<tr>
+<td>Registro ausente por ID</td>
+<td><strong><code>EntityNotFoundException</code></strong> ou
+<code>ResourceOperationFailureKind.NOT_FOUND</code></td>
+<td>Ambos produzem <code>404 Not Found</code> /
+<code>BUSINESS_LOGIC</code> coerentes com o contrato.</td>
+</tr>
+<tr>
+<td>Falha inesperada de banco, rede ou bug interno</td>
+<td><strong>Deixar propagar para o
+<code>GlobalExceptionHandler</code></strong></td>
+<td>Garante <code>500</code> sanitizado sem vazar detalhes técnicos e
+com <code>traceId</code> para diagnóstico.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">7. Lista de verificação para
+revisão</h2>
+<p>Use esta lista ao revisar um PR que adicione validações, serviços de
+escrita ou comandos de negócio:</p>
+<ol type="1">
+<li>Nenhum controller monta respostas de erro artesanais
+(<code>Map.of("erro", ...)</code>, texto cru) fora de
+<code>RestApiResponse.failure(...)</code> /
+<code>GlobalExceptionHandler</code>?</li>
+<li>Todas as violações funcionais conhecidas (matrícula duplicada,
+dependência ativa, limite excedido) lançam
+<code>ResourceOperationFailureException</code> (ou
+<code>BusinessException</code>) com <code>code</code> estável e mensagem
+clara em PT-BR?</li>
+<li>Todo <code>target</code> informado corresponde exatamente ao nome
+público de um campo do DTO (nunca nome de coluna SQL, constraint ou
+rótulo de UI)?</li>
+<li>Constraints de Bean Validation em nível de classe usam
+<code>addPropertyNode(...)</code> ou
+<code>ResourceOperationFailureException</code>, sem depender de
+<code>getGlobalErrors()</code>?</li>
+<li>Nenhum bloco <code>catch</code> captura e mascara
+<code>ResourceVersionPreconditionException</code>,
+<code>ObjectOptimisticLockingFailureException</code> ou exceções de
+segurança?</li>
+<li>Nenhuma mensagem de exceção interna (<code>ex.getMessage()</code> de
+JDBC/Hibernate/driver) é copiada para a mensagem pública de
+<code>ResourceOperationFailure</code>?</li>
+<li>Falhas técnicas desconhecidas caem no <code>500</code> sanitizado
+(sem tentar usar <code>UNEXPECTED_SANITIZED</code> em
+<code>ResourceOperationFailureException</code>)?</li>
+<li>Nos consumidores (frontend/integradores), a leitura de erros usa
+<code>errors[].code</code> e <code>errors[].target</code> na raiz do
+item — nunca <code>errors[].properties</code> nem busca por substring na
+mensagem?</li>
+</ol>
+<h3
+id="o-que-o-starter-já-garante-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o starter já garante automaticamente vs. o que depende de revisão
+humana</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Garantido automaticamente pelo starter</th>
+<th>Depende de revisão humana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Envelope <code>RestApiResponse&lt;T&gt;</code> /
+<code>CustomProblemDetail</code> (RFC 7807), bloqueio de nomes
+reservados e wrapper <code>"properties"</code>, sanitização de
+<code>DataIntegrityViolationException</code> / <code>Bulk*</code> /
+<code>500</code>, rejeição de <code>UNEXPECTED_SANITIZED</code> e
+caracteres de controle em <code>ResourceOperationFailure</code>,
+mapeamento <code>428</code>/<code>412</code> de concorrência e injeção
+de <code>traceId</code>.</td>
+<td>Clareza e acentuação das mensagens públicas de negócio, escolha do
+<code>ResourceOperationFailureKind</code> adequado (<code>409</code>
+vs. <code>422</code> vs. <code>400</code>), preenchimento do
+<code>target</code> exato do DTO, tradução específica de constraints de
+banco relevantes e ausência de <code>catch</code> genérico engolindo
+exceções de concorrência/segurança.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">8. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>RestApiResponse&lt;T&gt;</code></strong></td>
+<td>Envelope HTTP canônico do starter contendo <code>status</code>,
+<code>message</code>, <code>data</code> (ou <code>errors</code>),
+<code>_fieldAccess</code>, <code>_links</code> e
+<code>timestamp</code></td>
+</tr>
+<tr>
+<td><strong><code>CustomProblemDetail</code></strong></td>
+<td>Extensão tipada de <code>ProblemDetail</code> (RFC 7807) usada em
+<code>errors[]</code>, com <code>category</code>, <code>code</code>,
+<code>target</code> e extensões planas na raiz</td>
+</tr>
+<tr>
+<td><strong><code>FieldAccessProjection</code></strong></td>
+<td>Metadado opcional por campo enviado em <code>_fieldAccess</code>
+indicando visibilidade, escrita ou mascaramento condicional naquele
+registro</td>
+</tr>
+<tr>
+<td><strong><code>RestApiResource&lt;T&gt;</code></strong></td>
+<td>Wrapper com <code>@JsonUnwrapped</code> que injeta
+<code>_links</code> diretamente no topo de cada item de uma coleção
+HATEOAS</td>
+</tr>
+<tr>
+<td><strong><code>ResourceOperationFailure</code></strong></td>
+<td>Contrato público imutável de falha funcional (<code>kind</code>,
+<code>code</code>, <code>message</code>, <code>target</code>) que deriva
+status HTTP e <code>ErrorCategory</code> sem vazar detalhes
+internos</td>
+</tr>
+<tr>
+<td><strong><code>target</code></strong></td>
+<td>Caminho estável do campo no DTO público ao qual um erro se refere
+(ex.: <code>"registration"</code>), usado pelo formulário para destacar
+o campo exato</td>
+</tr>
+<tr>
+<td><strong><code>traceId</code></strong></td>
+<td>Identificador de correlação injetado automaticamente em
+<code>CustomProblemDetail</code> a partir dos headers da requisição ou
+do MDC de logging</td>
+</tr>
+<tr>
+<td><strong>Sanitização</strong></td>
+<td>Substituição de mensagens técnicas internas (SQL, constraints, stack
+traces, causas privadas) por mensagens públicas seguras antes de
+responder ao cliente</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
 <li><a
-href="../apidocs/org/praxisplatform/uischema/rest/response/RestApiResponse.html"><code>RestApiResponse</code></a></li>
-<li><a
-href="../apidocs/org/praxisplatform/uischema/rest/exceptionhandler/GlobalExceptionHandler.html"><code>GlobalExceptionHandler</code></a></li>
-<li><a
-href="../apidocs/org/praxisplatform/uischema/rest/response/CustomProblemDetail.html"><code>CustomProblemDetail</code></a></li>
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
+<li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a></li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a></li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
+de Disponibilidade (<em>Enterprise Availability</em>)</a></li>
+<li><a href="../spec/BULK-OPERATION-LIFECYCLE.html">Especificação:
+Lifecycle Governado de Operações em Lote</a></li>
 </ul>
-</details>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

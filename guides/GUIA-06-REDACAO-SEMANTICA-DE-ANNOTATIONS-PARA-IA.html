@@ -1082,7 +1082,16 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb21-1"><a href=
 <span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">create</span><span class="op">(</span>input<span class="op">);</span></span>
 <span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Está decidido corrigir os textos genéricos na própria classe-base do
-starter. Enquanto isso não for entregue, a sobrescrita é o caminho.</p>
+starter. Enquanto isso não for entregue, a sobrescrita é o caminho —
+para a matriz completa de quais métodos sobrescrever (Níveis 1, 2 e 3),
+assinaturas exatas e as 6 armadilhas de Spring MVC/Springdoc
+(<code>@Valid</code>, <code>@RequestParam</code>,
+<code>/{id:^(?!batch$).+}</code>, <code>RestApiErrorResponse</code>,
+<code>@BulkResourceOperation</code> e surfaces <code>detail</code>
+duplicadas), consulte o <a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita e Enriquecimento de Endpoints Herdados no
+Controller</a>.</p>
 <h3 id="resourceintent"><code>@ResourceIntent</code></h3>
 <p>Use quando o método representa uma escrita parcial do próprio
 recurso, com DTO próprio e semântica própria.</p>
@@ -2032,6 +2041,11 @@ de Domínio e Grounding AI-Native</a> para entender como
 <code>@DomainLineage</code> alimentam <code>/schemas/domain</code>.</li>
 <li>Use este Guia 06 para escrever os textos que tornam esse contrato
 legível por humanos, LLMs e consumidores documentais.</li>
+<li>Use o <a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07</a> para escolher quais endpoints herdados sobrescrever no controller
+e evitar armadilhas de Spring MVC, Springdoc, <code>@UiSurface</code> e
+bulking.</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

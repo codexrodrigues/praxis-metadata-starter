@@ -567,7 +567,7 @@ public ResponseEntity<RestApiResponse<FolhaPagamentoResponseDTO>> create(
 ```
 
 Está decidido corrigir os textos genéricos na própria classe-base do starter.
-Enquanto isso não for entregue, a sobrescrita é o caminho.
+Enquanto isso não for entregue, a sobrescrita é o caminho — para a matriz completa de quais métodos sobrescrever (Níveis 1, 2 e 3), assinaturas exatas e as 6 armadilhas de Spring MVC/Springdoc (`@Valid`, `@RequestParam`, `/{id:^(?!batch$).+}`, `RestApiErrorResponse`, `@BulkResourceOperation` e surfaces `detail` duplicadas), consulte o [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md).
 
 ### `@ResourceIntent`
 
@@ -1440,3 +1440,4 @@ Para decidir quais filtros e recursos criar, use o
 - Consulte [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md) para presets, formatação e os achados do revisor.
 - Consulte o [Hub de Conceitos Fundamentais](../concepts/index.md) e [Ontologia de Domínio e Grounding AI-Native](../concepts/ai-native-domain-ontology-and-grounding.md) para entender como `@Schema`, `@DomainGovernance` e `@DomainLineage` alimentam `/schemas/domain`.
 - Use este Guia 06 para escrever os textos que tornam esse contrato legível por humanos, LLMs e consumidores documentais.
+- Use o [Guia 07](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) para escolher quais endpoints herdados sobrescrever no controller e evitar armadilhas de Spring MVC, Springdoc, `@UiSurface` e bulking.

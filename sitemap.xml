@@ -292,6 +292,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/analytics/UiAnalyticsOpenApiCustomizer.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/analytics/VerifiedAnalyticalRecipeAuthorizationFilter.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/analytics/VerifiedAnalyticalRecipeDescriptor.Builder.html</loc>
   </url>
   <url>
@@ -326,6 +329,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/analytics/class-use/UiAnalyticsOpenApiCustomizer.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/analytics/class-use/VerifiedAnalyticalRecipeAuthorizationFilter.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/analytics/class-use/VerifiedAnalyticalRecipeDescriptor.Builder.html</loc>
@@ -377,6 +383,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticalRecipeGovernanceTier.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticalRecipeKpiHint.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticalRecipeKpiThreshold.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticalRecipeParameter.html</loc>
@@ -580,6 +592,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/ResourceReference.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/ResourceRelationshipGraph.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/ResourceSchedule.html</loc>
   </url>
   <url>
@@ -589,7 +604,13 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/ResourceTimeline.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/ResourceTimelineLanes.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/ScopeDimension.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/SemanticDimension.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/StepKind.html</loc>
@@ -686,6 +707,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticalRecipeGovernanceTier.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticalRecipeKpiHint.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticalRecipeKpiThreshold.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticalRecipeParameter.html</loc>
@@ -889,6 +916,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/ResourceReference.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/ResourceRelationshipGraph.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/ResourceSchedule.html</loc>
   </url>
   <url>
@@ -898,7 +928,13 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/ResourceTimeline.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/ResourceTimelineLanes.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/ScopeDimension.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/SemanticDimension.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/StepKind.html</loc>
@@ -4513,7 +4549,13 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/RestApiResponseDistributionStatsResponse.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/RestApiResponseFlowStatsResponse.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/RestApiResponseGroupByStatsResponse.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/RestApiResponseHierarchyStatsResponse.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/RestApiResponseInferenceResponse.html</loc>
@@ -4567,7 +4609,13 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/class-use/RestApiResponseDistributionStatsResponse.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/class-use/RestApiResponseFlowStatsResponse.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/class-use/RestApiResponseGroupByStatsResponse.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/class-use/RestApiResponseHierarchyStatsResponse.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/rest/response/class-use/RestApiResponseInferenceResponse.html</loc>
@@ -5170,6 +5218,21 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/DistributionStatsResponse.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/FlowStatsLink.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/FlowStatsMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/FlowStatsNode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/FlowStatsRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/FlowStatsResponse.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/GroupByBucket.html</loc>
   </url>
   <url>
@@ -5177,6 +5240,18 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/GroupByStatsResponse.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/HierarchyStatsMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/HierarchyStatsNode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/HierarchyStatsRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/HierarchyStatsResponse.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/InferenceStatsRequest.html</loc>
@@ -5248,6 +5323,21 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/DistributionStatsResponse.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/FlowStatsLink.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/FlowStatsMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/FlowStatsNode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/FlowStatsRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/FlowStatsResponse.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/GroupByBucket.html</loc>
   </url>
   <url>
@@ -5255,6 +5345,18 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/GroupByStatsResponse.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/HierarchyStatsMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/HierarchyStatsNode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/HierarchyStatsRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/HierarchyStatsResponse.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/dto/class-use/InferenceStatsRequest.html</loc>
@@ -5317,6 +5419,24 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/ResolvedStatsMetric.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsDisclosureControlSupport.HierarchyNodeSdcInput.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsDisclosureControlSupport.HierarchySdcOutcome.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsDisclosureControlSupport.MultiDimCellSdcInput.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsDisclosureControlSupport.SdcTotals.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsDisclosureControlSupport.SuppressionCandidate1D.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsDisclosureControlSupport.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/StatsQueryExecutor.html</loc>
   </url>
   <url>
@@ -5324,6 +5444,24 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/ResolvedStatsMetric.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsDisclosureControlSupport.HierarchyNodeSdcInput.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsDisclosureControlSupport.HierarchySdcOutcome.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsDisclosureControlSupport.MultiDimCellSdcInput.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsDisclosureControlSupport.SdcTotals.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsDisclosureControlSupport.SuppressionCandidate1D.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsDisclosureControlSupport.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/service/class-use/StatsQueryExecutor.html</loc>
@@ -5798,6 +5936,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/guides/OPTION-SOURCE-PROVIDER-SPI.html</loc>

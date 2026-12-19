@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Semantic Metadata Authoring</title>
+  <title>Autoria de Metadados Semânticos (*Semantic Metadata Authoring*)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Use este guia quando um host precisa acelerar metadata de DTOs sem transformar a IA em geradora de texto de dominio plausivel.">
+  <meta name="description" content="Este guia ensina como acelerar a autoria de metadados em DTOs — usando presets de apresentação (UISchemaPreset), presets de governança...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/SEMANTIC-METADATA-AUTHORING.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Semantic Metadata Authoring">
-  <meta property="og:description" content="Use este guia quando um host precisa acelerar metadata de DTOs sem transformar a IA em geradora de texto de dominio plausivel.">
+  <meta property="og:title" content="Autoria de Metadados Semânticos (*Semantic Metadata Authoring*)">
+  <meta property="og:description" content="Este guia ensina como acelerar a autoria de metadados em DTOs — usando presets de apresentação (UISchemaPreset), presets de governança...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/SEMANTIC-METADATA-AUTHORING.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Semantic Metadata Authoring">
-  <meta name="twitter:description" content="Use este guia quando um host precisa acelerar metadata de DTOs sem transformar a IA em geradora de texto de dominio plausivel.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Semantic Metadata Authoring", "description": "Use este guia quando um host precisa acelerar metadata de DTOs sem transformar a IA em geradora de texto de dominio plausivel.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/SEMANTIC-METADATA-AUTHORING.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Autoria de Metadados Semânticos (*Semantic Metadata Authoring*)">
+  <meta name="twitter:description" content="Este guia ensina como acelerar a autoria de metadados em DTOs — usando presets de apresentação (UISchemaPreset), presets de governança...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Autoria de Metadados Semânticos (*Semantic Metadata Authoring*)", "description": "Este guia ensina como acelerar a autoria de metadados em DTOs — usando presets de apresentação (UISchemaPreset), presets de governança...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/SEMANTIC-METADATA-AUTHORING.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -350,136 +350,909 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Semantic Metadata Authoring</h1>
+<h1 class="title">Autoria de Metadados Semânticos (*Semantic Metadata
+Authoring*)</h1>
 </header>
-<h1 id="semantic-metadata-authoring">Semantic Metadata Authoring</h1>
-<p>Use este guia quando um host precisa acelerar metadata de DTOs sem
-transformar a IA em geradora de texto de dominio plausivel.</p>
-<h2 id="fronteiras">Fronteiras</h2>
+<h1
+id="autoria-de-metadados-semânticos-semantic-metadata-authoring">Autoria
+de Metadados Semânticos (<em>Semantic Metadata Authoring</em>)</h1>
+<p>Este guia ensina como acelerar a autoria de metadados em DTOs —
+usando presets de apresentação (<code>UISchemaPreset</code>), presets de
+governança (<code>DomainGovernancePreset</code>), linhagem semântica
+(<code>@DomainLineage</code>), opções tipadas
+(<code>PraxisUiOptionEnum</code>), microvisualizações
+(<code>@MicroVisualization</code>) e o trio de revisão estática
+(<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code> e
+<code>XUiFieldSchemaRegistry</code>) — <strong>sem transformar a IA em
+geradora de texto de domínio plausível</strong> nem enfraquecer regras
+LGPD.</p>
+<p>O foco aqui é <strong>como combinar apresentações, governança,
+linhagem e revisão automatizada em DTOs corporativos</strong>. Para
+assuntos vizinhos, consulte os guias irmãos:</p>
 <ul>
-<li><code>@Schema(description = ...)</code> descreve o significado de
-negocio do campo.</li>
-<li><code>@UISchema</code> descreve apresentacao, controles, layout e
-comportamento de UI.</li>
-<li><code>@DomainGovernance</code> descreve classificacao
-(<code>preset</code>, <code>kind</code>, <code>classification</code>,
-<code>dataCategory</code>, <code>complianceTags</code>,
-<code>reason</code>, <code>confidence</code>), elegibilidade de
-exportacao (<code>exportable</code>) e uso por IA
-(<code>@AiUsagePolicy</code>), sendo publicado em
-<code>x-domain-governance</code> e no <code>/schemas/domain</code>.
-Suporta
-<code>@Target({ElementType.FIELD, ElementType.METHOD, ElementType.TYPE, ElementType.ANNOTATION_TYPE})</code>,
-permitindo heranca monotônica da classe/interface para os campos. (Nota:
-metadados organizacionais como <code>owner</code>, <code>steward</code>
-e <code>retentionPolicy</code> pertencem a
-<code>GovernanceSummary</code> de <code>/schemas/domain</code> e a
-<code>DomainRuleDefinition</code> no <code>praxis-config-starter</code>,
-nao sendo atributos da annotation <code>@DomainGovernance</code>).</li>
-<li><code>@DomainLineage</code> descreve a linhagem semantica
-deterministica (<code>attributeId</code>, <code>sourceClass</code>,
-<code>sourcePaths</code>, <code>sourceResourceKey</code>,
-<code>transformation</code>) de um atributo projetado em DTO a partir de
-uma Entidade JPA ou classe ancestral, publicada em
-<code>x-domain-governance.lineage</code> e validada para impedir que o
-DTO enfraqueca a governanca da origem
-(<code>lineage-governance-weakened</code>). Em DTOs,
-<code>@DomainLineage</code> complementa (e nao substitui) a declaracao
-de <code>@DomainGovernance</code>.</li>
-<li><code>LegalTreatmentPurpose</code> (<code>legalPurpose</code> e
-<code>legalBasisRef</code> em <code>@UiSurface</code> e
-<code>@WorkflowAction</code>) declara a finalidade e a base legal LGPD
-de cada superficie de visualizacao ou comando de negocio.</li>
-<li><code>@UISchema(preset = ...)</code> reduz repeticao visual, mas nao
-escreve descricao de dominio.</li>
+<li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
+06 — Redação Semântica de Anotações para IA</a> — como redigir
+<code>@Schema(description = ...)</code> e <code>@UISchema</code> com
+semântica real de negócio;</li>
+<li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations
+Tipadas <code>x-ui</code></a> — <code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>,
+<code>@UiWhen</code> e meta-anotações compostas;</li>
+<li><a href="DOMAIN-CATALOG-ONTOLOGY.html">Ontologia do Catálogo de
+Domínio (<code>/schemas/domain</code>)</a> — como
+<code>x-domain-governance</code> e <code>@DomainLineage</code> alimentam
+o catálogo semântico;</li>
+<li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
+e Curadoria Executiva</a> — <code>@ResourceIdentity</code>,
+<code>@QuickViewField</code>, <code>@TableView</code> e projeções
+executivas;</li>
+<li><a href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
+Sources</a> — <code>EntityLookupDescriptor</code> e
+<code>OptionSourceDescriptor</code>.</li>
 </ul>
-<h2 id="presets">Presets</h2>
-<p>Presets canonicos disponiveis:</p>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender por que scripts de preenchimento automático e DTOs
+repetitivos quebram a governança</td>
+<td><a
+href="#1-o-problema-dtos-repetitivos-governança-inconsistente-e-ia-inventando-significado">1.
+O problema: DTOs repetitivos, governança inconsistente e IA inventando
+significado</a></td>
+</tr>
+<tr>
+<td>Guardar os princípios antes de anotar seus DTOs</td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
+</tr>
+<tr>
+<td>Ver o contraste entre um DTO sem governança e um DTO corporativo
+validado em tempo real</td>
+<td><a
+href="#3-antes-e-depois-dto-improvisado-vs-autoria-semântica-validada">3.
+Antes e depois: DTO improvisado vs. autoria semântica validada</a></td>
+</tr>
+<tr>
+<td>Consultar fronteiras, os 18 <code>UISchemaPreset</code>, os 10
+<code>DomainGovernancePreset</code> e anotações zero-duplicação</td>
+<td><a
+href="#4-guia-prático-fronteiras-presets-e-anotações-zero-duplicação">4.
+Guia prático: fronteiras, presets e anotações zero-duplicação</a></td>
+</tr>
+<tr>
+<td>Configurar <code>@MicroVisualization</code> com precedência,
+<code>fallbackText</code> obrigatório e escala comparativa</td>
+<td><a
+href="#5-microvisualization-precedência-efetiva-fallback-obrigatório-e-escala-comparativa">5.
+<code>@MicroVisualization</code>: precedência efetiva, fallback
+obrigatório e escala comparativa</a></td>
+</tr>
+<tr>
+<td>Rodar <code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code> e
+<code>XUiFieldSchemaRegistry</code> em testes</td>
+<td><a href="#6-validação-automatizada-o-trio-de-gates-estáticos">6.
+Validação automatizada: o trio de gates estáticos</a></td>
+</tr>
+<tr>
+<td>Escolher entre preset, anotação tipada, meta-anotação composta,
+<code>extraProperties</code> e <code>@DomainLineage</code></td>
+<td><a href="#7-quando-usar-vs-quando-não-usar">7. Quando usar
+vs. quando não usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR de DTOs antes do merge</td>
+<td><a href="#8-lista-de-verificação-para-revisão">8. Lista de
+verificação para revisão</a></td>
+</tr>
+</tbody>
+</table>
+<p>Os termos em inglês usados neste guia estão explicados no <a
+href="#9-glossário">Glossário</a>.</p>
+<hr />
+<h2
+id="o-problema-dtos-repetitivos-governança-inconsistente-e-ia-inventando-significado">1.
+O problema: DTOs repetitivos, governança inconsistente e IA inventando
+significado</h2>
+<p>Imagine um time construindo 15 recursos de RH e orçamento em Spring
+Boot: unidades orçamentárias, colaboradores, contratos, afastamentos e
+metas de SLA. Cada <code>ResponseDTO</code> tem códigos únicos, CPF do
+responsável, status com cor e ícone, ano de exercício, competência
+mensal e uma barra de meta percentual.</p>
+<p>Sem presets canônicos nem gates estáticos de revisão, quatro
+problemas se instalam rapidamente no projeto:</p>
+<ol type="1">
+<li><strong>Repetição manual e deriva visual:</strong> cada
+desenvolvedor repete à mão <code>controlType</code>, <code>icon</code>,
+<code>numericFormat</code>, <code>complianceTags</code>,
+<code>exportable</code> e <code>aiUsage</code> em dezenas de campos — e
+dois campos de CPF em recursos diferentes acabam com máscaras e
+políticas LGPD divergentes.</li>
+<li><strong>Descrições geradas em lote que não dizem nada:</strong> para
+“acelerar” a documentação, alguém escreve um script ou pede para uma IA
+preencher <code>@Schema(description = ...)</code> a partir do nome da
+propriedade (<code>code</code> → <code>"Código do registro"</code>). A
+UI e os agentes de IA ficam cegos quanto a regras de unicidade,
+integrações e impacto de negócio.</li>
+<li><strong>Enfraquecimento silencioso de governança LGPD:</strong> a
+entidade JPA marca <code>responsibleCpf</code> como confidencial e não
+exportável, mas o DTO projeta o campo sem <code>@DomainGovernance</code>
+(ou como <code>PUBLIC</code>), vazando dado pessoal em
+<code>/export</code>, analytics ou prompts de IA.</li>
+<li><strong>Expressões e chaves <code>x-ui</code> quebradas só
+descobertas em produção:</strong> um erro de digitação em
+<code>valueExpr = "row.percentualAtendmento"</code> ou uma chave
+inventada em <code>extraProperties</code> passa pela compilação Java e
+só falha quando o Angular tenta renderizar a tabela.</li>
+</ol>
+<h3 id="o-que-muda-com-a-autoria-semântica-do-praxis-metadata-starter">O
+que muda com a autoria semântica do
+<code>praxis-metadata-starter</code></h3>
+<p>O starter separa o que é <strong>padrão reutilizável</strong> do que
+exige <strong>decisão humana de domínio</strong>:</p>
 <ul>
-<li><code>ENTERPRISE_ID</code></li>
-<li><code>ENTERPRISE_CODE</code></li>
-<li><code>ENTERPRISE_NAME</code></li>
-<li><code>ENTERPRISE_STATUS</code></li>
-<li><code>DATE_RANGE</code></li>
-<li><code>MONETARY_AMOUNT</code></li>
-<li><code>BOOLEAN_FLAG</code></li>
-<li><code>LEGAL_DOCUMENT_REFERENCE</code></li>
-<li><code>TENANT_LABEL</code></li>
-<li><code>AUDIT_TIMESTAMP</code></li>
-<li><code>CPF_CNPJ</code></li>
-<li><code>EMAIL_CONTACT</code></li>
-<li><code>PHONE_CONTACT</code></li>
-<li><code>INTEGER_COUNTER</code></li>
-<li><code>PERCENTAGE_RATE</code></li>
-<li><code>LOCAL_DATE</code> (<code>DATE</code> +
-<code>DATE_PICKER</code>, ícone <code>"calendar_today"</code>)</li>
-<li><code>LOCAL_DATE_TIME</code> (<code>DATE</code> +
-<code>DATE_TIME_PICKER</code>, ícone <code>"schedule"</code>)</li>
-<li><code>ENTITY_LOOKUP</code> (<code>NUMBER</code> +
-<code>ENTITY_LOOKUP</code>, <code>valueField = "id"</code>,
-<code>displayField = "label"</code>, ícone <code>"link"</code>)</li>
+<li><strong>Presets (<code>UISchemaPreset</code> e
+<code>DomainGovernancePreset</code>) e meta-anotações compostas</strong>
+eliminam o boilerplate visual e de LGPD, mantendo 100% da semântica
+publicada em <code>x-ui</code> e <code>x-domain-governance</code>.</li>
+<li><strong><code>@DomainLineage</code></strong> vincula o campo do DTO
+à propriedade autoritativa da entidade, bloqueando automaticamente
+qualquer tentativa de enfraquecer a classificação da origem
+(<code>lineage-governance-weakened</code>).</li>
+<li><strong><code>PraxisUiOptionEnum</code></strong> unifica
+<code>value</code>, <code>label</code>, <code>icon</code>,
+<code>tone</code> e elegibilidade de lookup em um único enum Java.</li>
+<li><strong>O trio de gates estáticos</strong>
+(<code>SemanticMetadataReviewer</code>,
+<code>PraxisExpressionStaticValidator</code> e
+<code>XUiFieldSchemaRegistry</code>) audita qualidade editorial,
+governança, expressões e aderência ao JSON Schema canônico no build —
+<strong>sem nunca inventar texto de negócio</strong>.</li>
 </ul>
+<h3 id="de-onde-os-metadados-saem-e-como-são-validados">De onde os
+metadados saem e como são validados</h3>
+<pre class="text"><code>Entidade JPA (@DomainGovernance) + DTO (@Schema + @UISchema + @DomainGovernance + @DomainLineage + @MicroVisualization)
+   │
+   ├── CustomOpenApiResolver ────────► x-ui + x-domain-governance (/schemas/filtered e /schemas/domain)
+   │
+   └── Trio de Gates Estáticos (JUnit / Build)
+         ├── SemanticMetadataReviewer       (editorial, LGPD, linhagem, P50, @UiWhen, QuickFilter, Controller)
+         ├── PraxisExpressionStaticValidator (sintaxe e propriedades em *Expr, @CalculationTrail e JSON Logic)
+         └── XUiFieldSchemaRegistry         (todas as chaves de topo contra x-ui-field.schema.json)
+   │
+   ▼
+Runtime Angular (@praxisui/table, @praxisui/dynamic-form) + Cockpit + Assistentes de IA</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Presets e revisão automatizada eliminam repetição e pegam
+desvios estruturais — mas o significado de domínio em
+<code>@Schema(description = ...)</code> e a classificação de governança
+sempre pertencem à autoria humana.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Antes de anotar um DTO, guarde estes quatro princípios:</p>
 <h3
-id="formatação-numérica-numericformat.auto-yearfraction-dategranularity-e-opções-tipadas-praxisuioptionenum">Formatação
-Numérica (<code>NumericFormat.AUTO</code>),
-<code>YEAR</code>/<code>FRACTION</code>, <code>DateGranularity</code> e
-Opções Tipadas (<code>PraxisUiOptionEnum</code>)</h3>
+id="regra-1-respeite-a-fronteira-entre-as-cinco-anotações-canônicas">Regra
+1: respeite a fronteira entre as cinco anotações canônicas</h3>
+<p><code>@Schema</code> explica o <strong>negócio</strong>;
+<code>@UISchema</code> (e as annotations tipadas <code>@Ui*</code>)
+define <strong>apresentação e controle</strong>;
+<code>@DomainGovernance</code> declara <strong>classificação, exportação
+e uso por IA</strong>; <code>@DomainLineage</code> rastreia
+<strong>origem semântica</strong>; e <code>LegalTreatmentPurpose</code>
+(<code>legalPurpose</code> / <code>legalBasisRef</code> em
+<code>@UiSurface</code> e <code>@WorkflowAction</code>) declara a
+<strong>finalidade e base legal LGPD</strong> de cada tela ou comando.
+Nunca misture essas responsabilidades.</p>
+<h3
+id="regra-2-use-presets-para-reduzir-repetição-nunca-para-pular-schemadescription-...">Regra
+2: use presets para reduzir repetição — nunca para pular
+<code>@Schema(description = ...)</code></h3>
+<p><code>@UISchema(preset = ...)</code> e
+<code>@DomainGovernance(preset = ...)</code> fornecem defaults
+consistentes que podem ser sobrescritos por atributos explícitos no
+mesmo campo. Contudo, nenhum preset escreve a explicação de negócio:
+usar <code>preset</code> sem <code>@Schema(description = ...)</code>
+falha no <code>SemanticMetadataReviewer</code> com
+<code>preset-without-domain-description</code>.</p>
+<h3
+id="regra-3-domainlineage-complementa-domaingovernance-em-dtos-e-nunca-pode-enfraquecer-a-origem">Regra
+3: <code>@DomainLineage</code> complementa
+<code>@DomainGovernance</code> em DTOs e nunca pode enfraquecer a
+origem</h3>
+<p>Em DTOs corporativos, <code>@DomainLineage</code> enriquece
+<code>x-domain-governance.lineage</code>, amarra o
+<code>attributeId</code> único no <code>/schemas/domain</code> e
+herda/compõe a governança da origem via
+<code>DomainSchemaGovernance.mergeOrCopy</code> — permitindo apenas
+<strong>estreitamento restritivo</strong> e reprovando qualquer
+enfraquecimento com <code>lineage-governance-weakened</code>. Ele
+complementa (e não substitui) a declaração explícita de
+<code>@DomainGovernance</code> no DTO.</p>
+<h3
+id="regra-4-passe-todo-dto-novo-ou-alterado-pelo-trio-de-gates-estáticos">Regra
+4: passe todo DTO novo ou alterado pelo trio de gates estáticos</h3>
+<p>Antes de abrir PR, valide o DTO com
+<code>SemanticMetadataReviewer</code> (incluindo
+<code>reviewStrictGovernance</code> em recursos corporativos),
+<code>PraxisExpressionStaticValidator</code> (para qualquer
+<code>*Expr</code>, <code>@CalculationTrail</code> ou condicional) e
+<code>XUiFieldSchemaRegistry.findUnknownTopLevelKeys(...)</code>
+(garantindo zero chaves inventadas em <code>x-ui</code>).</p>
+<hr />
+<h2
+id="antes-e-depois-dto-improvisado-vs.-autoria-semântica-validada">3.
+Antes e depois: DTO improvisado vs. autoria semântica validada</h2>
+<p>Compare um DTO anotado às pressas com um DTO corporativo que usa
+presets, <code>PraxisUiOptionEnum</code>, <code>@DomainLineage</code> e
+<code>@MicroVisualization</code> e passa com <strong>zero
+pendências</strong> nos três gates estáticos.</p>
+<h3
+id="antes-anti-padrão-descrição-copia-o-rótulo-dado-pessoal-sem-governança-e-opções-soltas">Antes
+(anti-padrão — descrição copia o rótulo, dado pessoal sem governança e
+opções soltas)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo — reprovado pelo SemanticMetadataReviewer</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> LegacyBudgetUnitDTO <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">)</span> <span class="co">// schema-description-copies-ui-label + preset-without-domain-description</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_CODE</span><span class="op">)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> code<span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;CPF do responsável pela unidade.&quot;</span><span class="op">)</span> <span class="co">// sensitive-field-without-governance (ERROR em modo estrito)</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;CPF do responsável&quot;</span><span class="op">)</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> responsibleCpf<span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="depois-compilável-e-validado-com-zero-issues-em-reviewstrictgovernance-praxisexpressionstaticvalidator-e-xuifieldschemaregistry">Depois
+(compilável e validado com zero issues em
+<code>reviewStrictGovernance</code>,
+<code>PraxisExpressionStaticValidator</code> e
+<code>XUiFieldSchemaRegistry</code>)</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">budget</span><span class="op">.</span><span class="im">unit</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">extensions</span><span class="op">.</span><span class="im">ExtensionProperty</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">DateGranularity</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">NumericFormat</span><span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernance</span><span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernancePreset</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainLineage</span><span class="op">;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainLineageTransformation</span><span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">MicroVisualization</span><span class="op">;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">MicroVisualizationKind</span><span class="op">;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchemaPreset</span><span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">option</span><span class="op">.</span><span class="im">PraxisUiOptionEnum</span><span class="op">;</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> BudgetUnitAuthoringExample <span class="op">{</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">enum</span> BudgetUnitStatus <span class="kw">implements</span> PraxisUiOptionEnum <span class="op">{</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        <span class="fu">DRAFT</span><span class="op">(</span><span class="st">&quot;Rascunho&quot;</span><span class="op">,</span> <span class="st">&quot;edit_note&quot;</span><span class="op">,</span> QuickFilterTone<span class="op">.</span><span class="fu">NEUTRAL</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="kw">true</span><span class="op">),</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>        <span class="bu">ACTIVE</span><span class="op">(</span><span class="st">&quot;Ativa&quot;</span><span class="op">,</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">false</span><span class="op">),</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="fu">SUSPENDED</span><span class="op">(</span><span class="st">&quot;Suspensa&quot;</span><span class="op">,</span> <span class="st">&quot;pause_circle&quot;</span><span class="op">,</span> QuickFilterTone<span class="op">.</span><span class="fu">WARNING</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="kw">false</span><span class="op">);</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="bu">String</span> label<span class="op">;</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="bu">String</span> icon<span class="op">;</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> QuickFilterTone tone<span class="op">;</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="dt">boolean</span> selectableInLookup<span class="op">;</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="dt">boolean</span> workflowInitial<span class="op">;</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        <span class="fu">BudgetUnitStatus</span><span class="op">(</span><span class="bu">String</span> label<span class="op">,</span> <span class="bu">String</span> icon<span class="op">,</span> QuickFilterTone tone<span class="op">,</span> <span class="dt">boolean</span> selectableInLookup<span class="op">,</span> <span class="dt">boolean</span> workflowInitial<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">label</span> <span class="op">=</span> label<span class="op">;</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">icon</span> <span class="op">=</span> icon<span class="op">;</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">tone</span> <span class="op">=</span> tone<span class="op">;</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">selectableInLookup</span> <span class="op">=</span> selectableInLookup<span class="op">;</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">workflowInitial</span> <span class="op">=</span> workflowInitial<span class="op">;</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="bu">String</span> <span class="fu">label</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> label<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="bu">String</span> <span class="fu">icon</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> icon<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> QuickFilterTone <span class="fu">tone</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> tone<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">selectableInLookup</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> selectableInLookup<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">workflowInitial</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> workflowInitial<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="kw">class</span> BudgetUnitEntity <span class="op">{</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">LGPD_PERSONAL_ID</span><span class="op">,</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Documento fiscal do gestor responsável pela unidade orçamentária.&quot;</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> responsibleCpf<span class="op">;</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getResponsibleCpf</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> responsibleCpf<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="kw">class</span> BudgetUnitResponseDTO <span class="op">{</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Código operacional único utilizado para identificar a unidade orçamentária nas integrações financeiras.&quot;</span><span class="op">)</span></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_CODE</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">INTERNAL_OPERATIONAL</span><span class="op">,</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Identificador operacional interno da unidade orçamentária.&quot;</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> code<span class="op">;</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Cadastro de Pessoa Física do gestor legalmente responsável pela execução orçamentária da unidade.&quot;</span><span class="op">)</span></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;CPF do gestor&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">CPF_CNPJ</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">LGPD_PERSONAL_ID</span><span class="op">,</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Dado pessoal identificador mascarado para IA e bloqueado em exportações em massa.&quot;</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainLineage</span><span class="op">(</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>                attributeId <span class="op">=</span> <span class="st">&quot;budget.unit.responsible_cpf&quot;</span><span class="op">,</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>                sourceClass <span class="op">=</span> BudgetUnitEntity<span class="op">.</span><span class="fu">class</span><span class="op">,</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>                sourcePaths <span class="op">=</span> <span class="st">&quot;responsibleCpf&quot;</span><span class="op">,</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>                sourceResourceKey <span class="op">=</span> <span class="st">&quot;budget.units&quot;</span><span class="op">,</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>                transformation <span class="op">=</span> DomainLineageTransformation<span class="op">.</span><span class="fu">DIRECT</span></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> responsibleCpf<span class="op">;</span></span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Situação operacional vigente da unidade no ciclo orçamentário, determinando se ela aceita novos empenhos.&quot;</span><span class="op">)</span></span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> optionEnum <span class="op">=</span> BudgetUnitStatus<span class="op">.</span><span class="fu">class</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">3</span><span class="op">)</span></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">INTERNAL_OPERATIONAL</span><span class="op">,</span></span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Estado operacional de controle do fluxo orçamentário.&quot;</span></span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> BudgetUnitStatus status<span class="op">;</span></span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Ano civil de exercício financeiro ao qual o limite orçamentário da unidade está vinculado.&quot;</span><span class="op">)</span></span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Exercício&quot;</span><span class="op">,</span> numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">YEAR</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">4</span><span class="op">)</span></span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">INTERNAL_OPERATIONAL</span><span class="op">,</span></span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Ano de referência contábil sem dado pessoal.&quot;</span></span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Integer</span> fiscalYear<span class="op">;</span></span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Competência mensal de início da vigência da unidade, usada para apuração de saldos e bloqueios.&quot;</span><span class="op">)</span></span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Competência inicial&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">LOCAL_DATE</span><span class="op">,</span> defaultGranularity <span class="op">=</span> DateGranularity<span class="op">.</span><span class="fu">MONTH</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">5</span><span class="op">)</span></span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">INTERNAL_OPERATIONAL</span><span class="op">,</span></span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Data de início de vigência contábil.&quot;</span></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> LocalDate referenceMonth<span class="op">;</span></span>
+<span id="cb3-106"><a href="#cb3-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-107"><a href="#cb3-107" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Percentual de atendimento das metas de SLA da unidade no trimestre corrente, em escala de 0 a 100.&quot;</span><span class="op">)</span></span>
+<span id="cb3-108"><a href="#cb3-108" aria-hidden="true" tabindex="-1"></a>        <span class="at">@MicroVisualization</span><span class="op">(</span></span>
+<span id="cb3-109"><a href="#cb3-109" aria-hidden="true" tabindex="-1"></a>                kind <span class="op">=</span> MicroVisualizationKind<span class="op">.</span><span class="fu">BULLET</span><span class="op">,</span></span>
+<span id="cb3-110"><a href="#cb3-110" aria-hidden="true" tabindex="-1"></a>                target <span class="op">=</span> <span class="dv">90</span><span class="op">,</span></span>
+<span id="cb3-111"><a href="#cb3-111" aria-hidden="true" tabindex="-1"></a>                valueExpr <span class="op">=</span> <span class="st">&quot;row.slaAttendanceRate&quot;</span><span class="op">,</span></span>
+<span id="cb3-112"><a href="#cb3-112" aria-hidden="true" tabindex="-1"></a>                valueSuffix <span class="op">=</span> <span class="st">&quot;%&quot;</span><span class="op">,</span></span>
+<span id="cb3-113"><a href="#cb3-113" aria-hidden="true" tabindex="-1"></a>                fallbackText <span class="op">=</span> <span class="st">&quot;Meta trimestral de atendimento SLA: 90%&quot;</span></span>
+<span id="cb3-114"><a href="#cb3-114" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-115"><a href="#cb3-115" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb3-116"><a href="#cb3-116" aria-hidden="true" tabindex="-1"></a>                label <span class="op">=</span> <span class="st">&quot;Atendimento SLA&quot;</span><span class="op">,</span></span>
+<span id="cb3-117"><a href="#cb3-117" aria-hidden="true" tabindex="-1"></a>                order <span class="op">=</span> <span class="dv">6</span><span class="op">,</span></span>
+<span id="cb3-118"><a href="#cb3-118" aria-hidden="true" tabindex="-1"></a>                extraProperties <span class="op">=</span> <span class="at">@ExtensionProperty</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;presentation.visualization.tone&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;warning&quot;</span><span class="op">)</span></span>
+<span id="cb3-119"><a href="#cb3-119" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-120"><a href="#cb3-120" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb3-121"><a href="#cb3-121" aria-hidden="true" tabindex="-1"></a>                preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">INTERNAL_OPERATIONAL</span><span class="op">,</span></span>
+<span id="cb3-122"><a href="#cb3-122" aria-hidden="true" tabindex="-1"></a>                reason <span class="op">=</span> <span class="st">&quot;Indicador agregado de desempenho operacional da unidade.&quot;</span></span>
+<span id="cb3-123"><a href="#cb3-123" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb3-124"><a href="#cb3-124" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Double</span> slaAttendanceRate<span class="op">;</span></span>
+<span id="cb3-125"><a href="#cb3-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-126"><a href="#cb3-126" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getCode</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> code<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-127"><a href="#cb3-127" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getResponsibleCpf</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> responsibleCpf<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-128"><a href="#cb3-128" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> BudgetUnitStatus <span class="fu">getStatus</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> status<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-129"><a href="#cb3-129" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Integer</span> <span class="fu">getFiscalYear</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> fiscalYear<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-130"><a href="#cb3-130" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> LocalDate <span class="fu">getReferenceMonth</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> referenceMonth<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-131"><a href="#cb3-131" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Double</span> <span class="fu">getSlaAttendanceRate</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> slaAttendanceRate<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-132"><a href="#cb3-132" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-133"><a href="#cb3-133" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="wire-json-real-emitido-pelo-customopenapiresolver">Wire-JSON
+real emitido pelo <code>CustomOpenApiResolver</code></h3>
+<p>Para o campo <code>code</code>, o preset
+<code>UISchemaPreset.ENTERPRISE_CODE</code> publica
+<code>x-ui.presentationPreset = "enterprise-code"</code> e o bloco
+<code>x-ui.presentation</code>, preservando integralmente a descrição
+humana em <code>description</code>:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;name&quot;</span><span class="fu">:</span> <span class="st">&quot;code&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Código&quot;</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;text&quot;</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;controlType&quot;</span><span class="fu">:</span> <span class="st">&quot;input&quot;</span><span class="fu">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;order&quot;</span><span class="fu">:</span> <span class="st">&quot;1&quot;</span><span class="fu">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;tag&quot;</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;iconPosition&quot;</span><span class="fu">:</span> <span class="st">&quot;left&quot;</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;width&quot;</span><span class="fu">:</span> <span class="st">&quot;12rem&quot;</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;editable&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sortable&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;presentationPreset&quot;</span><span class="fu">:</span> <span class="st">&quot;enterprise-code&quot;</span><span class="fu">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;presenter&quot;</span><span class="fu">:</span> <span class="st">&quot;iconValue&quot;</span><span class="fu">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;prefix&quot;</span><span class="fu">:</span> <span class="st">&quot;#&quot;</span><span class="fu">,</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;appearance&quot;</span><span class="fu">:</span> <span class="st">&quot;soft&quot;</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Para o campo <code>slaAttendanceRate</code>,
+<code>@MicroVisualization</code> publica a base de
+<code>x-ui.presentation</code> e o override folha
+<code>presentation.visualization.tone = "warning"</code> sobrescreve
+<strong>apenas</strong> o tom sem destruir <code>kind</code>,
+<code>target</code>, <code>valueExpr</code>, <code>valueSuffix</code>
+nem <code>fallbackText</code>:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;name&quot;</span><span class="fu">:</span> <span class="st">&quot;slaAttendanceRate&quot;</span><span class="fu">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Atendimento SLA&quot;</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;number&quot;</span><span class="fu">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;controlType&quot;</span><span class="fu">:</span> <span class="st">&quot;numericTextBox&quot;</span><span class="fu">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;order&quot;</span><span class="fu">:</span> <span class="st">&quot;6&quot;</span><span class="fu">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;iconPosition&quot;</span><span class="fu">:</span> <span class="st">&quot;left&quot;</span><span class="fu">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;editable&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sortable&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valuePresentation&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;number&quot;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;presenter&quot;</span><span class="fu">:</span> <span class="st">&quot;microVisualization&quot;</span><span class="fu">,</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;visualization&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;kind&quot;</span><span class="fu">:</span> <span class="st">&quot;bullet&quot;</span><span class="fu">,</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;surface&quot;</span><span class="fu">:</span> <span class="st">&quot;table-cell&quot;</span><span class="fu">,</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;size&quot;</span><span class="fu">:</span> <span class="st">&quot;sm&quot;</span><span class="fu">,</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;valueExpr&quot;</span><span class="fu">:</span> <span class="st">&quot;row.slaAttendanceRate&quot;</span><span class="fu">,</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="fl">90.0</span><span class="fu">,</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;fallbackText&quot;</span><span class="fu">:</span> <span class="st">&quot;Meta trimestral de atendimento SLA: 90%&quot;</span><span class="fu">,</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;valueSuffix&quot;</span><span class="fu">:</span> <span class="st">&quot;%&quot;</span><span class="fu">,</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;tone&quot;</span><span class="fu">:</span> <span class="st">&quot;warning&quot;</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (DTO improvisado)</th>
+<th>Depois (DTO com presets, linhagem e gates)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Descrição de negócio (<code>@Schema</code>)</strong></td>
+<td>Copia o <code>label</code> ou usa texto genérico gerado por
+script</td>
+<td>Explica regra, unicidade, escala e impacto real</td>
+</tr>
+<tr>
+<td><strong>Governança LGPD
+(<code>@DomainGovernance</code>)</strong></td>
+<td>Ausente ou repetida manualmente com divergências</td>
+<td><code>DomainGovernancePreset</code> + <code>reason</code> explícito,
+auditado em modo estrito</td>
+</tr>
+<tr>
+<td><strong>Rastreabilidade de origem
+(<code>@DomainLineage</code>)</strong></td>
+<td>Inexistente — DTO pode enfraquecer a entidade</td>
+<td>Linhagem determinística bloqueia
+<code>lineage-governance-weakened</code></td>
+</tr>
+<tr>
+<td><strong>Opções de status
+(<code>PraxisUiOptionEnum</code>)</strong></td>
+<td>Duplicadas entre Java, <code>extraProperties</code> e Angular</td>
+<td>Enum único gera <code>x-ui.options</code> (<code>value</code>,
+<code>label</code>, <code>icon</code>, <code>tone</code>) e lookup</td>
+</tr>
+<tr>
+<td><strong>Microvisualização
+(<code>@MicroVisualization</code>)</strong></td>
+<td>JSON cru em <code>extraProperties</code> sem validação de
+expressão</td>
+<td>Tipada, com <code>fallbackText</code> obrigatório e
+<code>valueExpr</code> validada no build</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="guia-prático-fronteiras-presets-e-anotações-zero-duplicação">4.
+Guia prático: fronteiras, presets e anotações zero-duplicação</h2>
+<h3 id="fronteiras-das-cinco-anotações-canônicas">4.1 Fronteiras das
+cinco anotações canônicas</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mecanismo</th>
+<th>Responsabilidade exata</th>
+<th>Onde é publicado</th>
+<th>Observação importante</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>@Schema(description = ...)</code></strong></td>
+<td>Significado de negócio, limites, unidades e impacto do campo</td>
+<td><code>description</code> no OpenAPI /
+<code>/schemas/filtered</code></td>
+<td>Sempre de autoria humana; nunca gerado em lote a partir do
+nome/label</td>
+</tr>
+<tr>
+<td><strong><code>@UISchema</code> e <code>@Ui*</code></strong></td>
+<td>Apresentação, controle, layout, validação visual e condicionais</td>
+<td><code>x-ui</code> em <code>/schemas/filtered</code></td>
+<td>Prefira <code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code> e <code>@UiWhen</code> em vez de
+<code>extraProperties</code></td>
+</tr>
+<tr>
+<td><strong><code>@DomainGovernance</code></strong></td>
+<td>Classificação (<code>preset</code>, <code>kind</code>,
+<code>classification</code>, <code>dataCategory</code>,
+<code>complianceTags</code>, <code>reason</code>,
+<code>confidence</code>), <code>exportable</code> e
+<code>@AiUsagePolicy</code></td>
+<td><code>x-domain-governance</code> e <code>/schemas/domain</code></td>
+<td><code>@Target({TYPE, FIELD, METHOD, RECORD_COMPONENT, ANNOTATION_TYPE})</code>
+— suporta herança monotônica da classe/interface para os campos.
+Metadados organizacionais (<code>owner</code>, <code>steward</code>,
+<code>retentionPolicy</code>) pertencem a <code>GovernanceSummary</code>
+em <code>/schemas/domain</code> e a <code>DomainRuleDefinition</code> no
+<code>praxis-config-starter</code>, <strong>não</strong> a atributos de
+<code>@DomainGovernance</code></td>
+</tr>
+<tr>
+<td><strong><code>@DomainLineage</code></strong></td>
+<td>Linhagem semântica (<code>attributeId</code>,
+<code>sourceClass</code>, <code>sourcePaths</code>,
+<code>sourceResourceKey</code>, <code>transformation</code>)</td>
+<td><code>x-domain-governance.lineage</code> e
+<code>/schemas/domain</code></td>
+<td>Valida que o DTO não enfraquece a origem
+(<code>lineage-governance-weakened</code>) com limites determinísticos
+(<code>MAX_LINEAGE_DEPTH = 8</code>,
+<code>MAX_LINEAGE_SOURCES = 16</code>); aceita
+<code>sourceClass = Void.class</code> para fontes externas sem entidade
+JPA e, em DTOs, <strong>complementa</strong> (não substitui)
+<code>@DomainGovernance</code></td>
+</tr>
+<tr>
+<td><strong><code>LegalTreatmentPurpose</code></strong></td>
+<td>Finalidade (<code>legalPurpose</code>) e base legal
+(<code>legalBasisRef</code>) LGPD de superfícies e comandos</td>
+<td><code>@UiSurface</code> e <code>@WorkflowAction</code>
+(<code>/surfaces</code>, <code>/actions</code>,
+<code>/capabilities</code>)</td>
+<td>Auditado por <code>legal-basis-without-legal-purpose</code> e
+<code>legal-purpose-without-legal-basis-ref</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="os-18-presets-de-apresentação-uischemapreset">4.2 Os 18 presets
+de apresentação (<code>UISchemaPreset</code>)</h3>
+<p>Todos os valores abaixo (além da sentinela <code>NONE</code>) definem
+apresentação, controle, ícone e formatação base; <strong>qualquer
+atributo explícito em <code>@UISchema</code> sempre prevalece sobre o
+preset</strong>:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Grupo</th>
+<th>Presets disponíveis (<code>UISchemaPreset.*</code>)</th>
+<th>Observação prática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Identidade e organização</strong></td>
+<td><code>ENTERPRISE_ID</code>, <code>ENTERPRISE_CODE</code>,
+<code>ENTERPRISE_NAME</code>, <code>ENTERPRISE_STATUS</code>,
+<code>TENANT_LABEL</code>, <code>LEGAL_DOCUMENT_REFERENCE</code></td>
+<td><code>ENTERPRISE_CODE</code> publica
+<code>presenter: "iconValue"</code>, <code>prefix: "#"</code>,
+<code>appearance: "soft"</code> e ícone <code>"tag"</code>;
+<code>ENTERPRISE_ID</code> oculta na tabela
+(<code>tableHidden = true</code>); <code>TENANT_LABEL</code> marca
+<code>readOnly = true</code></td>
+</tr>
+<tr>
+<td><strong>Datas e auditoria</strong></td>
+<td><code>DATE_RANGE</code>, <code>AUDIT_TIMESTAMP</code>,
+<code>LOCAL_DATE</code>, <code>LOCAL_DATE_TIME</code></td>
+<td><code>LOCAL_DATE</code>: <code>DATE</code> +
+<code>DATE_PICKER</code>, ícone <code>"calendar_today"</code>;
+<code>LOCAL_DATE_TIME</code>: <code>DATE</code> +
+<code>DATE_TIME_PICKER</code>, ícone <code>"schedule"</code></td>
+</tr>
+<tr>
+<td><strong>Valores e contadores</strong></td>
+<td><code>MONETARY_AMOUNT</code>, <code>INTEGER_COUNTER</code>,
+<code>PERCENTAGE_RATE</code>, <code>BOOLEAN_FLAG</code></td>
+<td><code>INTEGER_COUNTER</code> força
+<code>numericFormat = "integer"</code></td>
+</tr>
+<tr>
+<td><strong>Contato e documento civil</strong></td>
+<td><code>CPF_CNPJ</code>, <code>EMAIL_CONTACT</code>,
+<code>PHONE_CONTACT</code></td>
+<td>Combine sempre com <code>@DomainGovernance(preset = ...)</code>
+adequado (LGPD)</td>
+</tr>
+<tr>
+<td><strong>Relacionamento</strong></td>
+<td><code>ENTITY_LOOKUP</code></td>
+<td><code>NUMBER</code> + <code>ENTITY_LOOKUP</code>,
+<code>valueField = "id"</code>, <code>displayField = "label"</code>,
+ícone <code>"link"</code></td>
+</tr>
+</tbody>
+</table>
+<h3
+id="os-10-presets-de-governança-domaingovernancepreset-e-meta-anotações-compostas">4.3
+Os 10 presets de governança (<code>DomainGovernancePreset</code>) e
+meta-anotações compostas</h3>
+<p>Use <code>preset = DomainGovernancePreset.*</code> em
+<code>@DomainGovernance</code> (<code>reason</code> continua recomendado
+para documentar a justificativa específica do campo). Atenção à regra
+real de sobrescrita implementada em
+<code>DomainLineageResolver.toGovernanceNode(...)</code>:</p>
 <ul>
-<li>O default de <code>@UISchema(numericFormat = ...)</code> é
-<code>NumericFormat.AUTO</code>: campos numéricos que declarem
-explicitamente <code>NumericFormat.INTEGER</code> (ou usem
-<code>INTEGER_COUNTER</code>) sempre publicam
-<code>"numericFormat": "integer"</code> em <code>x-ui</code>,
-<code>NumericFormat.YEAR</code> formata anos civis sem separador de
-milhar (e exportação <code>"0"</code>), e
-<code>NumericFormat.FRACTION</code> promove automaticamente
-<code>x-ui.valuePresentation.type = "percentage"</code>, enquanto o
-padrão <code>AUTO</code> evita emitir <code>"integer"</code>
-indevidamente em campos não-inteiros.</li>
-<li>Controles temporais suportam
-<code>@UISchema(defaultGranularity = DateGranularity.DAY | MONTH | YEAR)</code>
-em substituição a <code>extraProperties</code>.</li>
-<li>Quando um <code>enum</code> passado em
+<li><strong>Atributos diferentes do default da anotação</strong>
+sobrescrevem o preset (por exemplo, <code>complianceTags</code>,
+<code>classification</code> diferente de <code>INTERNAL</code>,
+<code>kind</code> diferente de <code>PRIVACY</code>,
+<code>dataCategory</code> diferente de <code>OPERATIONAL</code> ou
+<code>@AiUsagePolicy</code> customizado); valores iguais ao default
+preservam o preset;</li>
+<li><strong><code>exportable</code> é restritivo em presets:</strong>
+<code>exportable = false</code> restringe um preset que era
+<code>true</code> (como <code>LGPD_PERSONAL_DATA</code>), mas
+<code>exportable = true</code> (default da anotação)
+<strong>não</strong> relaxa um preset que define
+<code>exportable = false</code> (como <code>LGPD_PERSONAL_ID</code> ou
+<code>CONFIDENTIAL_FINANCIAL</code>) — para isso, declare os atributos
+sem esse preset.</li>
+</ul>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th>Preset</th>
+<th><code>kind</code></th>
+<th><code>classification</code></th>
+<th><code>dataCategory</code></th>
+<th><code>exportable</code></th>
+<th><code>aiUsage</code> (<code>visibility</code> /
+<code>training</code> / <code>ruleAuthoring</code> /
+<code>reasoning</code>)</th>
+<th><code>complianceTags</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>LGPD_PERSONAL_ID</code></strong></td>
+<td><code>PRIVACY</code></td>
+<td><code>CONFIDENTIAL</code></td>
+<td><code>PERSONAL</code></td>
+<td><code>false</code></td>
+<td><code>MASK</code> / <code>DENY</code> / <code>REVIEW_REQUIRED</code>
+/ <code>ALLOW</code></td>
+<td><code>LGPD</code>, <code>PII</code></td>
+</tr>
+<tr>
+<td><strong><code>LGPD_PERSONAL_CONTACT</code></strong></td>
+<td><code>PRIVACY</code></td>
+<td><code>CONFIDENTIAL</code></td>
+<td><code>PERSONAL</code></td>
+<td><code>true</code></td>
+<td><code>MASK</code> / <code>DENY</code> / <code>REVIEW_REQUIRED</code>
+/ <code>ALLOW</code></td>
+<td><code>LGPD</code>, <code>PII</code></td>
+</tr>
+<tr>
+<td><strong><code>LGPD_PERSONAL_DATA</code></strong></td>
+<td><code>PRIVACY</code></td>
+<td><code>CONFIDENTIAL</code></td>
+<td><code>PERSONAL</code></td>
+<td><code>true</code></td>
+<td><code>MASK</code> / <code>DENY</code> / <code>REVIEW_REQUIRED</code>
+/ <code>ALLOW</code></td>
+<td><code>LGPD</code>, <code>PII</code></td>
+</tr>
+<tr>
+<td><strong><code>LGPD_SENSITIVE_DATA</code></strong></td>
+<td><code>PRIVACY</code></td>
+<td><code>RESTRICTED</code></td>
+<td><code>SENSITIVE_PERSONAL</code></td>
+<td><code>false</code></td>
+<td><code>DENY</code> / <code>DENY</code> / <code>DENY</code> /
+<code>DENY</code></td>
+<td><code>LGPD</code>, <code>LGPD_ART_11</code>,
+<code>SENSITIVE_PII</code></td>
+</tr>
+<tr>
+<td><strong><code>CONFIDENTIAL_FINANCIAL</code></strong></td>
+<td><code>COMPLIANCE</code></td>
+<td><code>CONFIDENTIAL</code></td>
+<td><code>FINANCIAL</code></td>
+<td><code>false</code></td>
+<td><code>MASK</code> / <code>DENY</code> / <code>REVIEW_REQUIRED</code>
+/ <code>ALLOW</code></td>
+<td><code>LGPD</code>, <code>FINANCIAL_CONFIDENTIAL</code></td>
+</tr>
+<tr>
+<td><strong><code>PUBLIC_TRANSPARENCY_REMUNERATION</code></strong></td>
+<td><code>COMPLIANCE</code></td>
+<td><code>PUBLIC</code></td>
+<td><code>FINANCIAL</code></td>
+<td><code>true</code></td>
+<td><code>ALLOW</code> / <code>DENY</code> /
+<code>REVIEW_REQUIRED</code> / <code>ALLOW</code></td>
+<td><code>LAI</code>, <code>LGPD_ART_23</code>,
+<code>PUBLIC_TRANSPARENCY_REMUNERATION</code></td>
+</tr>
+<tr>
+<td><strong><code>SECURITY_CREDENTIAL</code></strong></td>
+<td><code>SECURITY</code></td>
+<td><code>RESTRICTED</code></td>
+<td><code>CREDENTIAL</code></td>
+<td><code>false</code></td>
+<td><code>DENY</code> / <code>DENY</code> / <code>DENY</code> /
+<code>DENY</code></td>
+<td><code>SECURITY</code>, <code>CREDENTIAL</code></td>
+</tr>
+<tr>
+<td><strong><code>INTERNAL_OPERATIONAL</code></strong></td>
+<td><code>COMPLIANCE</code></td>
+<td><code>INTERNAL</code></td>
+<td><code>OPERATIONAL</code></td>
+<td><code>true</code></td>
+<td><code>ALLOW</code> / <code>DENY</code> /
+<code>REVIEW_REQUIRED</code> / <code>ALLOW</code></td>
+<td><code>INTERNAL_POLICY</code></td>
+</tr>
+<tr>
+<td><strong><code>CONFIDENTIAL_OPERATIONAL</code></strong></td>
+<td><code>SECURITY</code></td>
+<td><code>CONFIDENTIAL</code></td>
+<td><code>OPERATIONAL</code></td>
+<td><code>true</code></td>
+<td><code>SUMMARIZE_ONLY</code> / <code>DENY</code> /
+<code>REVIEW_REQUIRED</code> / <code>REVIEW_REQUIRED</code></td>
+<td><code>INTERNAL_POLICY</code>, <code>OPERATIONAL_SECURITY</code></td>
+</tr>
+<tr>
+<td><strong><code>LEGAL_COMPLIANCE</code></strong></td>
+<td><code>COMPLIANCE</code></td>
+<td><code>INTERNAL</code></td>
+<td><code>LEGAL</code></td>
+<td><code>true</code></td>
+<td><code>ALLOW</code> / <code>DENY</code> /
+<code>REVIEW_REQUIRED</code> / <code>ALLOW</code></td>
+<td><code>COMPLIANCE</code>, <code>INTERNAL_POLICY</code>,
+<code>REGULATORY</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Meta-anotações compostas:</strong> <code>@UISchema</code>,
+<code>@UiFormat</code>, <code>@UiRange</code>,
+<code>@UiPresentation</code>, <code>@UiDateRange</code>,
+<code>@UiInlineOverlay</code>, <code>@UiWhen</code>,
+<code>@DomainGovernance</code>, <code>@DomainLineage</code> e
+<code>@MicroVisualization</code> suportam
+<code>@Target(ElementType.ANNOTATION_TYPE)</code>. Isso permite criar
+meta-anotações reutilizáveis do seu domínio (ex.:
+<code>@CpfField</code>, <code>@CurrencyBrlField</code>), resolvidas
+automaticamente por <code>ResolverUtils</code> — veja exemplos
+compiláveis no <a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de
+Annotations Tipadas <code>x-ui</code></a>.</p>
+<h3
+id="formatação-numérica-numericformat-dategranularity-e-praxisuioptionenum">4.4
+Formatação numérica (<code>NumericFormat</code>),
+<code>DateGranularity</code> e <code>PraxisUiOptionEnum</code></h3>
+<ul>
+<li><strong><code>NumericFormat</code> (<code>AUTO</code> como
+padrão):</strong>
+<ul>
+<li><code>NumericFormat.AUTO</code> evita emitir <code>"integer"</code>
+indevidamente em campos decimais ou não-inteiros;</li>
+<li><code>NumericFormat.INTEGER</code> (ou
+<code>UISchemaPreset.INTEGER_COUNTER</code>) publica
+<code>"numericFormat": "integer"</code> em <code>x-ui</code>;</li>
+<li><code>NumericFormat.YEAR</code> formata anos civis sem separador de
+milhar — publicando
+<code>x-ui.valuePresentation = { "type": "number", "number": { "useGrouping": false, "defaultPrecision": 0 } }</code>
+(e formato <code>"0"</code> em exportações);</li>
+<li><code>NumericFormat.FRACTION</code> promove automaticamente
+<code>x-ui.valuePresentation.type = "percentage"</code>.</li>
+</ul></li>
+<li><strong><code>DateGranularity</code> (<code>DAY</code>,
+<code>MONTH</code>, <code>YEAR</code>, com <code>AUTO</code> como
+sentinela):</strong> em controles temporais (<code>date</code>,
+<code>dateRange</code>, <code>inlineDate</code>,
+<code>inlineDateRange</code>), declare
+<code>@UISchema(defaultGranularity = DateGranularity.MONTH)</code> em
+vez de usar <code>extraProperties</code> (preservando payload ISO
+<code>YYYY-MM-DD</code>).</li>
+<li><strong>Opções tipadas (<code>PraxisUiOptionEnum</code>):</strong>
+quando um <code>enum</code> passado em
 <code>@UISchema(optionEnum = MeuEnum.class)</code> implementa
-<code>PraxisUiOptionEnum</code>, o starter publica <code>value</code>,
-<code>label</code>, <code>icon</code> e <code>tone</code> em
-<code>x-ui.options</code> no formato canônico de <code>@UiOption</code>
-(e campos escalares com <code>controlType = AUTO</code>, sem
-<code>endpoint</code>/<code>optionSource</code>, são promovidos
-automaticamente para <code>select</code>), e
-<code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code> detecta
-automaticamente esse campo (ou <code>@ResourceState</code>) para
-preencher <code>status</code>, <code>statusLabels</code> e
-<code>selectionPolicy</code> (<code>selectableInLookup()</code>).</li>
-</ul>
-<h3
-id="anotações-estruturais-zero-duplicação-table-form-state-workflow-calculo-contexto">Anotações
-Estruturais Zero-Duplicação (<code>Table</code>, <code>Form</code>,
-<code>State</code>, <code>Workflow</code>, <code>Calculo</code>,
-<code>Contexto</code>)</h3>
+<code>PraxisUiOptionEnum</code> (<code>value()</code>,
+<code>label()</code>, <code>icon()</code>, <code>tone()</code>,
+<code>selectableInLookup()</code>, <code>workflowInitial()</code>):
 <ul>
-<li><strong>Projeção Tabular (<code>@TableView</code>):</strong> declara
+<li>o starter publica <code>value</code>, <code>label</code>,
+<code>icon</code> (quando não vazio) e <code>tone</code> em
+<code>x-ui.options</code> no formato canônico de
+<code>@UiOption</code>;</li>
+<li>campos escalares com <code>controlType = AUTO</code> (sem
+<code>endpoint</code> nem <code>optionSource</code>) são promovidos
+automaticamente para <code>select</code>;</li>
+<li><code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code>
+detecta automaticamente esse campo (ou <code>@ResourceState</code>) para
+preencher <code>status</code>, <code>statusLabels</code> e
+<code>selectionPolicy</code> com base em
+<code>selectableInLookup()</code>.</li>
+</ul></li>
+</ul>
+<h3 id="anotações-estruturais-zero-duplicação">4.5 Anotações estruturais
+zero-duplicação</h3>
+<ul>
+<li><strong>Projeção tabular (<code>@TableView</code>):</strong> declara
 <code>columns</code>, <code>pinnedStart</code> e <code>pinnedEnd</code>
-no <code>ResponseDTO</code>, ocultando automaticamente
-(<code>tableHidden = true</code>) todas as demais propriedades e
-atribuindo <code>tableOrder</code>/<code>pinned</code>.</li>
-<li><strong>Layout, Condicionais &amp; Visibilidade de Formulário
-(<code>@FormLayout</code> / <code>@FormLayoutSection</code> /
-<code>@FormLayoutStep</code>, <code>@UiFormLayout</code>,
-<code>@UiSection</code>, <code>@UiWhen</code>,
-<code>@UISchema</code>):</strong> <code>@FormLayout</code> (incluindo
+no <code>ResponseDTO</code>, marcando automaticamente
+<code>tableHidden = true</code> nas demais propriedades e atribuindo
+<code>tableOrder</code>/<code>pinned</code>.</li>
+<li><strong>Layout, condicionais e visibilidade de formulário:</strong>
+<code>@FormLayout</code> / <code>@FormLayoutSection</code> /
+<code>@FormLayoutStep</code> (incluindo
 <code>FormLayoutMode.AUTO</code>, <code>stepperReviewStep</code>,
-<code>draftPersistence</code> e flags de exibição por modo) organiza
-seções e etapas em <code>x-ui.formLayout</code>; <code>@UiWhen</code> /
+<code>draftPersistence</code> e flags de exibição por modo),
+<code>@UiFormLayout</code> e <code>@UiSection</code> organizam
+<code>x-ui.formLayout</code>; <code>@UiWhen</code> /
 <code>@UiCondition</code> declara condicionais tipadas
 (<code>DISPLAY</code>, <code>REQUIRED</code>, <code>READ_ONLY</code>) em
-compilação sem duplicar JSON Logic em <code>@UISchema</code>; e
-<code>@UISchema</code> aceita <code>colSpan</code> (<code>1..12</code>),
-<code>sortPath</code> (servidor-only) e atributos condicionais legados
-como <em>escape hatch</em> para expressões complexas.</li>
-<li><strong>Ciclo de Vida, Draft, Contexto e Visões Temporais:</strong>
-<code>@ResourceState</code> identifica o campo de estado e
-<code>initialStates</code>/<code>putMutableStates</code>;
+tempo de compilação sem JSON Logic cru; <code>@UISchema</code> aceita
+<code>colSpan</code> (<code>1..12</code>), <code>sortPath</code>
+(somente servidor) e atributos condicionais legados como <em>escape
+hatch</em> para expressões complexas.</li>
+<li><strong>Ciclo de vida, rascunho, contexto e visões
+temporais:</strong> <code>@ResourceState</code> identifica o campo de
+estado (<code>initialStates</code>/<code>putMutableStates</code>);
 <code>@DraftCleared</code> zera campos protegidos/únicos automaticamente
 em <code>duplicate-draft</code> (<code>x-ui.draftCleared = true</code>);
 <code>@ContextScopeBinding</code> vincula campo ou recurso a
@@ -487,9 +1260,9 @@ em <code>duplicate-draft</code> (<code>x-ui.draftCleared = true</code>);
 <code>@ResourceProgression</code>, <code>@ResourceTimeline</code> e
 <code>@ResourceSchedule</code> publicam <code>x-ui.progression</code>,
 <code>x-ui.timeline</code> e <code>x-ui.schedule</code> apenas em
-<code>schemaType=response</code>.</li>
-<li><strong>Ergonomia de Ações, Analytics, Ordenação, Bulking &amp;
-Cálculo:</strong> <code>@UiAnalytics</code> aceita nível de classe
+<code>schemaType = response</code>.</li>
+<li><strong>Ergonomia de ações, analytics, ordenação, lote e
+cálculo:</strong> <code>@UiAnalytics</code> aceita nível de classe
 (<code>ElementType.TYPE</code>, anexando a <code>/stats/group-by</code>
 ou <code>/filter</code>); <code>@BulkEditable</code> e
 <code>@DefaultSortColumn</code> aceitam getters e componentes de
@@ -500,294 +1273,491 @@ ou <code>/filter</code>); <code>@BulkEditable</code> e
 <code>@CalculationStep</code> validadas por
 <code>PraxisExpressionStaticValidator</code>.</li>
 </ul>
-<h3
-id="presets-de-governança-domaingovernancepreset-e-meta-anotações-compostas">Presets
-de Governança (<code>DomainGovernancePreset</code>) e Meta-Anotações
-Compostas</h3>
-<p>Para evitar repetição de atributos LGPD/segurança e políticas de IA
-em cada campo, <code>@DomainGovernance</code> aceita
-<code>preset = DomainGovernancePreset.*</code> (qualquer atributo
-explícito sobrescreve o preset):</p>
+<hr />
+<h2
+id="microvisualization-precedência-efetiva-fallback-obrigatório-e-escala-comparativa">5.
+<code>@MicroVisualization</code>: precedência efetiva, fallback
+obrigatório e escala comparativa</h2>
+<h3 id="precedência-efetiva-e-overrides-seguros">Precedência efetiva e
+overrides seguros</h3>
+<ol type="1">
+<li>Presets de <code>@UISchema</code> aplicam a base inicial;</li>
+<li><code>@MicroVisualization</code> publica
+<code>x-ui.presentation = { presenter: "microVisualization", visualization: { ... } }</code>
+após os presets;</li>
+<li><code>@UISchema.extraProperties</code> é aplicado <strong>por
+último</strong>.</li>
+</ol>
+<p>Prefira sempre <strong>paths folha</strong> em
+<code>extraProperties</code> — como
+<code>presentation.visualization.tone</code> — para substituir somente
+uma propriedade e preservar <code>kind</code>, <code>target</code> e
+demais atributos. Sobrescrever o objeto completo
+(<code>presentation</code> ou <code>presentation.visualization</code>)
+substitui o objeto inteiro, não faz <em>merge</em> de folhas. Metadados
+de controle, rótulo, validação e <code>options</code> permanecem
+independentes.</p>
+<h3 id="regra-fail-closed-de-fallbacktext-vs.-emptytext">Regra
+<em>fail-closed</em> de <code>fallbackText</code>
+vs. <code>emptyText</code></h3>
 <ul>
-<li><code>LGPD_PERSONAL_ID</code> (<code>PRIVACY</code>,
-<code>CONFIDENTIAL</code>, <code>PERSONAL</code>, tags
-<code>{"LGPD", "PII"}</code>, <code>exportable = false</code>,
-<code>visibility = MASK</code>)</li>
-<li><code>LGPD_PERSONAL_CONTACT</code> (<code>PRIVACY</code>,
-<code>CONFIDENTIAL</code>, <code>PERSONAL</code>, tags
-<code>{"LGPD", "PII"}</code>, <code>exportable = true</code>,
-<code>visibility = MASK</code>)</li>
-<li><code>LGPD_PERSONAL_DATA</code> (<code>PRIVACY</code>,
-<code>CONFIDENTIAL</code>, <code>PERSONAL</code>, tags
-<code>{"LGPD", "PII"}</code>, <code>exportable = true</code>,
-<code>visibility = MASK</code>)</li>
-<li><code>LGPD_SENSITIVE_DATA</code> (<code>PRIVACY</code>,
-<code>RESTRICTED</code>, <code>SENSITIVE_PERSONAL</code>, tags
-<code>{"LGPD", "LGPD_ART_11", "SENSITIVE_PII"}</code>,
-<code>exportable = false</code>, <code>visibility = DENY</code>,
-<code>trainingUse = DENY</code>, <code>ruleAuthoring = DENY</code>,
-<code>reasoningUse = DENY</code>)</li>
-<li><code>CONFIDENTIAL_FINANCIAL</code> (<code>COMPLIANCE</code>,
-<code>CONFIDENTIAL</code>, <code>FINANCIAL</code>, tags
-<code>{"LGPD", "FINANCIAL_CONFIDENTIAL"}</code>,
-<code>exportable = false</code>, <code>visibility = MASK</code>)</li>
-<li><code>PUBLIC_TRANSPARENCY_REMUNERATION</code>
-(<code>COMPLIANCE</code>, <code>PUBLIC</code>, <code>FINANCIAL</code>,
-tags
-<code>{"LAI", "LGPD_ART_23", "PUBLIC_TRANSPARENCY_REMUNERATION"}</code>,
-<code>exportable = true</code>, <code>visibility = ALLOW</code>)</li>
-<li><code>SECURITY_CREDENTIAL</code> (<code>SECURITY</code>,
-<code>RESTRICTED</code>, <code>CREDENTIAL</code>, tags
-<code>{"SECURITY", "CREDENTIAL"}</code>,
-<code>exportable = false</code>, <code>visibility = DENY</code>,
-<code>trainingUse = DENY</code>, <code>ruleAuthoring = DENY</code>,
-<code>reasoningUse = DENY</code>)</li>
-<li><code>INTERNAL_OPERATIONAL</code> (<code>COMPLIANCE</code>,
-<code>INTERNAL</code>, <code>OPERATIONAL</code>, tags
-<code>{"INTERNAL_POLICY"}</code>, <code>exportable = true</code>,
-<code>visibility = ALLOW</code>)</li>
-<li><code>CONFIDENTIAL_OPERATIONAL</code> (<code>SECURITY</code>,
-<code>CONFIDENTIAL</code>, <code>OPERATIONAL</code>, tags
-<code>{"INTERNAL_POLICY", "OPERATIONAL_SECURITY"}</code>,
-<code>exportable = true</code>,
-<code>visibility = SUMMARIZE_ONLY</code>,
-<code>reasoningUse = REVIEW_REQUIRED</code>)</li>
-<li><code>LEGAL_COMPLIANCE</code> (<code>COMPLIANCE</code>,
-<code>INTERNAL</code>, <code>LEGAL</code>, tags
-<code>{"COMPLIANCE", "INTERNAL_POLICY", "REGULATORY"}</code>,
-<code>exportable = true</code>, <code>visibility = ALLOW</code>)</li>
+<li>Quando o <code>presenter</code> efetivo é
+<code>microVisualization</code>,
+<code>presentation.visualization.fallbackText</code> <strong>ou</strong>
+<code>presentation.visualization.fallbackTextExpr</code> <strong>deve
+estar preenchido</strong> (string não vazia ou objeto JSON Logic com
+texto real do domínio para acessibilidade e indisponibilidade do
+gráfico, vindo de <code>@MicroVisualization</code> ou de
+<code>extraProperties</code> e validado após os overrides). Se ambos
+estiverem ausentes ou vazios, o <code>CustomOpenApiResolver</code> lança
+<code>IllegalArgumentException</code> impedindo publicar o schema — o
+starter nunca inventa texto de negócio. Um presenter alternativo
+explícito (como <code>chip</code>) substitui a microvisualização e não
+exige esse fallback.</li>
+<li><code>emptyText</code> / <code>emptyTextExpr</code> é o texto
+exibido quando o valor do campo é <strong>legitimamente nulo no
+domínio</strong> (por exemplo, <code>"Sem prazo"</code> em vigência
+aberta), estritamente separado de <code>fallbackText</code> e protegido
+contra vazamento em células mascaradas por autorização.</li>
 </ul>
-<p>Além disso, <code>@UISchema</code>, <code>@UiFormat</code>,
-<code>@UiRange</code>, <code>@UiPresentation</code>,
-<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>,
-<code>@UiWhen</code>, <code>@DomainGovernance</code> e
-<code>@MicroVisualization</code> suportam
-<code>@Target(ElementType.ANNOTATION_TYPE)</code>, permitindo compor
-meta-anotações reutilizáveis resolvidas por <code>ResolverUtils</code>
-(veja <a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations
-Tipadas <code>x-ui</code></a>).</p>
-<p>Exemplo:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Código operacional único utilizado para identificar a unidade organizacional nas integrações de orçamento.&quot;</span><span class="op">)</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_CODE</span><span class="op">)</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">String</span> code<span class="op">;</span></span></code></pre></div>
-<p>O schema publicado inclui
-<code>x-ui.presentationPreset = "enterprise-code"</code> e a
-apresentacao semantica de leitura/lista em
-<code>x-ui.presentation</code>, mas a descricao continua vindo do texto
-humano em <code>@Schema</code>.</p>
-<h2 id="review">Review</h2>
-<p>Use <code>SemanticMetadataReviewer</code> para produzir relatorios de
-autoria e auditoria de governanca:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewer reviewer <span class="op">=</span> <span class="kw">new</span> <span class="fu">SemanticMetadataReviewer</span><span class="op">();</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao padrao do DTO</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport report <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">review</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao com gate P50 (cruzando campos RESTRICTED/SENSITIVE_PERSONAL/CREDENTIAL contra OptionSources e StatsFieldRegistry)</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport fullReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">review</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> optionSourceDescriptors<span class="op">,</span> statsFieldRegistry<span class="op">);</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao estrita (promove public-private-context-field-without-governance e</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">// sensitive-field-without-governance de </span><span class="al">WARNING</span><span class="co"> para ERROR bloqueante)</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport strictReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewStrictGovernance</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao de contrato de ordenacao fail-closed (ResponseDTO vs Entidade)</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport sortReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewSortContract</span><span class="op">(</span>MeuDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MinhaEntidade<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao completa do Controller e dos OptionSources:</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport ctrlReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewResourceController</span><span class="op">(</span>MeuController<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MeuResponseDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> MeuFilterDTO<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport regReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewOptionSourceRegistry</span><span class="op">(</span>optionSourceRegistry<span class="op">);</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co">// Revisao de fatos (@ResourceFact) e finalidade legal LGPD (@UiSurface / @WorkflowAction)</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>SemanticMetadataReviewReport factsAndLegalReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewResourceFacts</span><span class="op">(</span>MeuControllerOuProvider<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span></code></pre></div>
-<p>O reviewer aponta:</p>
+<h3
+id="as-10-modalidades-microvisualizationkind-e-recursos-comparativos">As
+10 modalidades (<code>MicroVisualizationKind</code>) e recursos
+comparativos</h3>
+<p>O enum <code>MicroVisualizationKind</code> publica 10 modalidades
+<em>cell-safe</em>: <code>line</code>, <code>area</code>,
+<code>column</code>, <code>comparison</code>, <code>stackedBar</code>,
+<code>radial</code>, <code>harveyBall</code>, <code>bullet</code>,
+<code>delta</code> e <code>processFlow</code>.</p>
+<p>Principais atributos disponíveis diretamente em
+<code>@MicroVisualization</code> (ou via override folha em
+<code>extraProperties</code>):</p>
 <ul>
-<li><strong>Qualidade Editorial de <code>@Schema</code> e
-<code>@UISchema</code>:</strong>
+<li><strong><code>scaleScope</code>:</strong> <code>"row"</code>
+(padrão, normaliza a série por linha) ou <code>"page"</code> (sincroniza
+<code>min</code>/<code>max</code> entre todas as linhas visíveis da
+página na tabela para comparação justa de magnitude);</li>
+<li><strong><code>min</code> / <code>minExpr</code> e <code>max</code> /
+<code>maxExpr</code>:</strong> limites explícitos ou dinâmicos por linha
+(quando definidos na linha, vencem a sincronização de página);</li>
+<li><strong><code>valueSuffix</code> /
+<code>valueSuffixExpr</code>:</strong> unidade ou sufixo contextual
+(<code>"%"</code>, <code>" ms"</code>, <code>" pts"</code>) exibido nos
+HUDs sem alterar o valor numérico bruto;</li>
+<li><strong><code>target</code> / <code>targetExpr</code>,
+<code>targetLabel</code> / <code>targetLabelExpr</code>,
+<code>baseline</code> / <code>baselineExpr</code> e
+<code>pointsExpr</code>:</strong> além de <code>bullet</code>,
+<code>target</code> e <code>baseline</code> projetam linhas horizontais
+tracejadas de meta/referência nas famílias de séries (<code>line</code>,
+<code>area</code>, <code>column</code>);</li>
+<li><strong><code>segmentsExpr</code>, <code>legend</code>,
+<code>itemsExpr</code>, <code>stepLabelWidth</code>,
+<code>stepLabelLineClamp</code>, <code>thresholds</code> /
+<code>thresholdsExpr</code>:</strong> vinculam segmentos de
+<code>stackedBar</code> (com legenda compacta opcional), etapas de
+<code>processFlow</code> e faixas de limiares declarativos;</li>
+<li><strong><code>title</code> / <code>titleExpr</code>,
+<code>ariaLabel</code> / <code>ariaLabelExpr</code>,
+<code>fallbackText</code> / <code>fallbackTextExpr</code> e
+<code>emptyText</code> / <code>emptyTextExpr</code>:</strong> títulos
+contextuais, acessibilidade e estados vazios diretamente governados pelo
+servidor.</li>
+</ul>
+<blockquote>
+<p>O Angular consome esse contrato efetivo sem corrigir schemas
+inválidos com texto ou regras locais. A validação do resolver em teste
+unitário complementa (mas não substitui) a prova HTTP no host.</p>
+</blockquote>
+<hr />
+<h2 id="validação-automatizada-o-trio-de-gates-estáticos">6. Validação
+automatizada: o trio de gates estáticos</h2>
+<p>Combine sempre as três ferramentas nativas do starter nos testes do
+host:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">budget</span><span class="op">.</span><span class="im">unit</span><span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">core</span><span class="op">.</span><span class="im">converter</span><span class="op">.</span><span class="im">AnnotatedType</span><span class="op">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">core</span><span class="op">.</span><span class="im">converter</span><span class="op">.</span><span class="im">ModelConverters</span><span class="op">;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">models</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">SemanticMetadataReviewReport</span><span class="op">;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">SemanticMetadataReviewer</span><span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">authoring</span><span class="op">.</span><span class="im">XUiFieldSchemaRegistry</span><span class="op">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">CustomOpenApiResolver</span><span class="op">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">PraxisExpressionStaticValidator</span><span class="op">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Map</span><span class="op">;</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> BudgetUnitMetadataGateVerifier <span class="op">{</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">GateSummary</span><span class="op">(</span><span class="dt">int</span> reviewerIssues<span class="op">,</span> <span class="dt">int</span> expressionErrors<span class="op">,</span> <span class="dt">int</span> unknownXUiKeys<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> GateSummary <span class="fu">verify</span><span class="op">(</span><span class="bu">Class</span><span class="op">&lt;?&gt;</span> dtoClass<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 1. Governança estrita, qualidade editorial, linhagem e @UiWhen</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        SemanticMetadataReviewer reviewer <span class="op">=</span> <span class="kw">new</span> <span class="fu">SemanticMetadataReviewer</span><span class="op">();</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>        SemanticMetadataReviewReport strictReport <span class="op">=</span> reviewer<span class="op">.</span><span class="fu">reviewStrictGovernance</span><span class="op">(</span>dtoClass<span class="op">);</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 2. Validação estática de expressões (*Expr, @CalculationTrail e JSON Logic)</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>        PraxisExpressionStaticValidator exprValidator <span class="op">=</span> <span class="kw">new</span> <span class="fu">PraxisExpressionStaticValidator</span><span class="op">();</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> exprErrors <span class="op">=</span> exprValidator<span class="op">.</span><span class="fu">validateDtoClass</span><span class="op">(</span>dtoClass<span class="op">,</span> <span class="kw">true</span><span class="op">);</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>        <span class="co">// 3. Aderência de todas as chaves de topo de x-ui ao x-ui-field.schema.json oficial</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>        ModelConverters converters <span class="op">=</span> <span class="kw">new</span> <span class="fu">ModelConverters</span><span class="op">();</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>        converters<span class="op">.</span><span class="fu">addConverter</span><span class="op">(</span><span class="kw">new</span> <span class="fu">CustomOpenApiResolver</span><span class="op">(</span>io<span class="op">.</span><span class="fu">swagger</span><span class="op">.</span><span class="fu">v3</span><span class="op">.</span><span class="fu">core</span><span class="op">.</span><span class="fu">util</span><span class="op">.</span><span class="fu">Json</span><span class="op">.</span><span class="fu">mapper</span><span class="op">()));</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Schema</span><span class="op">&lt;?&gt;</span> schema <span class="op">=</span> converters<span class="op">.</span><span class="fu">readAllAsResolvedSchema</span><span class="op">(</span><span class="kw">new</span> <span class="fu">AnnotatedType</span><span class="op">(</span>dtoClass<span class="op">)).</span><span class="fu">schema</span><span class="op">;</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> unknownKeys <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>schema <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> schema<span class="op">.</span><span class="fu">getProperties</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>            <span class="cf">for</span> <span class="op">(</span><span class="bu">Schema</span><span class="op">&lt;?&gt;</span> prop <span class="op">:</span> schema<span class="op">.</span><span class="fu">getProperties</span><span class="op">().</span><span class="fu">values</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>                <span class="cf">if</span> <span class="op">(</span>prop<span class="op">.</span><span class="fu">getExtensions</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> prop<span class="op">.</span><span class="fu">getExtensions</span><span class="op">().</span><span class="fu">get</span><span class="op">(</span><span class="st">&quot;x-ui&quot;</span><span class="op">)</span> <span class="kw">instanceof</span> <span class="bu">Map</span><span class="op">&lt;?,</span> <span class="op">?&gt;</span> rawXui<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>                    <span class="at">@SuppressWarnings</span><span class="op">(</span><span class="st">&quot;unchecked&quot;</span><span class="op">)</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>                    <span class="bu">Map</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">,</span> <span class="bu">Object</span><span class="op">&gt;</span> xui <span class="op">=</span> <span class="op">(</span><span class="bu">Map</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">,</span> <span class="bu">Object</span><span class="op">&gt;)</span> rawXui<span class="op">;</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>                    unknownKeys <span class="op">+=</span> XUiFieldSchemaRegistry<span class="op">.</span><span class="fu">findUnknownTopLevelKeys</span><span class="op">(</span>xui<span class="op">).</span><span class="fu">size</span><span class="op">();</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>                <span class="op">}</span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">GateSummary</span><span class="op">(</span>strictReport<span class="op">.</span><span class="fu">issues</span><span class="op">().</span><span class="fu">size</span><span class="op">(),</span> exprErrors<span class="op">.</span><span class="fu">size</span><span class="op">(),</span> unknownKeys<span class="op">);</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="principais-métodos-de-auditoria-do-semanticmetadatareviewer">Principais
+métodos de auditoria do <code>SemanticMetadataReviewer</code></h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Método</th>
+<th>O que audita</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>review(Class&lt;?&gt; dto)</code></td>
+<td>Revisão editorial, <code>@UiWhen</code>, opções,
+<code>@TableView</code>, <code>@FormLayout</code>,
+<code>@BulkEditable</code> e governança básica do DTO</td>
+</tr>
+<tr>
+<td><code>review(Class&lt;?&gt; dto, Iterable&lt;OptionSourceDescriptor&gt; sources, StatsFieldRegistry stats)</code></td>
+<td>Inclui o <strong>gate <code>P50</code></strong>: cruza campos
+<code>RESTRICTED</code>/<code>SENSITIVE_PERSONAL</code>/<code>CREDENTIAL</code>
+contra lookups e analytics</td>
+</tr>
+<tr>
+<td><code>reviewStrictGovernance(Class&lt;?&gt; dto)</code></td>
+<td>Promove <code>public-private-context-field-without-governance</code>
+e <code>sensitive-field-without-governance</code> de
+<code>WARNING</code> para <strong><code>ERROR</code>
+bloqueante</strong></td>
+</tr>
+<tr>
+<td><code>reviewSortContract(Class&lt;?&gt; dto, Class&lt;?&gt; entity)</code></td>
+<td>Valida contrato de ordenação <em>fail-closed</em> entre
+<code>ResponseDTO</code> e Entidade</td>
+</tr>
+<tr>
+<td><code>reviewResourceController(Class&lt;?&gt; controller, Class&lt;?&gt; responseDto, Class&lt;?&gt; filterDto)</code></td>
+<td>Audita <code>@ApiResource</code>, <code>@QuickFilter</code>,
+<code>@UiSurface</code> (Quick View 360°),
+<code>@ResourceIdentity</code>, <code>@ResourceFact</code> e finalidade
+legal LGPD</td>
+</tr>
+<tr>
+<td><code>reviewOptionSourceRegistry(OptionSourceRegistry registry)</code></td>
+<td>Audita integridade dos <code>OptionSourceDescriptor</code> e
+subcontratos de <code>EntityLookupDescriptor</code></td>
+</tr>
+<tr>
+<td><code>reviewResourceFacts(Class&lt;?&gt; targetType)</code></td>
+<td>Audita <code>@ResourceFact</code> e consistência de
+<code>legalPurpose</code>/<code>legalBasisRef</code></td>
+</tr>
+</tbody>
+</table>
+<h3
+id="principais-códigos-de-diagnóstico-do-semanticmetadatareviewer">Principais
+códigos de diagnóstico do <code>SemanticMetadataReviewer</code></h3>
 <ul>
-<li><code>schema-description-missing</code></li>
-<li><code>schema-description-copies-ui-label</code></li>
-<li><code>schema-description-derived-from-field-name</code></li>
-<li><code>preset-without-domain-description</code></li>
-</ul></li>
-<li><strong>Condicionais Tipadas (<code>@UiWhen</code> /
-<code>@UiCondition</code>) e JSON Logic em
-<code>@UISchema</code>:</strong>
-<ul>
-<li><code>uiwhen-field-unknown</code>,
+<li><strong>Qualidade editorial (<code>@Schema</code> /
+<code>@UISchema</code>):</strong>
+<code>schema-description-missing</code>,
+<code>schema-description-copies-ui-label</code>,
+<code>schema-description-derived-from-field-name</code>,
+<code>preset-without-domain-description</code>,
+<code>ui-label-looks-like-sentence</code>.</li>
+<li><strong>Condicionais tipadas (<code>@UiWhen</code>) e JSON Logic em
+<code>@UISchema</code>:</strong> <code>uiwhen-field-unknown</code>,
 <code>uiwhen-value-type-incompatible</code>,
 <code>uiwhen-enum-value-unknown</code>,
 <code>uiwhen-option-value-unknown</code>,
 <code>uiwhen-operator-type-incompatible</code>,
 <code>uiwhen-operator-value-mismatch</code>,
 <code>uiwhen-self-reference</code>,
-<code>uiwhen-dependency-cycle</code></li>
-<li><code>uiwhen-legacy-conflict</code>,
+<code>uiwhen-dependency-cycle</code>,
+<code>uiwhen-legacy-conflict</code>,
 <code>uiwhen-extra-property-conflict</code>,
 <code>uiwhen-stacked-readonly-implicit-and</code>,
-<code>uiwhen-prefer-typed-annotation</code></li>
-<li><code>uischema-conditional-display-invalid</code>,
+<code>uiwhen-prefer-typed-annotation</code>,
+<code>uischema-conditional-display-invalid</code>,
 <code>uischema-conditional-required-invalid</code>,
 <code>uischema-conditional-readonly-invalid</code>,
-<code>uischema-conditional-legacy-form-prefix</code></li>
-</ul></li>
-<li><strong>Quick Filters, Opcoes Tipadas (<code>@UiOption</code> /
-<code>optionEnum</code>), Bulking, Determinacoes &amp; Calculo:</strong>
-<ul>
-<li><code>quick-filter-target-field-not-filterable</code>,
+<code>uischema-conditional-legacy-form-prefix</code>.</li>
+<li><strong>Quick Filters, opções tipadas
+(<code>@UiOption</code>/<code>optionEnum</code>), bulking e
+determinações:</strong>
+<code>quick-filter-target-field-not-filterable</code>,
 <code>quick-filter-criteria-and-filter-conflict</code>,
 <code>quick-filter-count-insufficient</code>,
 <code>quick-filter-single-field-concentration</code>,
 <code>quick-filter-label-sentence-like</code>,
-<code>quick-filter-icon-not-snake-case</code></li>
-<li><code>uischema-options-source-conflict</code>,
+<code>quick-filter-icon-not-snake-case</code>,
+<code>uischema-options-source-conflict</code>,
 <code>uischema-option-duplicate-value</code>,
 <code>uischema-option-label-blank</code>,
 <code>uischema-option-label-looks-like-sentence</code>,
 <code>uischema-option-icon-invalid</code>,
-<code>uischema-option-enum-invalid</code></li>
-<li><code>bulk-protected-field-conflicts-with-bulk-editable</code>,
-<code>bulk-editable-clear-requires-nullable-schema</code></li>
-<li><code>reactive-determination-duplicate-id</code>,
+<code>uischema-option-enum-invalid</code>,
+<code>bulk-protected-field-conflicts-with-bulk-editable</code>,
+<code>bulk-editable-clear-requires-nullable-schema</code>,
+<code>reactive-determination-duplicate-id</code>,
 <code>reactive-determination-input-field-unknown</code>,
 <code>reactive-determination-output-field-unknown</code>,
-<code>reactive-determination-scope-conflict</code></li>
-<li>Expressões SpEL / JSON Logic em
-<code>@CalculationTrail</code>/<code>@CalculationStep</code>,
-<code>@MicroVisualization</code> e na raiz de <code>x-ui</code>
-(<code>conditionalDisplay</code>, <code>conditionalRequired</code>,
-<code>conditionalReadOnly</code>) são validadas estaticamente por
-<code>PraxisExpressionStaticValidator</code>
-(<code>validateDtoClasses(...)</code> /
-<code>validateControllerSurfaces(...)</code>).</li>
-</ul></li>
-<li><strong>Governança, Sensibilidade, Linhagem
-(<code>@DomainLineage</code>) e Modo Estrito:</strong>
-<ul>
-<li><code>public-private-context-field-without-governance</code> (ERROR
-em <code>reviewStrictGovernance</code>)</li>
-<li><code>sensitive-field-without-governance</code> (ERROR em
-<code>reviewStrictGovernance</code>)</li>
-<li><code>sensitive-field-public-classification</code></li>
-<li><code>sensitive-field-allows-ai-training</code></li>
-<li><code>lineage-governance-weakened</code> (quando a governança do DTO
-é menos restritiva que a origem declarada em
-<code>@DomainLineage</code>)</li>
-<li><code>invalid-domain-lineage</code> (quando
-<code>sourceClass</code>/<code>sourcePaths</code> de
-<code>@DomainLineage</code> não podem ser resolvidos)</li>
-</ul></li>
-<li><strong>Proteção de Superfícies Analíticas e Lookups
-(<code>P50</code>):</strong>
-<ul>
-<li><code>restricted-field-in-analytics-or-option-source</code> (quando
-um campo <code>RESTRICTED</code>, <code>CREDENTIAL</code> ou
-<code>SENSITIVE_PERSONAL</code> é exposto em
-<code>StatsFieldRegistry</code> ou
-<code>OptionSourceDescriptor</code>)</li>
-</ul></li>
-<li><strong>Finalidade Legal LGPD (<code>@UiSurface</code> /
-<code>@WorkflowAction</code>) e Fatos Determinísticos
+<code>reactive-determination-scope-conflict</code>.</li>
+<li><strong>Governança, sensibilidade, linhagem e
+<code>P50</code>:</strong>
+<code>public-private-context-field-without-governance</code>,
+<code>sensitive-field-without-governance</code>,
+<code>sensitive-field-public-classification</code>,
+<code>sensitive-field-allows-ai-training</code>,
+<code>lineage-governance-weakened</code>,
+<code>invalid-domain-lineage</code>,
+<code>restricted-field-in-analytics-or-option-source</code>.</li>
+<li><strong>Finalidade legal LGPD e fatos determinísticos
 (<code>@ResourceFact</code>):</strong>
-<ul>
-<li><code>legal-basis-without-legal-purpose</code>
-(<code>legalBasisRef</code> preenchido com
-<code>legalPurpose = UNSPECIFIED</code>)</li>
-<li><code>legal-purpose-without-legal-basis-ref</code>
-(<code>legalPurpose</code> regulado como <code>LEGAL_OBLIGATION</code>
-ou <code>PUBLIC_POLICY</code> sem <code>legalBasisRef</code>)</li>
-<li><code>resource-fact-authority-invalid</code>,
+<code>legal-basis-without-legal-purpose</code>,
+<code>legal-purpose-without-legal-basis-ref</code>,
+<code>resource-fact-authority-invalid</code>,
 <code>resource-fact-evaluation-phase-invalid</code>,
 <code>resource-fact-missing-value-policy-invalid</code>,
 <code>resource-fact-scope-invalid</code>,
 <code>resource-fact-duplicate-key</code>,
 <code>resource-fact-source-field-unknown</code>,
 <code>resource-fact-label-looks-like-sentence</code>,
-<code>resource-fact-icon-not-snake-case</code></li>
-</ul></li>
+<code>resource-fact-icon-not-snake-case</code>.</li>
 </ul>
-<p>O reviewer nao gera descricoes. Ele apenas mostra onde a autoria
-humana ainda precisa decidir significado, limites, relacoes, impacto e
-governanca. Combine-o com <code>XUiFieldSchemaRegistry</code> para
-validar as chaves publicadas em <code>x-ui</code> contra o
-<code>x-ui-field.schema.json</code> empacotado no starter.</p>
-<h2 id="microvisualization-e-precedência-efetiva">MicroVisualization e
-precedência efetiva</h2>
-<p><code>@MicroVisualization</code> publica a base de
-<code>x-ui.presentation</code> após os presets de
-<code>@UISchema</code>. Overrides explícitos em
-<code>@UISchema.extraProperties</code> são aplicados por último. Prefira
-paths de folhas, como <code>presentation.visualization.tone</code>, para
-substituir somente uma propriedade e preservar <code>kind</code>,
-<code>target</code> e demais dados. Um override do objeto completo
-substitui esse objeto; não representa um merge de folhas. Metadados de
-controle, label, validação e options continuam independentes.</p>
-<p>Em campos anotados com <code>@MicroVisualization</code>, quando o
-presenter efetivo é <code>microVisualization</code>,
-<code>presentation.visualization.fallbackText</code> deve ser uma string
-não vazia, com texto do domínio legível para acessibilidade e
-indisponibilidade do gráfico. Pode vir de
-<code>@MicroVisualization(fallbackText = "...")</code> ou de
-<code>extraProperties</code>; a validação ocorre após os overrides.
-Valor ausente, vazio ou de outro tipo impede publicar esse schema. Um
-presenter alternativo explícito, como <code>chip</code>, pode substituir
-a microvisualização e não exige seu fallback. O starter não inventa
-texto de negócio.</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@MicroVisualization</span><span class="op">(</span>kind <span class="op">=</span> MicroVisualizationKind<span class="op">.</span><span class="fu">BULLET</span><span class="op">,</span> target <span class="op">=</span> <span class="dv">90</span><span class="op">,</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>        valueExpr <span class="op">=</span> <span class="st">&quot;row.percentualAtendimento&quot;</span><span class="op">,</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        fallbackText <span class="op">=</span> <span class="st">&quot;Meta de atendimento: 90%&quot;</span><span class="op">)</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>extraProperties <span class="op">=</span> <span class="at">@ExtensionProperty</span><span class="op">(</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        name <span class="op">=</span> <span class="st">&quot;presentation.visualization.tone&quot;</span><span class="op">,</span> value <span class="op">=</span> <span class="st">&quot;warning&quot;</span><span class="op">))</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Double</span> percentualAtendimento<span class="op">;</span></span></code></pre></div>
-<p>Neste exemplo, <code>row.percentualAtendimento</code> e
-<code>target = 90</code> usam a mesma escala percentual de 0 a 100.
-<code>valueExpr</code> fornece o valor da linha; sem valor estático ou
-expressão, o renderer não recebe o valor do bullet e usa o fallback.</p>
+<hr />
+<h2 id="quando-usar-vs.-quando-não-usar">7. Quando usar vs. quando não
+usar</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Situação no DTO</th>
+<th>Mecanismo recomendado</th>
+<th>O que evitar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Campo recorrente (código, CPF, moeda, data, lookup)</td>
+<td><code>UISchemaPreset.*</code> +
+<code>@Schema(description = ...)</code> humano</td>
+<td>Copiar
+<code>controlType</code>/<code>icon</code>/<code>presentation</code>
+manualmente ou omitir <code>@Schema</code></td>
+</tr>
+<tr>
+<td>Mesma combinação de <code>@UISchema</code> + <code>@UiFormat</code>
++ <code>@DomainGovernance</code> em vários DTOs</td>
+<td>Meta-anotação composta (<code>@Target(ANNOTATION_TYPE)</code>)</td>
+<td>Copiar blocos gigantes de 5 anotações por campo</td>
+</tr>
+<tr>
+<td>Classificação LGPD, sigilo financeiro ou credencial</td>
+<td><code>@DomainGovernance(preset = DomainGovernancePreset.*, reason = ...)</code></td>
+<td>Deixar campo pessoal sem governança esperando heurística de
+fallback</td>
+</tr>
+<tr>
+<td>Campo de DTO projetado ou derivado de uma Entidade JPA</td>
+<td><code>@DomainLineage</code> + <code>@DomainGovernance</code>
+explícito</td>
+<td>Confiar só em <code>@DomainLineage</code> sem
+<code>@DomainGovernance</code> no DTO ou enfraquecer a origem</td>
+</tr>
+<tr>
+<td>Ajuste pontual em uma propriedade de
+<code>@MicroVisualization</code></td>
+<td><code>@ExtensionProperty(name = "presentation.visualization.tone", ...)</code>
+(path folha)</td>
+<td>Sobrescrever o objeto inteiro
+<code>presentation.visualization</code> ou omitir
+<code>fallbackText</code></td>
+</tr>
+<tr>
+<td>Opções de enum com ícone, tom e elegibilidade de lookup</td>
+<td><code>enum implements PraxisUiOptionEnum</code> +
+<code>optionEnum = ...</code></td>
+<td>Duplicar JSON de opções em <code>extraProperties</code> e no
+Angular</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">8. Lista de verificação para
+revisão</h2>
+<p>Antes de aprovar um PR que cria ou altera DTOs de recurso:</p>
+<ol type="1">
+<li>Todo campo novo ou alterado possui
+<code>@Schema(description = ...)</code> redigido com significado real de
+negócio (zero cópia do <code>label</code>, zero script de preenchimento
+em lote)?</li>
+<li>Campos pessoais, financeiros confidenciais, sensíveis (Art. 11 LGPD)
+e credenciais declaram <code>@DomainGovernance(preset = ...)</code>
+explícito e passam em
+<code>reviewStrictGovernance(Dto.class)</code>?</li>
+<li>Campos projetados de entidades com governança usam
+<code>@DomainLineage</code> sem enfraquecer a origem
+(<code>lineage-governance-weakened</code> = 0)?</li>
+<li>Enums de domínio usados em filtros/colunas implementam
+<code>PraxisUiOptionEnum</code> com <code>label</code>,
+<code>icon</code> (<code>snake_case</code>), <code>tone</code> e
+<code>selectableInLookup()</code>?</li>
+<li>Todo <code>@MicroVisualization</code> declara
+<code>fallbackText</code> ou <code>fallbackTextExpr</code> não vazio do
+domínio (e usa <code>emptyText</code> apenas para nulos legítimos) e
+passa em
+<code>PraxisExpressionStaticValidator.validateDtoClass(Dto.class, true)</code>?</li>
+<li>Todas as chaves <code>x-ui</code> emitidas passam em
+<code>XUiFieldSchemaRegistry.findUnknownTopLevelKeys(...)</code> com
+lista vazia?</li>
+<li>Recursos com <code>StatsFieldRegistry</code> ou
+<code>OptionSourceDescriptor</code> passam no gate <code>P50</code>
+(<code>review(Dto.class, optionSources, statsRegistry)</code>) sem expor
+campos
+<code>RESTRICTED</code>/<code>SENSITIVE_PERSONAL</code>/<code>CREDENTIAL</code>?</li>
+</ol>
 <h3
-id="escala-comparativa-scalescope-limites-minmax-sufixo-valuesuffix-e-linhas-de-referência">Escala
-comparativa (<code>scaleScope</code>), limites
-(<code>min</code>/<code>max</code>), sufixo (<code>valueSuffix</code>) e
-linhas de referência</h3>
-<p>Em tabelas analíticas e KPIs corporativos,
-<code>@MicroVisualization</code> e
-<code>presentation.visualization</code> suportam diretamente (ou por
-override em <code>extraProperties</code>):</p>
+id="o-que-o-starter-já-garante-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o starter já garante automaticamente vs. o que depende de revisão
+humana</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Garantido automaticamente pelo starter / trio estático</th>
+<th>Depende de revisão humana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resolução determinística de <code>UISchemaPreset</code>,
+<code>DomainGovernancePreset</code> e meta-anotações compostas
+(<code>ResolverUtils</code>), bloqueio de enfraquecimento em
+<code>@DomainLineage</code>, validação de <code>fallbackText</code> em
+<code>@MicroVisualization</code>, validação sintática e de propriedades
+em <code>*Expr</code> (<code>PraxisExpressionStaticValidator</code>),
+checagem de chaves contra <code>x-ui-field.schema.json</code>
+(<code>XUiFieldSchemaRegistry</code>) e detecção de 100+ códigos em
+<code>SemanticMetadataReviewer</code>.</td>
+<td>Escrever <code>@Schema(description = ...)</code> verdadeiro e útil
+para negócio/IA, decidir a classificação LGPD correta de cada atributo,
+escolher <code>exportable</code> e <code>AiUsagePolicy</code>, definir
+<code>legalPurpose</code>/<code>legalBasisRef</code> em superfícies e
+comandos e validar o contrato HTTP real no host.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">9. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>UISchemaPreset</code></strong></td>
+<td>Conjunto canônico de 18 presets de apresentação (controle, ícone,
+<code>presentation</code>) que reduz repetição sem substituir
+<code>@Schema(description = ...)</code></td>
+</tr>
+<tr>
+<td><strong><code>DomainGovernancePreset</code></strong></td>
+<td>Conjunto canônico de 10 presets de privacidade/LGPD/segurança
+(<code>kind</code>, <code>classification</code>,
+<code>dataCategory</code>, <code>exportable</code>,
+<code>aiUsage</code>, <code>complianceTags</code>)</td>
+</tr>
+<tr>
+<td><strong><code>@DomainLineage</code></strong></td>
+<td>Declaração determinística da origem de um campo de DTO em relação à
+Entidade/contrato autoritativo, impedindo enfraquecimento de
+governança</td>
+</tr>
+<tr>
+<td><strong><code>PraxisUiOptionEnum</code></strong></td>
+<td>Interface para enums Java que publica <code>value</code>,
+<code>label</code>, <code>icon</code>, <code>tone</code> e regras de
+lookup/workflow automaticamente em <code>x-ui.options</code></td>
+</tr>
+<tr>
+<td><strong><code>@MicroVisualization</code></strong></td>
+<td>Anotação declarativa para gráficos ultraleves em célula
+(<code>bullet</code>, <code>line</code>, <code>stackedBar</code>,
+<code>processFlow</code>, etc.) com <code>fallbackText</code>
+obrigatório</td>
+</tr>
+<tr>
+<td><strong>Gate <code>P50</code></strong></td>
+<td>Cruzamento no <code>SemanticMetadataReviewer</code> que impede expor
+campos <code>RESTRICTED</code>, <code>SENSITIVE_PERSONAL</code> ou
+<code>CREDENTIAL</code> em <code>StatsFieldRegistry</code> ou
+<code>OptionSourceDescriptor</code></td>
+</tr>
+<tr>
+<td><strong><code>XUiFieldSchemaRegistry</code></strong></td>
+<td>Acesso programático ao
+<code>META-INF/praxis/spec/x-ui-field.schema.json</code> empacotado no
+starter para rejeitar chaves <code>x-ui</code> fora do contrato
+oficial</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
-<li><code>scaleScope</code>: <code>'row'</code> (padrão, normaliza a
-série localmente por linha) ou <code>'page'</code> (sincroniza o domínio
-<code>min</code>/<code>max</code> entre todas as linhas visíveis da
-página atual na tabela para comparação justa de magnitude).</li>
-<li><code>min</code> / <code>minExpr</code> e <code>max</code> /
-<code>maxExpr</code>: limites explícitos ou dinâmicos por linha; quando
-definidos na linha, têm precedência sobre os limites sincronizados de
-página.</li>
-<li><code>valueSuffix</code> / <code>valueSuffixExpr</code>: unidade ou
-sufixo contextual (ex.: <code>"%"</code>, <code>" ms"</code>,
-<code>" R$"</code>) exibido nos HUDs e pílulas de inspeção sem alterar o
-valor numérico bruto.</li>
-<li><code>target</code> / <code>targetExpr</code>, <code>baseline</code>
-/ <code>baselineExpr</code> e <code>pointsExpr</code>: além de
-<code>bullet</code>, <code>target</code> e <code>baseline</code> também
-projetam linhas horizontais tracejadas de meta/referência nas famílias
-canônicas de séries (<code>line</code>, <code>area</code>,
-<code>column</code>).</li>
-<li><code>segmentsExpr</code>, <code>itemsExpr</code>,
-<code>thresholdsExpr</code>, <code>ariaLabel</code>,
-<code>ariaLabelExpr</code> e <code>fallbackTextExpr</code>: permitem
-vincular segmentos de <code>stackedBar</code>, etapas de
-<code>processFlow</code>, faixas de <code>thresholds</code> e textos
-acessíveis diretamente a propriedades ou expressões da linha.</li>
-<li><code>emptyText</code> e <code>emptyTextExpr</code>: texto exibido
-quando o campo é legitimamente nulo no domínio (ex.:
-<code>"Sem prazo"</code>), mantendo-se estritamente separado de
-<code>fallbackText</code> (protegido contra vazamento em células
-mascaradas).</li>
+<li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
+06 — Redação Semântica de Anotações para IA</a></li>
+<li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations
+Tipadas <code>x-ui</code></a></li>
+<li><a href="DOMAIN-CATALOG-ONTOLOGY.html">Ontologia do Catálogo de
+Domínio (<code>/schemas/domain</code>)</a></li>
+<li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
+e Curadoria Executiva</a></li>
+<li><a href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
+Sources</a></li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
+(<em>Collection Export</em>)</a></li>
 </ul>
-<p>O Angular consome esse contrato efetivo; não deve corrigir schemas
-inválidos com texto ou regras locais. A prova do resolver não substitui
-validação HTTP do host ou implantação do artefato público.</p>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

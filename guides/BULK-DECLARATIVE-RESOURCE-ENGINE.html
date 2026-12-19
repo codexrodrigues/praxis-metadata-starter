@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Operações em lote na base resource-oriented</title>
+  <title>Motor Declarativo de Operações em Lote (`AbstractBulkGovernedResourceController`)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -166,18 +166,83 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="O motor declarativo de operações em lote compõe o protocolo canônico com AbstractBulkGovernedResourceController, JpaResourceBulkEngine e...">
+  <meta name="description" content="Relação com os demais guias: o Guia 01 e o Guia 02 cobrem recursos unitários e a hierarquia canônica de controllers. O Guia 05 cobre PATCH parcial...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Operações em lote na base resource-oriented">
-  <meta property="og:description" content="O motor declarativo de operações em lote compõe o protocolo canônico com AbstractBulkGovernedResourceController, JpaResourceBulkEngine e...">
+  <meta property="og:title" content="Motor Declarativo de Operações em Lote (`AbstractBulkGovernedResourceController`)">
+  <meta property="og:description" content="Relação com os demais guias: o Guia 01 e o Guia 02 cobrem recursos unitários e a hierarquia canônica de controllers. O Guia 05 cobre PATCH parcial...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Operações em lote na base resource-oriented">
-  <meta name="twitter:description" content="O motor declarativo de operações em lote compõe o protocolo canônico com AbstractBulkGovernedResourceController, JpaResourceBulkEngine e...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Operações em lote na base resource-oriented", "description": "O motor declarativo de operações em lote compõe o protocolo canônico com AbstractBulkGovernedResourceController, JpaResourceBulkEngine e...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Motor Declarativo de Operações em Lote (`AbstractBulkGovernedResourceController`)">
+  <meta name="twitter:description" content="Relação com os demais guias: o Guia 01 e o Guia 02 cobrem recursos unitários e a hierarquia canônica de controllers. O Guia 05 cobre PATCH parcial...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Motor Declarativo de Operações em Lote (`AbstractBulkGovernedResourceController`)", "description": "Relação com os demais guias: o Guia 01 e o Guia 02 cobrem recursos unitários e a hierarquia canônica de controllers. O Guia 05 cobre PATCH parcial...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/BULK-DECLARATIVE-RESOURCE-ENGINE.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,78 +350,573 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Operações em lote na base resource-oriented</h1>
+<h1 class="title">Motor Declarativo de Operações em Lote
+(`AbstractBulkGovernedResourceController`)</h1>
 </header>
-<h1 id="operações-em-lote-na-base-resource-oriented">Operações em lote
-na base resource-oriented</h1>
+<h1
+id="motor-declarativo-de-operações-em-lote-abstractbulkgovernedresourcecontroller">Motor
+Declarativo de Operações em Lote
+(<code>AbstractBulkGovernedResourceController</code>)</h1>
+<blockquote>
+<p><strong>Relação com os demais guias:</strong> o <a
+href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01</a> e o <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a> cobrem recursos
+unitários e a hierarquia canônica de controllers. O <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05</a> cobre
+<code>PATCH</code> parcial, <code>@UiSurface</code> e
+<code>@WorkflowAction</code>. O <a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07</a> cobre a sobrescrita segura de <code>update</code> com
+<code>@BulkResourceOperation(UPDATE_SOURCE)</code>. Este guia ensina,
+com código Java compilável, payloads JSON reais e todos os invariantes
+de segurança, como adotar o <strong>motor declarativo de operações em
+lote em 2 fases</strong>
+(<code>AbstractBulkGovernedResourceController</code>,
+<code>JpaResourceBulkEngine</code> e
+<code>AbstractBaseResourceService.bulkDomainAdapter</code>).</p>
+</blockquote>
+<h2 id="como-ler-este-guia">Como ler este guia</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você precisa…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender o protocolo em 2 fases e comparar os 3 modos
+(<code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code>,
+<code>DOMAIN_COMMAND</code>)</td>
+<td><a href="#protocolo-em-2-fases-e-os-3-modos">Protocolo em 2 fases e
+os 3 modos</a></td>
+</tr>
+<tr>
+<td>Ver os payloads JSON reais de avaliação
+(<code>SET</code>/<code>CLEAR</code>,
+<code>EXPLICIT</code>/<code>QUERY</code>) e confirmação</td>
+<td><a href="#payloads-json-reais-do-protocolo">Payloads JSON reais do
+protocolo</a></td>
+</tr>
+<tr>
+<td>Copiar exemplos compiláveis de <code>UpdateDTO</code>
+(<code>@BulkEditable</code>) e
+<code>AbstractBulkGovernedResourceController</code></td>
+<td><a href="#adoção-no-dto-controller-e-schemas">Adoção no DTO,
+Controller e Schemas</a></td>
+</tr>
+<tr>
+<td>Entender o conversor HTTP, codecs de ID e <code>BigDecimal</code>
+com <code>@JsonFormat(shape = STRING)</code></td>
+<td><a
+href="#contrato-http-codecs-de-identidade-e-tipos-estritos">Contrato
+HTTP, codecs de identidade e tipos estritos</a></td>
+</tr>
+<tr>
+<td>Montar <code>JpaResourceBulkEngine</code>,
+<code>BulkResourcePolicy</code> e
+<code>BulkOperationIdentityDiscovery</code></td>
+<td><a href="#composição-explícita-do-engine">Composição explícita do
+engine</a></td>
+</tr>
+<tr>
+<td>Entender prazos (30s / 5s), transação <code>REPEATABLE_READ</code>,
+hooks do service e <code>DOMAIN_COMMAND</code></td>
+<td><a href="#avaliação-confirmação-e-extensões-de-domínio">Avaliação,
+confirmação e extensões de domínio</a></td>
+</tr>
+<tr>
+<td>Configurar <code>BulkAuthorizationGuard</code>, multi-réplica e
+preview mascarado</td>
+<td><a
+href="#governança-de-autorização-multi-réplica-e-preview-mascarado">Governança
+de autorização, multi-réplica e preview mascarado</a></td>
+</tr>
+<tr>
+<td>Revisar limites operacionais, <code>BulkOperationStatusLookup</code>
+e consumo no Angular</td>
+<td><a
+href="#invariantes-operacionais-limites-e-consumo-no-angular">Invariantes
+operacionais, limites e consumo no Angular</a></td>
+</tr>
+<tr>
+<td>Evitar armadilhas fail-closed, copiar o prompt para IA e revisar o
+checklist</td>
+<td><a
+href="#armadilhas-fail-closed-prompt-para-ia-e-checklist">Armadilhas
+fail-closed, prompt para IA e checklist</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="protocolo-em-2-fases-e-os-3-modos">Protocolo em 2 fases e os 3
+modos</h2>
 <p>O motor declarativo de operações em lote compõe o protocolo canônico
 com <code>AbstractBulkGovernedResourceController</code>,
 <code>JpaResourceBulkEngine</code> e
 <code>AbstractBaseResourceService.bulkDomainAdapter</code>. O host
-declara recursos, DTOs, políticas e infraestrutura; não precisa repetir
-o parser HTTP nem as nove rotas. Esta composição atende
-<code>SYNC</code>/<code>PER_ITEM</code>, com
-<code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code> e
-<code>DOMAIN_COMMAND</code>. O kernel durável existente continua sendo a
-autoridade de propostas, quotas, READY, fencing, recibos, replay e
-cancelamento.</p>
-<h2 id="contrato-http-e-identidade">Contrato HTTP e identidade</h2>
-<p><code>PraxisBulkWebAutoConfiguration</code> registra o conversor de
-entrada antes de Jackson, um customizer do documento OpenAPI e
-<code>BulkOperationIdentityDiscovery</code>. Nenhum deles conecta ao
-banco, migra tabelas, publica READY ou inicia workers ao adicionar o
-JAR. Um bean próprio de
-<code>PraxisBulkProtocolHttpMessageConverter</code> substitui o
-padrão.</p>
-<p>O codec vem do ID real da hierarquia do controller:
-<code>Integer</code> usa inteiro JSON int32; <code>Long</code> usa
-string decimal canônica int64; <code>String</code> usa string. UUID e
-IDs compostos usam seus codecs existentes. Não declarar
-<code>String</code> no lugar do ID de domínio para contornar o parser.
-Os parâmetros Java de wire ID da base são opacos; o binding canônico
-resolve String/Integer antes da composição estrutural.</p>
-<p>O conversor mantém os limites, rejeição de chaves duplicadas,
-operadores e bindings reservados de <code>BulkProtocolReader</code>.
-Filtros <code>selection.filter</code> passam pelos
-<code>FilterPayloadNormalizer</code> ordenados antes da conversão ao
-FilterDTO concreto. O ObjectMapper global não é modificado. A saída
-continua usando Jackson ordinário.</p>
-<p>A leitura do DTO de atualização mantém os tipos estritos na avaliação
-e na confirmação. Antes de aplicar as mudanças, o adaptador reconstrói o
-DTO pelo hook <code>toBulkUpdate</code>. A projeção da resposta
-persistida preserva as conversões configuradas pelo host e lê o decimal
-textual mesmo com a coerção escalar desativada. Uma resposta que publica
-um decimal nativo também pode projetá-lo para um DTO de atualização
-textual. Um <code>BigDecimal</code> explicitamente declarado com
-<code>@JsonFormat(shape = STRING)</code> usa sua representação decimal
-textual também no plano confirmado, preservando precisão e escala. SET
-exige uma string decimal válida dentro do limite de comprimento numérico
-do mapper. Um token JSON numérico nesse campo é rejeitado. Omitir a
-mudança conserva o valor anterior, CLEAR autorizado produz null e a
-string <code>"0"</code> representa zero. Essa declaração não admite
-strings em números comuns, IDs ou booleans. Deserializers customizados
-do host continuam responsáveis por seus próprios contratos; não é
-necessário habilitar coerções gerais para transportar um decimal
-exato.</p>
-<h2 id="adoção-do-controller-e-dos-schemas">Adoção do controller e dos
-schemas</h2>
+declara recursos, DTOs, políticas e infraestrutura — sem precisar
+repetir o parser HTTP nem as nove rotas de ciclo de vida.</p>
+<p>Esta composição atende <code>SYNC</code>/<code>PER_ITEM</code>, nos
+três modos de negócio (<code>BulkMode</code>), mantendo o kernel durável
+como autoridade única de propostas, quotas, <code>READY</code>,
+<em>fencing</em>, recibos, replay e cancelamento:</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant Client as &quot;Cliente / @praxisui/*&quot;
+    participant Ctrl as &quot;AbstractBulkGovernedResourceController&quot;
+    participant Engine as &quot;JpaResourceBulkEngine&quot;
+    participant Store as &quot;Kernel Durável (Propostas e Execuções)&quot;
+
+    Client-&gt;&gt;Ctrl: &quot;1. POST /bulk/.../evaluation (seleção + mudanças ou parâmetros)&quot;
+    Ctrl-&gt;&gt;Engine: &quot;Avaliação isolada (sem gravar entidades)&quot;
+    Engine-&gt;&gt;Store: &quot;Retém proposta imutável (BulkProposal + preview)&quot;
+    Ctrl--&gt;&gt;Client: &quot;200 OK — RestApiResponse&lt;BulkProposal&gt; (proposalId + _links)&quot;
+
+    Client-&gt;&gt;Ctrl: &quot;2. POST /bulk/... (proposalId + Idempotency-Key)&quot;
+    Ctrl-&gt;&gt;Engine: &quot;Revalida política, ETag e plano retido&quot;
+    Engine-&gt;&gt;Store: &quot;Reserva execução, muta item a item e grava recibos&quot;
+    Ctrl--&gt;&gt;Client: &quot;200 OK — RestApiResponse&lt;BulkExecution&gt; (executionId + _links)&quot;
+
+    Client-&gt;&gt;Ctrl: &quot;3. GET /bulk/executions/{executionId}/results?size=50&amp;after=...&quot;
+    Ctrl--&gt;&gt;Client: &quot;Página por cursor com recibo por item&quot;</code></pre>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Modo (<code>BulkMode</code>)</th>
+<th>Quando usar</th>
+<th>Rotas no controller</th>
+<th>O que declara no DTO / Controller</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>UNIFORM_UPDATE</code></strong></td>
+<td>Aplicar o <strong>mesmo conjunto de alterações
+(<code>SET</code>/<code>CLEAR</code>)</strong> a vários registros
+selecionados por lista explícita (<code>EXPLICIT</code>) ou filtro
+(<code>QUERY</code>)</td>
+<td>Herdadas: <code>POST /bulk/update/evaluation</code> e
+<code>POST /bulk/update</code></td>
+<td><code>@BulkEditable</code> nos campos permitidos do
+<code>UpdateDTO</code> + <code>@BulkResourceOperations</code> +
+<code>update</code> com
+<code>@BulkResourceOperation(UPDATE_SOURCE)</code></td>
+</tr>
+<tr>
+<td><strong><code>PER_ITEM_UPDATE</code></strong></td>
+<td>Aplicar <strong>alterações distintas por registro</strong> (ex.:
+edição em grade/planilha com valores diferentes por linha)</td>
+<td>Herdadas: <code>POST /bulk/update-items/evaluation</code> e
+<code>POST /bulk/update-items</code></td>
+<td><code>@BulkEditable(modes = BulkMode.PER_ITEM_UPDATE)</code> (ou
+ambos os modos, que é o padrão)</td>
+</tr>
+<tr>
+<td><strong><code>DOMAIN_COMMAND</code></strong></td>
+<td>Executar um <strong>comando explícito de negócio em lote</strong>
+com parâmetros próprios (ex.: aprovação ou reajuste em lote com
+justificativa)</td>
+<td>Explícitas no controller:
+<code>POST /actions/&lt;cmd&gt;/evaluation</code> e
+<code>POST /actions/&lt;cmd&gt;</code></td>
+<td><code>@WorkflowAction(scope = COLLECTION)</code> +
+<code>@BulkOperation(mode = DOMAIN_COMMAND, ...)</code> +
+<code>BulkDomainCommandAdapter</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="payloads-json-reais-do-protocolo">Payloads JSON reais do
+protocolo</h2>
+<p>Antes de escrever o controller, vale enxergar exatamente o que
+trafega no HTTP nos três modos e na confirmação (repare que
+<code>Long</code> usa string decimal canônica <em>int64</em>,
+<code>Integer</code> usa inteiro JSON <em>int32</em>, <code>field</code>
+é sempre a chave literal de nível raiz — nunca JSON Pointer
+<code>/campo</code> — e <code>CLEAR</code> <strong>deve omitir
+<code>value</code></strong>):</p>
+<h3 id="avaliação-uniform_update-post-bulkupdateevaluation">1. Avaliação
+<code>UNIFORM_UPDATE</code>
+(<code>POST /bulk/update/evaluation</code>)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;executionMode&quot;</span><span class="fu">:</span> <span class="st">&quot;SYNC&quot;</span><span class="fu">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;selection&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;mode&quot;</span><span class="fu">:</span> <span class="st">&quot;EXPLICIT&quot;</span><span class="fu">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;targets&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>      <span class="fu">{</span> <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;101&quot;</span><span class="fu">,</span> <span class="dt">&quot;expectedVersion&quot;</span><span class="fu">:</span> <span class="st">&quot;</span><span class="ch">\&quot;</span><span class="st">v1-etag-101</span><span class="ch">\&quot;</span><span class="st">&quot;</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>      <span class="fu">{</span> <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;102&quot;</span><span class="fu">,</span> <span class="dt">&quot;expectedVersion&quot;</span><span class="fu">:</span> <span class="st">&quot;</span><span class="ch">\&quot;</span><span class="st">v2-etag-102</span><span class="ch">\&quot;</span><span class="st">&quot;</span> <span class="fu">}</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="ot">]</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;changes&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;costCenterCode&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;SET&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;CC-2040&quot;</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;notes&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;CLEAR&quot;</span> <span class="fu">}</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Seleção por filtro (<code>QUERY</code>):</strong> substitua
+<code>targets</code> por <code>"mode": "QUERY"</code>,
+<code>"filter": { ... }</code> (o <code>FilterDTO</code> concreto do
+recurso) e, opcionalmente, <code>"excludedIds": ["105"]</code>. Nunca
+combine <code>targets</code> com
+<code>filter</code>/<code>excludedIds</code> (<code>BulkSelection</code>
+rejeita combinações mistas).</p>
+</blockquote>
+<h3 id="avaliação-per_item_update-post-bulkupdate-itemsevaluation">2.
+Avaliação <code>PER_ITEM_UPDATE</code>
+(<code>POST /bulk/update-items/evaluation</code>)</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;executionMode&quot;</span><span class="fu">:</span> <span class="st">&quot;SYNC&quot;</span><span class="fu">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;items&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;101&quot;</span><span class="fu">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;expectedVersion&quot;</span><span class="fu">:</span> <span class="st">&quot;</span><span class="ch">\&quot;</span><span class="st">v1-etag-101</span><span class="ch">\&quot;</span><span class="st">&quot;</span><span class="fu">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;changes&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;salary&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;SET&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;13500.00&quot;</span> <span class="fu">}</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;102&quot;</span><span class="fu">,</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;expectedVersion&quot;</span><span class="fu">:</span> <span class="st">&quot;</span><span class="ch">\&quot;</span><span class="st">v2-etag-102</span><span class="ch">\&quot;</span><span class="st">&quot;</span><span class="fu">,</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;changes&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;salary&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;SET&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;14200.00&quot;</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;notes&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;CLEAR&quot;</span> <span class="fu">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h3 id="avaliação-domain_command-post-actionsbulk-approveevaluation">3.
+Avaliação <code>DOMAIN_COMMAND</code>
+(<code>POST /actions/bulk-approve/evaluation</code>)</h3>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;executionMode&quot;</span><span class="fu">:</span> <span class="st">&quot;SYNC&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;selection&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;mode&quot;</span><span class="fu">:</span> <span class="st">&quot;QUERY&quot;</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;PENDING_REVIEW&quot;</span> <span class="fu">},</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;excludedIds&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;109&quot;</span><span class="ot">]</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;parameters&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;justification&quot;</span><span class="fu">:</span> <span class="st">&quot;Aprovação consolidada da competência abril/2026.&quot;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h3
+id="confirmação-de-qualquer-modo-post-bulkupdate-bulkupdate-items-ou-actionsbulk-approve">4.
+Confirmação de qualquer modo (<code>POST /bulk/update</code>,
+<code>/bulk/update-items</code> ou
+<code>/actions/bulk-approve</code>)</h3>
+<p>Envie o header obrigatório
+<strong><code>Idempotency-Key</code></strong> e apenas o
+<code>proposalId</code> retido na avaliação — nenhum parâmetro, alvo ou
+política nova é aceito na confirmação:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;proposalId&quot;</span><span class="fu">:</span> <span class="st">&quot;7f3c9b2e-6d81-4e6f-a9c1-8c2d5e3a4b10&quot;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<hr />
+<h2 id="adoção-no-dto-controller-e-schemas">Adoção no DTO, Controller e
+Schemas</h2>
+<blockquote>
+<p><strong>Atenção aos pacotes das 4 annotations (erro frequente de
+import):</strong> - <code>@BulkEditable</code> e
+<code>@BulkOperation</code> ficam em
+<strong><code>org.praxisplatform.uischema.annotation.*</code></strong>.
+- <code>@BulkResourceOperations</code> e
+<code>@BulkResourceOperation</code> ficam em
+<strong><code>org.praxisplatform.uischema.bulk.*</code></strong>.</p>
+</blockquote>
+<h3 id="opt-in-estrutural-no-updatedto-bulkeditable">1. Opt-in
+estrutural no <code>UpdateDTO</code> (<code>@BulkEditable</code>)</h3>
+<p>Somente campos explicitamente marcados com <code>@BulkEditable</code>
+no <code>UpdateDTO</code> podem ser alterados via
+<code>UNIFORM_UPDATE</code> ou <code>PER_ITEM_UPDATE</code>. Regras
+verificadas estaticamente pelo
+<code>SemanticMetadataReviewer</code>:</p>
+<ul>
+<li><code>@BulkEditable(modes = ...)</code> aceita <strong>apenas
+<code>UNIFORM_UPDATE</code> e/ou <code>PER_ITEM_UPDATE</code></strong>
+(o padrão são os dois; nunca <code>DOMAIN_COMMAND</code>).</li>
+<li><code>@BulkEditable(allowClear = true)</code> <strong>exige
+<code>@Schema(nullable = true)</code> explícito</strong> na propriedade
+(<code>SemanticMetadataReviewer</code> falha se omitido).</li>
+<li>Nunca anote uma identidade imutável, versão ou campo listado em
+<code>protectedUpdateFields</code> com <code>@BulkEditable</code>
+(violação bloqueada por
+<code>bulk-protected-field-conflicts-with-bulk-editable</code>).</li>
+</ul>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">dto</span><span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">fasterxml</span><span class="op">.</span><span class="im">jackson</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">JsonFormat</span><span class="op">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">constraints</span><span class="op">.</span><span class="im">DecimalMin</span><span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">constraints</span><span class="op">.</span><span class="im">NotBlank</span><span class="op">;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">constraints</span><span class="op">.</span><span class="im">NotNull</span><span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">constraints</span><span class="op">.</span><span class="im">Size</span><span class="op">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">FieldControlType</span><span class="op">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">BulkEditable</span><span class="op">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernance</span><span class="op">;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernancePreset</span><span class="op">;</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkMode</span><span class="op">;</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchemaPreset</span><span class="op">;</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">math</span><span class="op">.</span><span class="im">BigDecimal</span><span class="op">;</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    name <span class="op">=</span> <span class="st">&quot;UpdateEmployeeDTO&quot;</span><span class="op">,</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Contrato de atualização cadastral e edição em lote governada de colaboradores.&quot;</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> UpdateEmployeeDTO <span class="op">{</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@NotBlank</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Size</span><span class="op">(</span>max <span class="op">=</span> <span class="dv">40</span><span class="op">)</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">@BulkEditable</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Código do centro de custo ao qual o colaborador está alocado.&quot;</span><span class="op">,</span> example <span class="op">=</span> <span class="st">&quot;CC-2040&quot;</span><span class="op">)</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Centro de Custo&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">INPUT</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> maxLength <span class="op">=</span> <span class="dv">40</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;Alocação&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">10</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;account_tree&quot;</span><span class="op">)</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> costCenterCode<span class="op">;</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">@NotNull</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DecimalMin</span><span class="op">(</span><span class="st">&quot;0.00&quot;</span><span class="op">)</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">@BulkEditable</span><span class="op">(</span>modes <span class="op">=</span> BulkMode<span class="op">.</span><span class="fu">PER_ITEM_UPDATE</span><span class="op">)</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">@JsonFormat</span><span class="op">(</span>shape <span class="op">=</span> JsonFormat<span class="op">.</span><span class="fu">Shape</span><span class="op">.</span><span class="fu">STRING</span><span class="op">)</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DomainGovernance</span><span class="op">(</span>preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">CONFIDENTIAL_FINANCIAL</span><span class="op">,</span> reason <span class="op">=</span> <span class="st">&quot;Salário mensal base ajustável item a item em revisões salariais.&quot;</span><span class="op">)</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Salário mensal base em BRL transportado como string decimal exata.&quot;</span><span class="op">,</span> example <span class="op">=</span> <span class="st">&quot;13500.00&quot;</span><span class="op">)</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Salário Base&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">MONETARY_AMOUNT</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;Remuneração&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">20</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;payments&quot;</span><span class="op">)</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">BigDecimal</span> salary<span class="op">;</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Size</span><span class="op">(</span>max <span class="op">=</span> <span class="dv">500</span><span class="op">)</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>    <span class="at">@BulkEditable</span><span class="op">(</span>allowClear <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Observações administrativas opcionais que podem ser limpas em lote via CLEAR.&quot;</span><span class="op">,</span> nullable <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> example <span class="op">=</span> <span class="st">&quot;Transferido em abril/2026&quot;</span><span class="op">)</span></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Observações&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">TEXTAREA</span><span class="op">,</span> maxLength <span class="op">=</span> <span class="dv">500</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;Alocação&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">30</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;notes&quot;</span><span class="op">)</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> notes<span class="op">;</span></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Situação funcional gerenciada exclusivamente por comandos de workflow (protegida contra edição em lote).&quot;</span><span class="op">,</span> example <span class="op">=</span> <span class="st">&quot;ACTIVE&quot;</span><span class="op">)</span></span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">INPUT</span><span class="op">,</span> readOnly <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">40</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;verified&quot;</span><span class="op">)</span></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> status<span class="op">;</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getCostCenterCode</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> costCenterCode<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setCostCenterCode</span><span class="op">(</span><span class="bu">String</span> costCenterCode<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">costCenterCode</span> <span class="op">=</span> costCenterCode<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">BigDecimal</span> <span class="fu">getSalary</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> salary<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setSalary</span><span class="op">(</span><span class="bu">BigDecimal</span> salary<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">salary</span> <span class="op">=</span> salary<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getNotes</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> notes<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setNotes</span><span class="op">(</span><span class="bu">String</span> notes<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">notes</span> <span class="op">=</span> notes<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getStatus</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> status<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setStatus</span><span class="op">(</span><span class="bu">String</span> status<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">status</span> <span class="op">=</span> status<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="controller-governado-abstractbulkgovernedresourcecontroller">2.
+Controller governado
+(<code>AbstractBulkGovernedResourceController</code>)</h3>
 <p>Herde
 <code>AbstractBulkGovernedResourceController&lt;R, ID, F, C, U&gt;</code>
-e declare <code>@ApiResource(resourceKey=...)</code> e
-<code>@BulkResourceOperations</code>, incluindo
-<code>updateSourceOperationId</code> e
-<code>protectedUpdateFields</code> com as identidades, versões e campos
-exclusivos de workflow aceitos no DTO (sem jamais incluir em
-<code>protectedUpdateFields</code> campos anotados com
-<code>@BulkEditable</code> no <code>UpdateDTO</code>, regra validada via
-<code>bulk-protected-field-conflicts-with-bulk-editable</code>). No PUT
-unitário, declare <code>@BulkResourceOperation(UPDATE_SOURCE)</code> e
-um <code>@Operation(operationId=...)</code> correspondente a
-<code>updateSourceOperationId</code>; se usar o PUT da base, sobrescreva
-o método apenas para essas declarações e delegue para
-<code>super.update</code>. Não anote uma identidade imutável com
-<code>@BulkEditable</code>.</p>
-<p>As rotas herdadas são:</p>
+(ou <code>AbstractBulkGovernedDuplicateDraftResourceController</code>
+quando quiser combinar lote com <code>duplicate-draft</code> não
+persistente), declare <code>@ApiResource(resourceKey = ...)</code> e
+<code>@BulkResourceOperations</code>, sobrescreva <code>update</code>
+apenas com
+<code>@BulkResourceOperation(BulkResourceOperation.Role.UPDATE_SOURCE)</code>
++ <code>@Operation(operationId = ...)</code> delegando para
+<code>super.update(...)</code>, e implemente
+<code>getBulkEngine()</code>.</p>
+<blockquote>
+<p><strong>Atenção sobre <code>bulkProposalOperationId</code> e
+<code>bulkExecutionOperationId</code>:</strong> você <strong>não
+precisa</strong> sobrescrever esses dois hooks quando
+<code>BulkOperationStatusLookup</code> estiver auto-configurado com a
+infraestrutura bulk explícita — a classe-base já os implementa por
+padrão. Só sobrescreva quando precisar de roteamento customizado de
+propostas/execuções (respeitando namespace/recurso sem expor registros
+fora do escopo).</p>
+</blockquote>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">constants</span><span class="op">.</span><span class="im">ApiPaths</span><span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">BulkApproveParametersDTO</span><span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">CreateEmployeeDTO</span><span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">EmployeeResponseDTO</span><span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">UpdateEmployeeDTO</span><span class="op">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">filter</span><span class="op">.</span><span class="im">EmployeeFilterDTO</span><span class="op">;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">EmployeeService</span><span class="op">;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">validation</span><span class="op">.</span><span class="im">Valid</span><span class="op">;</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionCollectionAtomicity</span><span class="op">;</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionInteractionMode</span><span class="op">;</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionOutcomeMode</span><span class="op">;</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRiskLevel</span><span class="op">;</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiGroup</span><span class="op">;</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiResource</span><span class="op">;</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">BulkOperation</span><span class="op">;</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">FilterCriterion</span><span class="op">;</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">LegalTreatmentPurpose</span><span class="op">;</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilter</span><span class="op">;</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceIdentity</span><span class="op">;</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UiSurface</span><span class="op">;</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkCommandEvaluationRequest</span><span class="op">;</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkConfirmationRequest</span><span class="op">;</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkExecution</span><span class="op">;</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkMode</span><span class="op">;</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkProposal</span><span class="op">;</span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkResourceOperation</span><span class="op">;</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkResourceOperations</span><span class="op">;</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">JpaResourceBulkEngine</span><span class="op">;</span></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">controller</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">AbstractBulkGovernedResourceController</span><span class="op">;</span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">rest</span><span class="op">.</span><span class="im">response</span><span class="op">.</span><span class="im">RestApiResponse</span><span class="op">;</span></span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">SurfaceKind</span><span class="op">;</span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">SurfaceScope</span><span class="op">;</span></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">GetMapping</span><span class="op">;</span></span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PathVariable</span><span class="op">;</span></span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PutMapping</span><span class="op">;</span></span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestBody</span><span class="op">;</span></span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">EMPLOYEES</span><span class="op">,</span></span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.employees&quot;</span><span class="op">,</span></span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Colaboradores&quot;</span><span class="op">,</span></span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Gestão cadastral e operações em lote governadas de colaboradores.&quot;</span><span class="op">,</span></span>
+<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
+<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a>    identity <span class="op">=</span> <span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a>        keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a>        titleField <span class="op">=</span> <span class="st">&quot;name&quot;</span><span class="op">,</span></span>
+<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a>        subtitleField <span class="op">=</span> <span class="st">&quot;email&quot;</span><span class="op">,</span></span>
+<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a>        metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;costCenterCode&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">},</span></span>
+<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a>        displayLabelField <span class="op">=</span> <span class="st">&quot;name&quot;</span></span>
+<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>    <span class="op">),</span></span>
+<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>    quickFilters <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Ativos&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span> tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span> description <span class="op">=</span> <span class="st">&quot;Colaboradores ativos.&quot;</span><span class="op">,</span> criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="st">&quot;ACTIVE&quot;</span><span class="op">)),</span></span>
+<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;pending&quot;</span><span class="op">,</span> label <span class="op">=</span> <span class="st">&quot;Em revisão&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;schedule&quot;</span><span class="op">,</span> tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">WARNING</span><span class="op">,</span> description <span class="op">=</span> <span class="st">&quot;Cadastros pendentes de aprovação.&quot;</span><span class="op">,</span> criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="st">&quot;PENDING_REVIEW&quot;</span><span class="op">))</span></span>
+<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;human-resources&quot;</span><span class="op">)</span></span>
+<span id="cb7-68"><a href="#cb7-68" aria-hidden="true" tabindex="-1"></a><span class="at">@BulkResourceOperations</span><span class="op">(</span></span>
+<span id="cb7-69"><a href="#cb7-69" aria-hidden="true" tabindex="-1"></a>    updateSourceOperationId <span class="op">=</span> <span class="st">&quot;updateEmployee&quot;</span><span class="op">,</span></span>
+<span id="cb7-70"><a href="#cb7-70" aria-hidden="true" tabindex="-1"></a>    protectedUpdateFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;status&quot;</span><span class="op">}</span></span>
+<span id="cb7-71"><a href="#cb7-71" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb7-72"><a href="#cb7-72" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeController <span class="kw">extends</span> AbstractBulkGovernedResourceController<span class="op">&lt;</span></span>
+<span id="cb7-73"><a href="#cb7-73" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> EmployeeFilterDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb7-74"><a href="#cb7-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-75"><a href="#cb7-75" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> EmployeeService service<span class="op">;</span></span>
+<span id="cb7-76"><a href="#cb7-76" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> JpaResourceBulkEngine<span class="op">&lt;</span><span class="bu">Long</span><span class="op">,</span> EmployeeFilterDTO<span class="op">&gt;</span> bulkEngine<span class="op">;</span></span>
+<span id="cb7-77"><a href="#cb7-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-78"><a href="#cb7-78" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EmployeeController</span><span class="op">(</span></span>
+<span id="cb7-79"><a href="#cb7-79" aria-hidden="true" tabindex="-1"></a>            EmployeeService service<span class="op">,</span></span>
+<span id="cb7-80"><a href="#cb7-80" aria-hidden="true" tabindex="-1"></a>            JpaResourceBulkEngine<span class="op">&lt;</span><span class="bu">Long</span><span class="op">,</span> EmployeeFilterDTO<span class="op">&gt;</span> bulkEngine<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-81"><a href="#cb7-81" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
+<span id="cb7-82"><a href="#cb7-82" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">bulkEngine</span> <span class="op">=</span> bulkEngine<span class="op">;</span></span>
+<span id="cb7-83"><a href="#cb7-83" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-84"><a href="#cb7-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-85"><a href="#cb7-85" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-86"><a href="#cb7-86" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> EmployeeService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb7-87"><a href="#cb7-87" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
+<span id="cb7-88"><a href="#cb7-88" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-89"><a href="#cb7-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-90"><a href="#cb7-90" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-91"><a href="#cb7-91" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>EmployeeResponseDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-92"><a href="#cb7-92" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb7-93"><a href="#cb7-93" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-94"><a href="#cb7-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-95"><a href="#cb7-95" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-96"><a href="#cb7-96" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> JpaResourceBulkEngine<span class="op">&lt;</span><span class="bu">Long</span><span class="op">,</span> EmployeeFilterDTO<span class="op">&gt;</span> <span class="fu">getBulkEngine</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb7-97"><a href="#cb7-97" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> bulkEngine<span class="op">;</span></span>
+<span id="cb7-98"><a href="#cb7-98" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-99"><a href="#cb7-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-100"><a href="#cb7-100" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-101"><a href="#cb7-101" aria-hidden="true" tabindex="-1"></a>    <span class="at">@GetMapping</span><span class="op">(</span><span class="st">&quot;/{id}&quot;</span><span class="op">)</span></span>
+<span id="cb7-102"><a href="#cb7-102" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>operationId <span class="op">=</span> <span class="st">&quot;getEmployeeById&quot;</span><span class="op">,</span> summary <span class="op">=</span> <span class="st">&quot;Consultar colaborador por ID&quot;</span><span class="op">)</span></span>
+<span id="cb7-103"><a href="#cb7-103" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span> kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">VIEW</span><span class="op">,</span> scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Detalhes do Colaborador&quot;</span><span class="op">,</span> description <span class="op">=</span> <span class="st">&quot;Visualização completa do colaborador.&quot;</span><span class="op">,</span> intent <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;badge&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">10</span><span class="op">)</span></span>
+<span id="cb7-104"><a href="#cb7-104" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">getById</span><span class="op">(</span><span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-105"><a href="#cb7-105" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">getById</span><span class="op">(</span>id<span class="op">);</span></span>
+<span id="cb7-106"><a href="#cb7-106" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-107"><a href="#cb7-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-108"><a href="#cb7-108" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-109"><a href="#cb7-109" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PutMapping</span><span class="op">(</span><span class="st">&quot;/{id}&quot;</span><span class="op">)</span></span>
+<span id="cb7-110"><a href="#cb7-110" aria-hidden="true" tabindex="-1"></a>    <span class="at">@BulkResourceOperation</span><span class="op">(</span>BulkResourceOperation<span class="op">.</span><span class="fu">Role</span><span class="op">.</span><span class="fu">UPDATE_SOURCE</span><span class="op">)</span></span>
+<span id="cb7-111"><a href="#cb7-111" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb7-112"><a href="#cb7-112" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;updateEmployee&quot;</span><span class="op">,</span></span>
+<span id="cb7-113"><a href="#cb7-113" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Atualizar colaborador&quot;</span><span class="op">,</span></span>
+<span id="cb7-114"><a href="#cb7-114" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Fonte estrutural unitária usada tanto para edição individual quanto para compilar o contrato de edição em lote.&quot;</span></span>
+<span id="cb7-115"><a href="#cb7-115" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb7-116"><a href="#cb7-116" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">update</span><span class="op">(</span></span>
+<span id="cb7-117"><a href="#cb7-117" aria-hidden="true" tabindex="-1"></a>            <span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb7-118"><a href="#cb7-118" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Valid</span> <span class="at">@RequestBody</span> UpdateEmployeeDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-119"><a href="#cb7-119" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">update</span><span class="op">(</span>id<span class="op">,</span> dto<span class="op">);</span></span>
+<span id="cb7-120"><a href="#cb7-120" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-121"><a href="#cb7-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-122"><a href="#cb7-122" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/bulk-approve/evaluation&quot;</span><span class="op">)</span></span>
+<span id="cb7-123"><a href="#cb7-123" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb7-124"><a href="#cb7-124" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;human-resources.employees.bulk-approve.evaluate&quot;</span><span class="op">,</span></span>
+<span id="cb7-125"><a href="#cb7-125" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Avaliar aprovação em lote de colaboradores&quot;</span><span class="op">,</span></span>
+<span id="cb7-126"><a href="#cb7-126" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Avalia sem persistência os colaboradores elegíveis e retém uma proposta imutável para confirmação.&quot;</span></span>
+<span id="cb7-127"><a href="#cb7-127" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb7-128"><a href="#cb7-128" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>BulkProposal<span class="op">&gt;&gt;</span> <span class="fu">evaluateBulkApprove</span><span class="op">(</span></span>
+<span id="cb7-129"><a href="#cb7-129" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestBody</span> BulkCommandEvaluationRequest<span class="op">&lt;</span>BulkApproveParametersDTO<span class="op">,</span> <span class="op">?,</span> EmployeeFilterDTO<span class="op">&gt;</span> request<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-130"><a href="#cb7-130" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">evaluateBulkDomainCommand</span><span class="op">(</span><span class="st">&quot;bulk-approve&quot;</span><span class="op">,</span> request<span class="op">);</span></span>
+<span id="cb7-131"><a href="#cb7-131" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-132"><a href="#cb7-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-133"><a href="#cb7-133" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/bulk-approve&quot;</span><span class="op">)</span></span>
+<span id="cb7-134"><a href="#cb7-134" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb7-135"><a href="#cb7-135" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;human-resources.employees.bulk-approve&quot;</span><span class="op">,</span></span>
+<span id="cb7-136"><a href="#cb7-136" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Confirmar aprovação em lote de colaboradores&quot;</span><span class="op">,</span></span>
+<span id="cb7-137"><a href="#cb7-137" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Confirma uma proposta retida de aprovação em lote usando apenas proposalId e Idempotency-Key.&quot;</span></span>
+<span id="cb7-138"><a href="#cb7-138" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb7-139"><a href="#cb7-139" aria-hidden="true" tabindex="-1"></a>    <span class="at">@BulkOperation</span><span class="op">(</span></span>
+<span id="cb7-140"><a href="#cb7-140" aria-hidden="true" tabindex="-1"></a>        mode <span class="op">=</span> BulkMode<span class="op">.</span><span class="fu">DOMAIN_COMMAND</span><span class="op">,</span></span>
+<span id="cb7-141"><a href="#cb7-141" aria-hidden="true" tabindex="-1"></a>        evaluationOperationId <span class="op">=</span> <span class="st">&quot;human-resources.employees.bulk-approve.evaluate&quot;</span><span class="op">,</span></span>
+<span id="cb7-142"><a href="#cb7-142" aria-hidden="true" tabindex="-1"></a>        atomicity <span class="op">=</span> ActionCollectionAtomicity<span class="op">.</span><span class="fu">PER_ITEM</span></span>
+<span id="cb7-143"><a href="#cb7-143" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb7-144"><a href="#cb7-144" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb7-145"><a href="#cb7-145" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;bulk-approve&quot;</span><span class="op">,</span></span>
+<span id="cb7-146"><a href="#cb7-146" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Aprovar colaboradores em lote&quot;</span><span class="op">,</span></span>
+<span id="cb7-147"><a href="#cb7-147" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Homologa em lote os cadastros admissionais previamente avaliados na proposta retida.&quot;</span><span class="op">,</span></span>
+<span id="cb7-148"><a href="#cb7-148" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb7-149"><a href="#cb7-149" aria-hidden="true" tabindex="-1"></a>        order <span class="op">=</span> <span class="dv">20</span><span class="op">,</span></span>
+<span id="cb7-150"><a href="#cb7-150" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;done_all&quot;</span><span class="op">,</span></span>
+<span id="cb7-151"><a href="#cb7-151" aria-hidden="true" tabindex="-1"></a>        tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span></span>
+<span id="cb7-152"><a href="#cb7-152" aria-hidden="true" tabindex="-1"></a>        allowedStates <span class="op">=</span> <span class="op">{</span><span class="st">&quot;PENDING_REVIEW&quot;</span><span class="op">},</span></span>
+<span id="cb7-153"><a href="#cb7-153" aria-hidden="true" tabindex="-1"></a>        requiredAuthorities <span class="op">=</span> <span class="op">{</span><span class="st">&quot;HR_ADMISSION_APPROVE&quot;</span><span class="op">},</span></span>
+<span id="cb7-154"><a href="#cb7-154" aria-hidden="true" tabindex="-1"></a>        interactionMode <span class="op">=</span> ActionInteractionMode<span class="op">.</span><span class="fu">FORM</span><span class="op">,</span></span>
+<span id="cb7-155"><a href="#cb7-155" aria-hidden="true" tabindex="-1"></a>        riskLevel <span class="op">=</span> ActionRiskLevel<span class="op">.</span><span class="fu">HIGH</span><span class="op">,</span></span>
+<span id="cb7-156"><a href="#cb7-156" aria-hidden="true" tabindex="-1"></a>        confirmationRequired <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb7-157"><a href="#cb7-157" aria-hidden="true" tabindex="-1"></a>        idempotencyKey <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb7-158"><a href="#cb7-158" aria-hidden="true" tabindex="-1"></a>        correlationId <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">OPTIONAL</span><span class="op">,</span></span>
+<span id="cb7-159"><a href="#cb7-159" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">NONE</span><span class="op">,</span></span>
+<span id="cb7-160"><a href="#cb7-160" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">NONE</span><span class="op">,</span></span>
+<span id="cb7-161"><a href="#cb7-161" aria-hidden="true" tabindex="-1"></a>        outcomeMode <span class="op">=</span> ActionOutcomeMode<span class="op">.</span><span class="fu">PER_ITEM</span><span class="op">,</span></span>
+<span id="cb7-162"><a href="#cb7-162" aria-hidden="true" tabindex="-1"></a>        atomicity <span class="op">=</span> ActionCollectionAtomicity<span class="op">.</span><span class="fu">PER_ITEM</span><span class="op">,</span></span>
+<span id="cb7-163"><a href="#cb7-163" aria-hidden="true" tabindex="-1"></a>        successMessage <span class="op">=</span> <span class="st">&quot;Aprovação em lote processada.&quot;</span><span class="op">,</span></span>
+<span id="cb7-164"><a href="#cb7-164" aria-hidden="true" tabindex="-1"></a>        tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;employee&quot;</span><span class="op">,</span> <span class="st">&quot;workflow&quot;</span><span class="op">,</span> <span class="st">&quot;bulk&quot;</span><span class="op">},</span></span>
+<span id="cb7-165"><a href="#cb7-165" aria-hidden="true" tabindex="-1"></a>        legalPurpose <span class="op">=</span> LegalTreatmentPurpose<span class="op">.</span><span class="fu">HUMAN_RESOURCES_ADMINISTRATION</span><span class="op">,</span></span>
+<span id="cb7-166"><a href="#cb7-166" aria-hidden="true" tabindex="-1"></a>        legalBasisRef <span class="op">=</span> <span class="st">&quot;LGPD Art. 7, V&quot;</span></span>
+<span id="cb7-167"><a href="#cb7-167" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb7-168"><a href="#cb7-168" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>BulkExecution<span class="op">&gt;&gt;</span> <span class="fu">confirmBulkApprove</span><span class="op">(</span></span>
+<span id="cb7-169"><a href="#cb7-169" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestBody</span> BulkConfirmationRequest request<span class="op">,</span></span>
+<span id="cb7-170"><a href="#cb7-170" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span><span class="st">&quot;Idempotency-Key&quot;</span><span class="op">)</span> <span class="bu">String</span> idempotencyKey<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-171"><a href="#cb7-171" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="fu">confirmBulkDomainCommand</span><span class="op">(</span><span class="st">&quot;bulk-approve&quot;</span><span class="op">,</span> request<span class="op">,</span> idempotencyKey<span class="op">);</span></span>
+<span id="cb7-172"><a href="#cb7-172" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-173"><a href="#cb7-173" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="as-9-rotas-herdadas-operationids-e-síntese-de-schemas-openapi">3. As
+9 rotas herdadas, <code>operationId</code>s e síntese de schemas
+OpenAPI</h3>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -372,197 +932,273 @@ o método apenas para essas declarações e delegue para
 </thead>
 <tbody>
 <tr>
-<td>POST</td>
+<td><code>POST</code></td>
 <td><code>/bulk/update/evaluation</code></td>
 <td><code>BulkProposal</code></td>
 </tr>
 <tr>
-<td>POST</td>
+<td><code>POST</code></td>
 <td><code>/bulk/update</code></td>
 <td><code>BulkExecution</code></td>
 </tr>
 <tr>
-<td>POST</td>
+<td><code>POST</code></td>
 <td><code>/bulk/update-items/evaluation</code></td>
 <td><code>BulkProposal</code></td>
 </tr>
 <tr>
-<td>POST</td>
+<td><code>POST</code></td>
 <td><code>/bulk/update-items</code></td>
 <td><code>BulkExecution</code></td>
 </tr>
 <tr>
-<td>GET</td>
+<td><code>GET</code></td>
 <td><code>/bulk/proposals/{proposalId}</code></td>
 <td><code>BulkProposal</code> autorizado</td>
 </tr>
 <tr>
-<td>GET</td>
+<td><code>GET</code></td>
 <td><code>/bulk/proposals/{proposalId}/results</code></td>
-<td>Página por cursor</td>
+<td>Página por cursor (<code>size</code> 1–200, <code>after</code>)</td>
 </tr>
 <tr>
-<td>GET</td>
+<td><code>GET</code></td>
 <td><code>/bulk/executions/{executionId}</code></td>
 <td><code>BulkExecution</code> autorizado</td>
 </tr>
 <tr>
-<td>GET</td>
+<td><code>GET</code></td>
 <td><code>/bulk/executions/{executionId}/results</code></td>
-<td>Página por cursor</td>
+<td>Página por cursor (<code>size</code> 1–200, <code>after</code>)</td>
 </tr>
 <tr>
-<td>POST</td>
+<td><code>POST</code></td>
 <td><code>/bulk/executions/{executionId}/cancel</code></td>
 <td><code>BulkExecution</code> autorizado</td>
 </tr>
 </tbody>
 </table>
-<p>Confirmações exigem <code>Idempotency-Key</code>. Resultados aceitam
-<code>size</code> (1–200) e <code>after</code>. Todas as respostas usam
+<ul>
+<li><strong>Envelopes e HATEOAS:</strong> todas as respostas usam
 <code>RestApiResponse</code>: a projeção fica em <code>data</code> e os
 links em <code>_links</code>. Links de leitura (<code>self</code>,
 <code>results</code>, <code>proposal</code>,
 <code>next</code>/<code>prev</code>) resolvem as operações reais pelo
 <code>CanonicalOperationResolver</code>; affordances de
-confirmação/cancelamento continuam sob o contrato de capabilities. Os
-helpers de comando também devolvem esse envelope canônico. Os quatro IDs
-de update herdados são <code>&lt;resourceKey&gt;.bulk.update</code>,
+confirmação/cancelamento continuam sob o contrato de
+<code>capabilities</code>. Os helpers
+<code>evaluateBulkDomainCommand</code>/<code>confirmBulkDomainCommand</code>
+também devolvem esse envelope canônico.</li>
+<li><strong><code>operationId</code>s herdados vs customizados:</strong>
+os quatro IDs de update herdados são
+<code>&lt;resourceKey&gt;.bulk.update</code>,
 <code>&lt;resourceKey&gt;.bulk.update.evaluate</code>,
 <code>&lt;resourceKey&gt;.bulk.update-items</code> e
 <code>&lt;resourceKey&gt;.bulk.update-items.evaluate</code>. Os cinco
-IDs de leitura/cancelamento vêm da declaração existente. Um host com IDs
+IDs de leitura/cancelamento têm padrão
+<code>&lt;resourceKey&gt;.bulk.proposal</code>,
+<code>.proposal-results</code>, <code>.execution</code>,
+<code>.execution-results</code> e <code>.cancel</code> (ou os valores
+declarados em <code>@BulkResourceOperations</code>). Um host com IDs
 públicos já estabelecidos pode sobrescrever os quatro métodos apenas com
 <code>@BulkResourceOperation</code> da função correspondente,
-<code>@Operation(operationId=...)</code> e delegação a
-<code>super</code>. Esses IDs explícitos passam pelo mesmo binding MVC;
-ambiguidades são rejeitadas. Não há reconhecimento por nome Java ou
-label.</p>
-<p>Para combinar lote e preparo não persistente de cópia, use
+<code>@Operation(operationId = ...)</code> e delegação a
+<code>super</code>. Não há reconhecimento por nome Java ou label.</li>
+<li><strong>Composição com <code>duplicate-draft</code>:</strong> para
+combinar lote e preparo não persistente de cópia, use
 <code>AbstractBulkGovernedDuplicateDraftResourceController</code>. A
 composição preserva o opt-in de <code>duplicate-draft</code>, o DTO
-explícito e os gates create/view/duplicate-draft; herdar somente a base
-de lote não publica duplicação.</p>
-<p>Implemente <code>getBulkEngine()</code> e os hooks
-<code>bulkProposalOperationId</code>/
-<code>bulkExecutionOperationId</code> para selecionar a operação de
-confirmação correspondente ao registro retido. Esses hooks são
-roteamento interno; não substituem autorização. Devem respeitar
-namespace/recurso e não expor a existência de registros fora do escopo.
-O engine executa as quatro leituras pelos readers
-<code>BulkAuthorized*</code>, com reautorização do conjunto completo e
-cursores autenticados. O cancelamento também exige leitura autorizada
-antes de solicitar a transição.</p>
-<p><code>CustomOpenApiResolver.synthesizeBulkEvaluationSchemas</code>
+explícito e os gates
+<code>create</code>/<code>view</code>/<code>duplicate-draft</code>;
+herdar somente a base de lote não publica duplicação.</li>
+<li><strong>Síntese automática de schemas OpenAPI:</strong>
+<code>CustomOpenApiResolver.synthesizeBulkEvaluationSchemas</code>
 materializa os schemas no documento usado por
 <code>OpenApiDocumentService</code>, antes da fotografia governada. Para
 <code>EmployeeController</code>, publica
 <code>EmployeeBulkUniformEvaluationRequest</code>,
 <code>EmployeeBulkItemEvaluationRequest</code> e
-<code>EmployeeBulkCommandEvaluationRequest</code>. Identidades vêm do
-codec; filtros e parâmetros referenciam os DTOs concretos. Comandos
-diferentes no mesmo recurso recebem nomes distintos quando necessário.
-As classes manuais de envelope OpenAPI deixam de ser necessárias. A
-referência canônica do schema continua sendo
-<code>/schemas/filtered</code> da operação real.</p>
+<code>EmployeeBulkCommandEvaluationRequest</code> (removendo o sufixo
+<code>Controller</code> do nome simples da classe). Identidades vêm do
+codec; filtros e parâmetros referenciam os DTOs concretos; classes
+manuais de envelope OpenAPI deixam de ser necessárias e a referência
+canônica continua sendo <code>/schemas/filtered</code> da operação
+real.</li>
+</ul>
+<hr />
+<h2 id="contrato-http-codecs-de-identidade-e-tipos-estritos">Contrato
+HTTP, codecs de identidade e tipos estritos</h2>
+<ul>
+<li><strong>Auto-configuração segura:</strong>
+<code>PraxisBulkWebAutoConfiguration</code> registra
+<code>PraxisBulkProtocolHttpMessageConverter</code> antes do Jackson, um
+customizer do documento OpenAPI e
+<code>BulkOperationIdentityDiscovery</code>. Nenhum deles conecta ao
+banco, migra tabelas, publica <code>READY</code> ou inicia workers ao
+adicionar o JAR. Um bean próprio de
+<code>PraxisBulkProtocolHttpMessageConverter</code> substitui o
+padrão.</li>
+<li><strong>Codec de identidade tipado:</strong> o codec vem do
+<code>ID</code> real da hierarquia do controller: <code>Integer</code>
+usa inteiro JSON <em>int32</em>; <code>Long</code> usa string decimal
+canônica <em>int64</em>; <code>String</code> usa string;
+<code>UUID</code> e IDs compostos usam seus codecs existentes. Nunca
+declare <code>String</code> no lugar do <code>ID</code> de domínio para
+contornar o parser. Os parâmetros Java de wire ID da base são opacos
+(<code>?</code>); o binding canônico resolve
+<code>String</code>/<code>Integer</code> antes da composição
+estrutural.</li>
+<li><strong>Leitura estrita de protocolo e filtros:</strong> o conversor
+mantém limites, rejeição de chaves duplicadas, operadores e bindings
+reservados de <code>BulkProtocolReader</code>. Filtros
+<code>selection.filter</code> passam pelos
+<code>FilterPayloadNormalizer</code> ordenados antes da conversão ao
+<code>FilterDTO</code> concreto. O <code>ObjectMapper</code> global não
+é modificado e a saída continua usando Jackson ordinário.</li>
+<li><strong>Precisão decimal (<code>BigDecimal</code> com
+<code>@JsonFormat(shape = JsonFormat.Shape.STRING)</code>):</strong> a
+leitura do <code>UpdateDTO</code> mantém tipos estritos na avaliação e
+na confirmação. Antes de aplicar mudanças, o adaptador reconstrói o DTO
+pelo hook <code>toBulkUpdate</code>. A projeção da resposta persistida
+preserva as conversões configuradas pelo host e lê o decimal textual
+mesmo com coerção escalar desativada; uma resposta que publica decimal
+nativo também pode projetá-lo para um <code>UpdateDTO</code> textual. Um
+<code>BigDecimal</code> com
+<code>@JsonFormat(shape = JsonFormat.Shape.STRING)</code> usa sua
+representação decimal textual também no plano confirmado, preservando
+precisão e escala:
+<ul>
+<li><code>SET</code> exige uma string decimal válida dentro do limite de
+comprimento numérico do mapper (um token JSON numérico nesse campo é
+rejeitado);</li>
+<li>omitir a mudança conserva o valor anterior; <code>CLEAR</code>
+autorizado produz <code>null</code> e a string <code>"0"</code>
+representa zero;</li>
+<li>essa declaração não admite strings em números comuns, IDs ou
+booleans; deserializers customizados do host continuam responsáveis por
+seus próprios contratos.</li>
+</ul></li>
+</ul>
+<hr />
 <h2 id="composição-explícita-do-engine">Composição explícita do
 engine</h2>
 <p>Forneça ao <code>JpaResourceBulkEngine</code> a mesma
 <code>BulkExecutionInfrastructure</code> usada pelo
-<code>BulkOperationLifecycle</code> e pelos providers, o adapter do
-service, codec, allowlists de <code>BulkEditableFields.compile</code>,
-ObjectMapper, <code>BulkResourcePolicy</code>, configuração de cursores
-e mapa de adapters de comandos. A allowlist local precisa coincidir com
-a compilada do PUT publicado e dos <code>protectedUpdateFields</code>;
-divergências fecham a avaliação. Configure o
+<code>BulkOperationLifecycle</code> e pelos providers, o
+<code>bulkDomainAdapter</code> do service, o codec, as allowlists
+compiladas por <code>BulkEditableFields.compile(...)</code>, o
+<code>ObjectMapper</code>, a <code>BulkResourcePolicy</code>, a
+<code>BulkReadCursorConfiguration</code> e o mapa de
+<code>BulkDomainCommandAdapter&lt;ID&gt;</code> por
+<code>operationId</code> de confirmação.</p>
+<ul>
+<li><strong>Paridade de allowlist:</strong> a allowlist local compilada
+precisa coincidir com a compilada do <code>PUT</code> publicado e dos
+<code>protectedUpdateFields</code>; divergências fecham a avaliação em
+modo <em>fail-closed</em>. Configure o
 <code>BulkOperationDescriptorProvider</code> de cada operação, seus
-limites e revisões como no protocolo existente.</p>
-<p><code>BulkResourcePolicy</code> é a autoridade explícita do host para
-contexto autenticado, proveniência da avaliação, admissão atual por
-unidade, autorização de leitura e projeções públicas. Nenhum grant é
-inferido de READY, do payload ou do nome da operação. A política de
-admissão deve reconsultar as autoridades necessárias e usar o orçamento
-remanescente da unidade. Rejeitar indisponibilidade da autoridade. O
-SecurityFilterChain do host continua governando as rotas
-executáveis.</p>
-<p>Use <code>BulkOperationIdentityDiscovery.discover(namespace)</code>
-depois da inicialização dos mappings MVC para alimentar a instalação
-explícita. A descoberta usa os bindings validados e
+limites e revisões conforme o protocolo.</li>
+<li><strong>Autoridade explícita
+(<code>BulkResourcePolicy</code>):</strong>
+<code>BulkResourcePolicy</code> é a autoridade explícita do host para
+contexto autenticado (<code>context</code>), grant atual
+(<code>authorize</code>), proveniência/governança da avaliação
+(<code>evaluateGovernance</code>), admissão atual por unidade
+(<code>admit</code>), autorização de leitura
+(<code>readAuthorization</code>), projeção pública
+(<code>proposalProjection</code>) e catálogo de diagnósticos públicos
+(<code>publicDiagnostics</code>). Nenhum grant é inferido de
+<code>READY</code>, do payload ou do nome da operação. A política de
+admissão deve reconsultar as autoridades necessárias, respeitar o
+orçamento remanescente da unidade e rejeitar indisponibilidade da
+autoridade. O <code>SecurityFilterChain</code> do host continua
+governando as rotas executáveis.</li>
+<li><strong>Descoberta automática de identidades
+(<code>BulkOperationIdentityDiscovery</code>):</strong> use
+<code>BulkOperationIdentityDiscovery.discover(namespace)</code> depois
+da inicialização dos mappings MVC para alimentar a instalação explícita.
+A descoberta usa os bindings validados e
 <code>CanonicalOperationResolver</code>, sem buscar OpenAPI nem exigir
-publicação prévia. Declarações incompletas/ambíguas falham; nenhuma
-lista manual de confirmações precisa acompanhar novos controllers.</p>
+publicação prévia. Declarações incompletas ou ambíguas falham no
+startup; nenhuma lista manual de confirmações precisa acompanhar novos
+controllers.</li>
+</ul>
+<hr />
 <h2 id="avaliação-confirmação-e-extensões-de-domínio">Avaliação,
 confirmação e extensões de domínio</h2>
-<p>A avaliação captura o lote sob o teto de 30s do protocolo de
-propostas, conservando o menor saldo do chamador e a expiração. Esse
+<ul>
+<li><strong>Orçamentos de tempo distintos (30s vs 5s):</strong> a
+avaliação captura o lote sob o teto de <strong>30s</strong> do protocolo
+de propostas, conservando o menor saldo do chamador e a expiração. Esse
 orçamento é diferente de
-<code>BulkOperationalProfile.unitDeadline</code>, limitado a 5s para
-cada unidade PER_ITEM ou para o conjunto inteiro em ATOMIC. O adapter
-usa uma única constante do store para a transação e o deadline
-monotônico; não renova o prazo por alvo e não faz retry automático da
-captura. Consulte <a
-href="../spec/BULK-PROPOSAL-STORAGE.html">persistência protegida</a>
-para os clamps, locks e limites de cancelamento.</p>
-<p>A seleção aplica o FilterDTO e
-<code>resolveResourceFilterAccessScope</code> nas consultas QUERY e
-EXPLICIT, com limite e exclusões. O hook
-<code>resolveBulkResourceFilterAccessScope</code> pode acrescentar um
-escopo obrigatório da operação; ele é combinado com o escopo ordinário
-antes de seleção e limite. O callback de captura e o armazenamento da
-proposta usam uma transação operacional
-<code>REPEATABLE_READ</code>.</p>
-<p><code>bulkDomainAdapter</code> resolve o UpdateDTO do service,
-projeta o response para esse contrato e aplica
-<code>SET</code>/<code>CLEAR</code> sobre a cópia JSON completa. Omissão
-preserva os valores anteriores. Bean Validation, custom fields e
-<code>beforeUpdate</code> são executados em cópia destacada da entidade.
-<code>applyResourceUpdate(id, entity, dto)</code> centraliza
-hidratação/mapeamento de domínio e é usado tanto no PUT quanto nessa
-avaliação; o default chama o mapper. A conversão do plano rejeita
-coerção escalar, sem alterar o ObjectMapper global. Hooks de avaliação
-devem ser livres de escrita; dirty checking rejeita alterações
-incidentais em entidades gerenciadas. Sobrescreva
+<code>BulkOperationalProfile.unitDeadline</code>, limitado a
+<strong>5s</strong> para cada unidade <code>PER_ITEM</code> ou para o
+conjunto inteiro em <code>ATOMIC</code>. O adapter usa uma única
+constante do store para a transação e o deadline monotônico; não renova
+o prazo por alvo e não faz retry automático da captura. Consulte <a
+href="../spec/BULK-PROPOSAL-STORAGE.html">Persistência Protegida de
+Propostas</a> para clamps, locks e limites de cancelamento.</li>
+<li><strong>Seleção e escopo em <code>REPEATABLE_READ</code>:</strong> a
+seleção aplica o <code>FilterDTO</code> e
+<code>resolveResourceFilterAccessScope</code> nas consultas
+<code>QUERY</code> e <code>EXPLICIT</code>, com limite e exclusões. O
+hook <code>resolveBulkResourceFilterAccessScope</code> pode acrescentar
+um escopo obrigatório da operação, combinado ao escopo ordinário antes
+de seleção e limite. O callback de captura e o armazenamento da proposta
+executam em transação operacional <code>REPEATABLE_READ</code>.</li>
+<li><strong>Avaliação destacada
+(<code>bulkDomainAdapter</code>):</strong> resolve o
+<code>UpdateDTO</code> do service, projeta o response para esse contrato
+e aplica <code>SET</code>/<code>CLEAR</code> sobre a cópia JSON completa
+(omissão preserva valores anteriores). Bean Validation, custom fields e
+<code>beforeUpdate</code> rodam em <strong>cópia destacada</strong> da
+entidade. <code>applyResourceUpdate(id, entity, dto)</code> centraliza
+hidratação/mapeamento de domínio (usado tanto no <code>PUT</code> quanto
+na avaliação; o default chama o mapper). A conversão do plano rejeita
+coerção escalar sem alterar o <code>ObjectMapper</code> global. Hooks de
+avaliação devem ser livres de escrita — <em>dirty checking</em> rejeita
+alterações incidentais em entidades gerenciadas. Sobrescreva
 <code>toBulkUpdate</code> quando os shapes de response e update
 diferirem e <code>snapshotBeforeMutation</code> quando o domínio exigir
-cópias de associações mutáveis. O default recusa associações que não
-consegue copiar com segurança.</p>
-<p>Para decisões dependentes da operação, use a <a
-href="RESOURCE-MUTATION-ADMISSION.html">admissão contextual de
-mutações</a>: avaliação e confirmação encaminham o modo real, a etapa e
-o instante do servidor. A revalidação de confirmação usa o contexto de
-confirmação, e a evidência retornada por <code>validateUpdate</code>
-integra a fotografia protegida comparada antes da escrita.</p>
-<p>Falhas previsíveis bloqueiam o alvo. Violações de regras preservam
-códigos, mensagens e campos de correção do catálogo de regras governadas
-na evidência protegida. Somente mensagens explicitamente permitidas por
-<code>publicDiagnostics</code> entram na prévia pública; textos técnicos
-e causas de exceções não são publicados. O catálogo permitido pode ser
-maior que a prévia: somente os pares categoria/código emitidos são
-projetados, mantendo o limite público de 64 diagnósticos. Uma entrada
-explícita do host localiza a mensagem do mesmo par canônico.</p>
-<p>Na confirmação, <code>JdbcBulkDurableExecution</code> reserva a
-proposta, reconhece replay e executa unidades em sua transação
-operacional. A política é reavaliada; mudanças na governança, versão,
+cópias de associações mutáveis (o default recusa associações que não
+consegue copiar com segurança).</li>
+<li><strong>Admissão contextual e diagnósticos públicos:</strong> para
+decisões dependentes da operação, use <a
+href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
+Recurso</a>: avaliação e confirmação encaminham o modo real, a etapa e o
+instante do servidor, e a evidência retornada por
+<code>validateUpdate</code> integra a fotografia protegida comparada
+antes da escrita. Violações de regras preservam códigos, mensagens e
+campos de correção na evidência protegida; somente mensagens
+explicitamente permitidas por <code>publicDiagnostics</code> entram na
+prévia pública (teto de 64 diagnósticos, sem vazar textos técnicos ou
+causas de exceções).</li>
+<li><strong>Confirmação durável
+(<code>JdbcBulkDurableExecution</code>):</strong> reserva a proposta,
+reconhece replay idempotente e executa cada unidade em sua transação
+operacional. A política é reavaliada — mudanças em governança, versão,
 fatos ou plano impedem a escrita. O update do service adquire
 <code>PESSIMISTIC_WRITE</code>, confere o ETag do item e executa mapper,
 <code>beforeUpdate</code>/<code>afterUpdate</code>, flush e refresh.
-Alteração e recibo confirmam ou revertem juntos. Se a revisão persistida
-permanece igual, o recibo registra <code>UNCHANGED</code>; uma revisão
-nova registra <code>CONFIRMED</code>. A resposta vem do reader público
-autorizado.</p>
-<p>Para <code>DOMAIN_COMMAND</code>, declare endpoints reais com
-<code>@WorkflowAction</code> de coleção,
-<code>@BulkOperation(mode=DOMAIN_COMMAND)</code> e DTO concreto de
-parâmetros. Use os helpers
+Alteração e recibo confirmam ou revertem juntos: revisão inalterada
+registra <code>UNCHANGED</code>; revisão nova registra
+<code>CONFIRMED</code>. A resposta vem do reader público
+autorizado.</li>
+<li><strong>Comandos de domínio (<code>DOMAIN_COMMAND</code>):</strong>
+declare endpoints reais com <code>@WorkflowAction</code> de coleção,
+<code>@BulkOperation(mode = BulkMode.DOMAIN_COMMAND, ...)</code> e DTO
+concreto de parâmetros, delegando para
 <code>evaluateBulkDomainCommand</code>/<code>confirmBulkDomainCommand</code>.
-O <code>BulkDomainCommandAdapter</code> deve avaliar sem escrita e, ao
-confirmar, adquirir os locks e validar o ETag antes dos efeitos de
-domínio. Pode reutilizar <code>executeVersionedMutation</code> do
-service. Regras, dependências e efeitos pertencem ao domínio; nenhum
-dispatcher de comandos é inferido de palavras ou caminhos.</p>
+O <code>BulkDomainCommandAdapter&lt;ID&gt;</code> deve avaliar sem
+escrita e, ao confirmar, adquirir locks e validar o
+<code>expectedVersion</code> antes dos efeitos (podendo reutilizar
+<code>executeVersionedMutation</code> do service). Nenhum dispatcher
+genérico de comandos é inferido de palavras ou caminhos.</li>
+</ul>
+<hr />
 <h2
 id="governança-de-autorização-multi-réplica-e-preview-mascarado">Governança
-de Autorização, Multi-Réplica e Preview Mascarado</h2>
+de autorização, multi-réplica e preview mascarado</h2>
 <p>Para hosts corporativos com controle de acesso granular sobre
 operações em lote:</p>
 <ul>
@@ -570,7 +1206,7 @@ operações em lote:</p>
 <code>BulkAuthorizationGuard</code> registrados no contexto são anexados
 automaticamente pelo <code>AbstractBulkGovernedResourceController</code>
 via <code>attachDefaultAuthorizationGuards(...)</code> e executados em
-modo <em>fail-closed</em> nas etapas
+modo <em>fail-closed</em> nas quatro etapas:
 <code>authorizeProposalAdmission</code>,
 <code>authorizeCohortSelection</code>,
 <code>authorizeConfirmation</code> e <code>authorizeItemExecution</code>
@@ -592,52 +1228,277 @@ avaliação interna sem persistência, aplicando governança e mascaramento
 na projeção de resposta do preview com mapeamento canônico de
 <code>attributeId</code>.</li>
 </ul>
-<h2 id="invariantes-operacionais-e-limites">Invariantes operacionais e
-limites</h2>
-<p>Durante a avaliação,
+<hr />
+<h2
+id="invariantes-operacionais-limites-e-consumo-no-angular">Invariantes
+operacionais, limites e consumo no Angular</h2>
+<h3 id="limpeza-de-estado-falhas-por-alvo-e-correlação-segura">Limpeza
+de estado, falhas por alvo e correlação segura</h3>
+<ul>
+<li><strong>Isolamento do contexto JPA:</strong> durante a avaliação,
 <code>bulkDomainAdapter.discardEvaluationState</code> limpa o contexto
 JPA se uma avaliação deixar alterações não persistidas, impedindo
-contaminação do próximo item. A limpeza nunca faz flush. A projeção de
-UPDATE aceita custom fields read-only idênticos ao persistido,
-preservando o snapshot de PUT/bulk.</p>
-<p>Na confirmação, falhas funcionais reconhecidas durante a própria
-gravação (<code>412</code>, conflito de estado <code>409</code>,
-regra/validação <code>422</code>, acesso/existência) fazem rollback de
-todos os efeitos do item. Após esse rollback, o kernel registra o
-resultado local sob os mesmos fences de execução e permite o próximo
-item. Durante a própria gravação, falhas técnicas continuam
-interrompendo a execução; commit incerto continua exigindo
-reconciliação. Não se publica recibo de sucesso para um item
-rejeitado.</p>
-<p>A avaliação/admissão e a mutação compartilham a classificação de
-falhas por alvo. Ausência concorrente gera
-<code>TARGET_NOT_FOUND</code>; conflito de estado mantém
-<code>TARGET_STATE_CONFLICT</code>. Decisões técnicas/inconclusivas e
-indisponibilidade não viram validação. Erros do payload de campos usam
+contaminação do próximo item (sem nunca fazer <code>flush</code>). A
+projeção de <code>UPDATE</code> aceita custom fields <em>read-only</em>
+idênticos ao persistido, preservando o snapshot de
+<code>PUT</code>/bulk.</li>
+<li><strong>Rollback local por item na confirmação:</strong> falhas
+funcionais reconhecidas durante a própria gravação (<code>412</code>,
+conflito de estado <code>409</code>, regra/validação <code>422</code>,
+acesso/existência) fazem rollback de todos os efeitos do item. Após o
+rollback, o kernel registra o resultado local sob os mesmos
+<em>fences</em> de execução e permite o próximo item. Falhas técnicas
+interrompem a execução e commits incertos exigem reconciliação — nunca
+se publica recibo de sucesso para um item rejeitado.</li>
+<li><strong>Classificação canônica de falhas:</strong>
+avaliação/admissão e mutação compartilham a classificação por alvo
+(<code>TARGET_NOT_FOUND</code> para ausência concorrente,
+<code>TARGET_STATE_CONFLICT</code> para conflito de estado). Decisões
+técnicas/inconclusivas e indisponibilidade não viram erro de validação.
+Erros do payload de campos usam
 <code>BulkFieldChangeValidationException</code>; uma
 <code>IllegalArgumentException</code> genérica de callback ou
-configuração não é presumida como erro de dados.</p>
-<p>O controller possui resolução default dos IDs de propostas e
-execuções por <code>BulkOperationStatusLookup</code>, auto-configurado
-apenas com infraestrutura bulk explícita. A correlação filtra
-namespace/recurso e aceita somente operações reais de
-<code>BulkOperationIdentityDiscovery</code>. Isso resolve roteamento; os
-readers continuam exigindo autorização atual e não recebem permissão
-dessa correlação.</p>
-<p>O engine passa sua <code>BulkResourcePolicy</code> ao lookup.
-Resolução de bindings MVC e contexto autenticado ocorre antes do JDBC;
-os grants globais são consultados dentro do snapshot de leitura, antes
-de qualquer consulta por ID. A correlação filtra somente operações
-autorizadas. Sem grant, IDs conhecidos e ausentes têm o mesmo 403;
-autoridade ausente/indisponível falha com 503. Permissão parcial não
-permite correlacionar operações negadas. O reader ainda revalida o grant
-e a visibilidade do conjunto completo. Chamadas diretas ao lookup devem
-fornecer a política; assinaturas sem política de autorização não são
-suportadas.</p>
-<p>Este guia descreve os contratos publicados do motor declarativo de
-operações em lote. Provisionamento de infraestrutura remota, publicação
-de pacotes Maven, execução assíncrona via worker dedicado e composição
-transacional avançada seguem os documentos específicos do SDK.</p>
+configuração não é presumida como erro de dados.</li>
+<li><strong>Roteamento autenticado
+(<code>BulkOperationStatusLookup</code>):</strong> o controller possui
+resolução default dos IDs de propostas e execuções por
+<code>BulkOperationStatusLookup</code> (auto-configurado apenas com
+infraestrutura bulk explícita), filtrando namespace/recurso e aceitando
+somente operações reais de <code>BulkOperationIdentityDiscovery</code>.
+O engine passa sua <code>BulkResourcePolicy</code> ao lookup; a
+resolução de bindings MVC e contexto autenticado ocorre antes do JDBC e
+os grants globais são consultados dentro do snapshot de leitura antes de
+qualquer consulta por ID. Sem grant, IDs conhecidos e ausentes retornam
+o mesmo <code>403</code>; autoridade ausente/indisponível falha com
+<code>503</code>. Permissão parcial não permite correlacionar operações
+negadas, e o reader ainda revalida grant e visibilidade do conjunto
+completo.</li>
+</ul>
+<h3
+id="consumo-automático-no-angular-praxisuicore-e-praxisuicrud">Consumo
+automático no Angular (<code>@praxisui/core</code> e
+<code>@praxisui/crud</code>)</h3>
+<p>No frontend Angular, os hosts não precisam montar manualmente URLs,
+cursores nem chaves de idempotência:</p>
+<ul>
+<li><strong><code>@praxisui/core</code>
+(<code>PraxisBulkClientService</code>):</strong> oferece
+<code>evaluateUniformUpdate</code>, <code>evaluatePerItemUpdate</code>,
+<code>evaluateCommand</code>, <code>confirm</code> (injetando
+<code>Idempotency-Key</code> automaticamente via
+<code>generateBulkIdempotencyKey()</code> quando não fornecido) e
+<code>cancel</code>, consumindo diretamente as referências de operação
+publicadas em <code>capabilities.operations.&lt;bulkOp&gt;.bulk</code> e
+<code>capabilities.actions[].execution.bulk</code>.</li>
+<li><strong><code>@praxisui/crud</code>
+(<code>PraxisCrudComponent</code>,
+<code>PraxisBulkEditDialogComponent</code> e
+<code>PraxisBulkOperationDialogComponent</code>):</strong> descobrem os
+modos habilitados via <code>/capabilities</code>, conduzem a prévia em 2
+fases e a paginação de resultados por cursor, tratam cancelamento e
+estados terminais, e recarregam a coleção conforme
+<code>execution.refresh</code>.</li>
+</ul>
+<hr />
+<h2 id="armadilhas-fail-closed-prompt-para-ia-e-checklist">Armadilhas
+fail-closed, prompt para IA e checklist</h2>
+<h3 id="armadilhas-reais">Armadilhas reais</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Armadilha / Violação</th>
+<th>O que falha</th>
+<th>Como corrigir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Importar <code>@BulkEditable</code> /
+<code>@BulkOperation</code> do pacote <code>.bulk</code></strong>
+<em>(ou <code>@BulkResourceOperations</code> do
+<code>.annotation</code>)</em></td>
+<td>Erro de compilação imediato.</td>
+<td>Use
+<code>org.praxisplatform.uischema.annotation.{BulkEditable, BulkOperation}</code>
+e
+<code>org.praxisplatform.uischema.bulk.{BulkResourceOperations, BulkResourceOperation}</code>.</td>
+</tr>
+<tr>
+<td><strong>Colocar o mesmo campo em <code>@BulkEditable</code> e
+<code>protectedUpdateFields</code></strong></td>
+<td><code>SemanticMetadataReviewer</code> bloqueia com
+<code>bulk-protected-field-conflicts-with-bulk-editable</code>.</td>
+<td>Remova campos de workflow/identidade de <code>@BulkEditable</code> e
+mantenha-os exclusivamente em <code>protectedUpdateFields</code>.</td>
+</tr>
+<tr>
+<td><strong>Declarar <code>@BulkEditable(allowClear = true)</code> sem
+<code>@Schema(nullable = true)</code></strong></td>
+<td><code>SemanticMetadataReviewer</code> falha estaticamente.</td>
+<td>Declare <code>@Schema(nullable = true, ...)</code> explicitamente na
+propriedade que aceita <code>CLEAR</code>.</td>
+</tr>
+<tr>
+<td><strong>Enviar <code>"value": null</code> com
+<code>"operator": "CLEAR"</code></strong></td>
+<td><code>BulkFieldChange</code> lança
+<code>IllegalArgumentException</code> (<em>CLEAR must omit
+value</em>).</td>
+<td>Envie <code>{ "field": "notes", "operator": "CLEAR" }</code>
+omitindo a chave <code>value</code>.</td>
+</tr>
+<tr>
+<td><strong>Usar JSON Pointer (<code>/notes</code>) em
+<code>BulkFieldChange.field</code></strong></td>
+<td>Rejeitado na allowlist — <code>field</code> é chave literal de nível
+raiz.</td>
+<td>Use o nome literal da propriedade no <code>UpdateDTO</code> (ex.:
+<code>"notes"</code>).</td>
+</tr>
+<tr>
+<td><strong>Usar
+<code>@BulkEditable(modes = BulkMode.DOMAIN_COMMAND)</code></strong></td>
+<td><code>SemanticMetadataReviewer</code> rejeita:
+<code>@BulkEditable</code> só aceita <code>UNIFORM_UPDATE</code> e/ou
+<code>PER_ITEM_UPDATE</code>.</td>
+<td>Comandos de domínio usam DTO próprio de parâmetros
+(<code>BulkCommandEvaluationRequest&lt;P, WI, F&gt;</code>).</td>
+</tr>
+<tr>
+<td><strong>Declarar <code>@BulkEditable</code> em campo
+<code>readOnly</code>, oculto ou
+<code>editable = false</code></strong></td>
+<td><code>BulkEditableFields.compile(...)</code> rejeita qualquer campo
+<code>@BulkEditable</code> anotado com
+<code>@UISchema(readOnly = true \| editable = false \| disabled = true \| hidden = true \| formHidden = true)</code>,
+<code>@Schema(hidden = true \| readOnly = true \| accessMode = READ_ONLY)</code>
+ou <code>@JsonProperty(access = READ_ONLY)</code>.</td>
+<td>Mantenha <code>@BulkEditable</code> apenas em campos efetivamente
+editáveis no <code>UpdateDTO</code>.</td>
+</tr>
+<tr>
+<td><strong>Usar nomes reservados no DTO de <code>parameters</code> de
+<code>DOMAIN_COMMAND</code></strong></td>
+<td><code>BulkProtocolReader</code> rejeita <code>parameters</code>
+contendo chaves reservadas do protocolo (<code>proposalId</code>,
+<code>selection</code>, <code>targets</code>, <code>items</code>,
+<code>executionMode</code>, <code>atomicity</code>,
+<code>changes</code>, <code>filter</code>, <code>excludedIds</code>,
+<code>expectedVersion</code>, <code>id</code>, <code>mode</code>).</td>
+<td>Use nomes de domínio específicos no DTO de parâmetros (ex.:
+<code>justification</code>, <code>effectiveDate</code>,
+<code>reasonCode</code>).</td>
+</tr>
+<tr>
+<td><strong>Divergir <code>atomicity</code> ou declarar
+<code>@WorkflowAction</code> em update bulk</strong></td>
+<td><code>BulkResourceOperationBindings</code> rejeita
+<code>DOMAIN_COMMAND</code> cujo
+<code>@WorkflowAction.atomicity()</code> difere de
+<code>@BulkOperation.atomicity()</code> (ou usa
+<code>NOT_APPLICABLE</code>), e proíbe <code>@WorkflowAction</code> em
+confirmações
+<code>UNIFORM_UPDATE</code>/<code>PER_ITEM_UPDATE</code>.</td>
+<td>Alinhe <code>atomicity</code> (<code>ATOMIC</code> ou
+<code>PER_ITEM</code>) entre <code>@BulkOperation</code> e
+<code>@WorkflowAction</code> em <code>DOMAIN_COMMAND</code>, e nunca
+adicione <code>@WorkflowAction</code> nos handlers de bulk update.</td>
+</tr>
+<tr>
+<td><strong>Declarar <code>resourceVersion = REQUIRED</code> no
+<code>@WorkflowAction</code> da confirmação
+<code>DOMAIN_COMMAND</code></strong></td>
+<td>A confirmação recebe apenas
+<code>BulkConfirmationRequest(proposalId)</code> — as versões por item
+já foram capturadas na proposta durante a avaliação.</td>
+<td>Use <code>resourceVersion = ActionRequirement.NONE</code> e
+<code>resourceVersionTransport = ActionResourceVersionTransport.NONE</code>
+no <code>@WorkflowAction</code> de confirmação do
+<code>DOMAIN_COMMAND</code> (com
+<code>idempotencyKey = ActionRequirement.REQUIRED</code>).</td>
+</tr>
+<tr>
+<td><strong>Alterar entidades gerenciadas dentro de hooks de avaliação
+(<code>beforeUpdate</code> / <code>evaluate</code>)</strong></td>
+<td><em>Dirty checking</em> falha a avaliação e
+<code>discardEvaluationState</code> limpa o contexto JPA.</td>
+<td>Mantenha hooks de avaliação estritamente livres de escrita em
+banco.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="prompt-recomendado-para-ia">Prompt recomendado para IA</h3>
+<pre class="text"><code>Habilite o motor declarativo de operações em lote (praxis-metadata-starter) no recurso existente.
+
+Regras obrigatórias:
+1. No UpdateDTO, anote apenas os campos editáveis em lote com org.praxisplatform.uischema.annotation.BulkEditable (modes = UNIFORM_UPDATE e/ou PER_ITEM_UPDATE). Todo campo com allowClear = true DEVE declarar @Schema(nullable = true). Para BigDecimal exato, use @JsonFormat(shape = JsonFormat.Shape.STRING).
+2. No controller, estenda AbstractBulkGovernedResourceController&lt;R, ID, F, C, U&gt; (ou AbstractBulkGovernedDuplicateDraftResourceController), declare org.praxisplatform.uischema.bulk.BulkResourceOperations(updateSourceOperationId = &quot;...&quot;, protectedUpdateFields = {...}) sem jamais sobrepor campos @BulkEditable, e sobrescreva update(...) com @BulkResourceOperation(BulkResourceOperation.Role.UPDATE_SOURCE) + @Operation(operationId = &quot;...&quot;) delegando para super.update(...).
+3. Implemente getBulkEngine() retornando JpaResourceBulkEngine&lt;ID, F&gt; composto com BulkExecutionInfrastructure, bulkDomainAdapter, codec do ID real, BulkEditableFields.compile(...), ObjectMapper, BulkResourcePolicy, BulkReadCursorConfiguration e mapa de BulkDomainCommandAdapter (não sobrescreva bulkProposalOperationId/bulkExecutionOperationId se usar o BulkOperationStatusLookup padrão).
+4. Se houver DOMAIN_COMMAND, declare o par POST /actions/&lt;cmd&gt;/evaluation (evaluateBulkDomainCommand) e POST /actions/&lt;cmd&gt; com @BulkOperation(mode = BulkMode.DOMAIN_COMMAND, evaluationOperationId = &quot;...&quot;, atomicity = ActionCollectionAtomicity.PER_ITEM) + @WorkflowAction(scope = ActionScope.COLLECTION, idempotencyKey = ActionRequirement.REQUIRED, resourceVersion = ActionRequirement.NONE, resourceVersionTransport = ActionResourceVersionTransport.NONE, outcomeMode = ActionOutcomeMode.PER_ITEM, atomicity = ActionCollectionAtomicity.PER_ITEM) delegando para confirmBulkDomainCommand.
+5. Registre BulkAuthorizationGuard quando o host exigir governança fail-closed por etapa/coorte/item e valide tudo com SemanticMetadataReviewer.</code></pre>
+<h3 id="checklist-de-validação">Checklist de validação</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />Todos os campos editáveis em lote no
+<code>UpdateDTO</code> usam <code>@BulkEditable</code> (apenas
+<code>UNIFORM_UPDATE</code>/<code>PER_ITEM_UPDATE</code>), e todos com
+<code>allowClear = true</code> declaram
+<code>@Schema(nullable = true)</code>.</label></li>
+<li><label><input
+type="checkbox" /><code>@BulkResourceOperations(updateSourceOperationId = ..., protectedUpdateFields = ...)</code>
+não conflita com nenhum campo <code>@BulkEditable</code> e corresponde
+exatamente ao <code>@Operation(operationId = ...)</code> do
+<code>update</code> anotado com
+<code>@BulkResourceOperation(UPDATE_SOURCE)</code>.</label></li>
+<li><label><input type="checkbox" /><code>JpaResourceBulkEngine</code>
+foi composto com a mesma <code>BulkExecutionInfrastructure</code>,
+<code>BulkEditableFields.compile(...)</code> alinhada ao
+<code>PUT</code>, <code>BulkResourcePolicy</code> explícita e
+<code>BulkOperationIdentityDiscovery.discover(namespace)</code> após o
+registro dos mappings MVC.</label></li>
+<li><label><input type="checkbox" />Eventos de
+<code>DOMAIN_COMMAND</code> usam o par <code>/evaluation</code> +
+confirmação com <code>Idempotency-Key</code>,
+<code>@BulkOperation(mode = DOMAIN_COMMAND)</code> e
+<code>@WorkflowAction(scope = COLLECTION)</code>.</label></li>
+<li><label><input
+type="checkbox" /><code>SemanticMetadataReviewer.review(UpdateDTO.class)</code>
+e <code>reviewResourceController(...)</code> retornam 0
+erros.</label></li>
+<li><label><input
+type="checkbox" /><code>GET /{resource}/capabilities</code> publica
+<code>operations.&lt;bulkOp&gt;.bulk</code> (e
+<code>actions[].execution.bulk</code> para <code>DOMAIN_COMMAND</code>)
+consumíveis pelo <code>PraxisBulkClientService</code> e
+<code>@praxisui/crud</code>.</label></li>
+</ul>
+<hr />
+<h2 id="referências">Referências</h2>
+<ul>
+<li><a href="../spec/BULK-PROPOSAL-STORAGE.html">Persistência Protegida
+de Propostas (<code>BULK-PROPOSAL-STORAGE.md</code>)</a></li>
+<li><a href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
+Recurso (<code>RESOURCE-MUTATION-ADMISSION.md</code>)</a></li>
+<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
+Cadastro Básico ao Contrato Semântico</a></li>
+<li><a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita e Enriquecimento de Endpoints Herdados no
+Controller</a></li>
+<li><a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção de
+Duplicate-Draft</a></li>
+</ul>
+<blockquote>
+<p><strong>Escopo:</strong> este guia descreve os contratos publicados
+do motor declarativo de operações em lote. Provisionamento de
+infraestrutura remota, publicação de pacotes Maven, execução assíncrona
+via worker dedicado e composição transacional avançada seguem os
+documentos específicos do SDK.</p>
+</blockquote>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

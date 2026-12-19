@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Enterprise Availability Adoption</title>
+  <title>Adoção Corporativa de Disponibilidade (*Enterprise Availability*)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -166,18 +166,83 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Este guia transforma a SPI de availability do praxis-metadata-starter em um trilho canonico de adocao corporativa. Ele nao cria um novo contrato: organiza...">
+  <meta name="description" content="Este guia ensina a conectar regras corporativas de disponibilidade contextual às SPIs neutras do praxis-metadata-starter — toResourceStateSnapshot(E...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/ENTERPRISE-AVAILABILITY-ADOPTION.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Enterprise Availability Adoption">
-  <meta property="og:description" content="Este guia transforma a SPI de availability do praxis-metadata-starter em um trilho canonico de adocao corporativa. Ele nao cria um novo contrato: organiza...">
+  <meta property="og:title" content="Adoção Corporativa de Disponibilidade (*Enterprise Availability*)">
+  <meta property="og:description" content="Este guia ensina a conectar regras corporativas de disponibilidade contextual às SPIs neutras do praxis-metadata-starter — toResourceStateSnapshot(E...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/ENTERPRISE-AVAILABILITY-ADOPTION.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Enterprise Availability Adoption">
-  <meta name="twitter:description" content="Este guia transforma a SPI de availability do praxis-metadata-starter em um trilho canonico de adocao corporativa. Ele nao cria um novo contrato: organiza...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Enterprise Availability Adoption", "description": "Este guia transforma a SPI de availability do praxis-metadata-starter em um trilho canonico de adocao corporativa. Ele nao cria um novo contrato: organiza...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/ENTERPRISE-AVAILABILITY-ADOPTION.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Adoção Corporativa de Disponibilidade (*Enterprise Availability*)">
+  <meta name="twitter:description" content="Este guia ensina a conectar regras corporativas de disponibilidade contextual às SPIs neutras do praxis-metadata-starter — toResourceStateSnapshot(E...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Adoção Corporativa de Disponibilidade (*Enterprise Availability*)", "description": "Este guia ensina a conectar regras corporativas de disponibilidade contextual às SPIs neutras do praxis-metadata-starter — toResourceStateSnapshot(E...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/ENTERPRISE-AVAILABILITY-ADOPTION.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,30 +350,869 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Enterprise Availability Adoption</h1>
+<h1 class="title">Adoção Corporativa de Disponibilidade (*Enterprise
+Availability*)</h1>
 </header>
-<h1 id="enterprise-availability-adoption">Enterprise Availability
-Adoption</h1>
-<h2 id="objetivo">Objetivo</h2>
-<p>Este guia transforma a SPI de availability do
-<code>praxis-metadata-starter</code> em um trilho canonico de adocao
-corporativa. Ele nao cria um novo contrato: organiza como hosts devem
-usar <code>ResourceOperationAvailabilityProvider</code>,
+<h1
+id="adoção-corporativa-de-disponibilidade-enterprise-availability">Adoção
+Corporativa de Disponibilidade (<em>Enterprise Availability</em>)</h1>
+<p>Este guia ensina a conectar <strong>regras corporativas de
+disponibilidade contextual</strong> às SPIs neutras do
+<code>praxis-metadata-starter</code> —
+<code>toResourceStateSnapshot(E entity)</code>,
+<code>ResourceOperationAvailabilityProvider</code>,
 <code>ActionAvailabilityRule</code>,
-<code>SurfaceAvailabilityRule</code> e
-<code>ResourceStateSnapshotProvider</code> sem espalhar regras por
-controllers, services ou clientes.</p>
-<p>Classificacao de aderencia: <code>ja-suportado-so-ux</code> para
-hosts que ainda nao materializam a SPI e
-<code>lacuna-real-de-contrato</code> encerrada no starter para operacoes
-query/stats.</p>
-<p>O starter ja sabe publicar availability em operacoes, surfaces,
-actions, <code>/capabilities</code> e <code>_links</code>. A lacuna nao
-e uma nova SPI; e a disciplina de uso, evidencia e explicacao para que
-cada host pluge suas regras privadas atras da fronteira publica
-correta.</p>
-<h2 id="regra-canonica">Regra canonica</h2>
-<p>Use cada eixo para o tipo de decisao que ele governa:</p>
+<code>SurfaceAvailabilityRule</code>,
+<code>ResourceStateSnapshotProvider</code>,
+<code>ResourceDecisionPointCatalogService</code> e
+<code>PraxisMetadataRequestMatchers</code> — para que UI, Cockpit e
+agentes de IA saibam <strong>o que pode ser executado agora</strong> e
+<strong>por que algo está bloqueado</strong>, sem espalhar lógica
+condicional pelo frontend nem vazar políticas internas.</p>
+<p>O foco aqui é <strong>como modelar, compor e proteger disponibilidade
+contextual de operações, surfaces e actions no backend</strong>. Para
+assuntos complementares, use os guias irmãos:</p>
+<ul>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a> — conceitos
+e fronteiras entre recurso, surface, action e capability;</li>
+<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
+Cadastro Básico ao Contrato Semântico</a> — adoção ponta a ponta de um
+recurso semântico completo;</li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
+(<em>Collection Export</em>)</a> — disponibilidade e contrato de
+<code>operations.export</code>;</li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a> e <a
+href="DUPLICATE-DRAFT-ADOPTION.html">Duplicação Assistida
+(<code>duplicate-draft</code>)</a> — operações governadas de lote e
+rascunho.</li>
+</ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender por que duplicar <code>if (status === ...)</code> no
+frontend quebra a plataforma</td>
+<td><a
+href="#1-o-problema-disponibilidade-duplicada-na-tela-n1-e-bloqueios-opacos">1.
+O problema: disponibilidade duplicada na tela, N+1 e bloqueios
+opacos</a></td>
+</tr>
+<tr>
+<td>Guardar os princípios antes de escrever código</td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
+</tr>
+<tr>
+<td>Ver o contraste entre condicionais na UI e disponibilidade governada
+no servidor</td>
+<td><a
+href="#3-antes-e-depois-botão-travado-no-frontend-vs-resourcestatesnapshot">3.
+Antes e depois: botão travado no frontend
+vs. <code>ResourceStateSnapshot</code></a></td>
+</tr>
+<tr>
+<td>Implementar snapshot no Service, operações canônicas, regras
+transversais, cache N+1 e <code>SecurityFilterChain</code></td>
+<td><a
+href="#4-guia-prático-das-regras-no-service-ao-securityfilterchain">4.
+Guia prático: das regras no Service ao
+<code>SecurityFilterChain</code></a></td>
+</tr>
+<tr>
+<td>Entender coleção vs. item, leitura por Cockpit/IA e os 15
+<code>DecisionPointKind</code></td>
+<td><a href="#5-coleção-vs-item-cockpitia-e-pontos-de-decisão">5.
+Coleção vs. item, Cockpit/IA e pontos de decisão</a></td>
+</tr>
+<tr>
+<td>Consultar rapidamente qual SPI usar em cada tipo de regra</td>
+<td><a href="#6-referência-rápida-qual-mecanismo-usar">6. Referência
+rápida: qual mecanismo usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR e conferir o checklist de aceite para hosts</td>
+<td><a href="#7-lista-de-verificação-para-revisão">7. Lista de
+verificação para revisão</a></td>
+</tr>
+</tbody>
+</table>
+<p>Os termos em inglês usados neste guia estão explicados no <a
+href="#8-glossário">Glossário</a>.</p>
+<hr />
+<h2
+id="o-problema-disponibilidade-duplicada-na-tela-n1-e-bloqueios-opacos">1.
+O problema: disponibilidade duplicada na tela, N+1 e bloqueios
+opacos</h2>
+<p>Imagine uma analista de RH abrindo a ficha de um colaborador cuja
+folha de pagamento está em processamento
+(<code>payrollLocked = true</code>) ou que está afastado
+(<code>LEAVE</code>). Nesse momento, o sistema precisa impedir a
+desativação (<code>deactivate</code>), a edição cadastral
+(<code>profile</code>) e a exclusão (<code>delete</code>) — explicando
+claramente o motivo e a base legal antes mesmo de a analista clicar.</p>
+<p>Sem um trilho canônico de disponibilidade no servidor, quatro
+problemas aparecem rapidamente:</p>
+<ol type="1">
+<li><strong>Regras duplicadas no frontend:</strong> cada tela escreve
+<code>if (item.status !== 'LEAVE' &amp;&amp; !item.payrollLocked)</code>
+nos botões. Assim que a regra de negócio muda no backend, uma tela
+esquece de atualizar, e o Cockpit ou um agente de IA continua tentando
+acionar uma operação bloqueada.</li>
+<li><strong>Bloqueios opacos ou vazando detalhes internos:</strong>
+quando a ação falha, ou o cliente recebe um <code>403</code> sem
+explicação, ou o servidor acaba expondo nomes internos de pacotes
+legados, triggers, SQL ou IDs privados de política.</li>
+<li><strong>Consultas N+1 ao montar <code>/capabilities</code>:</strong>
+se cada regra (<code>delete</code>, <code>deactivate</code>,
+<code>profile</code>, <code>edit</code>) consultar o repositório
+separadamente para checar o estado do colaborador, uma única abertura de
+ficha dispara dezenas de queries ao banco.</li>
+<li><strong>Configuração frágil no
+<code>SecurityFilterChain</code>:</strong> no Spring Security 6.5,
+curingas intermediários como <code>/**/filter</code> são rejeitados pelo
+<code>PathPatternParser</code>; por outro lado, relaxar CSRF de forma
+ampla acaba expondo <code>POST /{resource}</code>,
+<code>/actions/*</code>, <code>/bulk/*</code> ou jobs assíncronos de
+simulação.</li>
+</ol>
+<h3
+id="o-que-muda-com-o-trilho-de-disponibilidade-do-praxis-metadata-starter">O
+que muda com o trilho de disponibilidade do
+<code>praxis-metadata-starter</code></h3>
+<p>O starter concentra a decisão contextual no servidor e a projeta de
+maneira uniforme em <strong><code>/capabilities</code></strong>,
+<strong><code>/actions</code></strong>,
+<strong><code>/surfaces</code></strong> e
+<strong><code>_links</code></strong>:</p>
+<ul>
+<li><strong>Sem boilerplate no caso comum:</strong> basta anotar
+<code>@ResourceState</code> ou sobrescrever
+<code>toResourceStateSnapshot(E entity)</code> no Service do
+recurso.</li>
+<li><strong>Zero N+1:</strong> <code>ResourceStateSnapshotScope</code>
+garante uma única carga <code>readOnly = true</code> da entidade por
+requisição de avaliação contextual.</li>
+<li><strong>Explicabilidade segura:</strong>
+<code>AvailabilityDecision.metadata</code> carrega
+<code>publicReason</code>, <code>policy</code>, <code>legalBasis</code>
+e <code>blockedByRule</code> sem expor mecanismos privados.</li>
+<li><strong>Segurança HTTP compatível com Spring Security 6.5:</strong>
+<code>PraxisMetadataRequestMatchers</code> separa exatamente
+<code>POST</code> somente leitura de rotas mutantes e jobs
+assíncronos.</li>
+</ul>
+<h3 id="de-onde-a-decisão-sai-e-para-onde-vai">De onde a decisão sai e
+para onde vai</h3>
+<pre class="text"><code>Entidade / Contexto autenticado / IAM / Regras externas
+   │
+   ▼
+ResourceStateSnapshotScope (1 leitura readOnly por requisição — evita N+1)
+   │
+   ├── toResourceStateSnapshot(E entity) → DefaultResourceAvailabilityService
+   ├── ResourceOperationAvailabilityProvider (operações canônicas: create, filter, delete, stats*, export)
+   └── ActionAvailabilityRule / SurfaceAvailabilityRule (regras transversais de @WorkflowAction / @UiSurface)
+   │
+   ▼
+GET /{resource}/capabilities · GET /{resource}/{id}/capabilities · /{id}/actions · /{id}/surfaces · _links
+   │
+   ▼
+Runtime Angular (@praxisui/crud), Cockpit e Assistentes de IA
+   (sempre apoiados por enforcement executável no SecurityFilterChain e na camada de serviço)</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Disponibilidade é publicada pelo servidor em um único
+contrato seguro — nunca duplicada em condicionais de tela nem vazada com
+detalhes privados.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Antes de implementar qualquer provider ou regra, guarde estes quatro
+princípios:</p>
+<h3
+id="regra-1-comece-por-toresourcestatesnapshote-entity-no-service-só-suba-para-spi-dedicada-quando-a-regra-for-transversal-ou-externa">Regra
+1: comece por <code>toResourceStateSnapshot(E entity)</code> no Service
+— só suba para SPI dedicada quando a regra for transversal ou
+externa</h3>
+<p>Se a decisão depende do estado ou dos atributos da própria entidade
+(como <code>status</code> ou <code>payrollLocked</code>), sobrescreva
+<code>toResourceStateSnapshot(E entity)</code> no Service do recurso.
+Reserve <code>ActionAvailabilityRule</code>,
+<code>SurfaceAvailabilityRule</code>,
+<code>ResourceOperationAvailabilityProvider</code> e
+<code>ResourceStateSnapshotProvider</code> customizados para regras
+transversais a vários recursos ou que consultam sistemas externos (IAM
+corporativo, calendário operacional ou motor externo).</p>
+<h3
+id="regra-2-nunca-confunda-descoberta-estrutural-com-autorização-executável">Regra
+2: nunca confunda descoberta estrutural com autorização executável</h3>
+<p><code>canonicalOperations = true</code> apenas informa que a operação
+<strong>existe</strong> no contrato; <code>/schemas/actions</code> e
+<code>/schemas/surfaces</code> servem para <strong>descoberta
+global</strong>. A decisão contextual vigente está sempre em
+<code>operations.{id}.availability</code>,
+<code>GET /{resource}/{id}/capabilities</code>,
+<code>/{id}/actions</code> e <code>/{id}/surfaces</code> — e nenhuma
+superfície de descoberta substitui o <em>enforcement</em> HTTP real no
+<code>SecurityFilterChain</code> e na camada de serviço.</p>
+<h3
+id="regra-3-publique-apenas-metadados-públicos-seguros-em-availabilitydecision.metadata">Regra
+3: publique apenas metadados públicos seguros em
+<code>AvailabilityDecision.metadata</code></h3>
+<p>Use <code>policy</code>, <code>publicReason</code>,
+<code>blockedOperation</code>, <code>legalBasis</code>,
+<code>legalPurpose</code> e <code>blockedByRule</code> para explicar o
+bloqueio com clareza. Jamais vaze SQL, nomes de packages/procedures,
+stack traces, <code>ROWID</code>, locators internos ou nomes de
+motores/guards privados.</p>
+<h3
+id="regra-4-isole-post-somente-leitura-de-rotas-mutantes-e-jobs-assíncronos-no-securityfilterchain">Regra
+4: isole <code>POST</code> somente leitura de rotas mutantes e jobs
+assíncronos no <code>SecurityFilterChain</code></h3>
+<p>Use
+<code>PraxisMetadataRequestMatchers.readOnlyPostPatterns(...)</code>
+para <code>POST</code> de consulta (<code>/filter</code>,
+<code>/export</code>, <code>/stats/group-by</code>,
+<code>/options/filter</code>, etc.) e
+<code>intelligenceJobPostPatterns(...)</code> para <code>POST</code>
+<em>stateful</em> de submissão de jobs
+(<code>/stats/simulation/jobs</code>,
+<code>/stats/counterfactual/jobs</code>), preservando CSRF e autorização
+explícita nas rotas de escrita.</p>
+<hr />
+<h2
+id="antes-e-depois-botão-travado-no-frontend-vs.-resourcestatesnapshot">3.
+Antes e depois: botão travado no frontend
+vs. <code>ResourceStateSnapshot</code></h2>
+<p>Compare a lógica condicional espalhada na tela com a disponibilidade
+governada publicada pelo servidor.</p>
+<h3
+id="antes-anti-padrão-regra-duplicada-na-tela-opaca-para-ia-e-sem-base-legal">Antes
+(anti-padrão — regra duplicada na tela, opaca para IA e sem base
+legal)</h3>
+<div class="sourceCode" id="cb2"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo no frontend — diverge do backend e cega o Cockpit/IA</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> canDeactivate <span class="op">=</span> employee<span class="op">.</span><span class="at">status</span> <span class="op">===</span> <span class="st">&#39;ACTIVE&#39;</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>employee<span class="op">.</span><span class="at">payrollLocked</span><span class="op">;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">const</span> canEditProfile <span class="op">=</span> employee<span class="op">.</span><span class="at">status</span> <span class="op">!==</span> <span class="st">&#39;TERMINATED&#39;</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>employee<span class="op">.</span><span class="at">payrollLocked</span><span class="op">;</span></span></code></pre></div>
+<h3
+id="depois-decisão-única-no-servidor-consumida-por-ui-cockpit-e-ia">Depois
+(decisão única no servidor, consumida por UI, Cockpit e IA)</h3>
+<p>No backend, o Service publica o <code>ResourceStateSnapshot</code>
+(Exemplo 1 na seção 4.1), e o
+<code>DefaultActionAvailabilityEvaluator</code> (via
+<code>ContextualActionAvailabilityRule</code> +
+<code>DefaultResourceAvailabilityService</code>) expõe em
+<code>GET /api/hr/employees/10/capabilities</code> (e
+<code>GET /api/hr/employees/10/actions</code>) o
+<code>AvailabilityDecision</code> estruturado abaixo para a UI
+desabilitar o botão com <em>tooltip</em> explicativo e base legal — sem
+uma linha de regra de negócio duplicada no Angular:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;allowed&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;reason&quot;</span><span class="fu">:</span> <span class="st">&quot;Colaborador com folha de pagamento em processamento.&quot;</span><span class="fu">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;metadata&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;contextual&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;tenantPresent&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;principalPresent&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;authorityCount&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;scope&quot;</span><span class="fu">:</span> <span class="st">&quot;ITEM&quot;</span><span class="fu">,</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;legalPurpose&quot;</span><span class="fu">:</span> <span class="st">&quot;human_resources_administration&quot;</span><span class="fu">,</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;legalBasis&quot;</span><span class="fu">:</span> <span class="st">&quot;CLT Art. 477&quot;</span><span class="fu">,</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;allowed&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;reason&quot;</span><span class="fu">:</span> <span class="st">&quot;Colaborador com folha de pagamento em processamento.&quot;</span><span class="fu">,</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;blockedByRule&quot;</span><span class="fu">:</span> <span class="st">&quot;payroll-lock&quot;</span><span class="fu">,</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;resourceState&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Repare como <code>legalBasis</code> assumiu
+<code>"CLT Art. 477"</code> (da chave específica
+<code>action.deactivate.legalBasis</code>, sobrepondo o fallback
+<code>resource.legalBasis = "LGPD Art. 7, V"</code>), enquanto
+<code>legalPurpose</code> herdou
+<code>"human_resources_administration"</code> do fallback de recurso e
+<code>resourceState</code> foi anexado automaticamente.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (condicional no frontend)</th>
+<th>Depois (<code>ResourceStateSnapshot</code> +
+<code>/capabilities</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fonte da regra</strong></td>
+<td>Duplicada entre telas Angular e controllers Java</td>
+<td>Única no servidor (<code>toResourceStateSnapshot</code> / SPI)</td>
+</tr>
+<tr>
+<td><strong>Explicação ao usuário e IA</strong></td>
+<td>Botão some ou falha com <code>403</code> genérico</td>
+<td><code>reason</code>, <code>publicReason</code>,
+<code>legalBasis</code> e <code>blockedByRule</code> consistentes</td>
+</tr>
+<tr>
+<td><strong>Consistência com <code>_links</code></strong></td>
+<td>Links HATEOAS continuam apontando para ação bloqueada</td>
+<td><code>/capabilities</code>, <code>/actions</code>,
+<code>/surfaces</code> e <code>_links</code> concordam entre si</td>
+</tr>
+<tr>
+<td><strong>Custo no banco</strong></td>
+<td>Cada tela/endpoint faz consultas extras</td>
+<td><code>ResourceStateSnapshotScope</code> carrega a entidade 1 única
+vez por requisição</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="guia-prático-das-regras-no-service-ao-securityfilterchain">4.
+Guia prático: das regras no Service ao
+<code>SecurityFilterChain</code></h2>
+<h3
+id="atalho-declarativo-sem-boilerplate-toresourcestatesnapshote-entity">4.1
+Atalho declarativo sem boilerplate:
+<code>toResourceStateSnapshot(E entity)</code></h3>
+<p>Antes de criar classes <code>@Configuration</code> ou beans dedicados
+de <code>ActionAvailabilityRule</code> /
+<code>SurfaceAvailabilityRule</code> por recurso, use o caminho nativo
+em <code>AbstractBaseQueryResourceService</code> (herdado por
+<code>AbstractBaseResourceService</code> e
+<code>AbstractReadOnlyResourceService</code>):</p>
+<ol type="1">
+<li><strong>Estado mínimo automático:</strong> se a entidade anotar um
+campo com <code>@ResourceState</code>, o starter já extrai o estado
+automaticamente via <code>ResourceStateSnapshot.of(autoState)</code>
+mesmo sem sobrescrever nenhum método.</li>
+<li><strong>Enriquecimento declarativo no Service:</strong> sobrescreva
+<code>protected Optional&lt;ResourceStateSnapshot&gt; toResourceStateSnapshot(E entity)</code>
+e use <code>ResourceStateSnapshot.builder(state)</code> para preencher
+as chaves convencionais lidas por
+<code>DefaultResourceAvailabilityService</code>:
+<ul>
+<li><strong>Actions (<code>@WorkflowAction</code>):</strong>
+<code>action.&lt;id&gt;.allowed</code> (<code>Boolean</code>),
+<code>action.&lt;id&gt;.reason</code>,
+<code>action.&lt;id&gt;.legalBasis</code>,
+<code>action.&lt;id&gt;.legalPurpose</code>,
+<code>action.&lt;id&gt;.customTitle</code>,
+<code>action.&lt;id&gt;.blockedByRule</code>;</li>
+<li><strong>Surfaces (<code>@UiSurface</code>):</strong>
+<code>surface.&lt;id&gt;.allowed</code>,
+<code>surface.&lt;id&gt;.reason</code>,
+<code>surface.&lt;id&gt;.legalBasis</code>,
+<code>surface.&lt;id&gt;.legalPurpose</code>,
+<code>surface.&lt;id&gt;.customTitle</code>,
+<code>surface.&lt;id&gt;.blockedByRule</code>;</li>
+<li><strong>Operações canônicas de item (<code>edit</code>,
+<code>delete</code>, <code>duplicate-draft</code>, etc.):</strong>
+<code>operation.&lt;id&gt;.allowed</code>,
+<code>operation.&lt;id&gt;.reason</code>,
+<code>operation.&lt;id&gt;.legalBasis</code>,
+<code>operation.&lt;id&gt;.legalPurpose</code>,
+<code>operation.&lt;id&gt;.customTitle</code>,
+<code>operation.&lt;id&gt;.blockedByRule</code> (com fallback automático
+para <code>action.&lt;id&gt;.*</code> em
+<code>evaluateOperationSnapshot</code>);</li>
+<li><strong>Defaults legais do recurso (para actions e
+surfaces):</strong> <code>resource.legalBasis</code> e
+<code>resource.legalPurpose</code> atuam como fallback automático em
+<code>evaluateActionSnapshot</code> e
+<code>evaluateSurfaceSnapshot</code>, com precedência determinística:
+<code>action.&lt;id&gt;.legalBasis</code> (maior prioridade) →
+<code>@WorkflowAction.legalBasisRef</code> →
+<code>resource.legalBasis</code> (fallback). Em
+<code>evaluateOperationSnapshot</code> (operações canônicas como
+<code>delete</code>), esse fallback de recurso não é aplicado
+automaticamente — informe <code>operation.&lt;id&gt;.legalBasis</code>
+(ou <code>action.&lt;id&gt;.legalBasis</code>) quando quiser base legal
+específica na operação.</li>
+</ul></li>
+</ol>
+<p><code>DefaultResourceAvailabilityService</code> avalia essas chaves
+automaticamente em <code>GET /{resource}/{id}/capabilities</code>, nos
+catálogos contextuais (<code>/actions</code>, <code>/surfaces</code>) e
+na composição de <code>_links</code>. Quando <code>allowedStates</code>
+é declarado na anotação e nenhum estado pôde ser resolvido para o item,
+as regras <code>AllowedStatesActionAvailabilityRule</code> e
+<code>AllowedStatesSurfaceAvailabilityRule</code> mantêm comportamento
+<strong><em>fail-closed</em></strong> retornando
+<code>"resource-state-unavailable"</code> (e
+<code>"resource-state-blocked"</code> — ou
+<code>disallowedStateReason</code>, quando definido em
+<code>@WorkflowAction</code> — caso o estado atual não esteja na lista
+permitida).</p>
+<h4
+id="exemplo-1-compondo-resourcestatesnapshot-no-service-do-recurso-compilável">Exemplo
+1 — Compondo <code>ResourceStateSnapshot</code> no Service do recurso
+(compilável)</h4>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">availability</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">capability</span><span class="op">.</span><span class="im">ResourceStateSnapshot</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Optional</span><span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> EmployeeStateSnapshotMapper <span class="op">{</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">EmployeeRecord</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">,</span> <span class="bu">String</span> status<span class="op">,</span> <span class="dt">boolean</span> payrollLocked<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Optional<span class="op">&lt;</span>ResourceStateSnapshot<span class="op">&gt;</span> <span class="fu">toResourceStateSnapshot</span><span class="op">(</span>EmployeeRecord entity<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>entity <span class="op">==</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> Optional<span class="op">.</span><span class="fu">empty</span><span class="op">();</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        ResourceStateSnapshot<span class="op">.</span><span class="fu">Builder</span> builder <span class="op">=</span> ResourceStateSnapshot<span class="op">.</span><span class="fu">builder</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">status</span><span class="op">())</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">metadata</span><span class="op">(</span><span class="st">&quot;resource.legalPurpose&quot;</span><span class="op">,</span> <span class="st">&quot;human_resources_administration&quot;</span><span class="op">)</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">metadata</span><span class="op">(</span><span class="st">&quot;resource.legalBasis&quot;</span><span class="op">,</span> <span class="st">&quot;LGPD Art. 7, V&quot;</span><span class="op">);</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>entity<span class="op">.</span><span class="fu">payrollLocked</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            builder<span class="op">.</span><span class="fu">action</span><span class="op">(</span><span class="st">&quot;deactivate&quot;</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="st">&quot;Colaborador com folha de pagamento em processamento.&quot;</span><span class="op">)</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">actionLegalBasis</span><span class="op">(</span><span class="st">&quot;deactivate&quot;</span><span class="op">,</span> <span class="st">&quot;CLT Art. 477&quot;</span><span class="op">)</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">metadata</span><span class="op">(</span><span class="st">&quot;action.deactivate.blockedByRule&quot;</span><span class="op">,</span> <span class="st">&quot;payroll-lock&quot;</span><span class="op">)</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">surfaceAllowed</span><span class="op">(</span><span class="st">&quot;profile&quot;</span><span class="op">,</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">surfaceReason</span><span class="op">(</span><span class="st">&quot;profile&quot;</span><span class="op">,</span> <span class="st">&quot;Edição cadastral bloqueada durante o fechamento da folha.&quot;</span><span class="op">)</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">operationAllowed</span><span class="op">(</span><span class="st">&quot;delete&quot;</span><span class="op">,</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">metadata</span><span class="op">(</span><span class="st">&quot;operation.delete.reason&quot;</span><span class="op">,</span> <span class="st">&quot;payroll-lock-active&quot;</span><span class="op">);</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>            builder<span class="op">.</span><span class="fu">actionAllowed</span><span class="op">(</span><span class="st">&quot;deactivate&quot;</span><span class="op">,</span> <span class="st">&quot;ACTIVE&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">status</span><span class="op">()))</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">surfaceAllowed</span><span class="op">(</span><span class="st">&quot;profile&quot;</span><span class="op">,</span> <span class="op">!</span><span class="st">&quot;TERMINATED&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">status</span><span class="op">()))</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>                    <span class="op">.</span><span class="fu">operationAllowed</span><span class="op">(</span><span class="st">&quot;delete&quot;</span><span class="op">,</span> <span class="op">!</span><span class="st">&quot;LEAVE&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">status</span><span class="op">()));</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Optional<span class="op">.</span><span class="fu">of</span><span class="op">(</span>builder<span class="op">.</span><span class="fu">build</span><span class="op">());</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h4 id="conectando-o-mapper-ao-service-do-recurso">Conectando o mapper
+ao Service do recurso</h4>
+<p>No <code>AbstractBaseResourceService</code> (ou
+<code>AbstractReadOnlyResourceService</code>), basta sobrescrever
+<code>toResourceStateSnapshot(E entity)</code> — o starter abre
+<code>ResourceStateSnapshotScope</code> e reutiliza o snapshot em
+<code>/capabilities</code>, <code>/actions</code>,
+<code>/surfaces</code> e <code>_links</code>:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Dentro do seu EmployeeService (que estende AbstractBaseResourceService / AbstractReadOnlyResourceService)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> Optional<span class="op">&lt;</span>ResourceStateSnapshot<span class="op">&gt;</span> <span class="fu">toResourceStateSnapshot</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> snapshotMapper<span class="op">.</span><span class="fu">toResourceStateSnapshot</span><span class="op">(</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            <span class="kw">new</span> EmployeeStateSnapshotMapper<span class="op">.</span><span class="fu">EmployeeRecord</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">getId</span><span class="op">(),</span> entity<span class="op">.</span><span class="fu">getStatus</span><span class="op">(),</span> entity<span class="op">.</span><span class="fu">isPayrollLocked</span><span class="op">())</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">);</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h3
+id="operações-canônicas-de-recurso-resourceoperationavailabilityprovider">4.2
+Operações canônicas de recurso
+(<code>ResourceOperationAvailabilityProvider</code>)</h3>
+<p>Use <code>ResourceOperationAvailabilityProvider</code> quando a
+decisão governar operações estruturais do recurso — por exemplo, separar
+permissão de consulta nominal (<code>filter</code>/<code>cursor</code>)
+de análise agregada (<code>statsComparison</code>) ou impedir
+<code>delete</code> conforme o estado do registro.</p>
+<p>O provider recebe <code>ResourceOperationAvailabilityContext</code>
+contendo apenas metadados públicos e agnósticos ao host: -
+<code>resourceKey</code>, <code>resourcePath</code>,
+<code>operationId</code>, <code>scope</code> (<code>"COLLECTION"</code>
+ou <code>"ITEM"</code>), <code>resourceId</code> (preenchido apenas
+quando <code>scope = "ITEM"</code>), <code>resourceState</code>
+(<code>ResourceStateSnapshot</code> do item, quando disponível) e
+<code>metadata</code> (<code>preferredMethod</code>,
+<code>preferredRel</code>, <code>supported</code>).</p>
+<p>Os identificadores estáveis de operação abrangem: - <strong>Ciclo de
+vida e leitura básica:</strong> <code>create</code>, <code>view</code>,
+<code>byId</code>, <code>edit</code>, <code>update</code>,
+<code>delete</code>, <code>duplicate-draft</code>; - <strong>Consultas e
+lookups:</strong> <code>all</code>, <code>filter</code>,
+<code>cursor</code>, <code>options</code>, <code>optionSources</code>; -
+<strong>Exportação e estatísticas:</strong> <code>export</code>,
+<code>statsGroupBy</code>, <code>statsTimeSeries</code>,
+<code>statsDistribution</code>, <code>statsComparison</code>,
+<code>statsInference</code>, <code>statsAnomalies</code>,
+<code>statsSimulation</code>, <code>statsCounterfactual</code>.</p>
+<p>O <code>scope</code> pertence à <strong>operação</strong>, e não ao
+endpoint consultado: mesmo dentro de
+<code>GET /{resource}/{id}/capabilities</code>, uma operação de coleção
+(<code>filter</code>, <code>export</code>, <code>stats*</code>) mantém
+<code>scope = "COLLECTION"</code> e <strong>não</strong> recebe
+<code>resourceId</code> nem <code>resourceState</code>. Se um
+<code>ResourceOperationAvailabilityProvider</code> lançar
+<code>RuntimeException</code>, o
+<code>ResourceOperationAvailabilityEvaluator</code> aplica comportamento
+<strong><em>fail-closed</em></strong> e devolve
+<code>AvailabilityDecision.deny("availability-provider-error", Map.of("operationId", id))</code>.</p>
+<h4
+id="exemplo-2-resourceoperationavailabilityprovider-separando-acesso-nominal-agregado-e-estado-do-item-compilável">Exemplo
+2 — <code>ResourceOperationAvailabilityProvider</code> separando acesso
+nominal, agregado e estado do item (compilável)</h4>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">availability</span><span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">capability</span><span class="op">.</span><span class="im">AvailabilityDecision</span><span class="op">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">capability</span><span class="op">.</span><span class="im">ResourceOperationAvailabilityContext</span><span class="op">;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">capability</span><span class="op">.</span><span class="im">ResourceOperationAvailabilityProvider</span><span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Map</span><span class="op">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Set</span><span class="op">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">function</span><span class="op">.</span><span class="im">Supplier</span><span class="op">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeOperationAvailabilityProvider <span class="kw">implements</span> ResourceOperationAvailabilityProvider <span class="op">{</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> RESOURCE_KEY <span class="op">=</span> <span class="st">&quot;human-resources.employees&quot;</span><span class="op">;</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> NOMINAL_AUTHORITY <span class="op">=</span> <span class="st">&quot;employee:analytics:nominal&quot;</span><span class="op">;</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> AGGREGATE_AUTHORITY <span class="op">=</span> <span class="st">&quot;employee:analytics:aggregate&quot;</span><span class="op">;</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> Supplier<span class="op">&lt;</span><span class="bu">Set</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;&gt;</span> currentAuthorities<span class="op">;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EmployeeOperationAvailabilityProvider</span><span class="op">(</span>Supplier<span class="op">&lt;</span><span class="bu">Set</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;&gt;</span> currentAuthorities<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">currentAuthorities</span> <span class="op">=</span> currentAuthorities<span class="op">;</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> AvailabilityDecision <span class="fu">evaluate</span><span class="op">(</span>ResourceOperationAvailabilityContext context<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>RESOURCE_KEY<span class="op">.</span><span class="fu">equals</span><span class="op">(</span>context<span class="op">.</span><span class="fu">resourceKey</span><span class="op">()))</span> <span class="op">{</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> AvailabilityDecision<span class="op">.</span><span class="fu">allowAll</span><span class="op">();</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> op <span class="op">=</span> context<span class="op">.</span><span class="fu">operationId</span><span class="op">();</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span><span class="st">&quot;filter&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>op<span class="op">)</span> <span class="op">||</span> <span class="st">&quot;cursor&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>op<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="fu">requireAuthority</span><span class="op">(</span>op<span class="op">,</span> NOMINAL_AUTHORITY<span class="op">);</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span><span class="st">&quot;statsComparison&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>op<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="fu">requireAuthority</span><span class="op">(</span>op<span class="op">,</span> AGGREGATE_AUTHORITY<span class="op">);</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span><span class="st">&quot;delete&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>op<span class="op">)</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> context<span class="op">.</span><span class="fu">resourceState</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> <span class="st">&quot;LEAVE&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>context<span class="op">.</span><span class="fu">resourceState</span><span class="op">().</span><span class="fu">state</span><span class="op">()))</span> <span class="op">{</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> AvailabilityDecision<span class="op">.</span><span class="fu">deny</span><span class="op">(</span><span class="st">&quot;resource-state-blocked&quot;</span><span class="op">,</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;contextual&quot;</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;policy&quot;</span><span class="op">,</span> <span class="st">&quot;employee-operation-policy&quot;</span><span class="op">,</span></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;publicReason&quot;</span><span class="op">,</span> <span class="st">&quot;Colaboradores afastados não podem ser excluídos.&quot;</span><span class="op">,</span></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;blockedOperation&quot;</span><span class="op">,</span> <span class="st">&quot;delete&quot;</span><span class="op">,</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;resourceState&quot;</span><span class="op">,</span> context<span class="op">.</span><span class="fu">resourceState</span><span class="op">().</span><span class="fu">state</span><span class="op">()</span></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>            <span class="op">));</span></span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> AvailabilityDecision<span class="op">.</span><span class="fu">allow</span><span class="op">(</span><span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;contextual&quot;</span><span class="op">,</span> context<span class="op">.</span><span class="fu">resourceId</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;policy&quot;</span><span class="op">,</span> <span class="st">&quot;employee-operation-policy&quot;</span></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>        <span class="op">));</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> AvailabilityDecision <span class="fu">requireAuthority</span><span class="op">(</span><span class="bu">String</span> operationId<span class="op">,</span> <span class="bu">String</span> authority<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Set</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> authorities <span class="op">=</span> currentAuthorities<span class="op">.</span><span class="fu">get</span><span class="op">();</span></span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>authorities <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> authorities<span class="op">.</span><span class="fu">contains</span><span class="op">(</span>authority<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> AvailabilityDecision<span class="op">.</span><span class="fu">allow</span><span class="op">(</span><span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;policy&quot;</span><span class="op">,</span> <span class="st">&quot;employee-analytics-access&quot;</span><span class="op">));</span></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> AvailabilityDecision<span class="op">.</span><span class="fu">deny</span><span class="op">(</span><span class="st">&quot;missing-authority&quot;</span><span class="op">,</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;policy&quot;</span><span class="op">,</span> <span class="st">&quot;employee-analytics-access&quot;</span><span class="op">,</span></span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;blockedOperation&quot;</span><span class="op">,</span> operationId<span class="op">,</span></span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;requiredAuthorities&quot;</span><span class="op">,</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span>authority<span class="op">),</span></span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;missingAuthorities&quot;</span><span class="op">,</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span>authority<span class="op">)</span></span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a>        <span class="op">));</span></span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h3
+id="regras-transversais-de-workflowaction-e-uisurface-e-ordem-dos-evaluators">4.3
+Regras transversais de <code>@WorkflowAction</code> e
+<code>@UiSurface</code> e ordem dos evaluators</h3>
+<ul>
+<li>Use <strong><code>ActionAvailabilityRule</code></strong> para regras
+transversais ou externas sobre comandos <code>@WorkflowAction</code>
+(<code>approve</code>, <code>reject</code>, <code>bulk-approve</code>,
+<code>cancel</code>).</li>
+<li>Use <strong><code>SurfaceAvailabilityRule</code></strong> para
+regras transversais ou externas sobre experiências
+<code>@UiSurface</code> (<code>profile</code>, <code>detail</code>,
+<code>hero-profile</code>, coleções filhas). <code>@UiSurface</code>
+nunca define payload paralelo: o schema continua em
+<code>/schemas/filtered</code> e a disponibilidade vem de
+<code>/surfaces</code> e <code>/capabilities</code>.</li>
+</ul>
+<p>Os evaluators padrão acumulam metadados de cada regra e interrompem
+na primeira negação com <code>reason</code> preenchido:</p>
+<ul>
+<li><strong><code>DefaultSurfaceAvailabilityEvaluator</code>
+(surfaces):</strong>
+<ol type="1">
+<li><code>RequiredAuthoritiesSurfaceAvailabilityRule</code> → avalia
+<code>requiredAuthorities</code> independentemente do item (um principal
+sem permissão recebe <code>"missing-authority"</code> antes mesmo de
+exigir <code>resourceId</code>);</li>
+<li><code>ContextualSurfaceAvailabilityRule</code> → exige
+<code>resourceId</code> para surfaces <code>ITEM</code>
+(<code>"resource-context-required"</code>); quando o principal não
+possui <code>requiredAuthorities</code>, faz curto-circuito sem avaliar
+o snapshot (evitando vazar o estado do registro); caso contrário, aplica
+<code>DefaultResourceAvailabilityService.evaluateSurfaceSnapshot(...)</code>;</li>
+<li><code>AllowedStatesSurfaceAvailabilityRule</code> → valida
+<code>allowedStates</code> contra <code>resourceState</code>
+(<code>"resource-state-unavailable"</code> ou
+<code>"resource-state-blocked"</code>).</li>
+</ol></li>
+<li><strong><code>DefaultActionAvailabilityEvaluator</code>
+(actions):</strong>
+<ol type="1">
+<li><code>ContextualActionAvailabilityRule</code> → para actions
+<code>ITEM</code> sem <code>resourceId</code>, retorna imediatamente
+<code>"resource-context-required"</code>; quando o principal não possui
+<code>requiredAuthorities</code>, faz curto-circuito com
+<code>allow(metadata)</code> sem ler o snapshot para que a regra
+seguinte responda <code>"missing-authority"</code> sem vazar estado do
+item; caso contrário, aplica
+<code>DefaultResourceAvailabilityService.evaluateActionSnapshot(...)</code>;</li>
+<li><code>RequiredAuthoritiesActionAvailabilityRule</code> → valida
+<code>requiredAuthorities</code>
+(<code>"missing-authority"</code>);</li>
+<li><code>AllowedStatesActionAvailabilityRule</code> → valida
+<code>allowedStates</code> (<code>"resource-state-unavailable"</code>,
+<code>disallowedStateReason</code> ou
+<code>"resource-state-blocked"</code>).</li>
+</ol></li>
+</ul>
+<hr />
+<h3
+id="evitando-consultas-n1-resourcestatesnapshotscope-e-metadados-públicos-seguros">4.4
+Evitando consultas N+1 (<code>ResourceStateSnapshotScope</code>) e
+metadados públicos seguros</h3>
+<p>Durante a montagem de <code>/capabilities</code>,
+<code>/{id}/surfaces</code> e <code>/{id}/actions</code>, o starter abre
+automaticamente um
+<strong><code>ResourceStateSnapshotScope</code></strong>: - Com
+<code>toResourceStateSnapshot(E entity)</code>,
+<code>findResourceStateSnapshot(ID id)</code> carrega a entidade
+<strong>uma única vez</strong> em transação <code>readOnly = true</code>
+e reutiliza o snapshot em todas as avaliações da requisição; - Com um
+<code>ResourceStateSnapshotProvider</code> customizado, o escopo também
+compartilha o snapshot resolvido durante a mesma requisição.</p>
+<p><strong>Boas práticas de performance e higiene de metadados:</strong>
+- Faça as regras lerem <code>context.resourceState()</code> em vez de
+consultar repositórios diretamente; cubra listagens e snapshots com
+múltiplos itens em testes para detectar regressões de N+1. -
+<strong>Chaves públicas recomendadas em
+<code>AvailabilityDecision.metadata</code>:</strong>
+<code>policy</code>, <code>publicReason</code>,
+<code>blockedOperation</code>, <code>contextual</code>,
+<code>resourceState</code>, <code>requiredAuthorities</code>,
+<code>missingAuthorities</code>, <code>allowedStates</code>,
+<code>legalPurpose</code>, <code>legalBasis</code> e
+<code>blockedByRule</code>. - <strong>Nunca publique em
+<code>AvailabilityDecision.metadata</code>:</strong> SQL, nomes de
+packages, procedures, stack traces, mensagens brutas de exceção, nomes
+internos de motores legados, <code>ROWID</code>, locators internos,
+guards privados ou identificadores internos de sessão/usuário técnico
+fora do contrato público.</p>
+<hr />
+<h3 id="matchers-de-segurança-para-securityfilterchain">4.5 Matchers de
+segurança para <code>SecurityFilterChain</code></h3>
+<p>No Spring Security 6.5, o <code>PathPatternParser</code> rejeita
+curingas intermediários como <code>/**/filter</code>. Para configurar
+CSRF e autorização sem capturar rotas de escrita
+(<code>POST /{resource}</code>, <code>/actions/...</code>,
+<code>/bulk/...</code>) por acidente, use
+<code>PraxisMetadataRequestMatchers</code>:</p>
+<ul>
+<li><code>PraxisMetadataRequestMatchers.readOnlyPostPatterns(...)</code>:
+gera padrões seguros de profundidade fixa para <code>POST</code> somente
+leitura (<code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code>, <code>/export</code>,
+<code>/stats/group-by</code>, <code>/stats/timeseries</code>,
+<code>/stats/distribution</code>, <code>/stats/comparison</code>,
+<code>/stats/inference</code>, <code>/stats/anomalies</code>,
+<code>/stats/simulation</code>, <code>/stats/counterfactual</code>,
+<code>/stats/recipes/*</code>, <code>/options/filter</code>,
+<code>/option-sources/*/options/filter</code>,
+<code>/option-sources/*/options/by-ids</code>). Por padrão cobre
+<strong>1 a 3 segmentos</strong> de path abaixo do prefixo
+(<code>DEFAULT_MAX_RESOURCE_DEPTH = 3</code>, como
+<code>/api/employees/...</code>, <code>/api/hr/employees/...</code> e
+<code>/api/v1/hr/employees/...</code>); para paths mais profundos, use a
+sobrecarga
+<code>readOnlyPostPatterns(rootPrefix, maxResourceDepth)</code> (aceita
+de <code>1</code> a <code>6</code>);</li>
+<li><code>PraxisMetadataRequestMatchers.intelligenceJobPostPatterns(...)</code>:
+isola exclusivamente as rotas <code>POST</code>
+<strong>stateful</strong> de submissão assíncrona
+(<code>/stats/simulation/jobs</code> e
+<code>/stats/counterfactual/jobs</code>), também com suporte à
+sobrecarga
+<code>intelligenceJobPostPatterns(rootPrefix, maxResourceDepth)</code>
+(<code>1</code> a <code>6</code>), preservando proteção CSRF e
+autorização explícita de criação;</li>
+<li><code>PraxisMetadataRequestMatchers.intelligenceJobPollAndCancelPatterns(...)</code>:
+cobre polling e cancelamento em
+<code>/api/praxis/intelligence/jobs/*</code> e
+<code>/api/praxis/intelligence/jobs/*/cancel</code>.</li>
+</ul>
+<h4
+id="exemplo-3-aplicando-praxismetadatarequestmatchers-no-securityfilterchain-compilável">Exemplo
+3 — Aplicando <code>PraxisMetadataRequestMatchers</code> no
+<code>SecurityFilterChain</code> (compilável)</h4>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">security</span><span class="op">;</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">security</span><span class="op">.</span><span class="im">PraxisMetadataRequestMatchers</span><span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">context</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">Bean</span><span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">context</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">Configuration</span><span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">HttpMethod</span><span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">security</span><span class="op">.</span><span class="im">config</span><span class="op">.</span><span class="im">Customizer</span><span class="op">;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">security</span><span class="op">.</span><span class="im">config</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">builders</span><span class="op">.</span><span class="im">HttpSecurity</span><span class="op">;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">security</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">SecurityFilterChain</span><span class="op">;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="at">@Configuration</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> PraxisSecurityPatternsConfig <span class="op">{</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Bean</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    SecurityFilterChain <span class="fu">apiSecurityFilterChain</span><span class="op">(</span>HttpSecurity http<span class="op">)</span> <span class="kw">throws</span> <span class="bu">Exception</span> <span class="op">{</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span><span class="op">[]</span> readOnlyPosts <span class="op">=</span> PraxisMetadataRequestMatchers<span class="op">.</span><span class="fu">readOnlyPostPatterns</span><span class="op">(</span><span class="st">&quot;/api&quot;</span><span class="op">);</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span><span class="op">[]</span> intelligenceJobPosts <span class="op">=</span> PraxisMetadataRequestMatchers<span class="op">.</span><span class="fu">intelligenceJobPostPatterns</span><span class="op">(</span><span class="st">&quot;/api&quot;</span><span class="op">);</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span><span class="op">[]</span> intelligenceJobControls <span class="op">=</span> PraxisMetadataRequestMatchers<span class="op">.</span><span class="fu">intelligenceJobPollAndCancelPatterns</span><span class="op">();</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> http</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">csrf</span><span class="op">(</span>csrf <span class="op">-&gt;</span> csrf<span class="op">.</span><span class="fu">ignoringRequestMatchers</span><span class="op">(</span>readOnlyPosts<span class="op">))</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">authorizeHttpRequests</span><span class="op">(</span>auth <span class="op">-&gt;</span> auth</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">requestMatchers</span><span class="op">(</span>HttpMethod<span class="op">.</span><span class="fu">POST</span><span class="op">,</span> readOnlyPosts<span class="op">).</span><span class="fu">authenticated</span><span class="op">()</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">requestMatchers</span><span class="op">(</span>HttpMethod<span class="op">.</span><span class="fu">POST</span><span class="op">,</span> intelligenceJobPosts<span class="op">).</span><span class="fu">hasAuthority</span><span class="op">(</span><span class="st">&quot;analytics:jobs:create&quot;</span><span class="op">)</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">requestMatchers</span><span class="op">(</span>intelligenceJobControls<span class="op">).</span><span class="fu">authenticated</span><span class="op">()</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>                        <span class="op">.</span><span class="fu">anyRequest</span><span class="op">().</span><span class="fu">authenticated</span><span class="op">()</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>                <span class="op">)</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">httpBasic</span><span class="op">(</span><span class="bu">Customizer</span><span class="op">.</span><span class="fu">withDefaults</span><span class="op">())</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h2 id="coleção-vs.-item-cockpitia-e-pontos-de-decisão">5. Coleção
+vs. item, Cockpit/IA e pontos de decisão</h2>
+<h3 id="coleção-vs.-item">Coleção vs. item</h3>
+<ul>
+<li><strong>Capacidades de coleção
+(<code>GET /{resource}/capabilities</code>)</strong> respondem <em>“o
+que existe e está permitido para a coleção agora”</em>.</li>
+<li><strong>Capacidades de item
+(<code>GET /{resource}/{id}/capabilities</code>)</strong> respondem
+<em>“o que este registro específico pode executar agora”</em>.</li>
+<li><code>GET /{resource}/capabilities</code> <strong>nunca</strong>
+substitui <code>GET /{resource}/{id}/capabilities</code> quando a
+decisão depender do estado do registro ou do <code>resourceId</code>.
+Quando uma action ou surface <code>ITEM</code> aparece com
+<code>reason = "resource-context-required"</code>, ela existe
+estruturalmente, mas precisa de um <code>resourceId</code> concreto para
+decisão final.</li>
+</ul>
+<h3
+id="interpretação-semântica-para-cockpit-e-assistentes-de-ia">Interpretação
+semântica para Cockpit e assistentes de IA</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Estado observado</th>
+<th>Como interpretar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unsupported</code></td>
+<td>A operação, action ou surface não existe estruturalmente no
+recurso</td>
+</tr>
+<tr>
+<td><code>supported-but-denied</code></td>
+<td>Existe no contrato, mas <code>availability.allowed = false</code> no
+contexto atual</td>
+</tr>
+<tr>
+<td><code>collection-scope</code></td>
+<td>Decisão avaliada sem <code>resourceId</code></td>
+</tr>
+<tr>
+<td><code>item-scope</code></td>
+<td>Decisão avaliada para um registro concreto</td>
+</tr>
+<tr>
+<td><code>requires-resource-context</code></td>
+<td>Existe no catálogo global, mas requer <code>resourceId</code> para
+decisão final</td>
+</tr>
+</tbody>
+</table>
+<p>O Cockpit e os assistentes de IA devem apresentar primeiro a
+explicação pública (<code>availability.reason</code> e
+<code>availability.metadata.publicReason</code>) e apontar a superfície
+canônica correspondente: operações → <code>/capabilities</code>
+(<code>operations</code>), comandos → <code>/actions</code> ou
+<code>/capabilities</code> (<code>actions</code>), experiências →
+<code>/surfaces</code> ou <code>/capabilities</code>
+(<code>surfaces</code>) e schema estrutural →
+<code>/schemas/filtered</code>.</p>
+<h3
+id="descoberta-estrutural-de-pontos-de-decisão-15-decisionpointkind">Descoberta
+estrutural de pontos de decisão (<code>15 DecisionPointKind</code>)</h3>
+<p>Para inventário determinístico de governança, auditoria LGPD e
+integração com o plano de controle de políticas (PAP / Praxis Policy
+Studio), o starter oferece
+<code>ResourceDecisionPointCatalogService</code>
+(<code>deriveForController(...)</code> e
+<code>deriveForResource(...)</code>, apoiado por
+<code>DtoMetadataFactCatalogEnricher</code>).</p>
+<p>Ele introspecciona automaticamente <code>@ApiResource</code>,
+handlers MVC, <code>@WorkflowAction</code>, <code>@UiSurface</code>,
+<code>@BulkOperation</code> / <code>@BulkResourceOperations</code>,
+<code>@DomainGovernance</code> e <code>@DomainLineage</code>, publicando
+<code>ResourceDecisionPointDescriptor</code> em <strong>15 categorias
+(<code>DecisionPointKind</code>)</strong> sem registro manual por
+recurso:</p>
+<ul>
+<li><strong>Ciclo de vida e consulta do recurso:</strong>
+<code>RESOURCE_QUERY</code>, <code>RESOURCE_CREATE</code>,
+<code>RESOURCE_UPDATE</code>, <code>RESOURCE_DELETE</code>,
+<code>COLLECTION_EXPORT</code>, <code>AI_TOOL_EXECUTION</code>;</li>
+<li><strong>Semântica, fluxo e lote:</strong>
+<code>WORKFLOW_ACTION</code>, <code>SURFACE_AVAILABILITY</code>,
+<code>BULK_OPERATION</code>;</li>
+<li><strong>Governança por campo:</strong>
+<code>FIELD_PROJECTION</code>, <code>FIELD_WRITE</code>;</li>
+<li><strong>Inteligência estatística e simulação:</strong>
+<code>STATISTICAL_INFERENCE</code>, <code>ANOMALY_SCAN</code>,
+<code>STOCHASTIC_SIMULATION</code>,
+<code>COUNTERFACTUAL_SEARCH</code>.</li>
+</ul>
+<h3 id="exemplo-neutro-de-referência-na-suíte-e2e-do-starter">Exemplo
+neutro de referência na suíte E2E do starter</h3>
+<p>A própria suíte E2E do <code>praxis-metadata-starter</code> comprova
+esse trilho completo sem depender de sistemas externos:
+<code>EmployeeSurfaceStateSnapshotProvider</code>,
+<code>EmployeeResourceOperationAvailabilityProvider</code>,
+<code>@WorkflowAction(id = "approve")</code> (<code>INACTIVE</code>),
+<code>@UiSurface(id = "profile")</code> (<code>ACTIVE</code>),
+<code>CapabilityConsistencyE2ETest</code>,
+<code>ActionCatalogE2ETest</code>, <code>SurfaceCatalogE2ETest</code> e
+<code>HypermediaDiscoveryE2ETest</code>.</p>
+<hr />
+<h2 id="referência-rápida-qual-mecanismo-usar">6. Referência rápida:
+qual mecanismo usar</h2>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -318,244 +1222,91 @@ correta.</p>
 <thead>
 <tr>
 <th>Necessidade</th>
-<th>Fonte canonica</th>
+<th>Mecanismo canônico</th>
 <th>Exemplo</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Disponibilidade de operacao canonica</td>
-<td><code>ResourceOperationAvailabilityProvider</code></td>
-<td><code>create</code>, <code>edit</code>, <code>delete</code>,
-<code>all</code>, <code>filter</code>, <code>cursor</code>,
-<code>options</code>, <code>optionSources</code>, <code>stats*</code>,
-<code>export</code></td>
+<td>Estado e disponibilidade contextual de um registro, derivados do
+próprio Service do recurso</td>
+<td><code>toResourceStateSnapshot(E entity)</code> +
+<code>ResourceStateSnapshot.builder(...)</code></td>
+<td>Bloquear <code>deactivate</code> ou <code>edit</code> quando o
+vínculo estiver <code>TERMINATED</code>, informando motivo e base
+legal</td>
 </tr>
 <tr>
-<td>Disponibilidade de comando de negocio</td>
+<td>Disponibilidade de operação canônica de coleção ou item</td>
+<td><code>ResourceOperationAvailabilityProvider</code></td>
+<td><code>create</code>, <code>view</code>, <code>byId</code>,
+<code>edit</code>, <code>update</code>, <code>delete</code>,
+<code>duplicate-draft</code>, <code>all</code>, <code>filter</code>,
+<code>cursor</code>, <code>options</code>, <code>optionSources</code>,
+<code>stats*</code>, <code>export</code></td>
+</tr>
+<tr>
+<td>Regra transversal ou externa para comando de negócio</td>
 <td><code>ActionAvailabilityRule</code></td>
 <td><code>approve</code>, <code>reject</code>,
 <code>bulk-approve</code></td>
 </tr>
 <tr>
-<td>Disponibilidade de experiencia UI discoverable</td>
+<td>Regra transversal ou externa para experiência visual</td>
 <td><code>SurfaceAvailabilityRule</code></td>
-<td><code>profile</code>, <code>detail</code>, <code>wizard</code>,
-<code>related-list</code></td>
+<td><code>profile</code>, <code>detail</code>,
+<code>hero-profile</code>, <code>dependents</code></td>
 </tr>
 <tr>
-<td>Estado compartilhado do item</td>
+<td>Carregamento compartilhado do estado do item (quando externo ao
+Service)</td>
 <td><code>ResourceStateSnapshotProvider</code></td>
-<td><code>ACTIVE</code>, <code>INACTIVE</code>, <code>LOCKED</code>,
+<td><code>ACTIVE</code>, <code>INACTIVE</code>, <code>LEAVE</code>,
 <code>CLOSED</code></td>
 </tr>
 <tr>
-<td>Snapshot agregado para runtime/IA</td>
+<td>Snapshot agregado para runtime Angular, Cockpit e IA</td>
 <td><code>GET /{resource}/capabilities</code> e
 <code>GET /{resource}/{id}/capabilities</code></td>
-<td>operacoes, actions, surfaces e stats atuais</td>
+<td>Operações, actions, surfaces e stats atuais</td>
 </tr>
 </tbody>
 </table>
-<p>Nao use services locais como segunda fonte de permissao publica. Se o
-service precisa chamar um guard privado, ele deve chama-lo atras da SPI
-correta e publicar apenas uma decisao segura.</p>
-<h2 id="operacoes-de-recurso">Operacoes de recurso</h2>
-<p>Use <code>ResourceOperationAvailabilityProvider</code> quando a
-pergunta for:</p>
-<ul>
-<li>o recurso pode criar agora?</li>
-<li>este item pode ser editado agora?</li>
-<li>este item pode ser excluido agora?</li>
-<li>este item pode gerar um rascunho editavel?</li>
-<li>a colecao pode exportar ou calcular stats agora?</li>
-<li>o principal pode consultar dados nominais por
-<code>filter/cursor</code> sem receber implicitamente acesso
-agregado?</li>
-</ul>
-<p>O provider recebe <code>ResourceOperationAvailabilityContext</code>
-com:</p>
-<ul>
-<li><code>resourceKey</code></li>
-<li><code>resourcePath</code></li>
-<li><code>operationId</code></li>
-<li><code>scope</code></li>
-<li><code>resourceId</code>, quando item-level</li>
-<li><code>resourceState</code>, quando houver snapshot</li>
-<li><code>metadata</code> publica do contexto, incluindo
-<code>preferredMethod</code>, <code>preferredRel</code> e
-<code>supported</code> quando a operacao vier do snapshot canonico</li>
-</ul>
-<p>Essas chaves estruturais permitem que o host alinhe availability a
-classes de operacao, como exigir autenticacao para <code>POST</code>,
-<code>PUT</code>, <code>PATCH</code> e <code>DELETE</code>, sem inferir
-comportamento por nome de operacao ou duplicar um catalogo local. Elas
-descrevem a operacao; nao substituem o enforcement do host.</p>
-<p>O provider deve encapsular policy privada, motor legado, autorizacao,
-agenda, tenant, sessao ou regra regulatoria. Ele nao deve publicar nomes
-internos de package, SQL, metadados internos legados, ROWID, usuario
-tecnico, locators ou detalhes de banco.</p>
-<p>IDs estaveis recebidos pelo provider incluem <code>all</code>,
-<code>byId</code>, <code>filter</code>, <code>cursor</code>,
-<code>options</code>, <code>optionSources</code>,
-<code>statsGroupBy</code>, <code>statsTimeSeries</code>,
-<code>statsDistribution</code>, <code>statsComparison</code>,
-<code>statsInference</code>, <code>statsAnomalies</code>,
-<code>statsSimulation</code>, <code>statsCounterfactual</code> e
-<code>export</code>, alem das affordances básicas de recurso
-<code>create</code>, <code>view</code>, <code>edit</code>,
-<code>delete</code> e <code>duplicate-draft</code>. O <code>scope</code>
-pertence a operacao: mesmo em um snapshot de item, uma operacao
-query/stats continua <code>COLLECTION</code> e nao recebe
-<code>resourceId</code> ou <code>resourceState</code>.</p>
-<p><code>canonicalOperations</code> responde somente se a operacao faz
-parte do contrato estrutural. A decisao atual esta em
-<code>operations.{operationId}.availability</code>. Nenhum desses blocos
-substitui o enforcement do <code>SecurityFilterChain</code>.</p>
-<h2 id="workflow-actions">Workflow actions</h2>
-<p>Use <code>ActionAvailabilityRule</code> quando a decisao pertencer a
-uma action publicada por <code>@WorkflowAction</code>.</p>
-<p>Exemplos:</p>
-<ul>
-<li><code>POST /employees/{id}/actions/approve</code></li>
-<li><code>POST /employees/actions/bulk-approve</code></li>
-<li><code>POST /orders/{id}/actions/cancel</code></li>
-</ul>
-<p><code>@WorkflowAction.allowedStates</code> e
-<code>requiredAuthorities</code> cobrem restricoes declarativas
-simples.</p>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">7. Lista de verificação para
+revisão</h2>
+<p>Antes de declarar um recurso pronto para consumo por UI, Cockpit ou
+agentes de IA:</p>
+<ol type="1">
+<li><code>_links</code> e <code>/capabilities.operations</code>
+concordam para <code>create</code>, <code>edit</code>,
+<code>delete</code>, <code>duplicate-draft</code>, <code>all</code>,
+<code>filter</code>, <code>cursor</code> e <code>export</code>?</li>
+<li>Consultas e estatísticas protegidas possuem ao menos um teste de
+permissão (<code>allow</code>) e um de bloqueio (<code>deny</code>) por
+principal?</li>
+<li><code>canonicalOperations = true</code> nunca é tratado como
+autorização (e o enforcement real continua ativo no
+<code>SecurityFilterChain</code> e no Service)?</li>
+<li><code>/actions</code> e <code>capabilities.actions</code> concordam
+no mesmo contexto, assim como <code>/surfaces</code> e
+<code>capabilities.surfaces</code>?</li>
+<li>A disponibilidade em nível de item foi validada com pelo menos um
+cenário permitido e um negado?</li>
+<li>Toda negação publica apenas metadados públicos seguros (zero SQL,
+stack trace, package/procedure ou locator privado)?</li>
+<li>Falhas no provider de disponibilidade resultam em comportamento
+<em>fail-closed</em> para operações protegidas?</li>
+<li><code>GET /{resource}/capabilities</code> não é usado como
+substituto de <code>GET /{resource}/{id}/capabilities</code>?</li>
+<li>Rotas <code>POST</code> somente leitura usam
+<code>PraxisMetadataRequestMatchers.readOnlyPostPatterns(...)</code>,
+mantendo rotas mutantes e jobs assíncronos sob controle explícito?</li>
+</ol>
 <h3
-id="atalho-declarativo-zero-boilerplate-via-toresourcestatesnapshotentity">Atalho
-Declarativo Zero-Boilerplate via
-<code>toResourceStateSnapshot(entity)</code></h3>
-<p>Antes de criar classes <code>@Configuration</code> ou beans
-<code>ActionAvailabilityRule</code> /
-<code>SurfaceAvailabilityRule</code> dedicados por recurso
-(<code>*ContextualAvailabilityConfig</code>), prefira sobrescrever
-<code>toResourceStateSnapshot(E entity)</code> diretamente no
-<code>Service</code> do recurso e popular as chaves declarativas nativas
-em <code>ResourceStateSnapshot.metadata()</code>:</p>
-<ul>
-<li>Actions (<code>@WorkflowAction</code>):
-<code>action.&lt;id&gt;.allowed</code> (<code>Boolean</code>),
-<code>action.&lt;id&gt;.reason</code>,
-<code>action.&lt;id&gt;.legalBasis</code>,
-<code>action.&lt;id&gt;.legalPurpose</code>,
-<code>action.&lt;id&gt;.customTitle</code>,
-<code>action.&lt;id&gt;.blockedByRule</code>;</li>
-<li>Surfaces (<code>@UiSurface</code>):
-<code>surface.&lt;id&gt;.allowed</code>,
-<code>surface.&lt;id&gt;.reason</code>,
-<code>surface.&lt;id&gt;.legalBasis</code>,
-<code>surface.&lt;id&gt;.legalPurpose</code>,
-<code>surface.&lt;id&gt;.customTitle</code>,
-<code>surface.&lt;id&gt;.blockedByRule</code>;</li>
-<li>Operacoes contextuais de ciclo de vida do item (<code>edit</code>,
-<code>delete</code>, <code>duplicate-draft</code>):
-<code>operation.&lt;id&gt;.allowed</code>,
-<code>operation.&lt;id&gt;.reason</code>,
-<code>operation.&lt;id&gt;.blockedByRule</code>;</li>
-<li>Defaults do recurso: <code>resource.legalBasis</code> e
-<code>resource.legalPurpose</code> (aplicados com precedencia
-deterministica <code>action.&lt;id&gt;.legalBasis</code> -&gt;
-<code>@WorkflowAction.legalBasisRef</code> -&gt;
-<code>resource.legalBasis</code>).</li>
-</ul>
-<p><code>DefaultResourceAvailabilityService</code> avalia essas chaves
-automaticamente tanto em <code>GET /{resource}/{id}/capabilities</code>
-quanto nos catalogos contextuais e <code>_links</code>, mantendo
-fail-closed (<code>SNAPSHOT_UNAVAILABLE</code>) quando
-<code>allowedStates</code> for declarado sem estado resolvido. Reserve
-<code>ActionAvailabilityRule</code>,
-<code>SurfaceAvailabilityRule</code> ou
-<code>ContextualResourceActionService</code> apenas para politicas
-transversais ou que dependam de sistemas externos ao service do
-recurso.</p>
-<p>Para descoberta estrutural de pontos de decisao no PAP / Praxis
-Policy Studio, <code>ResourceDecisionPointCatalogService</code>
-(<code>deriveForController</code> e <code>deriveForResource</code>,
-apoiado por <code>DtoMetadataFactCatalogEnricher</code>) introspeciona
-automaticamente <code>@ApiResource</code>, handlers MVC,
-<code>@WorkflowAction</code>, <code>@UiSurface</code>,
-<code>@BulkOperation</code>, <code>@DomainGovernance</code> e
-<code>@DomainLineage</code>, publicando
-<code>ResourceDecisionPointDescriptor</code>
-(<code>DecisionPointKind</code>: <code>RESOURCE_QUERY</code>,
-<code>RESOURCE_CREATE</code>, <code>RESOURCE_UPDATE</code>,
-<code>RESOURCE_DELETE</code>, <code>COLLECTION_EXPORT</code>,
-<code>AI_TOOL_EXECUTION</code>, <code>WORKFLOW_ACTION</code>,
-<code>SURFACE_AVAILABILITY</code>, <code>BULK_OPERATION</code>,
-<code>FIELD_PROJECTION</code>, <code>FIELD_WRITE</code>) sem exigir
-registro manual por recurso.</p>
-<p>Nao transforme action em operacao basica de persistencia por causa do
-metodo HTTP. O eixo canonico e a intencao de negocio, nao o verbo.</p>
-<h2 id="surfaces">Surfaces</h2>
-<p>Use <code>SurfaceAvailabilityRule</code> quando a decisao pertencer a
-uma experiencia UI publicada por <code>@UiSurface</code>.</p>
-<p>Exemplos:</p>
-<ul>
-<li>form parcial <code>profile</code></li>
-<li>detalhe contextual <code>detail</code></li>
-<li>wizard de item</li>
-<li>related-list ou surface analitica</li>
-</ul>
-<p><code>@UiSurface</code> descreve a experiencia sobre uma operacao
-real. Ela nao cria payload, schema ou permissao paralela. O schema
-continua em <code>/schemas/filtered</code>; a disponibilidade contextual
-vem de <code>/surfaces</code> e <code>/capabilities</code>.</p>
-<h2 id="collection-vs-item">Collection vs item</h2>
-<p>Collection capabilities respondem “o que existe ou esta disponivel
-para a colecao agora”. Item capabilities respondem “o que este registro
-pode fazer agora”.</p>
-<p>Regras:</p>
-<ul>
-<li><code>GET /{resource}/capabilities</code> nao substitui
-<code>GET /{resource}/{id}/capabilities</code> quando a decisao depende
-de estado do item.</li>
-<li>catalogos globais de <code>/schemas/actions</code> e
-<code>/schemas/surfaces</code> sao discovery. Para decisao real de item,
-use endpoints item-level.</li>
-<li>quando uma action ou surface <code>ITEM</code> aparece como
-<code>resource-context-required</code>, isso significa que ela existe,
-mas precisa de <code>resourceId</code> para decidir.</li>
-<li>restricoes independentes do item sao avaliadas antes do contexto:
-uma surface <code>ITEM</code> sem <code>resourceId</code> retorna
-<code>missing-authority</code> para um principal inelegivel e
-<code>resource-context-required</code> somente depois que as authorities
-exigidas passam.</li>
-</ul>
-<h2 id="metadata-publica-recomendada">Metadata publica recomendada</h2>
-<p>Use <code>AvailabilityDecision.metadata</code> para explicar a
-decisao sem vazar a policy privada.</p>
-<p>Chaves recomendadas:</p>
-<ul>
-<li><code>policy</code>: nome publico e estavel da politica, como
-<code>employee-operation-policy</code></li>
-<li><code>publicReason</code>: texto seguro para UI, cockpit ou
-auditoria</li>
-<li><code>blockedOperation</code>: operacao canonica bloqueada</li>
-<li><code>contextual</code>: <code>true</code> quando a decisao depende
-de contexto ou item</li>
-<li><code>resourceState</code>: estado publico do recurso, quando
-seguro</li>
-<li><code>requiredAuthorities</code>: authorities publicas quando ja
-forem parte do contrato</li>
-<li><code>missingAuthorities</code>: authorities ausentes quando puderem
-ser exibidas</li>
-<li><code>allowedStates</code>: estados publicos aceitos quando
-declarados na annotation</li>
-</ul>
-<p>Evite:</p>
-<ul>
-<li>SQL, package, stack trace ou procedure</li>
-<li>motores legados, bancos proprietários, ROWID, locators internos ou
-nomes de guards privados</li>
-<li>identificadores de tenant, usuario, sessao ou empresa que nao sejam
-parte do contrato publico</li>
-<li>mensagem interna de exception</li>
-</ul>
-<h2 id="explicacao-para-cockpit-e-ia">Explicacao para Cockpit e IA</h2>
-<p>Clientes semanticos devem distinguir:</p>
+id="o-que-o-starter-já-garante-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o starter já garante automaticamente vs. o que depende de revisão
+humana</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -563,132 +1314,107 @@ parte do contrato publico</li>
 </colgroup>
 <thead>
 <tr>
-<th>Estado</th>
-<th>Como interpretar</th>
+<th>Garantido automaticamente pelo starter</th>
+<th>Depende de revisão humana</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>unsupported</code></td>
-<td>a operacao/action/surface nao existe para o recurso</td>
-</tr>
-<tr>
-<td><code>supported-but-denied</code></td>
-<td>existe, mas <code>availability.allowed=false</code> no contexto
-atual</td>
-</tr>
-<tr>
-<td><code>collection-scope</code></td>
-<td>decisao feita sem <code>resourceId</code></td>
-</tr>
-<tr>
-<td><code>item-scope</code></td>
-<td>decisao feita para um item concreto</td>
-</tr>
-<tr>
-<td><code>requires-resource-context</code></td>
-<td>existe, mas a consulta global nao tem item suficiente</td>
+<td>Abertura de <code>ResourceStateSnapshotScope</code> (evitando N+1),
+extração automática de <code>@ResourceState</code>, avaliação
+determinística de <code>allowedStates</code> (<em>fail-closed</em> com
+<code>"resource-state-unavailable"</code>/<code>"resource-state-blocked"</code>),
+precedência de <code>legalBasis</code>, consistência entre
+<code>/capabilities</code> e <code>_links</code>, matchers compatíveis
+com Spring Security 6.5 (<code>PathPatternParser</code>) e introspecção
+das 15 categorias de <code>DecisionPointKind</code>.</td>
+<td>Garantir enforcement real no
+<code>SecurityFilterChain</code>/Service (além da descoberta), evitar
+vazamento de detalhes privados em
+<code>AvailabilityDecision.metadata</code>, escolher entre
+<code>toResourceStateSnapshot</code> e SPI transversal, e escrever
+testes positivos/negativos de permissão e N+1.</td>
 </tr>
 </tbody>
 </table>
-<p>O Cockpit e assistentes devem explicar primeiro a decisao publica e,
-depois, apontar a superficie canonica para investigacao:</p>
+<hr />
+<h2 id="glossário">8. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>AvailabilityDecision</code></strong></td>
+<td>Resultado público e seguro (<code>allow</code> ou
+<code>deny(reason, metadata)</code>) devolvido pelos providers e regras
+de disponibilidade</td>
+</tr>
+<tr>
+<td><strong><code>ResourceStateSnapshot</code></strong></td>
+<td>Fotografia pública do estado atual de um registro (mais metadados
+convencionais de actions, surfaces, operações e base legal)</td>
+</tr>
+<tr>
+<td><strong><code>ResourceStateSnapshotScope</code></strong></td>
+<td>Escopo por requisição aberto automaticamente pelo starter para
+reutilizar o snapshot do registro e evitar consultas N+1</td>
+</tr>
+<tr>
+<td><strong>Descoberta vs. <em>enforcement</em></strong></td>
+<td>Descoberta (<code>/capabilities</code>, <code>_links</code>) informa
+ao cliente o que está disponível; <em>enforcement</em>
+(<code>SecurityFilterChain</code> + Service) impede de fato chamadas não
+autorizadas</td>
+</tr>
+<tr>
+<td><strong><code>DecisionPointKind</code></strong></td>
+<td>Classificação canônica das 15 categorias de pontos de decisão
+governados descobertos por
+<code>ResourceDecisionPointCatalogService</code></td>
+</tr>
+<tr>
+<td><strong><code>PraxisMetadataRequestMatchers</code></strong></td>
+<td>Fábrica de padrões de URL compatíveis com
+<code>PathPatternParser</code> (Spring Security 6.5) que separa
+<code>POST</code> somente leitura de rotas mutantes e jobs
+assíncronos</td>
+</tr>
+<tr>
+<td><strong><em>Fail-closed</em></strong></td>
+<td>Comportamento de negar a operação (ex.:
+<code>"resource-state-unavailable"</code>) quando o estado ou contexto
+obrigatório não puder ser resolvido</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
-<li>operacao de recurso: <code>/capabilities.operations</code></li>
-<li>workflow: <code>/actions</code> ou
-<code>/capabilities.actions</code></li>
-<li>experiencia UI: <code>/surfaces</code> ou
-<code>/capabilities.surfaces</code></li>
-<li>schema estrutural: <code>/schemas/filtered</code></li>
-</ul>
-<h2 id="evitando-n1">Evitando N+1</h2>
-<p>Quando availability de action, surface e operation depender do mesmo
-estado do item, publique um <code>ResourceStateSnapshotProvider</code>
-por recurso. O starter usa o snapshot compartilhado no fluxo contextual
-para evitar que cada rule recarregue o mesmo registro.</p>
-<p>Boas praticas:</p>
-<ul>
-<li>o snapshot deve carregar somente estado publico e metadata
-minima</li>
-<li>rules devem ler o snapshot em vez de chamar repository
-diretamente</li>
-<li>providers privados podem consultar sistemas externos, mas devem
-cachear ou agrupar no host quando a consulta puder ser repetida por
-item</li>
-<li>testes de host devem cobrir uma colecao com varios itens para
-detectar N+1 evitavel</li>
-</ul>
-<h2 id="exemplo-neutro-host-agnostic">Exemplo neutro
-(host-agnostic)</h2>
-<p>A fixture E2E do starter demonstra o padrao sem depender de nenhum
-sistema legado externo:</p>
-<ul>
-<li><code>EmployeeSurfaceStateSnapshotProvider</code> publica estado
-publico de employee</li>
-<li><code>EmployeeResourceOperationAvailabilityProvider</code> bloqueia
-<code>delete</code> quando o employee esta em <code>LEAVE</code></li>
-<li><code>@WorkflowAction(id = "approve")</code> usa estado
-<code>INACTIVE</code></li>
-<li><code>@UiSurface(id = "profile")</code> usa estado
-<code>ACTIVE</code></li>
-<li><code>CapabilityConsistencyE2ETest</code> prova que
-<code>/capabilities</code> e <code>_links</code> concordam para a
-operacao negada</li>
-<li><code>ActionCatalogE2ETest</code>,
-<code>SurfaceCatalogE2ETest</code> e
-<code>HypermediaDiscoveryE2ETest</code> provam que actions e surfaces
-mantem a mesma disponibilidade publica nos endpoints dedicados e no
-snapshot agregado</li>
-</ul>
-<p>Esse exemplo e propositalmente host-neutral. Em um host corporativo,
-motores legados, bancos externos, IAM ou motor regulatorio ficam atras
-da SPI. Nenhum desses nomes deve virar semantica publica do Praxis.</p>
-<h2
-id="matchers-de-seguranca-para-consultas-somente-leitura-vs-jobs-assincronos">Matchers
-de seguranca para consultas somente leitura vs jobs assincronos</h2>
-<p>Para configurar regras de CSRF e autorizacao em
-<code>SecurityFilterChain</code> com Spring Security
-<code>PathPatternParser</code> sem capturar mutacoes acidentalmente:</p>
-<ul>
-<li><code>PraxisMetadataRequestMatchers.readOnlyPostPatterns(...)</code>:
-cobre consultas POST somente leitura (<code>/filter</code>,
-<code>/export</code>, <code>/stats/group-by</code>,
-<code>/stats/simulation</code>, <code>/stats/counterfactual</code>,
-etc.).</li>
-<li><code>PraxisMetadataRequestMatchers.intelligenceJobPostPatterns(...)</code>:
-cobre exclusivamente as rotas POST <strong>stateful</strong> de
-submissao de jobs (<code>/stats/simulation/jobs</code> e
-<code>/stats/counterfactual/jobs</code>), mantendo CSRF e autorizacao de
-criacao explicitas.</li>
-<li><code>PraxisMetadataRequestMatchers.intelligenceJobPollAndCancelPatterns(...)</code>:
-cobre polling e cancelamento em
-<code>/api/praxis/intelligence/jobs/*</code> e
-<code>/api/praxis/intelligence/jobs/*/cancel</code>.</li>
-</ul>
-<h2 id="checklist-de-aceite-para-hosts">Checklist de aceite para
-hosts</h2>
-<p>Antes de declarar um recurso pronto para migracao assistida por
-IA:</p>
-<ul>
-<li><code>_links</code> e <code>/capabilities.operations</code>
-concordam para create/edit/delete, all/filter/cursor e export</li>
-<li>query e stats protegidos possuem ao menos um teste allow e um deny
-por principal</li>
-<li><code>canonicalOperations=true</code> nunca e interpretado como
-autorizacao</li>
-<li>action catalog e <code>capabilities.actions</code> concordam no
-mesmo contexto</li>
-<li>surface catalog e <code>capabilities.surfaces</code> concordam no
-mesmo contexto</li>
-<li>item-level availability foi testada com pelo menos um allow e um
-deny</li>
-<li>denial usa metadata publica segura</li>
-<li>provider falhando resulta em fail-closed para operacoes
-protegidas</li>
-<li>collection capabilities nao sao usadas como substituto de item
-capabilities</li>
-<li>testes focais cobrem o host sem depender de regra privada especifica
-no contrato</li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
+Cadastro Básico ao Contrato Semântico</a></li>
+<li><a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita e Enriquecimento de Endpoints Herdados no
+Controller</a></li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
+(<em>Collection Export</em>)</a></li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a></li>
+<li><a href="DUPLICATE-DRAFT-ADOPTION.html">Duplicação Assistida
+(<code>duplicate-draft</code>)</a></li>
+<li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
+Semântico de Recursos</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

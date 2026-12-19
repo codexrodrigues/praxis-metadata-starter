@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Recursos Somente Leitura (Views JPA / @Immutable)</title>
+  <title>Recursos Somente Leitura (Views JPA e `@Immutable`)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Acelere telas baseadas em views do banco, relatorios analiticos ou entidades marcadas como @Immutable com o modo read-only canonico do Starter.">
+  <meta name="description" content="Este guia ensina a publicar views SQL, projeções analíticas e entidades marcadas com @Immutable no trilho somente leitura canônico do...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/READ-ONLY-VIEWS.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Recursos Somente Leitura (Views JPA / @Immutable)">
-  <meta property="og:description" content="Acelere telas baseadas em views do banco, relatorios analiticos ou entidades marcadas como @Immutable com o modo read-only canonico do Starter.">
+  <meta property="og:title" content="Recursos Somente Leitura (Views JPA e `@Immutable`)">
+  <meta property="og:description" content="Este guia ensina a publicar views SQL, projeções analíticas e entidades marcadas com @Immutable no trilho somente leitura canônico do...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/READ-ONLY-VIEWS.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Recursos Somente Leitura (Views JPA / @Immutable)">
-  <meta name="twitter:description" content="Acelere telas baseadas em views do banco, relatorios analiticos ou entidades marcadas como @Immutable com o modo read-only canonico do Starter.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recursos Somente Leitura (Views JPA / @Immutable)", "description": "Acelere telas baseadas em views do banco, relatorios analiticos ou entidades marcadas como @Immutable com o modo read-only canonico do Starter.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/READ-ONLY-VIEWS.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Recursos Somente Leitura (Views JPA e `@Immutable`)">
+  <meta name="twitter:description" content="Este guia ensina a publicar views SQL, projeções analíticas e entidades marcadas com @Immutable no trilho somente leitura canônico do...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Recursos Somente Leitura (Views JPA e `@Immutable`)", "description": "Este guia ensina a publicar views SQL, projeções analíticas e entidades marcadas com @Immutable no trilho somente leitura canônico do...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/READ-ONLY-VIEWS.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -350,74 +350,919 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Recursos Somente Leitura (Views JPA / @Immutable)</h1>
+<h1 class="title">Recursos Somente Leitura (Views JPA e
+`@Immutable`)</h1>
 </header>
-<h1 id="recursos-somente-leitura-views-jpa-immutable">Recursos Somente
-Leitura (Views JPA / <span class="citation"
-data-cites="Immutable">@Immutable</span>)</h1>
-<p>Acelere telas baseadas em views do banco, relatorios analiticos ou
-entidades marcadas como <code>@Immutable</code> com o modo read-only
-canonico do Starter.</p>
+<h1 id="recursos-somente-leitura-views-jpa-e-immutable">Recursos Somente
+Leitura (Views JPA e <code>@Immutable</code>)</h1>
+<p>Este guia ensina a publicar <strong>views SQL</strong>,
+<strong>projeções analíticas</strong> e entidades marcadas com
+<code>@Immutable</code> no trilho somente leitura canônico do
+<code>praxis-metadata-starter</code>
+(<code>AbstractReadOnlyResourceController</code> +
+<code>AbstractReadOnlyResourceService</code>), mantendo a fronteira
+<em>query-only</em> desde a camada HTTP — sem improvisar bloqueios de
+escrita nem abrir mão de filtros, paginação, exportação, estatísticas e
+descoberta semântica.</p>
+<p>O foco aqui é <strong>modelar e publicar um recurso estritamente de
+consulta ponta a ponta</strong>. Para assuntos complementares, use os
+guias irmãos:</p>
 <ul>
-<li><strong>Sem escrever endpoints manuais</strong>: herde de
-<code>AbstractReadOnlyResourceController</code> e
-<code>AbstractReadOnlyResourceService</code> e ganhe automaticamente
-filtros dinamicos, paginacao offset/cursor, locate, opcoes
-<code>id/label</code>, estatisticas (<code>/stats/*</code>),
-<code>/capabilities</code>, <code>/surfaces</code> e
-<code>/schemas/filtered</code>.</li>
-<li><strong>Seguranca por design</strong>: a superficie read-only
-canonica nao publica endpoints de escrita (<code>POST /</code>,
-<code>PUT /{id}</code>, <code>DELETE /{id}</code>,
-<code>DELETE /batch</code>).</li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a> e <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Backend: Recurso
+Semântico Metadata-Driven</a> — quando o recurso precisa de criação,
+edição ou exclusão;</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> —
+catálogo completo das 27 operações de <code>@Filterable</code>,
+<em>row-level security</em> (<code>ResourceFilterAccessScope</code>) e
+otimização SQL;</li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
+(<em>Collection Export</em>)</a> — governança de
+<code>POST /{resource}/export</code> em CSV, JSON e Excel;</li>
+<li><a
+href="VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
+Analíticas Verificadas e Inteligência Estatística</a> — endpoints
+avançados de <code>/stats/*</code>, inferência, anomalias e
+simulação.</li>
 </ul>
-<a id="endpoints-readonly"></a>
-<details open>
-<summary>
-<strong>Endpoints disponiveis (read-only)</strong>
-</summary>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender por que “bloquear escrita na mão” em um CRUD quebra o
+contrato</td>
+<td><a
+href="#1-o-problema-views-sql-espremidas-em-controllers-mutáveis">1. O
+problema: views SQL espremidas em controllers mutáveis</a></td>
+</tr>
+<tr>
+<td>Guardar os princípios antes de escrever código</td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
+</tr>
+<tr>
+<td>Ver o contraste entre o anti-padrão e o trilho
+<em>query-only</em></td>
+<td><a
+href="#3-antes-e-depois-crud-bloqueado-vs-trilho-somente-leitura">3.
+Antes e depois: CRUD bloqueado vs. trilho somente leitura</a></td>
+</tr>
+<tr>
+<td>Copiar uma fatia vertical completa (7 classes Java que compilam de
+primeira)</td>
+<td><a href="#4-passo-a-passo-completo-fatia-vertical-compilável">4.
+Passo a passo completo: fatia vertical compilável</a></td>
+</tr>
+<tr>
+<td>Aplicar sigilo (<em>k-anonymity</em>), isolamento por linha e
+consumo correto no Angular</td>
+<td><a
+href="#5-boas-práticas-de-produção-filtros-ordenação-sigilo-e-ui">5.
+Boas práticas de produção: filtros, ordenação, sigilo e UI</a></td>
+</tr>
+<tr>
+<td>Consultar todas as rotas herdadas e as assinaturas genéricas</td>
+<td><a href="#6-referência-superfície-http-e-assinaturas-genéricas">6.
+Referência: superfície HTTP e assinaturas genéricas</a></td>
+</tr>
+<tr>
+<td>Escolher entre somente leitura, escrita parcial e CRUD completo</td>
+<td><a href="#7-quando-usar-vs-quando-não-usar">7. Quando usar
+vs. quando não usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR e saber o que o revisor automático já confere</td>
+<td><a href="#8-lista-de-verificação-para-revisão">8. Lista de
+verificação para revisão</a></td>
+</tr>
+</tbody>
+</table>
+<p>Os termos em inglês usados neste guia estão explicados no <a
+href="#9-glossário">Glossário</a>.</p>
+<hr />
+<h2 id="o-problema-views-sql-espremidas-em-controllers-mutáveis">1. O
+problema: views SQL espremidas em controllers mutáveis</h2>
+<p>Imagine que a diretoria comercial peça uma nova tela de
+<strong>Resumo Consolidado de Vendas</strong> baseada na view SQL
+<code>vw_vendas_resumo</code>, agregando faturamento por regional,
+categoria e data de competência. Os usuários precisam filtrar por
+período e regional, navegar em tabelas grandes com ordenação estável,
+abrir a ficha 360° de uma linha, exportar o recorte para Excel e
+alimentar gráficos de série temporal e distribuição.</p>
+<p>Quando um time enfrenta esse pedido sem conhecer o trilho somente
+leitura do starter, costuma cair em um de dois extremos — ambos
+problemáticos:</p>
+<ol type="1">
+<li><strong>Extremo A — Estender <code>AbstractResourceController</code>
+e “bloquear a escrita na mão”:</strong> o desenvolvedor herda o
+controller de CRUD completo e sobrescreve <code>create</code>,
+<code>update</code> e <code>delete</code> lançando
+<code>UnsupportedOperationException</code> ou retornando
+<code>405 Method Not Allowed</code>.
 <ul>
-<li><code>GET /{id}</code> - busca registro por ID (com HATEOAS
-<code>_links</code> e <code>ETag</code>)</li>
-<li><code>GET /all</code> - lista completa ordenada por
-<code>@DefaultSortColumn</code></li>
-<li><code>POST /filter</code> - paginacao e filtragem via
-<code>GenericSpecificationsBuilder</code></li>
-<li><code>POST /filter/cursor</code> - paginacao keyset por cursor
-(<code>after</code>/<code>before</code>)</li>
-<li><code>POST /locate</code> - retorna a posicao absoluta e pagina de
-um ID no conjunto filtrado</li>
-<li><code>GET /by-ids</code> - multiplos registros por IDs na ordem
-solicitada</li>
-<li><code>POST /options/filter</code> - opcoes
-<code>OptionDTO{id,label}</code> paginadas para
-selects/autocompletes</li>
-<li><code>GET /options/by-ids</code> - reidratacao de opcoes por IDs com
-ordem preservada</li>
+<li><strong>O que dá errado:</strong> o Spring MVC e o OpenAPI
+<strong>continuam publicando</strong> <code>POST /</code>,
+<code>PUT /{id}</code>, <code>DELETE /{id}</code> e
+<code>DELETE /batch</code>. O <code>/schemas/catalog</code> anuncia o
+recurso como editável, o assistente de IA tenta sugerir
+criação/alteração de registros em uma view SQL, e o frontend pode
+renderizar botões de escrita que só falham depois que o usuário
+clica.</li>
+</ul></li>
+<li><strong>Extremo B — Escrever um <code>@RestController</code> avulso
+com <code>@GetMapping("/relatorio")</code>:</strong> para evitar herdar
+escrita, o time cria um controller manual fora da hierarquia Praxis.
+<ul>
+<li><strong>O que dá errado:</strong> perde de imediato filtragem
+declarativa (<code>@Filterable</code>), paginação por cursor,
+<code>locate</code>, <code>/options/filter</code>, exportação governada
+(<code>/export</code>), estatísticas (<code>/stats/*</code>),
+<code>/capabilities</code> e <code>/schemas/filtered</code> — obrigando
+o frontend a construir telas manuais desconectadas de
+<code>@praxisui/crud</code> e <code>@praxisui/charts</code>.</li>
+</ul></li>
+</ol>
+<h3
+id="o-que-muda-com-abstractreadonlyresourcecontroller-abstractreadonlyresourceservice">O
+que muda com <code>AbstractReadOnlyResourceController</code> +
+<code>AbstractReadOnlyResourceService</code></h3>
+<p>O <code>praxis-metadata-starter</code> resolve esse dilema separando
+<strong>leitura</strong> e <strong>escrita</strong> na própria
+hierarquia de classes:</p>
+<ul>
+<li><strong>Segurança por construção:</strong>
+<code>AbstractReadOnlyResourceController</code> herda diretamente de
+<code>AbstractResourceQueryController</code> e define
+<code>isReadOnlyResource() = true</code>. Nenhuma rota de mutação
+(<code>POST /</code>, <code>PUT /{id}</code>, <code>DELETE /{id}</code>,
+<code>DELETE /batch</code>) sequer é mapeada no Spring MVC.</li>
+<li><strong>Contrato coerente em toda a pilha:</strong> os links
+<code>schema</code> já saem com <code>readOnly=true</code>, o
+<code>/capabilities</code> informa com honestidade que o recurso não
+suporta mutação, e o <code>@praxisui/crud</code> remove automaticamente
+os botões de escrita mantendo filtros, ordenação, exportação e ficha
+360° ativos.</li>
+<li><strong>Consulta e analytics completos de graça:</strong> com poucas
+linhas declarativas, a view ganha paginação <em>offset</em>/cursor,
+busca por IDs, <em>options</em>, exportação CSV/JSON/XLSX e endpoints
+<code>/stats/*</code> prontos para dashboards e IA.</li>
+</ul>
+<h3 id="de-onde-o-dado-sai-e-para-onde-vai">De onde o dado sai e para
+onde vai</h3>
+<pre class="text"><code>View SQL / Entidade @Immutable (vw_vendas_resumo)
+   │
+   ▼
+BaseResourceRepository&lt;E, ID&gt;
+   │
+   ▼
+AbstractReadOnlyResourceService&lt;E, ResponseDTO, ID, FilterDTO&gt;
+   ├── GenericSpecificationsBuilder (@Filterable) + resolveResourceFilterAccessScope() (RLS)
+   ├── StatsFieldRegistry + StatsSupportConfig (/stats/* com k-anonymity opcional)
+   └── CollectionExportExecutor (/export CSV, JSON e XLSX)
+   │
+   ▼
+AbstractReadOnlyResourceController&lt;ResponseDTO, ID, FilterDTO&gt;  (isReadOnlyResource() = true)
+   ├── Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)
+   ├── Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas?readOnly=true)
+   └── Runtime Angular (@praxisui/crud, @praxisui/charts), Cockpit e Assistentes de IA</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Somente leitura é fronteira de contrato HTTP desde a origem —
+nunca um bloqueio tardio dentro de um controller mutável.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Antes de montar as classes da sua view, guarde estas quatro
+regras:</p>
+<h3
+id="regra-1-separe-leitura-e-escrita-na-herança-nunca-simule-read-only-com-exceções">Regra
+1: separe leitura e escrita na herança — nunca simule <em>read-only</em>
+com exceções</h3>
+<p>Se o recurso nasce de uma view SQL, tabela materializada ou projeção
+analítica sem mutação, estenda
+<code>AbstractReadOnlyResourceController</code> e
+<code>AbstractReadOnlyResourceService</code>. Não estenda
+<code>AbstractResourceController</code> com DTOs de criação/edição
+fictícios nem lance <code>UnsupportedOperationException</code> em rotas
+HTTP que não deveriam existir.</p>
+<h3
+id="regra-2-trate-a-view-como-imutável-no-jpa-e-garanta-chave-e-ordenação-determinísticas">Regra
+2: trate a view como imutável no JPA e garanta chave e ordenação
+determinísticas</h3>
+<p>Anote a entidade com <code>@Immutable</code> (do Hibernate) para
+desativar <em>dirty-checking</em> desnecessário em memória. Além disso,
+toda view mapeada em JPA precisa de um <code>@Id</code>
+<strong>realmente único e estável</strong> entre consultas — sem isso, o
+cache de primeiro nível do Hibernate retorna linhas repetidas e a
+paginação por cursor perde determinismo. Declare também
+<code>@DefaultSortColumn</code> na entidade para garantir ordenação
+previsível em <code>/all</code>, <code>/filter</code> e
+<code>/filter/cursor</code>.</p>
+<h3
+id="regra-3-aplique-segurança-de-linha-e-sigilo-agregacional-no-servidor">Regra
+3: aplique segurança de linha e sigilo agregacional no servidor</h3>
+<p>Uma view de relatório quase sempre atravessa várias unidades, tenants
+ou grupos sensíveis. Sobrescreva
+<code>resolveResourceFilterAccessScope()</code> no Service para impor o
+escopo de acesso no banco (nunca confie no filtro vindo do navegador) e,
+quando o recurso expuser <code>/stats/*</code> sobre populações
+sensíveis, configure <code>minBucketCount</code> no
+<code>StatsFieldRegistry</code> para suprimir coortes pequenas
+(<em>k-anonymity</em>).</p>
+<h3
+id="regra-4-no-angular-praxisuicrud-use-interactionmode-interactive">Regra
+4: no Angular (<code>@praxisui/crud</code>), use
+<code>interactionMode: 'interactive'</code></h3>
+<p>Para recursos remotos somente leitura, <strong>não</strong> configure
+<code>interactionMode: 'inspect-only'</code> sem dados locais — isso
+trava filtros e interações da tela. Mantenha
+<code>interactionMode: 'interactive'</code>: filtros, paginação,
+exportação e Quick View 360° funcionam normalmente, enquanto os botões
+de criação, edição e exclusão ficam ausentes porque o próprio
+<code>/capabilities</code> e o schema (<code>readOnly=true</code>)
+refletem a natureza somente leitura do recurso.</p>
+<hr />
+<h2 id="antes-e-depois-crud-bloqueado-vs.-trilho-somente-leitura">3.
+Antes e depois: CRUD bloqueado vs. trilho somente leitura</h2>
+<p>Compare o jeito frágil (estender um controller de CRUD e tentar
+bloquear a escrita) com o trilho canônico somente leitura.</p>
+<h3
+id="antes-anti-padrão-polui-openapi-ia-e-ui-com-rotas-de-escrita-falsas">Antes
+(anti-padrão — polui OpenAPI, IA e UI com rotas de escrita falsas)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo — não faça isso para views ou projeções somente leitura</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;/api/relatorios/vendas-resumo&quot;</span><span class="op">,</span> resourceKey <span class="op">=</span> <span class="st">&quot;relatorios.vendas-resumo&quot;</span><span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> VendaResumoFilterDTO<span class="op">,</span> VendaResumoDTO<span class="op">,</span> VendaResumoDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>VendaResumoDTO<span class="op">&gt;&gt;</span> <span class="fu">create</span><span class="op">(</span>VendaResumoDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;View somente leitura&quot;</span><span class="op">);</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>VendaResumoDTO<span class="op">&gt;&gt;</span> <span class="fu">update</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">,</span> VendaResumoDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;View somente leitura&quot;</span><span class="op">);</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span><span class="bu">Void</span><span class="op">&gt;</span> <span class="fu">delete</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;View somente leitura&quot;</span><span class="op">);</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="depois-trilho-query-only-canônico">Depois (trilho
+<em>query-only</em> canônico)</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Forma canônica — fronteira somente leitura real desde o Spring MVC</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;/api/relatorios/vendas-resumo&quot;</span><span class="op">,</span> resourceKey <span class="op">=</span> <span class="st">&quot;relatorios.vendas-resumo&quot;</span><span class="op">)</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoController <span class="kw">extends</span> AbstractReadOnlyResourceController<span class="op">&lt;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> VendaResumoFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Apenas getService(), getResponseId(...) e, quando desejado, getById com @UiSurface(&quot;detail&quot;)</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="o-que-muda-na-prática">O que muda na prática</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (CRUD bloqueado na mão)</th>
+<th>Depois (<code>AbstractReadOnlyResourceController</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rotas no Spring MVC e OpenAPI</strong></td>
+<td>Publica <code>POST /</code>, <code>PUT /{id}</code>,
+<code>DELETE /{id}</code>, <code>DELETE /batch</code></td>
+<td>Apenas rotas de consulta, <em>options</em>, exportação,
+<code>/stats/*</code> e descoberta</td>
+</tr>
+<tr>
+<td><strong>Links de schema (<code>_links.schema</code>)</strong></td>
+<td>Aponta para <code>readOnly=false</code></td>
+<td>Publica <code>readOnly=true</code> automaticamente
+(<code>isReadOnlyResource() = true</code>)</td>
+</tr>
+<tr>
+<td><strong>Assinatura genérica do Controller</strong></td>
+<td>Obriga inventar <code>CreateDTO</code> e <code>UpdateDTO</code>
+falsos</td>
+<td>Apenas 3 parâmetros:
+<code>&lt;ResponseDTO, ID, FilterDTO&gt;</code></td>
+</tr>
+<tr>
+<td><strong>Assistente de IA e <code>/capabilities</code></strong></td>
+<td>Enxerga operações de escrita quebradas</td>
+<td>Sabe desde a descoberta que o recurso é exclusivamente
+analítico/leitura</td>
+</tr>
+<tr>
+<td><strong>Desempenho no Hibernate</strong></td>
+<td>Sem <code>@Immutable</code>, mantém <em>snapshots</em> de
+<em>dirty-checking</em></td>
+<td>Com <code>@Immutable</code>, leitura limpa e sem risco de
+<em>flush</em> acidental</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exemplo do link <code>schema</code> publicado automaticamente
+pelo controller somente leitura:</strong></p>
+<pre class="text"><code>GET /schemas/filtered?path=/api/relatorios/vendas-resumo/all&amp;operation=get&amp;schemaType=response&amp;idField=id&amp;readOnly=true</code></pre>
+<hr />
+<h2 id="passo-a-passo-completo-fatia-vertical-compilável">4. Passo a
+passo completo: fatia vertical compilável</h2>
+<p>Os 7 arquivos abaixo formam uma fatia vertical completa do recurso
+<strong>Resumo de Vendas (<code>vw_vendas_resumo</code>)</strong>,
+pronta para compilar em Java 21 e passar com <strong>zero
+apontamentos</strong> no <code>SemanticMetadataReviewer</code>. Cada
+etapa explica o papel real das anotações utilizadas.</p>
+<h3 id="passo-1-entidade-jpa-view-marcada-com-immutable">Passo 1:
+Entidade JPA (view marcada com <code>@Immutable</code>)</h3>
+<p>Note três detalhes essenciais nesta entidade: -
+<code>@Immutable</code> informa ao Hibernate que as linhas nunca sofrem
+<code>UPDATE</code> nem precisam de <em>dirty-checking</em>; -
+<code>@OptionLabel</code> define qual coluna vira o rótulo automático em
+<code>/options/filter</code> e <code>/options/by-ids</code>; -
+<code>@DefaultSortColumn(priority = 1, ascending = false)</code> garante
+ordenação padrão decrescente por competência em <code>/all</code>,
+<code>/filter</code> e <code>/filter/cursor</code>.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">Column</span><span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">Entity</span><span class="op">;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">Id</span><span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">Table</span><span class="op">;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">hibernate</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Immutable</span><span class="op">;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">OptionLabel</span><span class="op">;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DefaultSortColumn</span><span class="op">;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">math</span><span class="op">.</span><span class="im">BigDecimal</span><span class="op">;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="at">@Entity</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="at">@Immutable</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="at">@Table</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;vw_vendas_resumo&quot;</span><span class="op">)</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumo <span class="op">{</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">@OptionLabel</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>nullable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> regional<span class="op">;</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>nullable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> categoria<span class="op">;</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;data_competencia&quot;</span><span class="op">,</span> nullable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataCompetencia<span class="op">;</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;valor_total&quot;</span><span class="op">,</span> nullable <span class="op">=</span> <span class="kw">false</span><span class="op">,</span> precision <span class="op">=</span> <span class="dv">15</span><span class="op">,</span> scale <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">BigDecimal</span> valorTotal<span class="op">;</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">getId</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> id<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setId</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">id</span> <span class="op">=</span> id<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getRegional</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> regional<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setRegional</span><span class="op">(</span><span class="bu">String</span> regional<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">regional</span> <span class="op">=</span> regional<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getCategoria</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> categoria<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setCategoria</span><span class="op">(</span><span class="bu">String</span> categoria<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">categoria</span> <span class="op">=</span> categoria<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> LocalDate <span class="fu">getDataCompetencia</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> dataCompetencia<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setDataCompetencia</span><span class="op">(</span>LocalDate dataCompetencia<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">dataCompetencia</span> <span class="op">=</span> dataCompetencia<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">BigDecimal</span> <span class="fu">getValorTotal</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> valorTotal<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setValorTotal</span><span class="op">(</span><span class="bu">BigDecimal</span> valorTotal<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">valorTotal</span> <span class="op">=</span> valorTotal<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="passo-2-dto-de-resposta-vendaresumodto">Passo 2: DTO de resposta
+(<code>VendaResumoDTO</code>)</h3>
+<p>Mesmo em um recurso somente leitura, o <code>ResponseDTO</code>
+governa a tabela, o Quick View 360° e a formatação de valores: -
+<code>@ResourceIdentity</code> declara qual campo é chave, título,
+subtítulo e metadado complementar da ficha 360°; -
+<code>@ResourceReference(..., previewSurfaceId = "detail")</code> no
+campo de título (<code>regional</code>) permite clicar na linha da
+tabela para abrir a visualização detalhada; -
+<code>UISchemaPreset.LOCAL_DATE</code> e
+<code>UISchemaPreset.MONETARY_AMOUNT</code> publicam automaticamente
+<code>x-ui.valuePresentation</code> (<code>"date"</code> e
+<code>"currency"</code>).</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceIdentity</span><span class="op">;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceReference</span><span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchemaPreset</span><span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">math</span><span class="op">.</span><span class="im">BigDecimal</span><span class="op">;</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Projeção consolidada de vendas por regional, categoria e competência.&quot;</span><span class="op">)</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        titleField <span class="op">=</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        subtitleField <span class="op">=</span> <span class="st">&quot;categoria&quot;</span><span class="op">,</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;dataCompetencia&quot;</span><span class="op">}</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoDTO <span class="op">{</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Identificador único da linha consolidada na visão de vendas.&quot;</span><span class="op">)</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;ID&quot;</span><span class="op">,</span> readOnly <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tableHidden <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Regional comercial responsável pelo faturamento consolidado.&quot;</span><span class="op">)</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Regional&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">10</span><span class="op">)</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">@ResourceReference</span><span class="op">(</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>            resourceKey <span class="op">=</span> <span class="st">&quot;relatorios.vendas-resumo&quot;</span><span class="op">,</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>            valueField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>            surfaceId <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>            previewSurfaceId <span class="op">=</span> <span class="st">&quot;detail&quot;</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> regional<span class="op">;</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Categoria de produto agrupada no resumo comercial.&quot;</span><span class="op">)</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Categoria&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">20</span><span class="op">)</span></span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> categoria<span class="op">;</span></span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de competência contábil considerada na consolidação.&quot;</span><span class="op">)</span></span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Competência&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">LOCAL_DATE</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">30</span><span class="op">)</span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataCompetencia<span class="op">;</span></span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Valor monetário total consolidado para a regional e categoria na competência.&quot;</span><span class="op">)</span></span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Valor total&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">MONETARY_AMOUNT</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">40</span><span class="op">,</span> quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> quickViewOrder <span class="op">=</span> <span class="dv">10</span><span class="op">)</span></span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">BigDecimal</span> valorTotal<span class="op">;</span></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">getId</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> id<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setId</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">id</span> <span class="op">=</span> id<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getRegional</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> regional<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setRegional</span><span class="op">(</span><span class="bu">String</span> regional<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">regional</span> <span class="op">=</span> regional<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getCategoria</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> categoria<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setCategoria</span><span class="op">(</span><span class="bu">String</span> categoria<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">categoria</span> <span class="op">=</span> categoria<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> LocalDate <span class="fu">getDataCompetencia</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> dataCompetencia<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setDataCompetencia</span><span class="op">(</span>LocalDate dataCompetencia<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">dataCompetencia</span> <span class="op">=</span> dataCompetencia<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">BigDecimal</span> <span class="fu">getValorTotal</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> valorTotal<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setValorTotal</span><span class="op">(</span><span class="bu">BigDecimal</span> valorTotal<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">valorTotal</span> <span class="op">=</span> valorTotal<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>Principais chaves publicadas em <code>x-ui</code> para
+<code>valorTotal</code> (recorte didático do
+<code>CustomOpenApiResolver</code>):</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;name&quot;</span><span class="fu">:</span> <span class="st">&quot;valorTotal&quot;</span><span class="fu">,</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Valor total&quot;</span><span class="fu">,</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;number&quot;</span><span class="fu">,</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;controlType&quot;</span><span class="fu">:</span> <span class="st">&quot;currency&quot;</span><span class="fu">,</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;numericFormat&quot;</span><span class="fu">:</span> <span class="st">&quot;currency&quot;</span><span class="fu">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valuePresentation&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;currency&quot;</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;quickViewVisible&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;quickViewOrder&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h3 id="passo-3-dto-de-filtro-vendaresumofilterdto">Passo 3: DTO de
+filtro (<code>VendaResumoFilterDTO</code>)</h3>
+<p>O mesmo <code>FilterDTO</code> alimenta simultaneamente
+<code>/filter</code>, <code>/filter/cursor</code>, <code>/locate</code>,
+<code>/export</code> e os endpoints analíticos <code>/stats/*</code> —
+você declara os critérios uma única vez:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">filter</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">Filterable</span><span class="op">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">filter</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">Filterable</span><span class="op">.</span><span class="im">FilterOperation</span><span class="op">;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">filter</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">GenericFilterDTO</span><span class="op">;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Critérios de filtragem da visão consolidada de vendas.&quot;</span><span class="op">)</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoFilterDTO <span class="kw">implements</span> GenericFilterDTO <span class="op">{</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Filtra exatamente pela regional comercial informada.&quot;</span><span class="op">)</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Regional&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">10</span><span class="op">)</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">EQUAL</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> regional<span class="op">;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Filtra por texto parcial na categoria de produto.&quot;</span><span class="op">)</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Categoria&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">20</span><span class="op">)</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">LIKE</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> categoria<span class="op">;</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Intervalo inclusivo de datas de competência no formato [início, fim].&quot;</span><span class="op">)</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Período de competência&quot;</span><span class="op">,</span> order <span class="op">=</span> <span class="dv">30</span><span class="op">)</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> FilterOperation<span class="op">.</span><span class="fu">BETWEEN</span><span class="op">,</span> relation <span class="op">=</span> <span class="st">&quot;dataCompetencia&quot;</span><span class="op">,</span> inline <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">List</span><span class="op">&lt;</span>LocalDate<span class="op">&gt;</span> competenciaEntre<span class="op">;</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getRegional</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> regional<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setRegional</span><span class="op">(</span><span class="bu">String</span> regional<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">regional</span> <span class="op">=</span> regional<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getCategoria</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> categoria<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setCategoria</span><span class="op">(</span><span class="bu">String</span> categoria<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">categoria</span> <span class="op">=</span> categoria<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">List</span><span class="op">&lt;</span>LocalDate<span class="op">&gt;</span> <span class="fu">getCompetenciaEntre</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> competenciaEntre<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setCompetenciaEntre</span><span class="op">(</span><span class="bu">List</span><span class="op">&lt;</span>LocalDate<span class="op">&gt;</span> competenciaEntre<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">competenciaEntre</span> <span class="op">=</span> competenciaEntre<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="passo-4-repository-baseresourcerepository">Passo 4: Repository
+(<code>BaseResourceRepository</code>)</h3>
+<p>Estender <code>BaseResourceRepository&lt;VendaResumo, Long&gt;</code>
+habilita <code>JpaSpecificationExecutor</code> (usado pelo motor
+<code>@Filterable</code>) sem exigir consultas manuais:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">repository</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">BaseResourceRepository</span><span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VendaResumoRepository <span class="kw">extends</span> BaseResourceRepository<span class="op">&lt;</span>VendaResumo<span class="op">,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="passo-5-mapper-somente-leitura-resourcemapper">Passo 5: Mapper
+somente leitura (<code>ResourceMapper</code>)</h3>
+<p>Como não há criação nem atualização, use <code>Void</code> na 3.ª e
+na 4.ª posição de
+<code>ResourceMapper&lt;E, ResponseDTO, Void, Void, ID&gt;</code> e
+deixe <code>newEntity</code>/<code>applyUpdate</code> protegidos por
+<code>UnsupportedOperationException</code> como defesa em profundidade
+(o controller nunca invocará esses métodos):</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">mapstruct</span><span class="op">.</span><span class="im">Mapper</span><span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">mapper</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceMapper</span><span class="op">;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">mapper</span><span class="op">.</span><span class="im">config</span><span class="op">.</span><span class="im">CorporateMapperConfig</span><span class="op">;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="at">@Mapper</span><span class="op">(</span>config <span class="op">=</span> CorporateMapperConfig<span class="op">.</span><span class="fu">class</span><span class="op">)</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VendaResumoMapper <span class="kw">extends</span> ResourceMapper<span class="op">&lt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        VendaResumo<span class="op">,</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Void</span><span class="op">,</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Void</span><span class="op">,</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> VendaResumo <span class="fu">newEntity</span><span class="op">(</span><span class="bu">Void</span> dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;Read-only resource&quot;</span><span class="op">);</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> <span class="dt">void</span> <span class="fu">applyUpdate</span><span class="op">(</span>VendaResumo entity<span class="op">,</span> <span class="bu">Void</span> dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;Read-only resource&quot;</span><span class="op">);</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> <span class="bu">Long</span> <span class="fu">extractId</span><span class="op">(</span>VendaResumo entity<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entity<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="passo-6-service-somente-leitura-com-statsfieldregistry-e-statssupportconfig">Passo
+6: Service somente leitura (com <code>StatsFieldRegistry</code> e
+<code>StatsSupportConfig</code>)</h3>
+<p>Ao estender <code>AbstractReadOnlyResourceService</code>, filtragem,
+paginação, <em>options</em> e exportação já vêm prontos. Declarando
+<code>StatsFieldRegistry</code> e <code>StatsSupportConfig</code>, você
+libera também <code>/stats/group-by</code>,
+<code>/stats/timeseries</code>, <code>/stats/distribution</code> e
+<code>/stats/comparison</code> com segurança de allowlist:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">mapper</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceMapper</span><span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">AbstractReadOnlyResourceService</span><span class="op">;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">stats</span><span class="op">.</span><span class="im">StatsFieldRegistry</span><span class="op">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">stats</span><span class="op">.</span><span class="im">StatsSupportConfig</span><span class="op">;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">stats</span><span class="op">.</span><span class="im">StatsSupportMode</span><span class="op">;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">stereotype</span><span class="op">.</span><span class="im">Service</span><span class="op">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoService <span class="kw">extends</span> AbstractReadOnlyResourceService<span class="op">&lt;</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        VendaResumo<span class="op">,</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>        VendaResumoFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> VendaResumoMapper mapper<span class="op">;</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> StatsFieldRegistry statsFieldRegistry <span class="op">=</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;regional&quot;</span><span class="op">,</span> <span class="st">&quot;regional&quot;</span><span class="op">)</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;categoria&quot;</span><span class="op">,</span> <span class="st">&quot;categoria&quot;</span><span class="op">)</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">temporalTimeSeriesField</span><span class="op">(</span><span class="st">&quot;dataCompetencia&quot;</span><span class="op">,</span> <span class="st">&quot;dataCompetencia&quot;</span><span class="op">)</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>            <span class="co">// numericHistogramMeasureField já habilita medidas numéricas + histogramas (/stats/distribution)</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericHistogramMeasureField</span><span class="op">(</span><span class="st">&quot;valorTotal&quot;</span><span class="op">,</span> <span class="st">&quot;valorTotal&quot;</span><span class="op">)</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">VendaResumoService</span><span class="op">(</span>VendaResumoRepository repo<span class="op">,</span> VendaResumoMapper mapper<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>repo<span class="op">,</span> VendaResumo<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">mapper</span> <span class="op">=</span> mapper<span class="op">;</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>VendaResumo<span class="op">,</span> VendaResumoDTO<span class="op">,</span> <span class="op">?,</span> <span class="op">?,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
+<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-38"><a href="#cb11-38" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> statsFieldRegistry<span class="op">;</span></span>
+<span id="cb11-39"><a href="#cb11-39" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-40"><a href="#cb11-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-41"><a href="#cb11-41" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb11-42"><a href="#cb11-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportConfig <span class="fu">getStatsSupportConfig</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-43"><a href="#cb11-43" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportConfig<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb11-44"><a href="#cb11-44" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">groupBy</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb11-45"><a href="#cb11-45" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">timeSeries</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb11-46"><a href="#cb11-46" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">distribution</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb11-47"><a href="#cb11-47" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">comparison</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb11-48"><a href="#cb11-48" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb11-49"><a href="#cb11-49" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-50"><a href="#cb11-50" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Pegadinha importante no
+<code>StatsFieldRegistry.Builder</code>:</strong> o builder indexa os
+descritores por nome de campo (<code>Map.put</code>). Nunca registre o
+mesmo campo duas vezes (por exemplo,
+<code>numericHistogramMeasureField("valorTotal", ...)</code> seguido de
+<code>numericMeasureField("valorTotal", ...)</code>), pois a segunda
+chamada sobrescreve a primeira e desabilita a elegibilidade de
+histograma (<code>/stats/distribution</code>). Use apenas
+<code>numericHistogramMeasureField(...)</code>, que já habilita tanto
+medidas numéricas quanto distribuição por histograma.</p>
+</blockquote>
+<p><strong>Exemplo de requisição analítica atendida automaticamente após
+esse passo
+(<code>POST /api/relatorios/vendas-resumo/stats/group-by</code>):</strong></p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;regional&quot;</span><span class="fu">,</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;metric&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;operation&quot;</span><span class="fu">:</span> <span class="st">&quot;SUM&quot;</span><span class="fu">,</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;valorTotal&quot;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;competenciaEntre&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;2026-01-01&quot;</span><span class="ot">,</span> <span class="st">&quot;2026-03-31&quot;</span><span class="ot">]</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h3
+id="passo-7-controller-somente-leitura-abstractreadonlyresourcecontroller">Passo
+7: Controller somente leitura
+(<code>AbstractReadOnlyResourceController</code>)</h3>
+<p>Repare em dois cuidados que evitam apontamentos do
+<code>SemanticMetadataReviewer</code>: - Sobrescreva
+<code>getById</code> para declarar <code>@Operation</code> de domínio e
+<code>@UiSurface(id = "detail", kind = SurfaceKind.VIEW, scope = SurfaceScope.ITEM)</code>
+(evita <code>item-detail-surface-missing</code> e habilita o Quick View
+360°); - Em recursos com <code>@QuickFilter</code>, declare ao menos
+dois recortes úteis com <code>@FilterCriterion</code> tipado coerente
+com o <code>FilterDTO</code>.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">reports</span><span class="op">.</span><span class="im">sales</span><span class="op">;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiGroup</span><span class="op">;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiResource</span><span class="op">;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">FilterCriterion</span><span class="op">;</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilter</span><span class="op">;</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceIdentity</span><span class="op">;</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UiSurface</span><span class="op">;</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">controller</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">AbstractReadOnlyResourceController</span><span class="op">;</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">rest</span><span class="op">.</span><span class="im">response</span><span class="op">.</span><span class="im">RestApiResponse</span><span class="op">;</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">BaseResourceQueryService</span><span class="op">;</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">SurfaceKind</span><span class="op">;</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">SurfaceScope</span><span class="op">;</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">GetMapping</span><span class="op">;</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PathVariable</span><span class="op">;</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;/api/relatorios/vendas-resumo&quot;</span><span class="op">,</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;relatorios.vendas-resumo&quot;</span><span class="op">,</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>        identity <span class="op">=</span> <span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>                keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>                titleField <span class="op">=</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>                subtitleField <span class="op">=</span> <span class="st">&quot;categoria&quot;</span><span class="op">,</span></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>                metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;dataCompetencia&quot;</span><span class="op">}</span></span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a>        <span class="op">),</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a>        quickFilters <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a>            <span class="at">@QuickFilter</span><span class="op">(</span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a>                    id <span class="op">=</span> <span class="st">&quot;regional-sudeste&quot;</span><span class="op">,</span></span>
+<span id="cb13-32"><a href="#cb13-32" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Sudeste&quot;</span><span class="op">,</span></span>
+<span id="cb13-33"><a href="#cb13-33" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;map&quot;</span><span class="op">,</span></span>
+<span id="cb13-34"><a href="#cb13-34" aria-hidden="true" tabindex="-1"></a>                    tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">INFO</span><span class="op">,</span></span>
+<span id="cb13-35"><a href="#cb13-35" aria-hidden="true" tabindex="-1"></a>                    description <span class="op">=</span> <span class="st">&quot;Vendas consolidadas da regional Sudeste.&quot;</span><span class="op">,</span></span>
+<span id="cb13-36"><a href="#cb13-36" aria-hidden="true" tabindex="-1"></a>                    criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="st">&quot;SUDESTE&quot;</span><span class="op">)</span></span>
+<span id="cb13-37"><a href="#cb13-37" aria-hidden="true" tabindex="-1"></a>            <span class="op">),</span></span>
+<span id="cb13-38"><a href="#cb13-38" aria-hidden="true" tabindex="-1"></a>            <span class="at">@QuickFilter</span><span class="op">(</span></span>
+<span id="cb13-39"><a href="#cb13-39" aria-hidden="true" tabindex="-1"></a>                    id <span class="op">=</span> <span class="st">&quot;regional-sul&quot;</span><span class="op">,</span></span>
+<span id="cb13-40"><a href="#cb13-40" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Sul&quot;</span><span class="op">,</span></span>
+<span id="cb13-41"><a href="#cb13-41" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;south&quot;</span><span class="op">,</span></span>
+<span id="cb13-42"><a href="#cb13-42" aria-hidden="true" tabindex="-1"></a>                    tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">NEUTRAL</span><span class="op">,</span></span>
+<span id="cb13-43"><a href="#cb13-43" aria-hidden="true" tabindex="-1"></a>                    description <span class="op">=</span> <span class="st">&quot;Vendas consolidadas da regional Sul.&quot;</span><span class="op">,</span></span>
+<span id="cb13-44"><a href="#cb13-44" aria-hidden="true" tabindex="-1"></a>                    criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="st">&quot;SUL&quot;</span><span class="op">)</span></span>
+<span id="cb13-45"><a href="#cb13-45" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb13-46"><a href="#cb13-46" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb13-47"><a href="#cb13-47" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb13-48"><a href="#cb13-48" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;relatorios&quot;</span><span class="op">)</span></span>
+<span id="cb13-49"><a href="#cb13-49" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoController <span class="kw">extends</span> AbstractReadOnlyResourceController<span class="op">&lt;</span></span>
+<span id="cb13-50"><a href="#cb13-50" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span></span>
+<span id="cb13-51"><a href="#cb13-51" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb13-52"><a href="#cb13-52" aria-hidden="true" tabindex="-1"></a>        VendaResumoFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb13-53"><a href="#cb13-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-54"><a href="#cb13-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> VendaResumoService service<span class="op">;</span></span>
+<span id="cb13-55"><a href="#cb13-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-56"><a href="#cb13-56" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">VendaResumoController</span><span class="op">(</span>VendaResumoService service<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-57"><a href="#cb13-57" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
+<span id="cb13-58"><a href="#cb13-58" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-59"><a href="#cb13-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-60"><a href="#cb13-60" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb13-61"><a href="#cb13-61" aria-hidden="true" tabindex="-1"></a>    <span class="at">@GetMapping</span><span class="op">(</span><span class="st">&quot;/{id}&quot;</span><span class="op">)</span></span>
+<span id="cb13-62"><a href="#cb13-62" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb13-63"><a href="#cb13-63" aria-hidden="true" tabindex="-1"></a>            operationId <span class="op">=</span> <span class="st">&quot;getVendaResumoById&quot;</span><span class="op">,</span></span>
+<span id="cb13-64"><a href="#cb13-64" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Consultar resumo consolidado de vendas por ID&quot;</span><span class="op">,</span></span>
+<span id="cb13-65"><a href="#cb13-65" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Retorna os detalhes consolidados de uma competência comercial para exibição na ficha 360°.&quot;</span></span>
+<span id="cb13-66"><a href="#cb13-66" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb13-67"><a href="#cb13-67" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb13-68"><a href="#cb13-68" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span></span>
+<span id="cb13-69"><a href="#cb13-69" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Detalhes do resumo de vendas&quot;</span><span class="op">,</span></span>
+<span id="cb13-70"><a href="#cb13-70" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Projeção de leitura detalhada da linha consolidada de vendas.&quot;</span><span class="op">,</span></span>
+<span id="cb13-71"><a href="#cb13-71" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">VIEW</span><span class="op">,</span></span>
+<span id="cb13-72"><a href="#cb13-72" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb13-73"><a href="#cb13-73" aria-hidden="true" tabindex="-1"></a>            order <span class="op">=</span> <span class="dv">10</span></span>
+<span id="cb13-74"><a href="#cb13-74" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb13-75"><a href="#cb13-75" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>VendaResumoDTO<span class="op">&gt;&gt;</span> <span class="fu">getById</span><span class="op">(</span><span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-76"><a href="#cb13-76" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">getById</span><span class="op">(</span>id<span class="op">);</span></span>
+<span id="cb13-77"><a href="#cb13-77" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-78"><a href="#cb13-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-79"><a href="#cb13-79" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb13-80"><a href="#cb13-80" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> BaseResourceQueryService<span class="op">&lt;</span>VendaResumoDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> VendaResumoFilterDTO<span class="op">&gt;</span> <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb13-81"><a href="#cb13-81" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
+<span id="cb13-82"><a href="#cb13-82" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-83"><a href="#cb13-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-84"><a href="#cb13-84" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb13-85"><a href="#cb13-85" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>VendaResumoDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-86"><a href="#cb13-86" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb13-87"><a href="#cb13-87" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb13-88"><a href="#cb13-88" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h2 id="boas-práticas-de-produção-filtros-ordenação-sigilo-e-ui">5. Boas
+práticas de produção: filtros, ordenação, sigilo e UI</h2>
+<ul>
+<li><p><strong>Filtros e ordenação <em>fail-closed</em>:</strong>
+declare <code>@Filterable</code> no <code>FilterDTO</code>,
+<code>@DefaultSortColumn</code> na entidade e
+<code>@UISchema(sortPath = ...)</code> / <code>sortable = false</code>
+conforme o <code>ResourceSortRegistry</code>. Use
+<code>@OptionLabel</code> na entidade para projeção automática de
+<code>OptionDTO</code> em <code>/options/filter</code>.</p></li>
+<li><p><strong>Formatação automática
+(<code>x-ui.valuePresentation</code>):</strong> o starter publica
+<code>x-ui.valuePresentation</code> automaticamente para
+<code>currency</code> (<code>UISchemaPreset.MONETARY_AMOUNT</code>,
+<code>NumericFormat.CURRENCY</code> ou
+<code>@UiFormat(currency = ...)</code>), <code>percentage</code>
+(<code>NumericFormat.FRACTION</code> / <code>PERCENT</code>),
+<code>date</code>, <code>datetime</code>, <code>time</code>,
+<code>number</code> e <code>boolean</code>.</p></li>
+<li><p><strong>Sigilo agregacional (<em>k-anonymity</em>):</strong>
+quando uma projeção analítica puder expor indivíduos por meio de grupos
+muito pequenos (por exemplo, remuneração por unidade com menos de 5
+pessoas), informe o limiar <code>minBucketCount</code> diretamente no
+<code>StatsFieldRegistry</code>:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Trecho ilustrativo de configuração de k-anonymity no StatsFieldRegistry</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;regional&quot;</span><span class="op">,</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span> <span class="dv">5</span><span class="op">)</span> <span class="co">// suprime grupos com contagem &lt; 5</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span></code></pre></div>
+<p>Veja os detalhes completos em <a
+href="../technical/READ-ONLY-K-ANONYMITY-RFC.html">Declarative
+<code>k-anonymity</code></a>.</p></li>
+<li><p><strong>Isolamento por linha (<em>row-level
+security</em>):</strong> <code>AbstractReadOnlyResourceService</code>
+herda <code>resolveResourceFilterAccessScope()</code> — sobrescreva-o
+sempre que a view precisar restringir linhas por tenant, unidade ou
+perfil autenticado (veja <a
+href="FILTROS-E-PAGINACAO.html#escopo-de-acesso-server-side-resourcefilteraccessscope">Filtros
+e Paginação</a>).</p></li>
+<li><p><strong>Anti-duplicação em projeções <code>1:N</code>
+(<code>LEFT JOIN LATERAL</code>):</strong> em views
+<code>@Immutable</code> que projetam uma linha operacional por registro
+combinando tabelas filhas <code>1:N</code> (por exemplo, titular vigente
+ou evento mais recente), prefira
+<code>LEFT JOIN LATERAL (... ORDER BY ... LIMIT 1)</code> ou CTE
+pré-agregada para evitar multiplicação de linhas
+(<em>double-counting</em>) em <code>POST /stats/*</code> e
+<code>/filter</code>.</p></li>
+<li><p><strong>Views hierárquicas e escalas temporais
+paralelas:</strong> anote o <code>ResponseDTO</code> com
+<code>@ResourceHierarchy</code> (<code>x-ui.hierarchy</code>) ou
+<code>@ResourceTimelineLanes</code> (<code>x-ui.timelineLanes</code>) e
+habilite opt-in <code>.hierarchy(StatsSupportMode.AUTO)</code> /
+<code>.flow(StatsSupportMode.AUTO)</code> em
+<code>getStatsSupportConfig()</code> quando o recurso alimentar
+organogramas, raias temporais, Sunburst/Treemap ou
+Sankey/Chord.</p></li>
+<li><p><strong>Consumo no Angular
+(<code>@praxisui/crud</code>):</strong> para telas somente leitura
+alimentadas por recursos remotos, mantenha
+<code>interactionMode: 'interactive'</code> (nunca
+<code>'inspect-only'</code> sem dados locais), permitindo que filtros,
+paginação, exportação e Quick View 360° funcionem normalmente enquanto
+os botões de escrita ficam ausentes pelo próprio
+<code>/capabilities</code>.</p></li>
+</ul>
+<hr />
+<h2 id="referência-superfície-http-e-assinaturas-genéricas">6.
+Referência: superfície HTTP e assinaturas genéricas</h2>
+<h3 id="superfície-http-herdada-automaticamente">Superfície HTTP herdada
+automaticamente</h3>
+<p>Ao estender <code>AbstractReadOnlyResourceController</code>
+(subclasse de <code>AbstractResourceQueryController</code>), o recurso
+publica automaticamente:</p>
+<ul>
+<li><strong>Consultas e paginação:</strong>
+<ul>
+<li><code>GET /{id}</code> — busca item por ID (com <code>_links</code>
+e <code>ETag</code> quando versionado);</li>
+<li><code>GET /all</code> — lista completa ordenada por
+<code>@DefaultSortColumn</code>;</li>
+<li><code>GET /by-ids</code> — múltiplos registros por IDs na ordem
+solicitada;</li>
+<li><code>POST /filter</code> — filtragem e paginação <em>offset</em>
+via <code>GenericSpecificationsBuilder</code>;</li>
+<li><code>POST /filter/cursor</code> — paginação <em>keyset</em> por
+cursor (<code>after</code>/<code>before</code>);</li>
+<li><code>POST /locate</code> — posição absoluta e página de um ID no
+conjunto filtrado.</li>
+</ul></li>
+<li><strong>Lookups e <em>option sources</em>:</strong>
+<ul>
+<li><code>POST /options/filter</code> e <code>GET /options/by-ids</code>
+— projeção <code>OptionDTO{id, label}</code> para selects e buscas;</li>
+<li><code>POST /option-sources/{sourceKey}/options/filter</code> e
+<code>GET</code>/<code>POST /option-sources/{sourceKey}/options/by-ids</code>.</li>
+</ul></li>
+<li><strong>Exportação:</strong>
+<ul>
+<li><code>POST /export</code> — exportação CSV, JSON e Excel
+(<code>.xlsx</code>) governada (quando
+<code>supportsCollectionExport() == true</code>).</li>
+</ul></li>
+<li><strong>Analytics e receitas verificadas:</strong>
+<ul>
 <li><code>POST /stats/group-by</code>,
 <code>POST /stats/timeseries</code>,
 <code>POST /stats/distribution</code>,
-<code>POST /stats/comparison</code> - agregacoes analiticas automaticas
-quando <code>StatsFieldRegistry</code> +
-<code>getStatsSupportConfig()</code>
-(<code>StatsSupportMode.AUTO</code>) estao ativos no service</li>
-<li><code>GET /capabilities</code> e <code>GET /{id}/capabilities</code>
-- snapshot agregado de operacoes, surfaces, actions e stats/export</li>
-<li><code>GET /schemas</code> - redirect para
-<code>/schemas/filtered</code> do recurso</li>
+<code>POST /stats/comparison</code> — ativos conforme
+<code>StatsFieldRegistry</code> e
+<code>getStatsSupportConfig()</code>;</li>
+<li><code>POST /stats/hierarchy</code>
+(<code>ADJACENCY</code>/<code>DIMENSIONS</code>) e
+<code>POST /stats/flow</code> (<code>PAIR</code>/<code>STAGES</code>) —
+opt-in via <code>.hierarchy(StatsSupportMode.AUTO)</code> /
+<code>.flow(StatsSupportMode.AUTO)</code> em
+<code>getStatsSupportConfig()</code>;</li>
+<li><code>GET /stats/capabilities</code>,
+<code>GET /stats/recipes</code>,
+<code>POST /stats/recipes/{recipeId}</code> e, quando habilitados,
+<code>/stats/inference</code>, <code>/stats/anomalies</code>,
+<code>/stats/simulation</code>, <code>/stats/counterfactual</code> (e
+respectivas rotas <code>/jobs</code>).</li>
+</ul></li>
+<li><strong>Descoberta semântica e schemas:</strong>
+<ul>
+<li><code>GET /capabilities</code> e
+<code>GET /{id}/capabilities</code>;</li>
+<li><code>GET /{id}/surfaces</code>,
+<code>GET /{id}/surfaces/{surfaceId}/summary</code>,
+<code>GET /actions</code> e <code>GET /{id}/actions</code> (as surfaces
+de coleção ficam no catálogo global
+<code>GET /schemas/surfaces?resource=&lt;resourceKey&gt;</code>);</li>
+<li><code>GET /schemas</code> — redireciona para
+<code>/schemas/filtered</code> do recurso já com
+<code>readOnly=true</code>.</li>
+</ul></li>
 </ul>
 <blockquote>
-<p>Nao publicadas: <code>POST /</code>, <code>PUT /{id}</code>,
-<code>DELETE /{id}</code>, <code>DELETE /batch</code>.</p>
+<p><strong>Rotas propositalmente ausentes:</strong> <code>POST /</code>,
+<code>PUT /{id}</code>, <code>DELETE /{id}</code>,
+<code>DELETE /batch</code>, <code>POST /{id}/duplicate-draft</code> e
+rotas <code>/bulk/*</code>.</p>
 </blockquote>
-</details>
-<a id="como-usar"></a>
-<details open>
-<summary>
-<strong>Como usar (Compila de Primeira)</strong>
-</summary>
-<h3 id="assinaturas-genericas-read-only">Assinaturas Genericas
-Read-Only</h3>
+<h3 id="assinaturas-genéricas-por-camada">Assinaturas genéricas por
+camada</h3>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -427,275 +1272,247 @@ Read-Only</h3>
 <thead>
 <tr>
 <th>Camada</th>
-<th>Tipo Base</th>
-<th>Ordem dos Parametros Genericos</th>
+<th>Classe / Interface base</th>
+<th>Ordem dos parâmetros genéricos</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>Repository</strong></td>
 <td><code>BaseResourceRepository</code></td>
-<td><code>&lt;E, ID&gt;</code> <em>(2 parametros)</em></td>
+<td><code>&lt;E, ID&gt;</code> <em>(2 parâmetros)</em></td>
 </tr>
 <tr>
 <td><strong>Mapper</strong></td>
 <td><code>ResourceMapper</code></td>
 <td><code>&lt;E, ResponseDTO, Void, Void, ID&gt;</code> <em>(5
-parametros — use <code>Void</code> em <code>CreateDTO</code> e
+parâmetros — <code>Void</code> em <code>CreateDTO</code> e
 <code>UpdateDTO</code>)</em></td>
 </tr>
 <tr>
 <td><strong>Service</strong></td>
 <td><code>AbstractReadOnlyResourceService</code></td>
-<td><code>&lt;E, ResponseDTO, ID, FilterDTO&gt;</code> <em>(4 parametros
-— <code>E</code> e o 1º, <code>ID</code> e o 3º)</em></td>
+<td><code>&lt;E, ResponseDTO, ID, FilterDTO&gt;</code> <em>(4 parâmetros
+— <code>E</code> é o 1.º, <code>ID</code> é o 3.º)</em></td>
 </tr>
 <tr>
 <td><strong>Controller</strong></td>
 <td><code>AbstractReadOnlyResourceController</code></td>
-<td><code>&lt;ResponseDTO, ID, FilterDTO&gt;</code> <em>(3 parametros —
-<strong>sem <code>E</code></strong>, <code>ID</code> e o 2º)</em></td>
+<td><code>&lt;ResponseDTO, ID, FilterDTO&gt;</code> <em>(3 parâmetros —
+<strong>sem <code>E</code></strong>, <code>ID</code> é o 2.º)</em></td>
 </tr>
 </tbody>
 </table>
-<h3 id="entidade-view-immutable">1) Entidade (view /
-<code>@Immutable</code>)</h3>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.*;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">math</span><span class="op">.</span><span class="im">BigDecimal</span><span class="op">;</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">hibernate</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Immutable</span><span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">OptionLabel</span><span class="op">;</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DefaultSortColumn</span><span class="op">;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="at">@Entity</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="at">@Immutable</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="at">@Table</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;vw_vendas_resumo&quot;</span><span class="op">)</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumo <span class="op">{</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@OptionLabel</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>nullable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> regional<span class="op">;</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>nullable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> categoria<span class="op">;</span></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;data_competencia&quot;</span><span class="op">,</span> nullable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataCompetencia<span class="op">;</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Column</span><span class="op">(</span>name <span class="op">=</span> <span class="st">&quot;valor_total&quot;</span><span class="op">,</span> nullable <span class="op">=</span> <span class="kw">false</span><span class="op">,</span> precision <span class="op">=</span> <span class="dv">15</span><span class="op">,</span> scale <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">BigDecimal</span> valorTotal<span class="op">;</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="co">// getters e setters</span></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h3 id="repository">2) Repository</h3>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">repository</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">BaseResourceRepository</span><span class="op">;</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VendaResumoRepository <span class="kw">extends</span> BaseResourceRepository<span class="op">&lt;</span>VendaResumo<span class="op">,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h3 id="mapper-read-only-corporatemapperconfig">3) Mapper Read-Only
-(<code>CorporateMapperConfig</code>)</h3>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">mapstruct</span><span class="op">.</span><span class="im">Mapper</span><span class="op">;</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">mapper</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceMapper</span><span class="op">;</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">mapper</span><span class="op">.</span><span class="im">config</span><span class="op">.</span><span class="im">CorporateMapperConfig</span><span class="op">;</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="at">@Mapper</span><span class="op">(</span>config <span class="op">=</span> CorporateMapperConfig<span class="op">.</span><span class="fu">class</span><span class="op">)</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> VendaResumoMapper <span class="kw">extends</span> ResourceMapper<span class="op">&lt;</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>        VendaResumo<span class="op">,</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Void</span><span class="op">,</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Void</span><span class="op">,</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> VendaResumo <span class="fu">newEntity</span><span class="op">(</span><span class="bu">Void</span> dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;Read-only resource&quot;</span><span class="op">);</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> <span class="dt">void</span> <span class="fu">applyUpdate</span><span class="op">(</span>VendaResumo entity<span class="op">,</span> <span class="bu">Void</span> dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">UnsupportedOperationException</span><span class="op">(</span><span class="st">&quot;Read-only resource&quot;</span><span class="op">);</span></span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">default</span> <span class="bu">Long</span> <span class="fu">extractId</span><span class="op">(</span>VendaResumo entity<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entity<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
-<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h2 id="quando-usar-vs.-quando-não-usar">7. Quando usar vs. quando não
+usar</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Necessidade do recurso</th>
+<th>Base canônica no starter</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>View SQL, projeção consolidada, relatório analítico ou entidade
+<code>@Immutable</code> sem mutação</td>
+<td><strong><code>AbstractReadOnlyResourceController</code> +
+<code>AbstractReadOnlyResourceService</code></strong></td>
+<td>Fronteira <em>query-only</em> real, <code>readOnly=true</code> nos
+links e zero rotas de escrita no OpenAPI.</td>
+</tr>
+<tr>
+<td>Recurso que só aceita criação (ex.: log append-only ou
+protocolo)</td>
+<td><strong><code>AbstractCreateResourceController</code></strong></td>
+<td>Expõe consulta + <code>POST /</code>, sem <code>PUT</code> nem
+<code>DELETE</code>.</td>
+</tr>
+<tr>
+<td>Recurso com criação e edição, mas sem exclusão física</td>
+<td><strong><code>AbstractCreateUpdateResourceController</code></strong></td>
+<td>Expõe consulta + <code>POST /</code> + <code>PUT /{id}</code>, sem
+<code>DELETE</code>.</td>
+</tr>
+<tr>
+<td>Recurso com exclusão unitária aprovada, mas sem exclusão em
+lote</td>
+<td><strong><code>AbstractUnitDeleteResourceController</code></strong></td>
+<td>Adiciona <code>DELETE /{id}</code> sem abrir
+<code>DELETE /batch</code>.</td>
+</tr>
+<tr>
+<td>Recurso transacional completo (CRUD + lote)</td>
+<td><strong><code>AbstractResourceController</code> +
+<code>AbstractBaseResourceService</code></strong></td>
+<td>Superfície completa de leitura, escrita e exclusão em lote.</td>
+</tr>
+<tr>
+<td>Processo de coleção puramente orientado a comandos (sem
+listagem/CRUD próprio)</td>
+<td><strong><code>AbstractCollectionCommandResourceController</code></strong></td>
+<td>Expõe apenas <code>/actions</code>, <code>/capabilities</code> e os
+<code>@WorkflowAction</code> declarados.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">8. Lista de verificação para
+revisão</h2>
+<p>Use esta lista ao revisar um PR que publique uma view ou projeção
+somente leitura:</p>
+<ol type="1">
+<li>O controller estende <code>AbstractReadOnlyResourceController</code>
+e o service estende <code>AbstractReadOnlyResourceService</code> (sem
+estender <code>AbstractResourceController</code> para bloquear escrita
+na mão)?</li>
+<li>A entidade está anotada com <code>@Immutable</code> e possui um
+<code>@Id</code> único e estável em todas as linhas da view SQL?</li>
+<li>Existe <code>@DefaultSortColumn</code> na entidade e
+<code>@OptionLabel</code> caso o recurso participe de lookups?</li>
+<li>O <code>ResponseDTO</code> declara <code>@ResourceIdentity</code>
+completo e
+<code>@ResourceReference(..., previewSurfaceId = "detail")</code> no
+campo de título, e o controller declara
+<code>@UiSurface(id = "detail", kind = SurfaceKind.VIEW, scope = SurfaceScope.ITEM)</code>?</li>
+<li>No <code>StatsFieldRegistry</code>, nenhum campo foi registrado duas
+vezes (usando apenas <code>numericHistogramMeasureField</code> para
+campos que precisam de medida + histograma)?</li>
+<li>Se a view contiver dados multi-tenant ou restritos por unidade,
+<code>resolveResourceFilterAccessScope()</code> foi sobrescrito no
+Service?</li>
+<li>Se a view expuser agregações sobre grupos sensíveis, o limiar
+<code>minBucketCount</code> (<em>k-anonymity</em>) foi configurado nos
+buckets categóricos?</li>
+<li>No frontend Angular (<code>@praxisui/crud</code>), a tela remota usa
+<code>interactionMode: 'interactive'</code> (e não
+<code>'inspect-only'</code>)?</li>
+<li>O <code>SemanticMetadataReviewer</code> roda na suíte de testes
+sobre o DTO de resposta, o <code>FilterDTO</code> e o controller com
+zero <code>ERROR</code>?</li>
+</ol>
 <h3
-id="service-read-only-com-statsfieldregistry-getstatssupportconfig">4)
-Service Read-Only (com <code>StatsFieldRegistry</code> +
-<code>getStatsSupportConfig()</code>)</h3>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">mapper</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceMapper</span><span class="op">;</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">AbstractReadOnlyResourceService</span><span class="op">;</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">stats</span><span class="op">.</span><span class="im">StatsFieldRegistry</span><span class="op">;</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">stats</span><span class="op">.</span><span class="im">StatsSupportConfig</span><span class="op">;</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">stats</span><span class="op">.</span><span class="im">StatsSupportMode</span><span class="op">;</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">stereotype</span><span class="op">.</span><span class="im">Service</span><span class="op">;</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoService <span class="kw">extends</span> AbstractReadOnlyResourceService<span class="op">&lt;</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        VendaResumo<span class="op">,</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        VendaResumoFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> VendaResumoMapper mapper<span class="op">;</span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> StatsFieldRegistry statsFieldRegistry <span class="op">=</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;regional&quot;</span><span class="op">,</span> <span class="st">&quot;regional&quot;</span><span class="op">)</span></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;categoria&quot;</span><span class="op">,</span> <span class="st">&quot;categoria&quot;</span><span class="op">)</span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">temporalTimeSeriesField</span><span class="op">(</span><span class="st">&quot;dataCompetencia&quot;</span><span class="op">,</span> <span class="st">&quot;dataCompetencia&quot;</span><span class="op">)</span></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericHistogramMeasureField</span><span class="op">(</span><span class="st">&quot;valorTotal&quot;</span><span class="op">,</span> <span class="st">&quot;valorTotal&quot;</span><span class="op">)</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericMeasureField</span><span class="op">(</span><span class="st">&quot;valorTotal&quot;</span><span class="op">,</span> <span class="st">&quot;valorTotal&quot;</span><span class="op">)</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">VendaResumoService</span><span class="op">(</span>VendaResumoRepository repo<span class="op">,</span> VendaResumoMapper mapper<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>repo<span class="op">,</span> VendaResumo<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">mapper</span> <span class="op">=</span> mapper<span class="op">;</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>VendaResumo<span class="op">,</span> VendaResumoDTO<span class="op">,</span> <span class="op">?,</span> <span class="op">?,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> statsFieldRegistry<span class="op">;</span></span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportConfig <span class="fu">getStatsSupportConfig</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportConfig<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">groupBy</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">timeSeries</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">distribution</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">comparison</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h3 id="controller-read-only">5) Controller Read-Only</h3>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiGroup</span><span class="op">;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiResource</span><span class="op">;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">FilterCriterion</span><span class="op">;</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilter</span><span class="op">;</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceIdentity</span><span class="op">;</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">controller</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">AbstractReadOnlyResourceController</span><span class="op">;</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">BaseResourceQueryService</span><span class="op">;</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co">// `field` em @FilterCriterion referencia uma propriedade @Filterable de VendaResumoFilterDTO</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">// (aqui assumida `String regional` com FilterOperation.EQUAL). O valor é coagido pelo tipo do campo.</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;/api/relatorios/vendas-resumo&quot;</span><span class="op">,</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;relatorios.vendas-resumo&quot;</span><span class="op">,</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>        identity <span class="op">=</span> <span class="at">@ResourceIdentity</span><span class="op">(</span>keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span> titleField <span class="op">=</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span> subtitleField <span class="op">=</span> <span class="st">&quot;categoria&quot;</span><span class="op">),</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        quickFilters <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>            <span class="at">@QuickFilter</span><span class="op">(</span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>                    id <span class="op">=</span> <span class="st">&quot;regional-sudeste&quot;</span><span class="op">,</span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Sudeste&quot;</span><span class="op">,</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;map&quot;</span><span class="op">,</span></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>                    tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">INFO</span><span class="op">,</span></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>                    description <span class="op">=</span> <span class="st">&quot;Vendas consolidadas da regional Sudeste.&quot;</span><span class="op">,</span></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>                    criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;regional&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="st">&quot;SUDESTE&quot;</span><span class="op">))</span></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>        <span class="op">})</span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;relatorios&quot;</span><span class="op">)</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> VendaResumoController <span class="kw">extends</span> AbstractReadOnlyResourceController<span class="op">&lt;</span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>        VendaResumoDTO<span class="op">,</span></span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        VendaResumoFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> VendaResumoService service<span class="op">;</span></span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">VendaResumoController</span><span class="op">(</span>VendaResumoService service<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> BaseResourceQueryService<span class="op">&lt;</span>VendaResumoDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span> VendaResumoFilterDTO<span class="op">&gt;</span> <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>VendaResumoDTO dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
-<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h3 id="filtros-ordenacao-e-semantica-de-display">6) Filtros, ordenacao
-e semantica de display</h3>
+id="o-que-o-revisor-automático-já-confere-vs.-o-que-depende-de-revisão-humana">O
+que o revisor automático já confere vs. o que depende de revisão
+humana</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Conferido automaticamente (<code>SemanticMetadataReviewer</code> /
+compilação)</th>
+<th>Depende de revisão humana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Presença de <code>@UiSurface</code> de detalhe de item
+(<code>item-detail-surface-missing</code>), coerência de
+<code>@ResourceIdentity</code> e <code>@ResourceReference</code>,
+validade dos <code>@QuickFilter</code> e <code>@FilterCriterion</code>,
+descrições de <code>@Schema</code>, compatibilidade de
+<code>@UISchema</code>/<code>@UiFormat</code> e assinaturas genéricas em
+compilação.</td>
+<td>Unicidade real da coluna <code>@Id</code> na view SQL, existência de
+índices no banco para colunas filtráveis/ordenáveis, necessidade de
+<code>resolveResourceFilterAccessScope()</code> (RLS), definição do
+limiar <code>minBucketCount</code> de <em>k-anonymity</em> e escolha de
+<code>interactionMode: 'interactive'</code> no Angular.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">9. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>@Immutable</code></strong></td>
+<td>Anotação do Hibernate que marca uma entidade/view como somente
+leitura, desativando <em>dirty-checking</em> e impedindo atualizações
+acidentais</td>
+</tr>
+<tr>
+<td><strong><em>Query-only</em></strong></td>
+<td>Fronteira arquitetural em que o recurso expõe apenas operações de
+consulta, analytics e descoberta, sem nenhuma rota de escrita</td>
+</tr>
+<tr>
+<td><strong>Fatia vertical</strong></td>
+<td>Conjunto completo e mínimo de classes de ponta a ponta (Entidade,
+DTOs, Repository, Mapper, Service e Controller) que compila e funciona
+em conjunto</td>
+</tr>
+<tr>
+<td><strong><em>k-anonymity</em>
+(<code>minBucketCount</code>)</strong></td>
+<td>Regra de sigilo agregacional que suprime grupos estatísticos com
+contagem menor que um limiar mínimo para impedir reidentificação de
+indivíduos</td>
+</tr>
+<tr>
+<td><strong><em>Row-level security</em> (RLS)</strong></td>
+<td>Isolamento obrigatório por linha aplicado no servidor
+(<code>resolveResourceFilterAccessScope()</code>) independentemente dos
+filtros enviados pelo cliente</td>
+</tr>
+<tr>
+<td><strong>Quick View 360°</strong></td>
+<td>Painel de visualização rápida de um registro no runtime Angular,
+alimentado por <code>@ResourceIdentity</code>,
+<code>@ResourceReference</code> e
+<code>@UiSurface(id = "detail")</code></td>
+</tr>
+<tr>
+<td><strong><em>Keyset</em> / cursor</strong></td>
+<td>Paginação estável baseada em marcador de posição
+(<code>POST /filter/cursor</code>), mais consistente e eficiente do que
+<code>OFFSET</code> em volumes grandes</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
-<li>Use <code>@Filterable</code> no <code>FilterDTO</code>
-(<code>LIKE</code>, <code>EQUAL</code>, <code>IN</code>,
-<code>BETWEEN</code>, <code>IN_LAST_DAYS</code>) para
-<code>GenericSpecificationsBuilder</code>.</li>
-<li>Defina <code>@DefaultSortColumn</code> na entidade para ordenacao
-padrao (e configure <code>@UISchema(sortPath = ...)</code> /
-<code>sortable = false</code> conforme o
-<code>ResourceSortRegistry</code> <em>fail-closed</em>) e
-<code>@OptionLabel</code> para projecao automatica de
-<code>OptionDTO</code>.</li>
-<li>O starter publica <code>x-ui.valuePresentation</code>
-automaticamente para <code>currency</code>
-(<code>UISchemaPreset.MONETARY_AMOUNT</code> /
-<code>NumericFormat.CURRENCY</code>), <code>percentage</code>
-(<code>NumericFormat.FRACTION</code>), <code>date</code>,
-<code>datetime</code>, <code>time</code>, <code>number</code> e
-<code>boolean</code>.</li>
-<li>Para endpoints analíticos read-only que exigem sigilo agregacional
-por coorte, veja <a
-href="../technical/READ-ONLY-K-ANONYMITY-RFC.html">Declarative
-<code>k-anonymity</code>
-(<code>READ-ONLY-K-ANONYMITY-RFC.md</code>)</a>.</li>
-</ul>
-</details>
-<a id="beneficios"></a>
-<details open>
-<summary>
-<strong>Beneficios</strong>
-</summary>
-<ul>
-<li><strong>Sem riscos de escrita</strong>: o controller nao expoe
-operacoes mutaveis.</li>
-<li><strong>Analytics nativo</strong>: <code>/stats/group-by</code>,
-<code>/stats/timeseries</code>, <code>/stats/distribution</code> e
-<code>/stats/comparison</code> prontos para
-<code>@praxisui/charts</code> e tabelas analiticas.</li>
-<li><strong>Integracao direta</strong> com
-<code>/schemas/filtered</code>, <code>/capabilities</code>,
-<code>options/*</code> e runtime Angular.</li>
-</ul>
-</details>
-<a id="referencias"></a>
-<details>
-<summary>
-<strong>Referencias</strong>
-</summary>
-<ul>
-<li><a
-href="../apidocs/org/praxisplatform/uischema/controller/base/AbstractReadOnlyResourceController.html"><code>AbstractReadOnlyResourceController</code></a></li>
-<li><a
-href="../apidocs/org/praxisplatform/uischema/service/base/AbstractReadOnlyResourceService.html"><code>AbstractReadOnlyResourceService</code></a></li>
-<li><a
-href="../apidocs/org/praxisplatform/uischema/filter/annotation/Filterable.html"><code>@Filterable</code></a></li>
-<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginacao</a></li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Backend:
+Recurso Semântico Metadata-Driven</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
 <li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
 <code>ResourceSortRegistry</code></a></li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
+(<em>Collection Export</em>)</a></li>
+<li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático — Anotações
+Tipadas de Metadados <code>x-ui</code></a></li>
 <li><a
 href="VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
 Analíticas Verificadas e Inteligência Estatística</a></li>
+<li><a href="../technical/READ-ONLY-K-ANONYMITY-RFC.html">Declarative
+<code>k-anonymity</code> em Recursos Somente Leitura</a></li>
 <li><a
 href="../concepts/analytics-explainability-and-epistemic-intelligence.html">Conceito:
 Analytics, Explicabilidade e Inteligência Epistêmica</a></li>
 </ul>
-</details>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

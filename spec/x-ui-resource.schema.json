@@ -84,6 +84,8 @@
         "statsTimeSeries": { "type": "boolean" },
         "statsDistribution": { "type": "boolean" },
         "statsComparison": { "type": "boolean" },
+        "statsHierarchy": { "type": "boolean" },
+        "statsFlow": { "type": "boolean" },
         "statsInference": { "type": "boolean" },
         "statsAnomalies": { "type": "boolean" },
         "statsSimulation": { "type": "boolean" },

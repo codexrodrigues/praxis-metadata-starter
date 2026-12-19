@@ -767,16 +767,20 @@ mascaramento LGPD sem vazar documento cru ou metadados de provider em
 <td style="text-align: center;"><strong>9</strong></td>
 <td style="text-align: left;"><strong>Matriz Exaustiva de
 <code>FilterDTO</code>, Busca Ampla (<code>relations</code>),
-<code>@QuickFilter</code>, <code>ResourceFilterAccessScope</code> &amp;
-Índices (<code>FilterableIndexAdvisor</code>)</strong></td>
+<code>@SemanticDimension</code>, <code>@QuickFilter</code>,
+<code>ResourceFilterAccessScope</code> &amp; Índices
+(<code>FilterableIndexAdvisor</code>)</strong></td>
 <td
 style="text-align: left;"><code>FilterDTO implements GenericFilterDTO</code>
 com no mínimo 5 a 15+ campos cobrindo: (a) <strong>Busca Ampla / Omnibox
 num único campo</strong> via
 <code>@Filterable(operation = FilterOperation.LIKE, relations = {"fullName", "socialName", "motherName", "fatherName", "dependents.fullName", "taxId", "department.name", "position.name"})</code>
 para pesquisar simultaneamente em múltiplos atributos da entidade e
-nomes legíveis de seus relacionamentos (<code>OR</code>); (b) combinação
-multi-operador sobre o mesmo atributo
+nomes legíveis de seus relacionamentos (<code>OR</code>) — excluindo
+campos PII ou sujeitos a <code>FIELD_USE</code> em recursos governados
+por <code>praxis-authz-starter</code> para evitar bloqueio
+<code>403</code> em consultas livres; (b) combinação multi-operador
+sobre o mesmo atributo
 (<code>LIKE</code>/<code>STARTS_WITH</code>/<code>EQUAL</code>/<code>IN</code>,
 intervalos <code>BETWEEN</code> com
 <code>DATE_RANGE</code>/<code>PRICE_RANGE</code>/<code>INLINE_CURRENCY_RANGE</code>
@@ -795,8 +799,12 @@ vocabulário humano</strong> (<code>relation = "department.name"</code>,
 <code>relation = "employment.category"</code>,
 <code>relation = "department.costCenter.code"</code>,
 <code>relation = "dependents.relationshipType"</code> — proibido expor
-apenas códigos/IDs brutos de FK) e <code>@CustomFields</code>; (d) no
-mínimo 2 a 6
+apenas códigos/IDs brutos de FK),
+<strong><code>@SemanticDimension("workforce.unit_code")</code></strong>
+(publicando <code>x-ui.semanticDimensionKey</code>, ortogonal a
+<code>@ContextScopeBinding</code>, para acoplamento declarativo de
+filtros globais entre widgets de recursos distintos) e
+<code>@CustomFields</code>; (d) no mínimo 2 a 6
 <code>@QuickFilter(id = "...", label = "...", icon = "...", tone = QuickFilterTone..., description = "...", defaultActive = ..., criteria = {@FilterCriterion(field = "...", values = {...} | bool = {...} | number = {...} | decimal = {...})})</code>
 no <code>@ApiResource</code> (ou <code>defineQuickFilters()</code>
 tipado no <code>Controller</code> via <code>QuickFilterDescriptor</code>
@@ -882,7 +890,9 @@ negócio da entidade como <code>@WorkflowAction</code> (com
 comando próprio), marcar o campo de estado no DTO com
 <code>@ResourceState(initialStates = ..., putMutableStates = ...)</code>
 e opcionalmente declarar <code>@ResourceProgression</code>,
-<code>@ResourceTimeline</code> ou <code>@ResourceSchedule</code> no
+<code>@ResourceTimeline</code>, <code>@ResourceTimelineLanes</code>
+(<code>x-ui.timelineLanes</code>), <code>@ResourceHierarchy</code>
+(<code>x-ui.hierarchy</code>) ou <code>@ResourceSchedule</code> no
 <code>ResponseDTO</code> (publicados apenas em
 <code>schemaType=response</code>),
 <code>ResourceStateSnapshotProvider</code> para disponibilidade
@@ -978,21 +988,30 @@ canônicos (e constantes <code>WIRE_*</code>) de
 <tr>
 <td style="text-align: center;"><strong>15</strong></td>
 <td style="text-align: left;"><strong>Analytics
-(<code>StatsFieldRegistry</code> + <code>@UiAnalytics</code> /
-<code>@AnalyticsProjection</code>)</strong></td>
+(<code>StatsFieldRegistry</code>, <code>@UiAnalytics</code>,
+<code>@VerifiedAnalyticalRecipe</code> &amp;
+<code>/stats/hierarchy</code> + <code>/stats/flow</code>)</strong></td>
 <td style="text-align: left;">Sobrescrever
 <code>getStatsFieldRegistry()</code> e
 <code>getStatsSupportConfig()</code>
 (<code>StatsSupportConfig.builder()</code> /
-<code>disabledBuilder()</code>, com <code>StatsSupportMode.AUTO</code>
-nos eixos descritivos habilitando <code>/stats/group-by</code>,
-<code>/stats/timeseries</code>, <code>/stats/distribution</code> e
-<code>/stats/comparison</code>, incluindo métricas <code>COUNT</code>,
-<code>DISTINCT_COUNT</code>, <code>SUM</code>, <code>AVG</code>,
-<code>MIN</code>, <code>MAX</code>, <code>PERCENTILE_25</code>,
-<code>MEDIAN</code>, <code>PERCENTILE_75</code>,
-<code>PERCENTILE_90</code>, <code>PERCENTILE_95</code> e
-<code>AVG_PER_CYCLE_OCCURRENCE</code> em
+<code>disabledBuilder()</code> de 10 eixos, com
+<code>StatsSupportMode.AUTO</code> nos eixos descritivos habilitando
+<code>/stats/group-by</code>, <code>/stats/timeseries</code>,
+<code>/stats/distribution</code> e <code>/stats/comparison</code>, e
+opt-in explícito <code>.hierarchy(StatsSupportMode.AUTO)</code> /
+<code>.flow(StatsSupportMode.AUTO)</code> para
+<code>/stats/hierarchy</code>
+[<code>ADJACENCY</code>/<code>DIMENSIONS</code> com projeção
+<code>MAX(label)</code> e SDC <em>bottom-up</em>] e
+<code>/stats/flow</code> [<code>PAIR</code>/<code>STAGES</code> com SDC
+conservativo], todos cobertos por
+<code>PraxisMetadataRequestMatchers.readOnlyPostPatterns()</code>,
+incluindo métricas <code>COUNT</code>, <code>DISTINCT_COUNT</code>,
+<code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>,
+<code>PERCENTILE_25</code>, <code>MEDIAN</code>,
+<code>PERCENTILE_75</code>, <code>PERCENTILE_90</code>,
+<code>PERCENTILE_95</code> e <code>AVG_PER_CYCLE_OCCURRENCE</code> em
 <code>numericMeasureField</code>/<code>numericHistogramMeasureField</code>,
 intervalos ativos via <code>temporalIntervalTimeSeriesField</code>, e
 supressão LGPD via <code>minBucketCount</code>) e anotar o Controller
@@ -1000,7 +1019,10 @@ supressão LGPD via <code>minBucketCount</code>) e anotar o Controller
 <code>ElementType.TYPE</code>, anexado automaticamente a
 <code>/stats/group-by</code> ou <code>/filter</code>, ou no método
 específico) com
-<code>@UiAnalytics(projections = {@AnalyticsProjection(..., recordOpen = @AnalyticsRecordOpen(..., target = @AnalyticsSurfaceTarget(...)))})</code>.</td>
+<code>@UiAnalytics(projections = {@AnalyticsProjection(..., recordOpen = @AnalyticsRecordOpen(..., target = @AnalyticsSurfaceTarget(...)))})</code>
+e <code>@VerifiedAnalyticalRecipe</code> (com
+<code>preferredChartType</code> e
+<code>kpiHint = @AnalyticalRecipeKpiHint(..., suggestedThresholds = {@AnalyticalRecipeKpiThreshold(min, max, tone, label)})</code>).</td>
 </tr>
 <tr>
 <td style="text-align: center;"><strong>16</strong></td>

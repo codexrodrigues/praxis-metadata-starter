@@ -307,6 +307,13 @@ href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 Cadastro Básico ao Contrato Semântico</a></li>
 <li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
 06 — Redação Semântica de Annotations para IA</a></li>
+<li><a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita e Enriquecimento de Endpoints Herdados no
+Controller</a></li>
+<li><a href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08 —
+Determinações Reativas, Fórmulas e Preenchimento Automático no
+Formulário</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
 Availability Adoption</a></li>
 <li><a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Frontend:
@@ -346,6 +353,21 @@ annotations, como <code>@Operation</code>, <code>@ResourceIntent</code>,
 <code>@Schema</code>, <code>@UISchema</code>, <code>@UiAnalytics</code>,
 tags e descrições consumidas por OpenAPI, <code>/schemas/catalog</code>,
 <code>/schemas/domain</code>, capabilities, RAG e assistentes.</p>
+<h3 id="guia-07">Guia 07</h3>
+<p>Use ao evoluir um controller do bootstrap minimalista para produção:
+define quais endpoints herdados sobrescrever (matriz em 3 níveis), traz
+templates compiláveis com <code>@Operation</code>,
+<code>@UiSurface</code>, <code>@UiAnalytics</code>,
+<code>@BulkResourceOperation</code> e
+<code>legalPurpose</code>/<code>legalBasisRef</code>, e previne
+armadilhas de Spring MVC e Springdoc.</p>
+<h3 id="guia-08">Guia 08</h3>
+<p>Use quando o formulário precisar preencher campos automaticamente a
+partir de entradas do usuário (como consulta de CEP, fórmulas salariais,
+prévias somente leitura ou derivações encadeadas em DAG) usando
+<code>@ReactiveDetermination</code> ou
+<code>ReactiveDeterminationDefinitionProvider</code> com execução
+automática no Angular.</p>
 <h3 id="enterprise-availability-adoption">Enterprise Availability
 Adoption</h3>
 <p>Use quando um recurso precisar de disponibilidade contextual
@@ -381,6 +403,12 @@ Básico ao Contrato Semântico</a></li>
 <li><a
 href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Redação
 Semântica de Annotations para IA</a></li>
+<li><a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Sobrescrita
+e Enriquecimento de Endpoints Herdados no Controller</a></li>
+<li><a
+href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Determinações
+Reativas, Fórmulas e Preenchimento Automático no Formulário</a></li>
 <li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
 Authoring</a></li>
 <li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Annotations Tipadas de

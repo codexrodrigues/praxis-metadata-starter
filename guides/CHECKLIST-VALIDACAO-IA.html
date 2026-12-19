@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Checklist de Validacao - Codigo Gerado por IA</title>
+  <title>Checklist de Validação — Código Gerado por IA</title>
   <style>
     html {
       color: #1a1a1a;
@@ -167,17 +167,17 @@
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   </style>
-  <meta name="description" content="Use esta lista apos o agente gerar codigo para uma aplicacao nova, um recurso metadata-driven no baseline atual ou um frontend Angular.">
+  <meta name="description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Checklist de Validacao - Codigo Gerado por IA">
-  <meta property="og:description" content="Use esta lista apos o agente gerar codigo para uma aplicacao nova, um recurso metadata-driven no baseline atual ou um frontend Angular.">
+  <meta property="og:title" content="Checklist de Validação — Código Gerado por IA">
+  <meta property="og:description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Checklist de Validacao - Codigo Gerado por IA">
-  <meta name="twitter:description" content="Use esta lista apos o agente gerar codigo para uma aplicacao nova, um recurso metadata-driven no baseline atual ou um frontend Angular.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Checklist de Validacao - Codigo Gerado por IA", "description": "Use esta lista apos o agente gerar codigo para uma aplicacao nova, um recurso metadata-driven no baseline atual ou um frontend Angular.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Checklist de Validação — Código Gerado por IA">
+  <meta name="twitter:description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Checklist de Validação — Código Gerado por IA", "description": "Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,216 +285,384 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Checklist de Validacao - Codigo Gerado por IA</h1>
+<h1 class="title">Checklist de Validação — Código Gerado por IA</h1>
 </header>
-<h1 id="checklist-de-validacao---codigo-gerado-por-ia">Checklist de
-Validacao - Codigo Gerado por IA</h1>
-<p>Use esta lista apos o agente gerar codigo para uma aplicacao nova, um
-recurso metadata-driven no baseline atual ou um frontend Angular.</p>
-<h2 id="build-e-execucao">1. Build e execucao</h2>
-<ul>
-<li><code>mvn clean package</code> executa sem erros no backend</li>
-<li>aplicacao Spring Boot sobe na porta esperada</li>
-<li><code>npm run build</code> executa sem erros no frontend, quando
-aplicavel</li>
-<li>host Angular sobe sem erro de bootstrap, quando aplicavel</li>
+<h1 id="checklist-de-validação-código-gerado-por-ia">Checklist de
+Validação — Código Gerado por IA</h1>
+<p>Use este checklist após um agente de IA (ou desenvolvedor) gerar uma
+aplicação nova (<a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia
+01</a>), um recurso metadata-driven no baseline atual (<a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a>) ou um host
+Angular (<a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia
+03</a>).</p>
+<h2 id="como-usar-este-checklist">Como usar este checklist</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Camada validada</th>
+<th>Seção</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compilação e boot local (backend e frontend)</td>
+<td><a href="#1-build-e-execução">1. Build e execução</a></td>
+</tr>
+<tr>
+<td>OpenAPI, grupos e Swagger UI</td>
+<td><a href="#2-openapi-e-grupos">2. OpenAPI e grupos</a></td>
+</tr>
+<tr>
+<td>Endpoints de recurso, discovery e capabilities</td>
+<td><a href="#3-operações-de-recurso-e-discovery">3. Operações de
+recurso e discovery</a></td>
+</tr>
+<tr>
+<td><code>@OptionLabel</code>, <code>option-sources</code> e
+relacionamentos</td>
+<td><a href="#4-options-option-sources-e-relacionamentos">4. Options,
+option-sources e relacionamentos</a></td>
+</tr>
+<tr>
+<td>Filtros <code>@Filterable</code>, ordenação <em>fail-closed</em> e
+paginação</td>
+<td><a href="#5-filtros-ordenação-e-paginação">5. Filtros, ordenação e
+paginação</a></td>
+</tr>
+<tr>
+<td>Endpoints analíticos <code>/stats/*</code></td>
+<td><a href="#6-estatísticas-analíticas-stats">6. Estatísticas
+analíticas (<code>/stats/*</code>)</a></td>
+</tr>
+<tr>
+<td><code>/schemas/filtered</code>, <code>x-ui</code>, governança e
+gates JUnit</td>
+<td><a href="#7-schemas-x-ui-e-governança-semântica">7. Schemas,
+<code>x-ui</code> e governança semântica</a></td>
+</tr>
+<tr>
+<td>DTOs separados, <code>ResourceMapper</code> e concorrência
+otimista</td>
+<td><a href="#8-dtos-mapeamentos-e-service">8. DTOs, mapeamentos e
+service</a></td>
+</tr>
+<tr>
+<td><code>ApiPaths</code>, SpringDoc e organização de pacotes</td>
+<td><a href="#9-infraestrutura-e-organização">9. Infraestrutura e
+organização</a></td>
+</tr>
+<tr>
+<td>Integração com <code>@praxisui/*</code></td>
+<td><a href="#10-frontend-angular">10. Frontend Angular</a></td>
+</tr>
+<tr>
+<td>Exportação governada (<code>POST /{resource}/export</code>)</td>
+<td><a href="#11-exportação-de-coleções">11. Exportação de
+coleções</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="build-e-execução">1. Build e execução</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><code>mvn clean package</code>
+executa sem erros no backend (e a suíte focal de contrato/governance
+passa).</label></li>
+<li><label><input type="checkbox" />A aplicação Spring Boot sobe na
+porta esperada sem falhas de auto-configuração.</label></li>
+<li><label><input type="checkbox" /><code>npm run build</code> executa
+sem erros no frontend, quando aplicável.</label></li>
+<li><label><input type="checkbox" />O host Angular sobe sem erros de
+bootstrap ou console inesperado, quando aplicável.</label></li>
 </ul>
 <h2 id="openapi-e-grupos">2. OpenAPI e grupos</h2>
-<ul>
-<li><code>GET /v3/api-docs</code> responde</li>
-<li>grupos OpenAPI esperados existem (<code>@ApiGroup</code>)</li>
-<li>Swagger UI esta disponivel</li>
+<ul class="task-list">
+<li><label><input type="checkbox" /><code>GET /v3/api-docs</code>
+responde <code>200 OK</code> com a especificação válida.</label></li>
+<li><label><input type="checkbox" />Os grupos OpenAPI esperados existem
+(<code>@ApiGroup</code>).</label></li>
+<li><label><input type="checkbox" />O Swagger UI (e
+<code>/praxis/cockpit</code>, quando habilitado) responde
+normalmente.</label></li>
 </ul>
-<h2 id="operações-de-recurso-e-discovery">3. Operações de Recurso e
-Discovery</h2>
-<ul>
-<li><code>GET /{id}</code>, <code>GET /all</code>,
-<code>POST /filter</code>, <code>POST /filter/cursor</code>,
-<code>POST /locate</code>, <code>GET /by-ids</code></li>
-<li><code>POST /</code>, <code>PUT /{id}</code>,
-<code>DELETE /{id}</code>, <code>DELETE /batch</code> ou
-<code>405</code> quando read-only
-(<code>AbstractReadOnlyResourceController</code>)</li>
-<li><code>GET /{resource}/capabilities</code> e
+<h2 id="operações-de-recurso-e-discovery">3. Operações de recurso e
+discovery</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />Leitura e pesquisa:
+<code>GET /{resource}/{id}</code>, <code>GET /{resource}/all</code>,
+<code>GET /{resource}/by-ids</code>,
+<code>POST /{resource}/filter</code>,
+<code>POST /{resource}/filter/cursor</code> e
+<code>POST /{resource}/locate</code>.</label></li>
+<li><label><input type="checkbox" />Escrita:
+<code>POST /{resource}</code>, <code>PUT /{resource}/{id}</code>,
+<code>DELETE /{resource}/{id}</code> e
+<code>DELETE /{resource}/batch</code> — ou rotas de escrita
+ausentes/rejeitadas (<code>404</code>/<code>405</code>) quando o
+controller herda de <code>AbstractReadOnlyResourceController</code> (ou
+das bases parciais <code>AbstractCreateUpdateResourceController</code>,
+<code>AbstractCreateResourceController</code> e
+<code>AbstractUnitDeleteResourceController</code>).</label></li>
+<li><label><input
+type="checkbox" /><code>GET /{resource}/capabilities</code> e
 <code>GET /{resource}/{id}/capabilities</code> respondem com snapshot
-agregado</li>
-<li><code>GET /schemas/catalog</code>, <code>GET /schemas/domain</code>
-(<code>?strict=true</code> excluindo inferencias heuristicas em fluxos
-fail-closed), <code>GET /schemas/surfaces</code> e
-<code>GET /schemas/actions</code> incluem o recurso (publicando
-<code>legalPurpose</code> e <code>legalBasisRef</code> quando
-aplicavel)</li>
+agregado coerente com o estado do recurso e do usuário.</label></li>
+<li><label><input type="checkbox" /><code>GET /schemas/catalog</code>,
+<code>GET /schemas/domain</code> (usando <code>?strict=true</code> para
+resolução <em>fail-closed</em> de grupo e schema canônico; consumidores
+que exigem governança explícita filtram por <code>source</code> ou usam
+<code>SemanticMetadataReviewer.reviewStrictGovernance(...)</code>),
+<code>GET /schemas/surfaces</code> e <code>GET /schemas/actions</code>
+incluem o recurso (publicando <code>legalPurpose</code> e
+<code>legalBasisRef</code> quando aplicável).</label></li>
 </ul>
-<h2 id="options-e-relacionamentos">4. Options e Relacionamentos</h2>
-<ul>
-<li>Entidade possui <code>@OptionLabel</code> e
-<code>@DefaultSortColumn</code></li>
-<li><code>POST /options/filter</code> retorna <code>OptionDTO</code>
-paginado quando houver select remoto</li>
-<li><code>GET /options/by-ids</code> reidrata labels preservando
-ordem</li>
-<li>campos com <code>endpoint=".../options/filter"</code> usam
-<code>valueField=id</code> e <code>displayField=label</code></li>
-<li>no <code>ResponseDTO</code>, relacionamentos expoem o par
-<code>...Id</code> (<code>@ResourceReference</code> +
-<code>tableHidden = true</code>) e <code>...Nome</code> (visivel na
-tabela)</li>
+<h2 id="options-option-sources-e-relacionamentos">4. Options,
+option-sources e relacionamentos</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" />A entidade declara
+<code>@OptionLabel</code> e <code>@DefaultSortColumn</code> (quando
+aplicável).</label></li>
+<li><label><input
+type="checkbox" /><code>POST /{resource}/options/filter</code> retorna
+<code>Page&lt;OptionDTO&gt;</code> e
+<code>GET /{resource}/options/by-ids</code> reidrata rótulos preservando
+a ordem solicitada.</label></li>
+<li><label><input type="checkbox" />Fontes derivadas e <em>entity
+lookups</em> corporativos estão registrados no
+<code>OptionSourceRegistry</code> (<code>OptionSourceDescriptor</code>),
+publicando <code>x-ui.optionSource</code> (<code>filterEndpoint</code>,
+<code>byIdsEndpoint</code>, <code>selectedReloadPolicy</code>,
+<code>invalidSortPolicy</code>) e respondendo em
+<code>/{resource}/option-sources/{sourceKey}/options/filter</code> e
+<code>.../by-ids</code> (campos legados com
+<code>endpoint=".../options/filter"</code> mantêm
+<code>valueField="id"</code> e <code>displayField="label"</code> apenas
+por compatibilidade).</label></li>
+<li><label><input type="checkbox" />No <code>ResponseDTO</code>,
+relacionamentos expõem o par <code>...Id</code>
+(<code>@ResourceReference</code> + <code>tableHidden = true</code>) e
+<code>...Nome</code> (visível na tabela).</label></li>
 </ul>
-<h2 id="filtros-e-paginacao">5. Filtros e paginacao</h2>
-<ul>
-<li><code>FilterDTO</code> implementa <code>GenericFilterDTO</code> e
-usa <code>@Filterable</code> com matriz rica de operadores
-(<code>LIKE</code>, <code>EQUAL</code>, <code>IN</code>,
-<code>BETWEEN</code>, <code>IN_LAST_DAYS</code> quando aplicavel)</li>
-<li>campos com sufixo ou relacionamento declaram
-<code>relation = "..."</code> explicito (ex.: <code>statusIn</code>
--&gt; <code>relation = "status"</code>, <code>departamentoId</code>
--&gt; <code>relation = "departamento.id"</code>)</li>
-<li><code>/filter</code> e <code>/filter/cursor</code> respeitam
-<code>ResourceSortRegistry</code> (<em>fail-closed</em>, incluindo
-<code>LEFT JOIN</code> sort e rejeição
-<code>400 INVALID_SORT_FIELD</code> para propriedades não ordenáveis) e
-limites</li>
-<li><code>/locate</code> retorna resposta coerente</li>
+<h2 id="filtros-ordenação-e-paginação">5. Filtros, ordenação e
+paginação</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><code>FilterDTO</code> implementa
+<code>GenericFilterDTO</code> e declara <code>@Filterable</code> com
+matriz rica de operadores (<code>LIKE</code>, <code>EQUAL</code>,
+<code>IN</code>, <code>BETWEEN</code>, <code>IN_LAST_DAYS</code>, etc.,
+conforme o domínio).</label></li>
+<li><label><input type="checkbox" />Campos com sufixo ou relacionamento
+declaram <code>relation = "..."</code> explícito (ex.:
+<code>statusIn</code> → <code>relation = "status"</code>,
+<code>departamentoId</code> →
+<code>relation = "departamento.id"</code>).</label></li>
+<li><label><input type="checkbox" /><code>/filter</code> e
+<code>/filter/cursor</code> respeitam <code>ResourceSortRegistry</code>
+(<em>fail-closed</em>, incluindo ordenação via <code>LEFT JOIN</code> e
+rejeição <code>400 INVALID_SORT_FIELD</code> para propriedades não
+ordenáveis) e limites de paginação.</label></li>
+<li><label><input type="checkbox" /><code>/locate</code> responde de
+forma coerente com a ordenação ativa.</label></li>
 </ul>
-<h2 id="estatisticas-analiticas-stats">6. Estatisticas Analiticas
+<h2 id="estatísticas-analíticas-stats">6. Estatísticas analíticas
 (<code>/stats/*</code>)</h2>
-<ul>
-<li><code>Service</code> declara <code>StatsFieldRegistry</code> e
-sobrescreve <code>getStatsSupportConfig()</code> retornando
+<ul class="task-list">
+<li><label><input type="checkbox" />O serviço declara
+<code>StatsFieldRegistry</code> e sobrescreve
+<code>getStatsSupportConfig()</code> retornando
 <code>StatsSupportConfig.builder().groupBy(StatsSupportMode.AUTO).timeSeries(StatsSupportMode.AUTO).distribution(StatsSupportMode.AUTO).comparison(StatsSupportMode.AUTO).build()</code>
-(ou apenas <code>StatsSupportConfig.builder().build()</code>, pois os 4
-eixos descritivos já iniciam em <code>AUTO</code>)</li>
-<li><code>POST /{resource}/stats/group-by</code>,
+(ou <code>StatsSupportConfig.builder().build()</code>, pois os 4 eixos
+descritivos já iniciam em <code>AUTO</code>, enquanto inteligência
+estatística inicia em <code>DISABLED</code>).</label></li>
+<li><label><input
+type="checkbox" /><code>POST /{resource}/stats/group-by</code>,
 <code>/stats/timeseries</code>, <code>/stats/distribution</code> e
-<code>/stats/comparison</code> respondem <code>200</code> com
-<code>RestApiResponse</code></li>
-<li><code>GET /{resource}/capabilities</code> publica suporte a
-<code>stats</code></li>
+<code>/stats/comparison</code> respondem <code>200 OK</code> com
+<code>RestApiResponse</code>.</label></li>
+<li><label><input
+type="checkbox" /><code>GET /{resource}/capabilities</code> e
+<code>GET /{resource}/stats/capabilities</code> anunciam suporte
+coerente a <code>stats</code>.</label></li>
 </ul>
-<h2 id="schemas-x-ui-e-governanca-semantica">7. Schemas,
-<code>x-ui</code> e Governanca Semantica</h2>
-<ul>
-<li><code>GET /schemas/filtered</code> responde com <code>x-ui</code>
-completo</li>
-<li><code>ETag</code> e <code>X-Schema-Hash</code> estao presentes
-(<code>If-None-Match</code> retorna <code>304</code> quando o schema nao
-muda)</li>
-<li><code>x-ui.resource.idField</code> esta resolvido corretamente
-(<code>@ResourceIdentity</code> no Controller e
-<code>ResponseDTO</code>, <code>@QuickFilter</code> no Controller usando
+<h2 id="schemas-x-ui-e-governança-semântica">7. Schemas,
+<code>x-ui</code> e governança semântica</h2>
+<ul class="task-list">
+<li><label><input
+type="checkbox" /><code>GET /schemas/filtered?path=...</code> (ou
+<code>?resourcePath=...</code>) responde com <code>x-ui</code> completo
+para request e response.</label></li>
+<li><label><input type="checkbox" />Headers <code>ETag</code>,
+<code>X-Schema-Hash</code> e <code>X-Praxis-Schema-Publication</code>
+estão presentes (<code>If-None-Match</code> retorna
+<code>304 Not Modified</code> quando o schema não mudou).</label></li>
+<li><label><input type="checkbox" /><code>x-ui.resource.idField</code>
+está resolvido corretamente (<code>@ResourceIdentity</code> no
+<code>ResponseDTO</code> — e idêntico no <code>@ApiResource</code>
+quando repetido — com 2 a 3 <code>metadataFields</code>, e
+<code>@QuickFilter</code> no controller usando
 <code>criteria = @FilterCriterion(...)</code> sem <code>filter</code>
-raw legado)</li>
-<li>em request schemas com campos relacionais <code>...Id</code>, o
-<code>idField</code> nao e sequestrado pelo id da relacao</li>
-<li>todos os campos dos DTOs possuem a triade completa:
-<code>@Schema(description = ...)</code> de negocio em PT-BR,
-<code>@UISchema</code> (<code>UISchemaPreset</code>,
-<code>FieldControlType</code>, <code>group</code>, <code>order</code>,
-<code>icon</code> em <code>snake_case</code> minusculo,
-<code>NumericFormat</code>, <code>optionItems = {@UiOption(...)}</code>
-/ <code>optionEnum</code> em opcoes fechadas), annotations tipadas
-<code>@UiFormat</code>/<code>@UiRange</code>/<code>@UiPresentation</code>/<code>@UiDateRange</code>/<code>@UiInlineOverlay</code>
-e <code>@DomainGovernance</code>
+legado).</label></li>
+<li><label><input type="checkbox" />Em schemas de request com campos
+relacionais <code>...Id</code>, o <code>idField</code> do recurso não é
+sequestrado pelo identificador de uma FK.</label></li>
+<li><label><input type="checkbox" />Todos os campos dos DTOs possuem a
+tríade completa: <code>@Schema(description = ...)</code> de negócio em
+PT-BR; <code>@UISchema</code> (<code>label</code> ≤ 36 caracteres sem
+ponto final, <code>UISchemaPreset</code>, <code>FieldControlType</code>,
+<code>group</code>, <code>order</code>, <code>icon</code> em
+<code>snake_case</code> minúsculo, <code>NumericFormat</code>,
+<code>optionItems = {@UiOption(...)}</code> ou <code>optionEnum</code>
+em opções fechadas); annotations tipadas (<code>@UiFormat</code>,
+<code>@UiRange</code>, <code>@UiPresentation</code>,
+<code>@UiDateRange</code>, <code>@UiInlineOverlay</code>); e
+<code>@DomainGovernance</code>
 (<code>preset = DomainGovernancePreset.*</code>,
 <code>exportable</code>, <code>@AiUsagePolicy</code>, enforcement
 runtime em <code>_fieldAccess</code> via
 <code>ResourceGovernanceInterceptor</code>) +
-<code>@DomainLineage</code> (quando projetado de entidade, sem
-enfraquecer a governanca da origem — validado pelo gate <code>P50</code>
-<code>lineage-governance-weakened</code>)</li>
-<li><code>@ResourceFact</code> declara contrato explicito de autoridade
-(<code>authority</code>, <code>evaluationPhase</code>,
-<code>missingValuePolicy</code>, <code>scope</code>, omitindo
-<code>resourceKey</code> redundante em <code>@ApiResource</code>
-controllers e seu <code>&lt;R&gt;</code> <code>ResponseDTO</code>)
-validado por
+<code>@DomainLineage</code> (quando projetado da entidade, sem
+enfraquecer a governança da origem — validado pelas regras
+<code>lineage-governance-weakened</code> e
+<code>restricted-field-in-analytics-or-option-source</code> do
+<code>SemanticMetadataReviewer</code>).</label></li>
+<li><label><input type="checkbox" /><code>@ResourceFact</code> declara
+contrato explícito de autoridade (<code>authority</code>,
+<code>evaluationPhase</code>, <code>missingValuePolicy</code>,
+<code>scope</code>, omitindo <code>resourceKey</code> redundante em
+controllers <code>@ApiResource</code> e no seu <code>&lt;R&gt;</code>
+<code>ResponseDTO</code>), validado por
 <code>SemanticMetadataReviewer.reviewResourceFacts(...)</code>, e
-<code>@DeterminationOutput("campo")</code> e usado no lugar de pares
-redundantes <code>response == field</code></li>
-<li><code>SemanticMetadataReviewer</code> (<code>review</code>,
+<code>@DeterminationOutput("campo")</code> é usado quando
+<code>response</code> e <code>field</code> coincidem.</label></li>
+<li><label><input type="checkbox" />Os gates JUnit do host passam sem
+violações: <code>SemanticMetadataReviewer</code> (<code>review</code>,
 <code>reviewResourceController</code>, <code>reviewSortContract</code>,
 <code>reviewOptionSourceRegistry</code>,
 <code>reviewStrictGovernance</code>, <code>reviewResourceFacts</code>),
 <code>PraxisExpressionStaticValidator</code>,
-<code>XUiFieldSchemaRegistry</code>
-(<code>findUnknownTopLevelKeys</code>),
+<code>XUiFieldSchemaRegistry.findUnknownTopLevelKeys(...)</code>,
 <code>OptionSourcePublicationDiagnostics</code> e
-<code>FilterableIndexAdvisor</code> passam sem violacoes no teste JUnit
-do host</li>
+<code>FilterableIndexAdvisor</code>.</label></li>
 </ul>
 <h2 id="dtos-mapeamentos-e-service">8. DTOs, mapeamentos e service</h2>
-<ul>
-<li>4 DTOs separados por recurso mutavel (<code>ResponseDTO</code>,
-<code>CreateDTO</code>, <code>UpdateDTO</code>,
-<code>FilterDTO</code>)</li>
-<li><code>CorporateMapperConfig</code> e usado no
-<code>ResourceMapper&lt;E, ResponseDTO, CreateDTO, UpdateDTO, ID&gt;</code></li>
-<li><code>applyUpdate(@MappingTarget E entity, UpdateDTO dto)</code>
-recebe <code>entity</code> no 1º parametro e <code>dto</code> no 2º</li>
+<ul class="task-list">
+<li><label><input type="checkbox" />4 DTOs separados por recurso mutável
+(<code>ResponseDTO</code>, <code>CreateDTO</code>,
+<code>UpdateDTO</code>, <code>FilterDTO</code>); recursos
+<em>read-only</em> omitem <code>CreateDTO</code> e
+<code>UpdateDTO</code>.</label></li>
+<li><label><input type="checkbox" /><code>CorporateMapperConfig</code>
+(<code>componentModel = "spring"</code>,
+<code>unmappedTargetPolicy = ReportingPolicy.ERROR</code>) é aplicado
+nos mappers MapStruct que implementam
+<code>ResourceMapper&lt;E, ResponseDTO, CreateDTO, UpdateDTO, ID&gt;</code>.</label></li>
+<li><label><input
+type="checkbox" /><code>applyUpdate(E entity, UpdateDTO dto)</code>
+recebe <code>entity</code> (com <code>@MappingTarget</code> no
+MapStruct) no 1º parâmetro e <code>dto</code> no 2º, sem nunca
+sobrescrever <code>id</code> nem chaves técnicas da rota.</label></li>
+<li><label><input type="checkbox" />Recursos com <code>@Version</code>
+implementam <code>VersionedCreateUpdateResourceService</code> +
+<code>getEntityResourceVersion(entity)</code>, herdando
+<code>update(id, dto, precondition)</code> de
+<code>AbstractBaseResourceService</code> (em vez de reescrever
+manualmente) e exigindo <code>If-Match</code> no
+<code>PUT /{id}</code>.</label></li>
 </ul>
-<h2 id="infra-e-organizacao">9. Infra e organizacao</h2>
-<ul>
-<li><code>ApiPaths</code> centraliza os paths</li>
-<li>propriedades SpringDoc estao ativas</li>
-<li><code>app.openapi.internal-base-url</code> esta configurado quando
-necessario</li>
-<li>pacotes seguem a organizacao por modulo</li>
+<h2 id="infraestrutura-e-organização">9. Infraestrutura e
+organização</h2>
+<ul class="task-list">
+<li><label><input type="checkbox" /><code>ApiPaths</code> centraliza os
+caminhos e chaves de fonte reutilizados do host.</label></li>
+<li><label><input type="checkbox" />As propriedades do SpringDoc estão
+ativas e alinhadas aos grupos OpenAPI.</label></li>
+<li><label><input
+type="checkbox" /><code>app.openapi.internal-base-url</code> está
+configurado quando o ambiente exigir resolução interna de OpenAPI fora
+de <code>RequestContextHolder</code>.</label></li>
+<li><label><input type="checkbox" />Os pacotes seguem a organização por
+módulo de domínio (<code>dto</code>, <code>dto/filter</code>,
+<code>mapper</code>, <code>repository</code>, <code>service</code>,
+<code>controller</code>).</label></li>
 </ul>
 <h2 id="frontend-angular">10. Frontend Angular</h2>
-<ul>
-<li>existe um host <code>praxis-crud</code> para gerenciamento completo
-de recursos (sem servicos HTTP manuais nem colunas hardcoded)</li>
-<li><code>resource.path</code> (sem prefixo <code>/api</code>) e
-<code>idField</code> estao corretos</li>
-<li><code>praxis-dynamic-form</code> usa
-<code>layoutPolicy.source = 'schema'</code> (<code>groupedCommand</code>
-/ <code>compactPresentation</code>) sem <code>FormConfig.sections</code>
-manuais redundantes</li>
-<li><code>API_URL</code> esta coerente</li>
-<li>o recurso remoto carrega schema sem ajuste local de contrato</li>
-<li><code>POST /api/.../filter?page=0&amp;size=10</code> responde
-<code>200</code> no mesmo origin do host</li>
+<ul class="task-list">
+<li><label><input type="checkbox" />Existe uma rota com
+<code>praxis-crud</code> para gerenciamento completo do recurso (sem
+serviços HTTP manuais nem colunas hardcoded).</label></li>
+<li><label><input type="checkbox" /><code>resource.path</code> está
+alinhado ao <code>API_URL</code> configurado (sem duplicar o prefixo
+<code>/api</code>) e <code>idField</code> corresponde ao identificador
+do recurso.</label></li>
+<li><label><input type="checkbox" /><code>praxis-dynamic-form</code> usa
+<code>layoutPolicy.source = 'schema'</code> (com preset
+<code>groupedCommand</code> ou <code>compactPresentation</code> conforme
+o modo) sem <code>FormConfig.sections</code> manuais
+redundantes.</label></li>
+<li><label><input type="checkbox" />O recurso remoto carrega schema
+filtrado e renderiza tabela/filtros/formulário sem ajuste local de
+contrato.</label></li>
+<li><label><input
+type="checkbox" /><code>POST /api/.../filter?page=0&amp;size=10</code>
+responde <code>200 OK</code> no mesmo origin configurado pelo
+host.</label></li>
 </ul>
-<h2 id="exportacao-de-colecoes">11. Exportacao de colecoes</h2>
-<ul>
-<li><code>GET /{resource}/capabilities</code> anuncia
-<code>export</code> apenas quando o service suporta exportacao</li>
-<li>detalhes de <code>export</code> publicam formatos, escopos, limites
-e async coerentes com o recurso</li>
-<li><code>POST /{resource}/export</code> respeita filtros, selecao,
-pagina atual e allowlist de campos</li>
-<li>limite efetivo do servidor e aplicado mesmo quando o cliente pede
-<code>maxRows</code> maior</li>
-<li>resultado truncado publica <code>X-Export-Truncated</code>,
-<code>X-Export-Max-Rows</code>,
+<h2 id="exportação-de-coleções">11. Exportação de coleções</h2>
+<ul class="task-list">
+<li><label><input
+type="checkbox" /><code>GET /{resource}/capabilities</code> anuncia
+<code>export</code> somente quando o serviço suporta
+exportação.</label></li>
+<li><label><input type="checkbox" />Metadados de <code>export</code>
+publicam formatos, escopos, limites e suporte assíncrono coerentes com o
+recurso.</label></li>
+<li><label><input type="checkbox" /><code>POST /{resource}/export</code>
+respeita filtros, seleção, página atual e allowlist de campos
+exportáveis.</label></li>
+<li><label><input type="checkbox" />O limite efetivo do servidor é
+aplicado mesmo quando o cliente solicita <code>maxRows</code>
+maior.</label></li>
+<li><label><input type="checkbox" />Resultado truncado publica os
+headers <code>X-Export-Truncated</code>, <code>X-Export-Max-Rows</code>,
 <code>X-Export-Candidate-Row-Count</code> e
-<code>X-Export-Warnings</code></li>
-<li>campos solicitados e nao suportados retornam <code>400</code> quando
-nenhum campo valido sobrar</li>
-<li>CSV protege contra formula injection</li>
+<code>X-Export-Warnings</code>.</label></li>
+<li><label><input type="checkbox" />Solicitar qualquer campo não
+suportado/não exportável retorna <code>400 Bad Request</code>
+(<em>fail-closed</em>).</label></li>
+<li><label><input type="checkbox" />Exportações CSV e Excel protegem
+valores contra <em>formula injection</em>.</label></li>
 </ul>
-<h2 id="referencias-publicas">Referencias publicas</h2>
+<h2 id="referências-públicas">Referências públicas</h2>
 <ul>
-<li>guias principais: <a
+<li>Guias principais: <a
 href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
 Blueprint Completo (20 Pilares)</a>, <a
 href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Aplicação
 Nova</a>, <a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 —
 Recurso Metadata-Driven</a>, <a
 href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Frontend
-Angular</a></li>
-<li>conceitos fundamentais: <a href="../concepts/index.html">Hub de
-Conceitos Fundamentais</a></li>
-<li>views / somente leitura: <a href="READ-ONLY-VIEWS.html">Recursos
-Somente Leitura</a></li>
-<li>exportacao de colecoes: <a href="COLLECTION-EXPORT.html">Exportação
-de Coleções</a></li>
-<li>repositorio Git do runtime Angular:
-<code>https://github.com/codexrodrigues/praxis-ui-angular</code></li>
-<li>pacotes npm relevantes: <code>@praxisui/core</code>,
+Angular</a>, <a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Resource, Surface, Action e Capability</a> e <a
+href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia 06 —
+Redação Semântica de Annotations para IA</a>.</li>
+<li>Conceitos fundamentais: <a href="../concepts/index.html">Hub de
+Conceitos Fundamentais</a>.</li>
+<li>Options e fontes derivadas: <a href="OPTIONS-ENDPOINT.html">Options
+e Option-Sources</a>.</li>
+<li>Views / somente leitura: <a href="READ-ONLY-VIEWS.html">Recursos
+Somente Leitura</a>.</li>
+<li>Exportação de coleções: <a href="COLLECTION-EXPORT.html">Exportação
+de Coleções</a>.</li>
+<li>Repositório Git do runtime Angular:
+https://github.com/codexrodrigues/praxis-ui-angular</li>
+<li>Pacotes npm relevantes: <code>@praxisui/core</code>,
 <code>@praxisui/table</code>, <code>@praxisui/dynamic-form</code>,
-<code>@praxisui/crud</code>, <code>@praxisui/list</code></li>
+<code>@praxisui/crud</code>, <code>@praxisui/list</code>.</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

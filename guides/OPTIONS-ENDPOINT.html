@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Autoria de caminhos: use constantes de compilação do ApiPaths do host em controllers, DTOs/FilterDTOs, comandos e registro de fontes; não espalhe caminhos...">
+  <meta name="description" content="Autoria de caminhos: centralize os caminhos reutilizados em constantes de compilação do ApiPaths do host (controllers, DTOs/FilterDTOs, comandos e registro...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/OPTIONS-ENDPOINT.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Options (id/label) e option-sources">
-  <meta property="og:description" content="Autoria de caminhos: use constantes de compilação do ApiPaths do host em controllers, DTOs/FilterDTOs, comandos e registro de fontes; não espalhe caminhos...">
+  <meta property="og:description" content="Autoria de caminhos: centralize os caminhos reutilizados em constantes de compilação do ApiPaths do host (controllers, DTOs/FilterDTOs, comandos e registro...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/OPTIONS-ENDPOINT.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Options (id/label) e option-sources">
-  <meta name="twitter:description" content="Autoria de caminhos: use constantes de compilação do ApiPaths do host em controllers, DTOs/FilterDTOs, comandos e registro de fontes; não espalhe caminhos...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Options (id/label) e option-sources", "description": "Autoria de caminhos: use constantes de compilação do ApiPaths do host em controllers, DTOs/FilterDTOs, comandos e registro de fontes; não espalhe caminhos...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/OPTIONS-ENDPOINT.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:description" content="Autoria de caminhos: centralize os caminhos reutilizados em constantes de compilação do ApiPaths do host (controllers, DTOs/FilterDTOs, comandos e registro...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Options (id/label) e option-sources", "description": "Autoria de caminhos: centralize os caminhos reutilizados em constantes de compilação do ApiPaths do host (controllers, DTOs/FilterDTOs, comandos e registro...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/OPTIONS-ENDPOINT.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -355,53 +355,170 @@
 <h1 id="options-idlabel-e-option-sources">Options (id/label) e
 option-sources</h1>
 <blockquote>
-<p><strong>Autoria de caminhos:</strong> use constantes de compilação do
-<code>ApiPaths</code> do host em controllers, DTOs/FilterDTOs, comandos
-e registro de fontes; não espalhe caminhos de lookup. Consulte <a
+<p><strong>Autoria de caminhos:</strong> centralize os caminhos
+reutilizados em constantes de compilação do <code>ApiPaths</code> do
+host (controllers, DTOs/FilterDTOs, comandos e registro de fontes); não
+espalhe URLs de lookup pelo projeto. Consulte <a
 href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes de
 opções</a>.</p>
 </blockquote>
-<p>Guia canonico para publicar selects metadata-driven no
+<p>Guia canônico para publicar seletores, combos dependentes e
+<em>entity lookups</em> metadata-driven no
 <code>praxis-metadata-starter</code>.</p>
-<h2 id="estratégias-de-busca">Estratégias de busca</h2>
-<p>Lookups que aceitam mais de uma intenção podem publicar
-<code>filtering.searchStrategies</code> e, opcionalmente,
-<code>filtering.defaultSearchStrategy</code>. Cada item tem uma
-<code>key</code> única, um <code>kind</code> e o limite mínimo. O
-cliente envia a intenção em <code>searchStrategy</code>:</p>
+<p>O padrão de <strong>options</strong> e
+<strong>option-sources</strong> resolve um problema recorrente em
+aplicações corporativas: alimentar componentes de seleção
+(<code>select</code>, <code>multiselect</code>,
+<code>autocomplete</code>, filtros inline e <code>entityLookup</code>)
+com projeções leves (<code>OptionDTO</code>), busca governada,
+reidratação segura de valores salvos e controle de acesso no servidor —
+sem expor o DTO completo da entidade nem criar endpoints ad hoc por
+tela.</p>
+<h2 id="como-ler-este-guia">Como ler este guia</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você precisa…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decidir entre opções estáticas, <code>/{resource}/options/*</code> e
+<code>option-sources</code></td>
+<td><a href="#1-quando-usar-cada-superfície">1. Quando usar cada
+superfície</a></td>
+</tr>
+<tr>
+<td>Consultar rotas, payloads JSON, reidratação <code>by-ids</code> e
+códigos HTTP</td>
+<td><a href="#2-contrato-público-http">2. Contrato público HTTP</a></td>
+</tr>
+<tr>
+<td>Aplicar escopo de linha (<code>row scope</code>) e segurança no
+servidor</td>
+<td><a href="#3-segurança-escopo-de-linha-e-fronteira-de-provider">3.
+Segurança, escopo de linha e fronteira de provider</a></td>
+</tr>
+<tr>
+<td>Definir <code>@OptionLabel</code> e registrar fontes no
+<code>OptionSourceRegistry</code></td>
+<td><a href="#4-definindo-o-rótulo-e-registrando-option-sources">4.
+Definindo o rótulo e registrando option-sources</a></td>
+</tr>
+<tr>
+<td>Entender o que sai em <code>/schemas/filtered</code>,
+<code>/schemas/domain</code> e <code>capabilities</code></td>
+<td><a
+href="#5-publicação-em-schemasfiltered-schemasdomain-e-capabilities">5.
+Publicação em <code>/schemas/filtered</code>,
+<code>/schemas/domain</code> e capabilities</a></td>
+</tr>
+<tr>
+<td>Ver quais tipos de <code>OptionSourceType</code> o executor JPA
+suporta hoje</td>
+<td><a href="#6-matriz-de-suporte-dos-tipos-de-option-source">6. Matriz
+de suporte dos tipos de option-source</a></td>
+</tr>
+<tr>
+<td>Montar um <em>entity lookup</em> rico
+(<code>RESOURCE_ENTITY</code>), display e modal tabular</td>
+<td><a
+href="#7-entity-lookup-rico-resource_entity-display-e-modal-tabular">7.
+Entity Lookup rico (<code>RESOURCE_ENTITY</code>), display e modal
+tabular</a></td>
+</tr>
+<tr>
+<td>Configurar <code>searchStrategies</code>,
+<code>inputFormat=digits</code>, documentos e Omnibox</td>
+<td><a href="#8-estratégias-de-busca-e-tokenização-omnibox">8.
+Estratégias de busca e tokenização Omnibox</a></td>
+</tr>
+<tr>
+<td>Entender exatamente o que o <code>praxis-ui-angular</code> consome
+hoje</td>
+<td><a href="#9-consumo-no-runtime-angular-praxis-ui-angular">9. Consumo
+no runtime Angular (<code>praxis-ui-angular</code>)</a></td>
+</tr>
+<tr>
+<td>Depurar erros comuns ou testar com <code>curl</code></td>
+<td><a href="#10-boas-práticas-troubleshooting-e-testes-manuais">10.
+Boas práticas, troubleshooting e testes manuais</a></td>
+</tr>
+<tr>
+<td>Integrar com <code>StatsFieldRegistry</code> ou enriquecer
+<code>OptionDTO.extra</code></td>
+<td><a href="#11-exemplos-avançados">11. Exemplos avançados</a></td>
+</tr>
+<tr>
+<td>Revisar um PR ou consultar definições rápidas</td>
+<td><a href="#12-checklist-de-revisão-e-glossário">12. Checklist de
+revisão e glossário</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="quando-usar-cada-superfície">1. Quando usar cada superfície</h2>
+<p>Antes de criar uma fonte remota, escolha a superfície adequada à
+natureza do dado:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cenário</th>
+<th>Superfície canônica</th>
+<th>Exemplos típicos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Domínio fechado e pequeno (sem consulta remota)</td>
+<td><code>@UISchema(optionItems = { @UiOption(...) })</code> ou
+<code>@UISchema(optionEnum = ...)</code></td>
+<td>Modalidade de contrato, status fixos de enum</td>
+</tr>
+<tr>
+<td>Catálogo com recurso próprio e ciclo de vida estável</td>
+<td><code>/{resource}/options/filter</code> e
+<code>/{resource}/options/by-ids</code></td>
+<td>Funcionários, cargos, departamentos</td>
+</tr>
+<tr>
+<td>Dimensão derivada do recurso atual ou lookup governado (com cascata,
+política de seleção, display rico ou provider externo)</td>
+<td><code>/{resource}/option-sources/{sourceKey}/options/*</code></td>
+<td><em>Distinct values</em> governados, buckets categóricos, lookups de
+entidade ricos (<code>RESOURCE_ENTITY</code>), catálogos externos</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Regra prática:</strong></p>
 <ul>
-<li>com uma única estratégia declarada, o runtime a seleciona
-automaticamente;</li>
-<li>com duas ou mais estratégias, se
-<code>filtering.defaultSearchStrategy</code> estiver declarada no
-contrato, o servidor e o runtime a assumem como intenção padrão; se
-<code>defaultSearchStrategy</code> for omitida, a escolha explícita
-continua obrigatória (o runtime nunca infere código, nome ou documento a
-partir do texto).</li>
+<li>Não crie endpoint remoto apenas porque o campo usa um componente
+<code>SELECT</code> — se o domínio for fechado e estático, use
+<code>optionItems</code> ou <code>optionEnum</code>.</li>
+<li>Se já existe um catálogo com recurso próprio e projeção simples
+<code>id/label</code>, prefira <code>/{resource}/options/*</code>.</li>
+<li>Se a opção nasce de uma dimensão derivada do recurso atual, exige
+cascata governada (<code>dependsOn</code> /
+<code>dependencyFilterMap</code>), política de seleção, apresentação
+rica ou provider externo, publique uma <code>option-source</code>.</li>
 </ul>
-<p>Uma estratégia pode declarar <code>inputFormat=digits</code> quando o
-código de negócio é estritamente numérico. O runtime rejeita outros
-caracteres antes de resolver o provider. O default compatível é
-<code>text</code>; o formato público não revela coluna, parâmetro, SQL
-nem binding interno.</p>
-<p>Na busca textual descritiva (<code>searchMode</code> diferente de
-<code>exact</code>/<code>none</code> e estratégias que não sejam
-<code>normalized-document</code>, <code>inputFormat=digits</code> ou
-<code>business-code</code>), o executor JPA aplica tokenização Omnibox
-multi-token por espaço (até 5 tokens com escape de <code>%</code>,
-<code>_</code> e <code>\</code>), exigindo que todos os tokens combinem
-em pelo menos um dos <code>searchPropertyPaths</code>. Estratégias
-<code>normalized-document</code> (<code>CPF</code>/<code>CNPJ</code> sem
-pontuação), <code>inputFormat=digits</code> e <code>business-code</code>
-preservam o termo íntegro sem divisão por espaços.</p>
-<p><code>normalized-document</code> aceita dígitos com separadores
-visuais e encaminha apenas os dígitos ao provider; o mínimo é avaliado
-depois da normalização. A validação de checksum ou de documentos aceitos
-pelo domínio continua no provider. Nenhum documento, argumento interno,
-SQL ou contexto de execução pode ser publicado em metadata ou em
-<code>OptionDTO.extra</code>.</p>
-<h2 id="contrato-publico">Contrato publico</h2>
-<p>Endpoints canonicos:</p>
+<hr />
+<h2 id="contrato-público-http">2. Contrato público HTTP</h2>
+<h3 id="endpoints-canônicos">Endpoints canônicos</h3>
+<p>Controllers base (<code>AbstractResourceController</code>,
+<code>AbstractReadOnlyResourceController</code> e
+<code>AbstractResourceQueryController</code>) expõem automaticamente
+cinco operações:</p>
 <ul>
 <li><code>POST /{resource}/options/filter</code></li>
 <li><code>GET /{resource}/options/by-ids?ids=1&amp;ids=2</code></li>
@@ -409,132 +526,266 @@ SQL ou contexto de execução pode ser publicado em metadata ou em
 <li><code>GET /{resource}/option-sources/{sourceKey}/options/by-ids?ids=a&amp;ids=b</code></li>
 <li><code>POST /{resource}/option-sources/{sourceKey}/options/by-ids</code></li>
 </ul>
-<p>Para selected-value reload por IDs autossuficientes, use
-<code>GET .../options/by-ids?ids=...</code>. Quando a reidratacao
-precisar de contexto publico, dependencias declaradas ou filtro tipado,
-use <code>POST .../option-sources/{sourceKey}/options/by-ids</code> com
-<code>OptionSourceByIdsRequest&lt;FilterDTO&gt;</code>:</p>
+<h3 id="forma-pública-de-retorno">Forma pública de retorno</h3>
+<p>Todas as rotas retornam a mesma projeção leve
+<code>OptionDTO&lt;ID&gt;(id, label, extra)</code> (um
+<code>record</code> Java imutável), sem envelope extra:</p>
+<ul>
+<li>Endpoints <code>.../options/filter</code> retornam
+<code>Page&lt;OptionDTO&lt;...&gt;&gt;</code>.</li>
+<li>Endpoints <code>.../options/by-ids</code> retornam
+<code>List&lt;OptionDTO&lt;...&gt;&gt;</code> (array JSON
+<em>top-level</em>).</li>
+<li>Quando o serviço expõe versão de dataset
+(<code>getDatasetVersion()</code> ou
+<code>getOptionSourceDatasetVersion(sourceKey)</code>), a resposta
+inclui o header <code>X-Data-Version</code>.</li>
+<li>Limites globais de proteção configuráveis no host:
+<code>praxis.pagination.max-size</code> (padrão <code>200</code>) e
+<code>praxis.query.by-ids.max</code> (padrão <code>200</code>).</li>
+</ul>
+<h3 id="envelope-canônico-de-filtro-optionsourcefilterrequest">Envelope
+canônico de filtro (<code>OptionSourceFilterRequest</code>)</h3>
+<p>Para
+<code>POST /{resource}/option-sources/{sourceKey}/options/filter</code>,
+o corpo canônico é modelado por
+<code>OptionSourceFilterRequest&lt;FD&gt;</code>:</p>
+<ul>
+<li><code>filter</code>: objeto do <code>FilterDTO</code> do recurso
+hospedeiro (incluindo dependências de cascata).</li>
+<li><code>filters</code>: lista de filtros estruturados do lookup
+(<code>LookupFilterRequest</code>: <code>field</code>,
+<code>operator</code>, <code>value</code>).</li>
+<li><code>search</code>: termo de busca rápida textual.</li>
+<li><code>searchStrategy</code>: chave da intenção de busca escolhida
+entre <code>filtering.searchStrategies</code>.</li>
+<li><code>sort</code>: chave metadata-driven de ordenação declarada em
+<code>filtering.sortOptions</code> (ou
+<code>id</code>/<code>label</code> em fontes simples sem
+<code>sortOptions</code>).</li>
+<li><code>includeIds</code>: lista de IDs extras para manter valores
+selecionados visíveis fora da página atual (quando permitido por
+<code>policy.allowIncludeIds</code>).</li>
+</ul>
+<p>A paginação (<code>page</code> e <code>size</code>) vai na query
+string (<code>?page=0&amp;size=20</code>).</p>
 <div class="sourceCode" id="cb1"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{},</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ids&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;1&quot;</span><span class="ot">,</span> <span class="st">&quot;2&quot;</span><span class="ot">]</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>O service base propaga esse <code>filter</code> e os
-<code>filters</code> estruturados para o executor JPA e para providers
-externos no mesmo nivel de extensao usado por
-<code>OptionSourceFilterRequest</code>, preservando a ordem dos IDs e
-omitindo valores que nao pertencem ao contexto solicitado.</p>
-<p>Recursos JPA com row scope devem sobrescrever
-<code>normalizeOptionSourceFilter(...)</code>. O starter chama esse hook
-antes de construir a <code>Specification</code> em <code>filter</code>,
-GET <code>by-ids</code> e POST <code>by-ids</code>;
-<code>includeIds</code> tambem e resolvido pela mesma consulta
-governada. A normalizacao ocorre mesmo quando a lista de IDs esta vazia,
-para que autorizacao e escopo falhem fechado antes de qualquer retorno
-antecipado. O filtro recebido deve ser intersectado com o escopo
-resolvido no servidor, nunca ampliado nem derivado de labels ou headers
-controlados pelo cliente.</p>
-<p>Em sources <code>PROVIDER_REQUIRED</code>, o payload publico continua
-sendo apenas criterio de consulta. O provider deve aplicar tenant,
-principal e row scope a partir do
-<code>OptionSourceExecutionContext</code> privado produzido por
-<code>OptionSourceContextResolver</code>; nao trate
-<code>filterPayload</code>, <code>includeIds</code> ou <code>ids</code>
-como evidencia de autorizacao.</p>
-<p>Para <code>option-sources/{sourceKey}/options/filter</code>, o
-contrato canônico de request agora é um envelope único que cobre:</p>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;in&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">,</span> <span class="st">&quot;APPROVED&quot;</span><span class="ot">]</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntil&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;after&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-05-01&quot;</span> <span class="fu">}</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;acme&quot;</span><span class="fu">,</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;searchStrategy&quot;</span><span class="fu">:</span> <span class="st">&quot;descriptive&quot;</span><span class="fu">,</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntilDesc&quot;</span><span class="fu">,</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;includeIds&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;sup_123&quot;</span><span class="ot">]</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Atenção ao campo <code>value</code>:</strong> em
+<code>filters[]</code>, o contrato
+<code>LookupFilterRequest(field, operator, value)</code> usa sempre a
+propriedade <strong><code>value</code></strong> — inclusive para
+operadores multivalorados como <code>in</code>, que recebem um array
+JSON em <code>value</code> (nunca <code>values</code>).</p>
+</blockquote>
+<p><strong>Compatibilidade transitória:</strong></p>
 <ul>
-<li><code>filter</code>: filtro legado do recurso hospedeiro</li>
-<li><code>filters</code>: filtros estruturados do lookup</li>
-<li><code>search</code>: quick search textual</li>
-<li><code>sort</code>: chave metadata-driven de ordenação</li>
-<li><code>includeIds</code>: IDs extras para manter reidratação/seleção
-fora da página atual</li>
+<li>Um payload legado contendo apenas os campos planos do
+<code>FilterDTO</code> do recurso ainda é aceito e normalizado
+internamente para <code>{ "filter": ... }</code>.</li>
+<li>Os parâmetros <code>search</code>, <code>searchStrategy</code>,
+<code>sort</code> e <code>includeIds</code> ainda podem ser enviados via
+query string, mas o formato canônico preferencial é o envelope JSON
+acima.</li>
 </ul>
-<p>Forma publica de retorno:</p>
+<h3
+id="reidratação-de-valores-selecionados-get-vs-post-...by-ids">Reidratação
+de valores selecionados (<code>GET</code> vs
+<code>POST .../by-ids</code>)</h3>
+<p>Quando um formulário ou filtro abre em modo de edição com IDs já
+salvos, o cliente precisa reidratar os rótulos (e metadados visuais) sem
+baixar toda a coleção:</p>
 <ul>
-<li><code>options/filter</code> retorna
-<code>Page&lt;OptionDTO&lt;...&gt;&gt;</code></li>
-<li><code>options/by-ids</code> retorna
-<code>List&lt;OptionDTO&lt;...&gt;&gt;</code></li>
-<li><code>option-sources/*</code> preserva a mesma forma publica de
-<code>OptionDTO{id,label,extra?}</code></li>
+<li><strong>IDs autossuficientes:</strong> use
+<code>GET /{resource}/options/by-ids?ids=1&amp;ids=2</code> ou
+<code>GET /{resource}/option-sources/{sourceKey}/options/by-ids?ids=a&amp;ids=b</code>.</li>
+<li><strong>Reidratação com contexto público, dependências ou filtros
+estruturados:</strong> use
+<code>POST /{resource}/option-sources/{sourceKey}/options/by-ids</code>
+com <code>OptionSourceByIdsRequest&lt;FD&gt;</code>:</li>
 </ul>
-<p>Forma canônica de request para
-<code>option-sources/{sourceKey}/options/filter</code>:</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;in&quot;</span><span class="fu">,</span> <span class="dt">&quot;values&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">,</span> <span class="st">&quot;APPROVED&quot;</span><span class="ot">]</span> <span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntil&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;after&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-05-01&quot;</span> <span class="fu">}</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;acme&quot;</span><span class="fu">,</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntilDesc&quot;</span><span class="fu">,</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;includeIds&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;sup_123&quot;</span><span class="ot">]</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>Compatibilidade transitória:</p>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ids&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;1&quot;</span><span class="ot">,</span> <span class="st">&quot;2&quot;</span><span class="ot">]</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>O serviço base propaga <code>filter</code> e <code>filters</code>
+tanto para o executor JPA quanto para providers externos no mesmo padrão
+de <code>OptionSourceFilterRequest</code>:</p>
 <ul>
-<li><p>payload legado puro do filtro do recurso ainda é aceito</p></li>
-<li><p>o starter o normaliza internamente para
-<code>{ "filter": ... }</code></p></li>
-<li><p><code>search</code>, <code>sort</code> e <code>includeIds</code>
-ainda podem entrar por query string, mas o alvo canônico para Cut B é o
-envelope acima</p></li>
-<li><p>direcao invalida em <code>?sort=...</code> retorna
-<code>422</code>; o starter nao normaliza valores desconhecidos
-silenciosamente para <code>ASC</code></p></li>
+<li>preserva a ordem dos IDs solicitados;</li>
+<li>omite IDs inexistentes ou que não pertencem ao contexto solicitado
+(respostas <code>200</code> nunca contêm itens <code>null</code>).</li>
 </ul>
-<h2 id="quando-usar-cada-superficie">Quando usar cada superficie</h2>
+<h3 id="códigos-http-e-regras-de-validação">Códigos HTTP e regras de
+validação</h3>
+<p>As validações públicas são executadas pela camada de orquestração do
+Praxis antes de resolver ou invocar o provider:</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Status</th>
+<th>Quando ocorre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200</code></td>
+<td>Opções retornadas sem envelope (<code>Page&lt;OptionDTO&gt;</code>
+ou <code>List&lt;OptionDTO&gt;</code>).</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td><code>sourceKey</code> não registrada para o recurso
+(<code>UnknownOptionSourceException</code>).</td>
+</tr>
+<tr>
+<td><code>422</code></td>
+<td><code>size &gt; maxPageSize</code> ou
+<code>size &gt; paginationMaxSize</code>;
+<code>ids.size() &gt; byIdsMax</code>; <code>field</code> fora de
+<code>filtering.availableFilters</code>; <code>operator</code> não
+suportado pelo campo; <code>sort</code> fora de
+<code>filtering.sortOptions</code> (ou direção inválida em
+<code>?sort=...</code>, que nunca sofre fallback silencioso para
+<code>ASC</code>); <code>search</code> com busca desabilitada ou menor
+que <code>minSearchChars</code>; <code>searchStrategy</code> obrigatória
+ausente ou inválida; <code>includeIds</code> desabilitado pela
+política.</td>
+</tr>
+<tr>
+<td><code>501</code></td>
+<td>Tipo de fonte (<code>OptionSourceType</code>), operação ou provider
+não implementado (<code>UnsupportedOperationException</code>).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="segurança-escopo-de-linha-e-fronteira-de-provider">3. Segurança,
+escopo de linha e fronteira de provider</h2>
+<p>O starter separa claramente o critério de consulta enviado pelo
+cliente da decisão de autorização tomada no servidor.</p>
+<h3
+id="escopo-de-linha-no-recurso-próprio-post-resourcefilter-e-optionsfilter">Escopo
+de linha no recurso próprio (<code>POST /{resource}/filter</code> e
+<code>/options/filter</code>)</h3>
+<p>Para restringir quais registros o usuário autenticado pode consultar
+em <code>POST /{resource}/filter</code> e
+<code>POST /{resource}/options/filter</code>, sobrescreva
+<code>resolveResourceFilterAccessScope()</code> no serviço do recurso
+retornando um <code>ResourceFilterAccessScope&lt;E&gt;</code>
+explícito:</p>
 <ul>
-<li><code>/{resource}/options/*</code>
-<ul>
-<li>use quando existe um recurso proprio para a selecao</li>
-<li>exemplos: <code>funcionarios</code>, <code>cargos</code>,
-<code>departamentos</code></li>
-</ul></li>
-<li><code>/{resource}/option-sources/{sourceKey}/options/*</code>
-<ul>
-<li>use quando a fonte e derivada do proprio recurso atual e nao possui
-endpoint ou ciclo de vida proprio de recurso</li>
-<li>exemplos tipicos: buckets categóricos, distinct values governados,
-dimensoes derivadas</li>
-</ul></li>
+<li><code>ResourceFilterAccessScope.unrestricted()</code> — apenas
+quando o recurso for intencionalmente global;</li>
+<li><code>ResourceFilterAccessScope.denied()</code> — falha fechada
+(<em>fail-closed</em>), retornando zero registros;</li>
+<li><code>ResourceFilterAccessScope.restricted(specification)</code> —
+aplica uma <code>Specification&lt;E&gt;</code> obrigatória resolvida no
+servidor.</li>
 </ul>
-<p>Regra pratica:</p>
+<blockquote>
+<p><strong>Importante:</strong> endpoints independentes
+(<code>/by-ids</code>, <code>/all</code>, <code>/filter/cursor</code>,
+<code>/locate</code> e <code>stats</code>) mantêm seus próprios
+mecanismos de enforcement. Nunca derive o escopo a partir de campos do
+<code>FilterDTO</code>, <code>includeIds</code>, aliases ou headers
+controlados pelo cliente.</p>
+</blockquote>
+<h3
+id="escopo-de-linha-em-option-sources-jpa-normalizeoptionsourcefilter">Escopo
+de linha em option-sources JPA
+(<code>normalizeOptionSourceFilter</code>)</h3>
+<p>Recursos JPA com escopo de linha devem sobrescrever
+<code>normalizeOptionSourceFilter(OptionSourceDescriptor, OptionSourceOperation, FilterDTO)</code>
+no serviço:</p>
 <ul>
-<li>se existe um catalogo proprio e estavel, prefira
-<code>/{resource}/options/*</code></li>
-<li>se a opcao nasce de dimensao derivada, prefira
-<code>option-sources</code></li>
+<li>o starter invoca esse hook antes de construir a
+<code>Specification</code> em <code>filter</code>,
+<code>GET by-ids</code> e <code>POST by-ids</code>;</li>
+<li><code>includeIds</code> também é resolvido sob essa mesma consulta
+governada;</li>
+<li>a normalização é executada <strong>mesmo quando a lista de IDs está
+vazia</strong>, garantindo que autorização e escopo falhem fechado antes
+de qualquer retorno antecipado;</li>
+<li>o filtro recebido do cliente deve sempre ser
+<strong>intersectado</strong> com o escopo resolvido no servidor, nunca
+ampliado.</li>
 </ul>
-<h2 id="definindo-o-label-de-options-do-proprio-recurso">Definindo o
-label de options do proprio recurso</h2>
+<h3 id="fronteira-de-autorização-em-fontes-provider_required">Fronteira
+de autorização em fontes <code>PROVIDER_REQUIRED</code></h3>
+<p>Em option-sources com
+<code>OptionSourceExecutionMode.PROVIDER_REQUIRED</code>:</p>
+<ul>
+<li>o payload público continua sendo exclusivamente critério de
+consulta;</li>
+<li>o provider deve aplicar tenant, principal e escopo de linha a partir
+do <code>OptionSourceExecutionContext</code> privado produzido por
+<code>OptionSourceContextResolver</code>;</li>
+<li>nunca trate <code>filterPayload</code>, <code>includeIds</code> ou
+<code>ids</code> como evidência de autorização.</li>
+</ul>
+<p>Para o guia completo de providers externos, consulte <a
+href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
+OptionSourceProvider externo</a>.</p>
+<hr />
+<h2 id="definindo-o-rótulo-e-registrando-option-sources">4. Definindo o
+rótulo e registrando option-sources</h2>
+<h3
+id="definindo-o-rótulo-de-options-do-próprio-recurso-optionlabel">Definindo
+o rótulo de options do próprio recurso (<code>@OptionLabel</code>)</h3>
+<p>Nos endpoints <code>/{resource}/options/*</code>, marque o getter ou
+o atributo de rótulo na entidade com <code>@OptionLabel</code>:</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Funcionario <span class="op">{</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">@Id</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">@OptionLabel</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">@OptionLabel</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<p>Se nao houver anotacao, o framework aplica heuristicas como
-<code>getLabel</code>, <code>getNomeCompleto</code> e
-<code>getNome</code>.</p>
-<h2 id="registrando-option-sources-no-service">Registrando
-option-sources no service</h2>
-<p><code>option-sources</code> vem do <code>OptionSourceRegistry</code>
-exposto pelo service.</p>
-<p>No baseline atual do starter, esse registry do proprio recurso e a
-fonte canonica da feature. Os controllers base, o enrich de
-<code>/schemas/filtered</code> e os endpoints
-<code>/{resource}/option-sources/{sourceKey}/options/*</code> usam a
-auto-configuracao padrao do starter; nao e necessario registrar
+<p>Na ausência de <code>@OptionLabel</code> (verificado primeiro em
+getters e depois em campos),
+<code>AbstractBaseQueryResourceService.computeOptionLabel(...)</code>
+aplica heurísticas de fallback como <code>getLabel()</code>,
+<code>getNomeCompleto()</code>, <code>getNome()</code>,
+<code>getDescricao()</code> e <code>getTitle()</code>.</p>
+<h3
+id="registrando-option-sources-no-serviço-optionsourceregistry">Registrando
+option-sources no serviço (<code>OptionSourceRegistry</code>)</h3>
+<p>As <code>option-sources</code> nascem no
+<code>OptionSourceRegistry</code> exposto pelo serviço (ou via beans
+<code>OptionSourceRegistryContributor</code>).</p>
+<p>Na auto-configuração padrão do starter
+(<code>OpenApiUiSchemaAutoConfiguration</code>), o bean global
+<code>OptionSourceRegistry</code> agrega automaticamente os registries
+declarados nos serviços (<code>getOptionSourceRegistry()</code>) e os
+contributors registrados. Controllers base, enriquecimento de
+<code>/schemas/filtered</code>, <code>/schemas/domain</code> e execução
+em <code>/{resource}/option-sources/{sourceKey}/options/*</code>
+funcionam automaticamente — não é necessário registrar
 <code>OptionSourceQueryExecutor</code> ou
 <code>OptionSourceEligibility</code> manualmente no host comum.</p>
 <div class="sourceCode" id="cb4"><pre
@@ -557,214 +808,291 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> OptionSourceRegistry <span class="fu">getOptionSourceRegistry</span><span class="op">()</span> <span class="op">{</span></span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> OPTION_SOURCES<span class="op">;</span></span>
 <span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<p>Para lookups provider-backed configurados fora do registry publico,
-use <code>OptionSourcePublicationInventory</code> em testes ou startup
-diagnostics para declarar quais sourceKeys deveriam estar publicadas por
-qual resource owner. O <code>OptionSourcePublicationDiagnostics</code>
-auto-configurado compara esse inventario com o
-<code>OptionSourceRegistry</code> e aponta sources
-<code>UNPUBLISHED</code> ou <code>RESOURCE_MISMATCH</code>.</p>
-<p>Esse diagnostico nao substitui o registry. Se uma source configurada
-pelo provider nao aparecer em
+<blockquote>
+<p><strong>Dica de <code>OptionSourcePolicy</code>:</strong> o
+construtor recebe
+<code>(excludeSelfField, allowSearch, searchMode, minSearchChars, defaultPageSize, maxPageSize, allowIncludeIds, cacheable, defaultSort)</code>.
+Para padrões seguros (<code>excludeSelfField=false</code>,
+<code>allowSearch=true</code>, <code>searchMode="contains"</code>,
+<code>minSearchChars=0</code>, <code>defaultPageSize=25</code>,
+<code>maxPageSize=100</code>, <code>allowIncludeIds=true</code>,
+<code>cacheable=false</code>, <code>defaultSort="label"</code>), use
+<code>OptionSourcePolicy.defaults()</code>.</p>
+</blockquote>
+<h3 id="diagnóstico-de-publicação-para-fontes-externas">Diagnóstico de
+publicação para fontes externas</h3>
+<p>Para lookups <em>provider-backed</em> configurados fora do registry
+público, use <code>OptionSourcePublicationInventory</code> em testes ou
+diagnósticos de inicialização para declarar quais <code>sourceKey</code>
+devem estar publicadas por qual recurso dono (<em>resource owner</em>).
+O <code>OptionSourcePublicationDiagnostics</code> auto-configurado
+compara esse inventário com o <code>OptionSourceRegistry</code> e
+sinaliza inconsistências como <code>UNPUBLISHED</code> ou
+<code>RESOURCE_MISMATCH</code>.</p>
+<p>Esse diagnóstico serve para garantir integridade contratual e não
+substitui o registry: se uma fonte não aparecer em
 <code>/{resource}/option-sources/{sourceKey}/options/*</code>, corrija a
-publicacao no <code>OptionSourceRegistry</code> do recurso canonico, nao
-criando endpoint local paralelo.</p>
-<h2 id="o-que-vai-para-o-schema-em-schemasfiltered">O que vai para o
-schema em <code>/schemas/filtered</code></h2>
-<p>Quando o <code>ApiDocsController</code> encontra um campo cujo nome
-coincide com a source registrada para o <code>resourcePath</code>, ele
-enriquece o schema com <code>x-ui.optionSource</code>.</p>
-<p>Importante:</p>
+publicação no <code>OptionSourceRegistry</code> do recurso canônico em
+vez de criar um endpoint paralelo.</p>
+<hr />
+<h2 id="publicação-em-schemasfiltered-schemasdomain-e-capabilities">5.
+Publicação em <code>/schemas/filtered</code>,
+<code>/schemas/domain</code> e capabilities</h2>
+<p>O starter mantém papéis distintos para projeção estrutural, catálogo
+semântico e capacidades operacionais.</p>
+<h3 id="o-que-sai-em-schemasfiltered-x-ui.optionsource">O que sai em
+<code>/schemas/filtered</code> (<code>x-ui.optionSource</code>)</h3>
+<p>Quando o serviço de projeção de schema encontra um campo cujo nome
+coincide com o <code>effectiveFilterField()</code> de uma fonte
+registrada para o <code>resourcePath</code> (ou que referencia uma fonte
+de outro recurso), ele enriquece a propriedade com
+<code>x-ui.optionSource</code>.</p>
+<p>Principais chaves publicadas em <code>x-ui.optionSource</code>:</p>
 <ul>
-<li><code>x-ui.optionSource.resourcePath</code> e o path base do
-recurso</li>
-<li><code>x-ui.optionSource.filterEndpoint</code> e
-<code>x-ui.optionSource.byIdsEndpoint</code> sao os endpoints canonicos
-quando publicados; runtimes antigos ainda podem compor
-<code>.../option-sources/{key}/options/filter</code></li>
-<li><code>x-ui.optionSource.selectedReloadPolicy</code> declara se a
-reidratacao por IDs e obrigatoria, suportada, dispensada por waiver ou
-nao aplicavel</li>
-<li><code>x-ui.optionSource.invalidSortPolicy</code> declara se sort
-invalido deve ser rejeitado, ignorado ou tratado como nao suportado</li>
-<li>quando <code>optionSource</code> existe, ele passa a ser a
-referencia canonica preferencial sobre o shape
-<code>endpoint</code></li>
-<li>dependencias de LOV/options devem ser publicadas em
-<code>x-ui.optionSource.dependsOn</code>; em DTOs,
-<code>@UISchema(dependsOn = "empresaId, filialId")</code> materializa
-essa chave automaticamente.</li>
+<li><code>key</code>, <code>type</code> e <code>resourcePath</code>
+(caminho base do recurso dono da fonte).</li>
+<li><code>filterEndpoint</code> e <code>byIdsEndpoint</code> —
+publicados por <code>OptionSourceRuntimeContract</code>
+(<code>/{resource}/option-sources/{key}/options/filter</code> e
+<code>.../by-ids</code> no contrato canônico).</li>
+<li><code>selectedReloadPolicy</code> — política de reidratação de
+valores selecionados: <code>required</code>, <code>supported</code>,
+<code>unsupported-with-waiver</code> ou
+<code>not-applicable</code>.</li>
+<li><code>invalidSortPolicy</code> — tratamento de chaves de ordenação
+inválidas: <code>reject</code>, <code>ignore</code> ou
+<code>unsupported</code>.</li>
+<li><code>dependsOn</code> e <code>dependencyFilterMap</code> —
+dependências de cascata (em DTOs,
+<code>@UISchema(dependsOn = "empresaId, filialId")</code> também
+materializa <code>x-ui.optionSource.dependsOn</code>).</li>
+<li>Políticas operacionais: <code>excludeSelfField</code>,
+<code>searchMode</code>, <code>pageSize</code>, <code>includeIds</code>,
+<code>cachePolicy</code> (<code>request-scope</code> ou
+<code>none</code>).</li>
+<li>Metadados ricos (quando presentes): <code>entityKey</code>,
+<code>filtering</code>, <code>selectionPolicy</code>,
+<code>capabilities</code>, <code>detail</code>, <code>display</code> e
+<code>dialog</code>.</li>
 </ul>
-<p>Essa cascata e declarativa: o runtime observa os campos dependentes e
-recarrega as opcoes usando o contrato da option source. Nao modele esse
-fluxo como callback <code>onChange</code>, script local ou roteamento
-por nome de campo. Se a mudanca do campo aciona uma transicao real de
-negocio, publique uma operacao HTTP real e catalogue-a com
-<code>@WorkflowAction</code>.</p>
-<h2 id="como-descobrir-catalogos-amplos-do-resource-owner">Como
-descobrir catalogos amplos do resource owner</h2>
-<p><code>/schemas/filtered</code> continua estritamente estrutural: ele
-publica <code>properties.*.x-ui.optionSource</code> somente quando uma
-propriedade real do schema referencia a source. Um
-<code>OptionSourceRegistry</code> tambem pode hospedar um catalogo amplo
-com sources operacionais que nao correspondem a campos do DTO ou do
-<code>FilterDTO</code> do recurso. Nesse caso, Praxis nao cria
-propriedades sinteticas.</p>
-<p>Use a projecao semantica existente:</p>
-<pre class="http"><code>GET /schemas/domain?resource={resourceKey}</code></pre>
-<p>Os nos <code>policy_hint</code> com binding
-<code>option_source</code> materializam os descriptors do resource
-owner, incluindo <code>key</code>, <code>type</code>,
-<code>resourcePath</code>, <code>dependsOn</code>,
-<code>dependencyFilterMap</code>, <code>filtering</code>, endpoints e
-politicas de reload/sort, e o no <code>concept</code> do recurso tambem
-agrega a colecao resumida em <code>metadata.optionSources</code> (em
-paridade com <code>metadata.readOnly</code> e
-<code>metadata.capabilities</code>). O owner e resolvido pelo
-<code>resourceKey</code> canonico ja publicado por surfaces/actions para
-o mesmo <code>resourcePath</code>; a derivacao pelo path existe apenas
-como fallback para recursos legados.</p>
-<p>Filtros obrigatorios sao aqueles com
-<code>filtering.availableFilters[].required=true</code>. Nao publique um
-segundo array <code>requiredFilters</code>, pois ele duplicaria a mesma
-regra. <code>executionMode</code>, nome do provider, SQL, datasource e
-contexto privado do host tambem nao fazem parte da projecao publica.
-Capabilities informam que as operacoes de option source existem, mas nao
-duplicam o descriptor estrutural ou semantico.</p>
-<h2 id="como-o-angular-consome-isso">Como o Angular consome isso</h2>
-<p>O <code>praxis-ui-angular</code> ja tem consumo explicito para
-<code>option-sources</code>.</p>
-<p>Fluxo real:</p>
-<ul>
-<li>o normalizador le <code>x-ui.optionSource</code></li>
-<li>o normalizador preserva <code>optionSource.dependsOn</code> e
-<code>optionSource.dependencyFilterMap</code></li>
-<li>o mapper normaliza <code>optionSource.resourcePath</code> e deriva
-<code>dependencyFields</code> para o runtime Angular quando nao houver
-<code>dependencyFields</code> explicito</li>
-<li>o select remoto passa a chamar:
-<ul>
-<li><code>filterOptionSourceOptions(sourceKey, ...)</code></li>
-<li><code>getOptionSourceOptionsByIds(sourceKey, ids)</code> para IDs
-autossuficientes</li>
-<li><code>POST .../option-sources/{sourceKey}/options/by-ids</code>
-quando a metadata exigir reload contextual</li>
-</ul></li>
-</ul>
-<p>Exemplo real do quickstart:</p>
-<ul>
-<li>campo de UI observado: <code>universo</code></li>
-<li>chave de filtro backend: <code>universoContexto</code></li>
-<li>endpoint:
-<code>POST /api/human-resources/vw-analytics-folha-pagamento/option-sources/payrollProfile/options/filter</code></li>
-</ul>
-<p>Payload efetivo depois da traducao por
-<code>dependencyFilterMap</code>:</p>
+<p><strong>Preferência sobre o formato legado de endpoint
+direto:</strong></p>
+<p>Forma legada (baseada em endpoint direto):</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;x-ui&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;endpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/options/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;valueField&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;displayField&quot;</span><span class="fu">:</span> <span class="st">&quot;label&quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Forma canônica com <code>x-ui.optionSource</code>:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;competenciaBetween&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;start&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-01-01&quot;</span><span class="fu">,</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;end&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-12-31&quot;</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;universoContexto&quot;</span><span class="fu">:</span> <span class="st">&quot;Marvel&quot;</span><span class="fu">,</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;exec&quot;</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<h2 id="request-canônico-para-filtros-ricos-de-entity-lookup">Request
-canônico para filtros ricos de entity lookup</h2>
-<p>Quando <code>optionSource.type=RESOURCE_ENTITY</code> e
-<code>optionSource.filtering</code> existe, a busca avançada e a busca
-inline usam o mesmo endpoint e o mesmo envelope.</p>
-<p>Exemplo:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;departmentId&quot;</span><span class="fu">:</span> <span class="dv">22</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;department.id&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="dv">22</span> <span class="fu">}</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;human&quot;</span><span class="fu">,</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;admissionDateDesc&quot;</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>Regras operacionais:</p>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;x-ui&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;optionSource&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;campo&quot;</span><span class="fu">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo&quot;</span><span class="fu">,</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;filterEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/option-sources/campo/options/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;byIdsEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/option-sources/campo/options/by-ids&quot;</span><span class="fu">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;selectedReloadPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;required&quot;</span><span class="fu">,</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;invalidSortPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;reject&quot;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Quando <code>x-ui.optionSource</code> existe, ele é a referência
+canônica preferencial sobre
+<code>endpoint</code>/<code>valueField</code>/<code>displayField</code>.</p>
+<p>A cascata via <code>dependsOn</code> e
+<code>dependencyFilterMap</code> é estritamente declarativa: o runtime
+observa os campos dependentes e recarrega as opções usando o contrato
+publicado. Não modele esse fluxo como callback <code>onChange</code>,
+script local ou roteamento por nome de campo. Se a mudança de um campo
+disparar uma transição real de negócio, publique uma operação HTTP real
+e catalogue-a com <code>@WorkflowAction</code>.</p>
+<h3 id="descoberta-de-catálogos-amplos-via-schemasdomain">Descoberta de
+catálogos amplos via <code>/schemas/domain</code></h3>
+<p><code>/schemas/filtered</code> é estritamente estrutural: ele publica
+<code>properties.*.x-ui.optionSource</code> apenas quando uma
+propriedade real do schema referencia a fonte. Se um
+<code>OptionSourceRegistry</code> hospeda fontes operacionais adicionais
+que não correspondem diretamente a campos do DTO ou do
+<code>FilterDTO</code>, o Praxis não cria propriedades sintéticas em
+<code>/schemas/filtered</code>.</p>
+<p>Para descobrir todas as option-sources de um recurso dono, consulte a
+projeção semântica:</p>
+<pre class="http"><code>GET /schemas/domain?resource={resourceKey}</code></pre>
+<p>No grafo semântico retornado por
+<code>SemanticDomainCatalogService</code>:</p>
 <ul>
-<li><code>field</code> precisa existir em
-<code>optionSource.filtering.availableFilters</code></li>
-<li><code>operator</code> precisa ser suportado por aquele campo</li>
-<li><code>sort</code> precisa corresponder a uma chave de
-<code>optionSource.filtering.sortOptions</code></li>
-<li>combinações inválidas retornam <code>422</code></li>
-<li>quando <code>sort</code> vier pela query string, a chave e a direcao
-sao validadas antes do provider; providers externos nao recebem
-<code>Pageable.sort</code> nao governado</li>
-<li><code>unknown source</code> retorna <code>404</code></li>
+<li>cada descritor registrado é materializado como um nó
+<code>policy_hint</code> (tags <code>option-source</code>,
+<code>lookup</code>, <code>selection-policy</code>) cujo campo
+<code>metadata</code> contém o resultado completo de
+<code>descriptor.toMetadataMap()</code> (<code>key</code>,
+<code>type</code>, <code>resourcePath</code>, <code>dependsOn</code>,
+<code>dependencyFilterMap</code>, <code>filtering</code>, endpoints e
+políticas de reload/sort);</li>
+<li>o nó <code>concept</code> do recurso dono conecta-se a esse
+<code>policy_hint</code> por arestas <code>selectable_when</code>,
+<code>blocked_when</code> ou <code>governed_by</code>, e expõe
+<code>metadata.readOnly</code> e <code>metadata.capabilities</code>
+(incluindo o booleano <code>capabilities.optionSources</code>);</li>
+<li>cada fonte gera ainda um <code>binding</code>
+(<code>type = "option_source"</code>) e um item em <code>evidence</code>
+(<code>type = "option_source"</code>).</li>
 </ul>
-<p>Para fontes executadas por providers externos, veja tambem <a
-href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
-OptionSourceProvider externo</a>.</p>
-<h2 id="suporte-atual-e-limites">Suporte atual e limites</h2>
-<p>Cobertura confirmada hoje:</p>
+<p>O dono é resolvido pelo <code>resourceKey</code> canônico já
+publicado por <code>@ApiResource</code> / superfícies / ações para o
+mesmo <code>resourcePath</code>, usando a derivação pelo path apenas
+como fallback para recursos legados.</p>
+<p>Regras de fronteira da projeção pública:</p>
 <ul>
-<li>o starter expoe os endpoints em controllers base</li>
-<li>o <code>ApiDocsController</code> publica
-<code>resource.capabilities.optionSources=true</code> somente quando o
-resource hospeda ao menos uma source aplicavel e possui
-executor/eligibility configurados; a mera presenca dos mappings herdados
-nao anuncia suporte</li>
-<li>o runtime Angular ja consome <code>optionSource</code></li>
+<li>filtros obrigatórios são expressos por
+<code>filtering.availableFilters[].required = true</code> (não publique
+um segundo array <code>requiredFilters</code>);</li>
+<li><code>executionMode</code>, nome do provider, SQL, datasource e
+contexto privado do host <strong>nunca</strong> fazem parte da projeção
+pública.</li>
 </ul>
-<p>Execucao atualmente implementada no starter:</p>
+<h3 id="capabilities-capabilities.optionsources">Capabilities
+(<code>capabilities.optionSources</code>)</h3>
+<p>O <code>OpenApiCanonicalCapabilityResolver</code> publica
+<code>capabilities.optionSources = true</code> (em
+<code>/capabilities</code>, <code>/schemas/catalog</code>,
+<code>/schemas/domain</code> e <code>x-ui.resource.capabilities</code>
+no <code>/schemas/filtered</code>) <strong>somente</strong> quando o
+recurso hospeda ao menos uma fonte aplicável e possui executor e
+elegibilidade configurados — a simples herança dos mapeamentos HTTP do
+controller base não anuncia suporte automaticamente. Capabilities
+indicam que as operações existem, sem duplicar o descritor estrutural ou
+semântico.</p>
+<hr />
+<h2 id="matriz-de-suporte-dos-tipos-de-option-source">6. Matriz de
+suporte dos tipos de option-source</h2>
+<p>O enum <code>OptionSourceType</code> define cinco tipos de fonte:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th><code>OptionSourceType</code></th>
+<th>Executor JPA padrão</th>
+<th>Quando usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DISTINCT_DIMENSION</code></td>
+<td>Suportado</td>
+<td>Valores distintos governados de uma dimensão do próprio recurso
+(ex.: perfis, regiões, universos em views analíticas).</td>
+</tr>
+<tr>
+<td><code>CATEGORICAL_BUCKET</code></td>
+<td>Suportado</td>
+<td>Buckets categóricos derivados de agrupamento/classificação do
+recurso.</td>
+</tr>
+<tr>
+<td><code>LIGHT_LOOKUP</code></td>
+<td>Suportado</td>
+<td>Catálogos auxiliares leves com projeção
+<code>OptionDTO{id, label}</code>, busca e reidratação por IDs, sem
+<code>selectionPolicy</code>, <code>detail</code> ou
+<code>display</code> rico. Informe <code>propertyPath</code> (quando
+valor e rótulo são o mesmo campo) ou <code>valuePropertyPath</code> +
+<code>labelPropertyPath</code>.</td>
+</tr>
+<tr>
+<td><code>RESOURCE_ENTITY</code></td>
+<td>Suportado (com <code>entityLookup</code>)</td>
+<td>Entidades corporativas com busca rica, política de seleção, badges,
+<code>richFields[]</code>, link/superfície de detalhe 360° e modal
+tabular. Também amplamente usado com
+<code>PROVIDER_REQUIRED</code>.</td>
+</tr>
+<tr>
+<td><code>STATIC_CANONICAL</code></td>
+<td>Ainda não implementado no executor JPA (<code>501</code>)</td>
+<td>Reservado para fontes estáticas canônicas; para domínios fechados em
+DTOs, prefira <code>@UISchema(optionItems = ...)</code> ou
+<code>optionEnum = ...</code> (ou implemente um
+<code>OptionSourceProvider</code> dedicado).</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="entity-lookup-rico-resource_entity-display-e-modal-tabular">7.
+Entity Lookup rico (<code>RESOURCE_ENTITY</code>), display e modal
+tabular</h2>
+<h3 id="projeção-governada-de-optiondto.extra">Projeção governada de
+<code>OptionDTO.extra</code></h3>
+<p>Quando <code>OptionSourceType.RESOURCE_ENTITY</code> é executado pelo
+executor JPA padrão com <code>EntityLookupDescriptor</code>, ele usa
+<code>valuePropertyPath</code> como <code>id</code>,
+<code>labelPropertyPath</code> como <code>label</code>, aplica busca nos
+<code>searchPropertyPaths</code>, suporta reidratação por IDs e projeta
+em <code>OptionDTO.extra</code> chaves governadas como:</p>
 <ul>
-<li><code>DISTINCT_DIMENSION</code></li>
-<li><code>CATEGORICAL_BUCKET</code></li>
-<li><code>LIGHT_LOOKUP</code> quando o descriptor informa
-<code>propertyPath</code> ou o par
-<code>valuePropertyPath</code>/<code>labelPropertyPath</code></li>
-<li><code>RESOURCE_ENTITY</code> com <code>entityLookup</code> rico</li>
+<li><code>code</code>, <code>description</code>, <code>status</code>,
+<code>selectable</code>, <code>disabledReason</code>;</li>
+<li><code>detailHref</code>, <code>detailRoute</code>,
+<code>resourcePath</code>, <code>entityKey</code>;</li>
+<li><code>badges</code> (quando <code>display.badgePropertyPaths</code>
+estiver configurado);</li>
+<li><code>richFields[]</code> (quando <code>display.fields[]</code>
+existir), contendo <code>key</code>, <code>label</code>,
+<code>icon</code>, <code>presentation</code>, <code>tone</code>,
+<code>format</code>, <code>value</code> e, para campos booleanos quando
+configurados, <code>labelTrue</code>, <code>labelFalse</code>,
+<code>toneTrue</code> e <code>toneFalse</code>.</li>
 </ul>
-<p>Tipos ainda nao implementados de ponta a ponta no executor JPA:</p>
-<ul>
-<li><code>STATIC_CANONICAL</code></li>
-</ul>
-<p><code>LIGHT_LOOKUP</code> usa a mesma projecao leve
-<code>OptionDTO{id,label}</code> dos endpoints de options comuns. Use
-esse tipo para catalogos auxiliares que precisam de uma fonte nomeada,
-busca e reidratacao por IDs, mas nao precisam de
-<code>selectionPolicy</code>, <code>detail</code>, <code>display</code>
-rico nem metadados de entidade corporativa. Para executar via JPA
-compartilhado, publique <code>propertyPath</code> quando valor e label
-sao o mesmo campo, ou <code>valuePropertyPath</code> e
-<code>labelPropertyPath</code> quando o ID e o texto vêm de campos
-distintos.</p>
-<p><code>RESOURCE_ENTITY</code> com <code>entityLookup</code> tambem e
-executado pelo executor JPA padrao. Ele usa
-<code>valuePropertyPath</code> como identificador,
-<code>labelPropertyPath</code> como label, aplica busca nos
-<code>searchPropertyPaths</code>, reidrata por IDs e projeta
-<code>OptionDTO.extra</code> com chaves governadas como
+<p>O <code>EntityLookupOptionMapper</code> aplica automaticamente regras
+de governança de campo (<code>@DomainGovernance</code>), omitindo ou
+mascarando atributos sensíveis antes de montar <code>label</code>,
 <code>code</code>, <code>description</code>, <code>status</code>,
-<code>selectable</code>, <code>disabledReason</code>,
-<code>detailHref</code>, <code>detailRoute</code>,
-<code>resourcePath</code>, <code>entityKey</code> e, quando
-<code>display.badgePropertyPaths</code> estiver configurado,
-<code>badges</code>. Quando <code>display.fields[]</code> existir, o
-executor tambem materializa <code>OptionDTO.extra.richFields[]</code>
-com <code>key</code>, <code>label</code>, <code>icon</code>,
-<code>presentation</code>, <code>tone</code>, <code>format</code> e
-<code>value</code>, preservando a semantica rica para listas e valores
-selecionados sem exigir convencao local no host.</p>
-<p>O bloco <code>display</code> e a forma canonica de publicar a UX
-preferencial do lookup sem amarrar a option-source a um componente
-especifico. Use <code>preset=directory</code> para pessoas/funcionarios,
-<code>reference</code> para codigo + descricao, <code>status</code>
-quando o estado operacional for central, <code>hierarchical</code> para
-arvores/caminhos, <code>rich</code> para leitura completa generica e
-<code>compact</code> para filtros inline ou celulas densas. Use
-<code>display.fields[]</code> para atributos que merecem tratamento
-visual proprio, como cargo com icone, departamento como chip, status
-como badge ou uma data formatada.</p>
-<p>Contrato minimo recomendado para Entity Lookup:</p>
+<code>badges</code> e <code>richFields[]</code>.</p>
+<h3 id="bloco-display-lookupdisplaydescriptor">Bloco
+<code>display</code> (<code>LookupDisplayDescriptor</code>)</h3>
+<p>O bloco <code>display</code> declara a intenção visual do lookup sem
+amarrar o contrato a um componente específico:</p>
+<ul>
+<li><strong><code>preset</code></strong>: <code>directory</code>
+(pessoas/colaboradores), <code>reference</code> (código + descrição),
+<code>status</code> (estado operacional em destaque), <code>rich</code>
+(leitura completa genérica), <code>compact</code> (filtros inline ou
+células densas) e <code>hierarchical</code> (definido no contrato para
+estruturas hierárquicas).</li>
+<li><strong><code>statusLabelMap</code> e
+<code>statusToneMap</code></strong>: mapeiam códigos canônicos de status
+para rótulos legíveis e tons semânticos (<code>success</code>,
+<code>warning</code>, <code>danger</code>, <code>neutral</code>) sem
+alterar o código canônico usado em <code>selectionPolicy</code>.</li>
+<li><strong><code>fields[]</code>
+(<code>LookupDisplayFieldDescriptor</code>)</strong>: use
+<code>LookupDisplayDescriptor.fieldsFromDto(dtoClass, paths)</code> ou
+<code>LookupDisplayFieldDescriptor.fromDtoField(dtoClass, dtoField[, entityPropertyPath])</code>
+para derivar rótulo, ícone, tom,
+<code>labelTrue</code>/<code>labelFalse</code>,
+<code>toneTrue</code>/<code>toneFalse</code> e inferir automaticamente
+apresentação/formato (<code>currency</code>/<code>BRL</code>,
+<code>date</code>/<code>dd/MM/yyyy</code>,
+<code>datetime</code>/<code>dd/MM/yyyy HH:mm</code> para
+<code>LocalDateTime</code>, <code>OffsetDateTime</code>,
+<code>Instant</code> e <code>ZonedDateTime</code>, ou
+<code>badge</code>/<code>boolean</code> para <code>Boolean</code>).</li>
+</ul>
+<h3 id="contrato-json-recomendado-para-entity-lookup">Contrato JSON
+recomendado para Entity Lookup</h3>
 <div class="sourceCode" id="cb8"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;controlType&quot;</span><span class="fu">:</span> <span class="st">&quot;entityLookup&quot;</span><span class="fu">,</span></span>
@@ -809,7 +1137,7 @@ class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="
 <span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
 <span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;defaultSort&quot;</span><span class="fu">:</span> <span class="st">&quot;legalNameAsc&quot;</span><span class="fu">,</span></span>
 <span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;quickFilterFields&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;code&quot;</span><span class="ot">,</span> <span class="st">&quot;legalName&quot;</span><span class="ot">,</span> <span class="st">&quot;documentNumber&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;searchPlaceholder&quot;</span><span class="fu">:</span> <span class="st">&quot;Buscar fornecedor por codigo, nome ou documento&quot;</span></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;searchPlaceholder&quot;</span><span class="fu">:</span> <span class="st">&quot;Buscar fornecedor por código, nome ou documento&quot;</span></span>
 <span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
 <span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;selectionPolicy&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;selectablePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;selectable&quot;</span><span class="fu">,</span></span>
@@ -852,36 +1180,44 @@ class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="
 <span id="cb8-84"><a href="#cb8-84" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusLabelMap&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb8-85"><a href="#cb8-85" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;ACTIVE&quot;</span><span class="fu">:</span> <span class="st">&quot;Ativa&quot;</span><span class="fu">,</span></span>
 <span id="cb8-86"><a href="#cb8-86" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;BLOCKED&quot;</span><span class="fu">:</span> <span class="st">&quot;Bloqueada&quot;</span></span>
-<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
-<span id="cb8-88"><a href="#cb8-88" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb8-89"><a href="#cb8-89" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb8-90"><a href="#cb8-90" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a>      <span class="fu">},</span></span>
+<span id="cb8-88"><a href="#cb8-88" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusToneMap&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb8-89"><a href="#cb8-89" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;ACTIVE&quot;</span><span class="fu">:</span> <span class="st">&quot;success&quot;</span><span class="fu">,</span></span>
+<span id="cb8-90"><a href="#cb8-90" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;BLOCKED&quot;</span><span class="fu">:</span> <span class="st">&quot;danger&quot;</span></span>
+<span id="cb8-91"><a href="#cb8-91" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb8-92"><a href="#cb8-92" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb8-93"><a href="#cb8-93" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb8-94"><a href="#cb8-94" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <h3
 id="derivação-por-dto-linhagem-jpa-e-modal-tabular-x-ui.optionsource.dialog">Derivação
-por DTO, Linhagem JPA e Modal Tabular
+por DTO, linhagem JPA e modal tabular
 (<code>x-ui.optionSource.dialog</code>)</h3>
 <p>Para evitar duplicação entre <code>ResponseDTO</code>, entidade JPA e
-<code>FilterDTO</code>, utilize:</p>
+<code>FilterDTO</code>, o starter oferece builders derivativos:</p>
 <ul>
 <li><strong><code>EntityLookupDescriptor.directoryBuilderFromDto(entityKey, EmployeeResponseDTO.class, Employee.class)</code></strong>:
 resolve campos achatados do DTO para caminhos JPA reais via
 <code>DtoEntityPathResolver</code> (promove
-<code>@DomainLineage.sourcePaths[0]</code> na entidade raiz apenas
-quando <code>sourcePaths.length == 1</code> e
-<code>transformation != DERIVED</code>, e resolve FKs relacionadas via
-<code>@ResourceReference.valueField</code> -&gt;
-<code>@JoinColumn</code>, falhando fechado em ambiguidade);</li>
-<li><strong><code>LookupFilteringDescriptor.builderFromFilterDto(EmployeeFilterDTO.class, registrySnapshot)</code></strong>:
-deriva <code>availableFilters</code> exclusivamente de campos
-<code>@Filterable</code> reais (preenchendo opções estáticas
-<code>enum</code> e <code>optionSource</code> + <code>dependsOn</code> +
-<code>dependencyFilterMap</code> em filtros <code>reference</code>,
-validados pelo gate <code>P50</code> contra vazamento de campos
-restritos);</li>
+<code>@DomainLineage.sourcePaths[0]</code> na entidade raiz quando há
+caminho único não derivado <code>transformation != DERIVED</code>, e
+resolve FKs relacionadas via <code>@ResourceReference.valueField</code>
+→ <code>@JoinColumn</code>, falhando fechado em caso de
+ambiguidade).</li>
+<li><strong><code>LookupFilteringDescriptor.builderFromFilterDto(EmployeeFilterDTO.class, referenceRegistry)</code></strong>:
+deriva <code>availableFilters</code> exclusivamente de campos anotados
+com <code>@Filterable</code> (preenchendo opções estáticas de
+<code>enum</code> e referências com <code>optionSource</code>,
+<code>dependsOn</code> e <code>dependencyFilterMap</code>). O
+<code>SemanticMetadataReviewer</code> valida contra exposição de campos
+restritos em option-sources e analytics
+(<code>restricted-field-in-analytics-or-option-source</code>).</li>
 <li><strong><code>LookupDialogDescriptor</code> +
 <code>LookupResultColumnDescriptor</code></strong>: publica o contrato
-tabular do modal avançado sob
-<code>x-ui.optionSource.dialog</code>.</li>
+tabular do modal avançado sob <code>x-ui.optionSource.dialog</code>
+(tamanhos aceitos: <code>sm</code>, <code>md</code>, <code>lg</code>,
+<code>xl</code>, <code>full</code>; tipos de coluna: <code>code</code>,
+<code>label</code>, <code>description</code>, <code>status</code>,
+<code>disabledReason</code>, <code>custom</code>).</li>
 </ul>
 <div class="sourceCode" id="cb9"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> filtering <span class="op">=</span> LookupFilteringDescriptor</span>
@@ -894,13 +1230,13 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">defaultSort</span><span class="op">(</span><span class="st">&quot;name&quot;</span><span class="op">)</span></span>
 <span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">searchStrategies</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
 <span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;text&quot;</span><span class="op">,</span> <span class="st">&quot;descriptive-text&quot;</span><span class="op">,</span> <span class="dv">2</span><span class="op">),</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;business-code&quot;</span><span class="op">,</span> <span class="dv">1</span><span class="op">)))</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;business-code&quot;</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="st">&quot;digits&quot;</span><span class="op">)))</span></span>
 <span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">defaultSearchStrategy</span><span class="op">(</span><span class="st">&quot;text&quot;</span><span class="op">)</span></span>
 <span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
 <span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> dialog <span class="op">=</span> LookupDialogDescriptor<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
 <span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">enabled</span><span class="op">(</span><span class="kw">true</span><span class="op">)</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">title</span><span class="op">(</span><span class="st">&quot;Diretório de colaboradores (Workforce)&quot;</span><span class="op">)</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">title</span><span class="op">(</span><span class="st">&quot;Diretório de colaboradores&quot;</span><span class="op">)</span></span>
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">size</span><span class="op">(</span><span class="st">&quot;lg&quot;</span><span class="op">)</span></span>
 <span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">previewPanel</span><span class="op">(</span><span class="kw">true</span><span class="op">)</span></span>
 <span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">resultColumns</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
@@ -915,153 +1251,419 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="
 <span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">filtering</span><span class="op">(</span>filtering<span class="op">)</span></span>
 <span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">dialog</span><span class="op">(</span>dialog<span class="op">)</span></span>
 <span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span></code></pre></div>
-<h2 id="boas-praticas">Boas praticas</h2>
+<hr />
+<h2 id="estratégias-de-busca-e-tokenização-omnibox">8. Estratégias de
+busca e tokenização Omnibox</h2>
+<p>Lookups que aceitam mais de uma intenção de busca podem publicar
+<code>filtering.searchStrategies</code> e, opcionalmente,
+<code>filtering.defaultSearchStrategy</code>.</p>
+<p>Cada
+<code>LookupSearchStrategyDefinition(key, kind, minSearchChars, inputFormat)</code>
+define:</p>
 <ul>
-<li>use <code>option-sources</code> para dimensoes derivadas</li>
-<li>mantenha <code>filterField</code> explicito quando necessario</li>
-<li>use <code>dependsOn</code> para cascata</li>
-<li>use <code>dependencyFilterMap</code> quando o nome do campo
-dependente nao for a chave de filtro esperada pelo executor</li>
-<li>use <code>excludeSelfField=true</code> quando a source nao deve se
-autofiltrar</li>
-<li>para <code>OptionDTO</code>, mantenha
-<code>optionLabelKey=label</code> e <code>optionValueKey=id</code></li>
-<li>publique <code>display.statusLabelMap</code> quando o estado
-canônico precisar de rótulo localizado; não traduza nem substitua o
-código usado por <code>selectionPolicy</code></li>
-<li>nao use callbacks genericos de campo para recarregar options</li>
+<li><code>key</code>: identificador único da estratégia enviado pelo
+cliente em <code>searchStrategy</code>;</li>
+<li><code>kind</code>: <code>business-code</code>,
+<code>descriptive-text</code> ou <code>normalized-document</code>;</li>
+<li><code>minSearchChars</code>: mínimo de caracteres (pelo menos
+<code>1</code>);</li>
+<li><code>inputFormat</code>: <code>text</code> (padrão) ou
+<code>digits</code>.</li>
 </ul>
-<h2 id="troubleshooting-e-debugging">Troubleshooting e Debugging</h2>
-<h3 id="problemas-comuns-e-soluções">Problemas Comuns e Soluções</h3>
+<h3 id="seleção-de-estratégia">Seleção de estratégia</h3>
 <ul>
-<li><strong>Endpoint Retorna 404</strong>: Verifique se o controller
-herda de <code>AbstractResourceController</code> ou
-<code>AbstractReadOnlyResourceController</code> e se o
-<code>OptionSourceRegistry</code> esta registrado no service.</li>
-<li><strong>Opções Não Aparecem no Frontend</strong>: Confirme que o
-campo no <code>@UISchema</code> tem nome idêntico à <code>key</code> do
-descriptor. Use o browser dev tools para inspecionar
-<code>/schemas/filtered</code> e ver se <code>x-ui.optionSource</code>
-está presente.</li>
-<li><strong>Busca Não Funciona</strong>: Certifique-se de que
-<code>allowSearch: true</code> na <code>OptionSourcePolicy</code> e que
-o <code>searchMode</code> (ex.: “contains”) é suportado pelo
-executor.</li>
-<li><strong>Paginação Quebrada</strong>: Verifique
-<code>defaultPageSize</code> e <code>maxPageSize</code> na policy; o
-frontend deve enviar <code>page</code> e <code>size</code> no
-request.</li>
-<li><strong>Dependências em Cascata Não Filtram</strong>: Garanta que
-<code>dependsOn</code> lista campos corretos e que o filtro aplicado
-inclui esses valores. Teste manualmente com
-<code>POST /option-sources/{key}/options/filter</code> incluindo filtros
-dependentes.</li>
-<li><strong>Performance Lenta</strong>: Habilite
-<code>cacheable: true</code> se apropriado, ou otimize queries no
-service (ex.: use índices no banco para distinct values).</li>
-<li><strong>Erro de Validação</strong>: Leia logs do servidor;
-descriptors inválidos (ex.: <code>key</code> nula) lançam
-<code>IllegalArgumentException</code> na criação.</li>
+<li><strong>1 estratégia declarada:</strong> o runtime seleciona
+automaticamente.</li>
+<li><strong>2 ou mais estratégias com
+<code>filtering.defaultSearchStrategy</code>:</strong> servidor e
+runtime assumem a estratégia declarada como padrão.</li>
+<li><strong>2 ou mais estratégias sem
+<code>defaultSearchStrategy</code>:</strong> a escolha explícita em
+<code>searchStrategy</code> é obrigatória — nem o servidor nem o runtime
+inferem código, nome ou documento a partir do texto digitado.</li>
 </ul>
-<h3 id="como-testar-manualmente">Como Testar Manualmente</h3>
-<p>Use ferramentas como Postman ou curl para testar endpoints:</p>
+<h3 id="normalização-de-dígitos-e-documentos">Normalização de dígitos e
+documentos</h3>
 <ul>
-<li><p><strong>Filtro de Opções</strong>:</p>
+<li><strong><code>inputFormat = "digits"</code></strong> (em estratégias
+não <code>normalized-document</code>): aceita apenas dígitos ASCII
+(<code>0–9</code>). O runtime e o servidor rejeitam outros caracteres
+antes de resolver o provider, sem revelar coluna, parâmetro ou SQL
+interno.</li>
+<li><strong><code>kind = "normalized-document"</code></strong>: aceita
+dígitos com separadores visuais comuns (espaço, <code>.</code>,
+<code>-</code>, <code>/</code>), remove os separadores e encaminha
+apenas os dígitos ao provider; <code>minSearchChars</code> é avaliado
+<strong>após</strong> a normalização. A validação de dígito verificador
+ou regras do documento continua sob responsabilidade do
+domínio/provider. Nenhum documento, argumento interno, SQL ou contexto
+de execução deve ser publicado em metadata ou
+<code>OptionDTO.extra</code>.</li>
+</ul>
+<h3 id="tokenização-omnibox-no-executor-jpa">Tokenização Omnibox no
+executor JPA</h3>
+<p>Na busca textual descritiva (<code>searchMode</code> diferente de
+<code>exact</code>/<code>none</code>, fora das estratégias
+<code>normalized-document</code>, <code>inputFormat=digits</code> e
+<code>business-code</code>), o <code>JpaOptionSourceQueryExecutor</code>
+aplica tokenização Omnibox multi-token por espaço:</p>
+<ul>
+<li>aceita <strong>até 8 tokens</strong>
+(<code>MAX_SEARCH_TOKENS = 8</code>) com escape automático de
+<code>%</code>, <code>_</code> e <code>\</code>;</li>
+<li>exige que <strong>todos</strong> os tokens combinem em pelo menos um
+dos <code>searchPropertyPaths</code> configurados.</li>
+</ul>
+<p>Estratégias <code>normalized-document</code>,
+<code>inputFormat=digits</code> e <code>business-code</code> preservam o
+termo íntegro sem divisão por espaços.</p>
+<hr />
+<h2 id="consumo-no-runtime-angular-praxis-ui-angular">9. Consumo no
+runtime Angular (<code>praxis-ui-angular</code>)</h2>
+<p>O <code>praxis-ui-angular</code> consome o contrato
+<code>x-ui.optionSource</code> de ponta a ponta:</p>
+<ol type="1">
+<li><strong>Normalização de schema
+(<code>SchemaNormalizationKernel</code> e
+<code>field-definition-mapper</code>):</strong>
+<ul>
+<li>preserva <code>x-ui.optionSource</code>, incluindo
+<code>resourcePath</code>, <code>dependsOn</code>,
+<code>dependencyFilterMap</code>, <code>filterEndpoint</code>,
+<code>byIdsEndpoint</code>, <code>selectedReloadPolicy</code>,
+<code>invalidSortPolicy</code>, <code>selectionPolicy</code>,
+<code>display</code>, <code>dialog</code>,
+<code>filtering.searchStrategies</code> e
+<code>filtering.defaultSearchStrategy</code>;</li>
+<li>deriva automaticamente <code>dependencyFields</code> (e
+<code>dependencyFilterMap</code>) no metadado do campo quando não
+definidos explicitamente no nível do formulário;</li>
+<li>promove <code>optionSource.dialog</code> para
+<code>metadata.dialog</code> na normalização do schema.</li>
+</ul></li>
+<li><strong>Requisições remotas
+(<code>GenericCrudService</code>):</strong>
+<ul>
+<li><code>filterOptionSourceOptions(sourceKey, criteria, pageable, opts)</code>
+envia
+<code>POST /{resourcePath}/option-sources/{sourceKey}/options/filter?page=...&amp;size=...</code>
+usando o envelope canônico
+<code>{ filter, filters?, search?, searchStrategy?, sort?, includeIds? }</code>
+e normaliza intervalos <code>{ start, end }</code> para array quando
+aplicável;</li>
+<li><code>getOptionSourceOptionsByIds(sourceKey, ids, options?)</code>
+usa <code>GET .../options/by-ids?ids=...</code> para IDs
+autossuficientes e alterna automaticamente para
+<code>POST .../options/by-ids</code> enviando
+<code>{ filter, ids }</code> sempre que o seletor possui critérios de
+filtro/dependência ativos (note que o backend também aceita
+<code>filters</code> no <code>OptionSourceByIdsRequest</code> para
+clientes que precisem de filtros estruturados na reidratação).</li>
+</ul></li>
+<li><strong>Exemplo real (<code>praxis-api-quickstart</code> —
+<code>VwAnalyticsFolhaPagamentoService</code>):</strong>
+<ul>
+<li>campo de UI observado: <code>universo</code>;</li>
+<li>chave de filtro backend mapeada via
+<code>dependencyFilterMap</code>: <code>universoContexto</code>;</li>
+<li>endpoint:
+<code>POST /api/human-resources/vw-analytics-folha-pagamento/option-sources/payrollProfile/options/filter?page=0&amp;size=25</code>;</li>
+<li>payload efetivo enviado pelo <code>GenericCrudService</code>:</li>
+</ul></li>
+</ol>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/resource/option-sources/universo/options/filter?page=0&amp;size=10&quot;</span> <span class="dt">\</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;search&quot;: &quot;Empresa&quot;, &quot;filter&quot;: {}}&#39;</span></span></code></pre></div>
-<p>Esperado: <code>Page&lt;OptionDTO&gt;</code> com <code>id</code>,
-<code>label</code> (<code>page</code>, <code>size</code> e
-<code>sort</code> são parâmetros de query; <code>filter</code>,
-<code>filters</code>, <code>search</code>, <code>searchStrategy</code>,
-<code>sort</code> e <code>includeIds</code> compõem
-<code>OptionSourceFilterRequest</code>).</p></li>
-<li><p><strong>Reidratação por IDs</strong>:</p>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/api/resource/option-sources/universo/options/by-ids?ids=1&amp;ids=2&quot;</span></span></code></pre></div>
-<p>Esperado: array JSON top-level <code>List&lt;OptionDTO&gt;</code>
-para IDs encontrados, preservando a ordem solicitada. IDs inexistentes
-sao omitidos; respostas 200 nao devem conter itens
-<code>null</code>.</p></li>
-<li><p><strong>Reidratação contextual por IDs</strong>:</p>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/resource/option-sources/universo/options/by-ids&quot;</span> <span class="dt">\</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {&quot;empresaId&quot;: 10}, &quot;filters&quot;: [{&quot;field&quot;: &quot;status&quot;, &quot;operator&quot;: &quot;equals&quot;, &quot;value&quot;: &quot;ACTIVE&quot;}], &quot;ids&quot;: [&quot;1&quot;, &quot;2&quot;]}&#39;</span></span></code></pre></div>
-<p>Esperado: <code>List&lt;OptionDTO&gt;</code> preservando a ordem dos
-IDs encontrados dentro do contexto publico informado em
-<code>filter</code> e validado contra <code>filters</code>.</p></li>
-<li><p><strong>Verificar Schema</strong>:</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/filtered&quot;</span></span></code></pre></div>
-<p>Procure por <code>x-ui.optionSource</code> nos campos.</p></li>
-</ul>
-<h3 id="logs-úteis">Logs Úteis</h3>
+class="sourceCode json"><code class="sourceCode json"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;competenciaBetween&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;2026-01-01&quot;</span><span class="ot">,</span> <span class="st">&quot;2026-12-31&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;universoContexto&quot;</span><span class="fu">:</span> <span class="st">&quot;Marvel&quot;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;exec&quot;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h3 id="nuances-e-limites-do-runtime-angular-atual">Nuances e limites do
+runtime Angular atual</h3>
+<p>Para evitar surpresas em integrações reais, considere o comportamento
+efetivo do runtime Angular atual:</p>
 <ul>
-<li>Ative logs em <code>org.praxisplatform.uischema</code> para ver
-resolução de descriptors.</li>
-<li>No frontend, use console logs do Angular para erros de
-normalização.</li>
+<li><strong>Resolução de endpoints:</strong> embora
+<code>filterEndpoint</code> e <code>byIdsEndpoint</code> sejam
+preservados na normalização (e lidos por consumidores de contrato como
+fluxos de IA), <code>GenericCrudService</code> ainda compõe a rota de
+transporte a partir de <code>resourcePath</code> +
+<code>sourceKey</code>. Mantenha o padrão canônico
+<code>OptionSourceRuntimeContract.canonical(resourcePath, sourceKey)</code>
+para compatibilidade imediata.</li>
+<li><strong>Políticas de reload e sort:</strong> o runtime verifica
+<code>selectedReloadPolicy === "unsupported-with-waiver"</code> para
+pular o pré-carregamento <code>by-ids</code>;
+<code>invalidSortPolicy</code> é preservado no metadado normalizado e
+validado no backend (<code>422</code>), sem lógica específica no
+cliente.</li>
+<li><strong>Escopo de busca avançada e display rico:</strong>
+<code>searchStrategies</code>, <code>inputFormat=digits</code>,
+<code>normalized-document</code>, <code>extra.richFields[]</code>,
+<code>display.statusLabelMap</code>/<code>statusToneMap</code> e
+<code>optionSource.dialog</code> são aplicados em
+<code>MaterialAsyncSelectComponent</code> e
+<code>InlineEntityLookupComponent</code> (selects simples não aplicam
+estratégias de busca). O preset <code>hierarchical</code> é aceito no
+contrato tipado, mas hoje renderiza com o mesmo comportamento visual do
+preset compacto no <code>InlineEntityLookupComponent</code>.</li>
 </ul>
-<h2 id="exemplos-avançados">Exemplos Avançados</h2>
-<h3 id="integrando-com-statsfieldregistry">Integrando com
-<code>StatsFieldRegistry</code></h3>
-<p>Para <code>DISTINCT_DIMENSION</code>, o
+<hr />
+<h2 id="boas-práticas-troubleshooting-e-testes-manuais">10. Boas
+práticas, troubleshooting e testes manuais</h2>
+<h3 id="boas-práticas">Boas práticas</h3>
+<ul>
+<li>Use <code>option-sources</code> para dimensões derivadas e
+<em>entity lookups</em> governados; use opções estáticas
+(<code>optionItems</code>/<code>optionEnum</code>) para domínios
+fechados.</li>
+<li>Centralize caminhos e chaves de fonte no <code>ApiPaths</code> do
+host.</li>
+<li>Mantenha <code>filterField</code> explícito quando o nome do campo
+de filtro diferir da <code>key</code> da fonte.</li>
+<li>Use <code>dependsOn</code> + <code>dependencyFilterMap</code> para
+cascatas declarativas; nunca escreva callbacks manuais de recarga no
+frontend.</li>
+<li>Use <code>excludeSelfField = true</code> quando a fonte não deve se
+autofiltrar (ex.: filtros facetados em dashboards).</li>
+<li>Para <code>OptionDTO</code>, mantenha o mapeamento canônico
+<code>id</code> / <code>label</code> (no Angular,
+<code>optionValueKey = "id"</code> e
+<code>optionLabelKey = "label"</code> quando aplicável).</li>
+<li>Publique <code>display.statusLabelMap</code> e
+<code>display.statusToneMap</code> quando o status precisar de rótulo
+localizado e destaque visual — nunca traduza nem substitua o código
+canônico avaliado por <code>selectionPolicy</code>.</li>
+<li>Em providers externos, sobrescreva
+<code>getOptionSourceDatasetVersion(sourceKey)</code> para não acoplar o
+header <code>X-Data-Version</code> a consultas na tabela JPA do recurso
+hospedeiro.</li>
+</ul>
+<h3 id="problemas-comuns-e-soluções">Problemas comuns e soluções</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>Causa provável e correção</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Endpoint retorna <code>404</code></td>
+<td>Confirme que o controller herda de
+<code>AbstractResourceController</code>,
+<code>AbstractReadOnlyResourceController</code> ou
+<code>AbstractResourceQueryController</code>, que o
+<code>OptionSourceRegistry</code> está exposto no serviço e que a
+<code>sourceKey</code> coincide exatamente.</td>
+</tr>
+<tr>
+<td>Opções não aparecem no frontend</td>
+<td>Verifique se o nome do campo no DTO/FilterDTO coincide com
+<code>effectiveFilterField()</code> (ou <code>key</code>) e inspecione
+<code>/schemas/filtered?path=...</code> para confirmar a presença de
+<code>x-ui.optionSource</code>.</td>
+</tr>
+<tr>
+<td>Busca não funciona ou retorna <code>422</code></td>
+<td>Verifique <code>allowSearch = true</code>,
+<code>minSearchChars</code> e <code>searchMode</code> na
+<code>OptionSourcePolicy</code>; se houver 2+
+<code>searchStrategies</code> sem <code>defaultSearchStrategy</code>,
+envie <code>searchStrategy</code> explicitamente.</td>
+</tr>
+<tr>
+<td>Paginação rejeitada (<code>422</code>)</td>
+<td>Envie <code>page</code> e <code>size</code> na query string
+respeitando <code>policy.maxPageSize</code> e
+<code>praxis.pagination.max-size</code>.</td>
+</tr>
+<tr>
+<td>Cascata não filtra</td>
+<td>Confirme que toda chave de <code>dependencyFilterMap</code> está
+declarada em <code>dependsOn</code> e teste
+<code>POST .../options/filter</code> com os campos mapeados dentro de
+<code>filter</code>.</td>
+</tr>
+<tr>
+<td>Performance lenta</td>
+<td>Avalie índices no banco para colunas usadas em <em>distinct</em> e
+<code>searchPropertyPaths</code>; use <code>cacheable = true</code>
+quando apropriado ao escopo da requisição.</td>
+</tr>
+<tr>
+<td>Falha na inicialização</td>
+<td>Descriptors inválidos (ex.: <code>key</code> vazia,
+<code>sourceKey</code> com caracteres inválidos fora de
+<code>[A-Za-z0-9._-]</code>, ou <code>dependencyFilterMap</code> fora de
+<code>dependsOn</code>) lançam <code>IllegalArgumentException</code> na
+criação.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="como-testar-manualmente-curl">Como testar manualmente
+(<code>curl</code>)</h3>
+<ul>
+<li><strong>Filtro de opções (envelope canônico + paginação na query
+string):</strong></li>
+</ul>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/filter?page=0&amp;size=10&quot;</span> <span class="dt">\</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {}, &quot;search&quot;: &quot;Marvel&quot;}&#39;</span></span></code></pre></div>
+<p>Esperado: <code>Page&lt;OptionDTO&gt;</code> com
+<code>content[].id</code> e <code>content[].label</code>.</p>
+<ul>
+<li><strong>Reidratação simples por IDs:</strong></li>
+</ul>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/by-ids?ids=Marvel&amp;ids=DC&quot;</span></span></code></pre></div>
+<p>Esperado: array JSON <em>top-level</em>
+<code>List&lt;OptionDTO&gt;</code> preservando a ordem solicitada; IDs
+inexistentes são omitidos e nunca aparecem itens <code>null</code>.</p>
+<ul>
+<li><strong>Reidratação contextual por IDs:</strong></li>
+</ul>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/companies/option-sources/company/options/by-ids&quot;</span> <span class="dt">\</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {&quot;groupId&quot;: 10}, &quot;filters&quot;: [{&quot;field&quot;: &quot;status&quot;, &quot;operator&quot;: &quot;equals&quot;, &quot;value&quot;: &quot;ACTIVE&quot;}], &quot;ids&quot;: [&quot;1&quot;, &quot;2&quot;]}&#39;</span></span></code></pre></div>
+<p>Esperado: <code>List&lt;OptionDTO&gt;</code> preservando a ordem dos
+IDs encontrados dentro do contexto informado em <code>filter</code> e
+validado contra <code>filters</code>.</p>
+<ul>
+<li><strong>Inspecionar <code>x-ui.optionSource</code> no schema
+filtrado (<code>path</code> ou <code>resourcePath</code>
+obrigatório):</strong></li>
+</ul>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/filtered?path=/api/human-resources/vw-analytics-folha-pagamento/filter&amp;operation=post&amp;schemaType=request&quot;</span></span></code></pre></div>
+<ul>
+<li><strong>Inspecionar o catálogo completo de option-sources do recurso
+dono no domínio semântico:</strong></li>
+</ul>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/domain?resource=human-resources.vw-analytics-folha-pagamento&quot;</span></span></code></pre></div>
+<h3 id="logs-úteis">Logs úteis</h3>
+<ul>
+<li>Ative logs em <code>org.praxisplatform.uischema</code> para
+inspecionar resolução de descriptors, validação de requests e publicação
+em schemas.</li>
+<li>No frontend Angular, verifique o painel de rede e o console para
+confirmar o payload normalizado e o envelope enviado.</li>
+</ul>
+<hr />
+<h2 id="exemplos-avançados">11. Exemplos avançados</h2>
+<h3 id="integrando-distinct_dimension-com-statsfieldregistry">Integrando
+<code>DISTINCT_DIMENSION</code> com <code>StatsFieldRegistry</code></h3>
+<p>Para fontes <code>DISTINCT_DIMENSION</code>, o
 <code>StatsFieldRegistry</code> imutável do recurso fornece os caminhos
 estatísticos elegíveis que alimentam o executor de option-sources:</p>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">// No service, construa o StatsFieldRegistry via builder imutável</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">)</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="co">// Em seguida, registre a fonte no OptionSourceRegistry com OptionSourceType.DISTINCT_DIMENSION</span></span></code></pre></div>
-<p>Isso reaproveita a governança e os mapeamentos de caminho definidos
-para stats nas opções filtradas.</p>
-<h3 id="customizando-optiondto-com-extra">Customizando
-<code>OptionDTO</code> com <code>extra</code></h3>
-<p>O contrato
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">)</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Em seguida, registre a fonte correspondente no
+<code>OptionSourceRegistry</code> com
+<code>OptionSourceType.DISTINCT_DIMENSION</code>. Isso reaproveita a
+governança e os mapeamentos de caminho definidos para analytics nas
+opções filtradas.</p>
+<h3
+id="enriquecendo-optiondto.extra-em-um-provider-customizado">Enriquecendo
+<code>OptionDTO.extra</code> em um provider customizado</h3>
+<p>Como
 <code>OptionDTO&lt;ID&gt;(ID id, String label, Map&lt;String, Object&gt; extra)</code>
-é um <code>record</code> Java imutável. Para enriquecer opções com
-metadados adicionais (ex.: <code>count</code> de ocorrências), construa
-um novo <code>OptionDTO</code> dentro de um
+é um <code>record</code> Java imutável, para acrescentar atributos
+adicionais públicos (como <code>count</code> de ocorrências), construa
+um novo <code>OptionDTO</code> dentro do seu
 <code>OptionSourceProvider</code> customizado (consulte <a
 href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
 OptionSourceProvider externo</a>):</p>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Em um OptionSourceProvider customizado, retorne OptionDTO com extra preenchido:</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> enriched <span class="op">=</span> options<span class="op">.</span><span class="fu">map</span><span class="op">(</span>option <span class="op">-&gt;</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> OptionDTO<span class="op">&lt;&gt;(</span>option<span class="op">.</span><span class="fu">id</span><span class="op">(),</span> option<span class="op">.</span><span class="fu">label</span><span class="op">(),</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;count&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)));</span></span></code></pre></div>
-<h3 id="optionsource-como-contrato-canonico"><code>optionSource</code>
-Como Contrato Canonico</h3>
-<p>Forma baseada em endpoint direto:</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;endpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/options/filter&quot;</span><span class="fu">,</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;valueField&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;displayField&quot;</span><span class="fu">:</span> <span class="st">&quot;label&quot;</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>Forma canonica com OptionSource:</p>
 <div class="sourceCode" id="cb17"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;x-ui.optionSource&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;campo&quot;</span><span class="fu">,</span></span>
-<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo&quot;</span></span>
-<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>Publique <code>x-ui.optionSource</code> como contrato canonico.
-Endpoints diretos para opcoes podem existir como implementacao
-operacional, mas nao devem redefinir a semantica metadata-driven
-publicada.</p>
+class="sourceCode java"><code class="sourceCode java"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> enriched <span class="op">=</span> options<span class="op">.</span><span class="fu">map</span><span class="op">(</span>option <span class="op">-&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> OptionDTO<span class="op">&lt;&gt;(</span>option<span class="op">.</span><span class="fu">id</span><span class="op">(),</span> option<span class="op">.</span><span class="fu">label</span><span class="op">(),</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;count&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)));</span></span></code></pre></div>
+<hr />
+<h2 id="checklist-de-revisão-e-glossário">12. Checklist de revisão e
+glossário</h2>
+<h3 id="checklist-antes-de-abrir-pr">Checklist antes de abrir PR</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />Caminhos e <code>sourceKey</code>
+centralizados no <code>ApiPaths</code> do host (sem URLs soltas em
+DTOs).</label></li>
+<li><label><input type="checkbox" /><code>OptionSourceType</code>
+coerente com a necessidade (domínios fechados usam
+<code>optionItems</code>/<code>optionEnum</code>, não endpoint
+remoto).</label></li>
+<li><label><input type="checkbox" />Toda chave de
+<code>dependencyFilterMap</code> está declarada em
+<code>dependsOn</code>.</label></li>
+<li><label><input type="checkbox" />Escopo de linha garantido no
+servidor (<code>resolveResourceFilterAccessScope()</code> para
+<code>/options/filter</code>,
+<code>normalizeOptionSourceFilter(...)</code> para option-sources JPA,
+ou <code>OptionSourceExecutionContext</code> em
+<code>PROVIDER_REQUIRED</code>).</label></li>
+<li><label><input type="checkbox" />Reidratação <code>by-ids</code>
+(<code>GET</code> ou <code>POST</code> contextual) testada preservando
+ordem e respeitando escopo.</label></li>
+<li><label><input type="checkbox" />Em <code>RESOURCE_ENTITY</code>,
+<code>selectionPolicy</code> usa códigos canônicos e rótulos/tons
+visuais ficam em <code>display.statusLabelMap</code> /
+<code>statusToneMap</code>.</label></li>
+<li><label><input
+type="checkbox" /><code>/schemas/filtered?path=...</code> publica
+<code>x-ui.optionSource</code> esperado e
+<code>/schemas/domain?resource=...</code> publica o catálogo sem vazar
+detalhes internos do provider.</label></li>
+</ul>
+<h3 id="glossário-rápido">Glossário rápido</h3>
+<ul>
+<li><strong><code>OptionDTO&lt;ID&gt;</code>:</strong> projeção leve
+imutável <code>(id, label, extra)</code> usada em todos os endpoints de
+options e option-sources.</li>
+<li><strong><code>OptionSourceDescriptor</code>:</strong> declaração
+canônica de uma fonte de opções no <code>OptionSourceRegistry</code>
+(tipo, caminho, políticas, dependências, lookup e contrato
+runtime).</li>
+<li><strong><code>OptionSourceRuntimeContract</code>:</strong> contrato
+público de transporte publicado em <code>x-ui.optionSource</code>
+(<code>filterEndpoint</code>, <code>byIdsEndpoint</code>,
+<code>selectedReloadPolicy</code>, <code>invalidSortPolicy</code>).</li>
+<li><strong><code>EntityLookupDescriptor</code>:</strong> metadado rico
+para <code>RESOURCE_ENTITY</code> (caminhos de código/descrição/status,
+<code>selectionPolicy</code>, <code>display</code>, <code>detail</code>,
+<code>filtering</code> e <code>dialog</code>).</li>
+<li><strong><code>ResourceFilterAccessScope&lt;E&gt;</code>:</strong>
+escopo de acesso por linha resolvido no servidor
+(<code>unrestricted</code>, <code>restricted</code>,
+<code>denied</code>) aplicado em <code>POST /{resource}/filter</code> e
+<code>POST /{resource}/options/filter</code>.</li>
+<li><strong><code>PROVIDER_REQUIRED</code>:</strong> modo de execução
+que impede fallback JPA e exige um <code>OptionSourceProvider</code>
+dedicado.</li>
+<li><strong>Omnibox:</strong> tokenização multi-token por espaço (até 8
+tokens no executor JPA) aplicada na busca textual descritiva sobre
+<code>searchPropertyPaths</code>.</li>
+</ul>
+<h3 id="leituras-relacionadas">Leituras relacionadas</h3>
+<ul>
+<li><a href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes
+de opções</a></li>
+<li><a href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
+OptionSourceProvider externo</a></li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de metadados
+semânticos</a></li>
+<li><a href="../spec/x-ui-option-source-rfc.html">RFC
+<code>x-ui.optionSource</code></a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

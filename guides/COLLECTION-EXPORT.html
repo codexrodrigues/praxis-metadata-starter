@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Exportacao De Colecoes</title>
+  <title>Exportação de Coleções (*Collection Export*)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -166,18 +166,83 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Este guia documenta o contrato canonico de backend para exportacao de colecoes resource-oriented no praxis-metadata-starter.">
+  <meta name="description" content="Este guia ensina como funciona e como personalizar a exportação de coleções orientada a recursos (POST /{resource}/export) no praxis-metadata-starter...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/COLLECTION-EXPORT.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Exportacao De Colecoes">
-  <meta property="og:description" content="Este guia documenta o contrato canonico de backend para exportacao de colecoes resource-oriented no praxis-metadata-starter.">
+  <meta property="og:title" content="Exportação de Coleções (*Collection Export*)">
+  <meta property="og:description" content="Este guia ensina como funciona e como personalizar a exportação de coleções orientada a recursos (POST /{resource}/export) no praxis-metadata-starter...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/COLLECTION-EXPORT.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Exportacao De Colecoes">
-  <meta name="twitter:description" content="Este guia documenta o contrato canonico de backend para exportacao de colecoes resource-oriented no praxis-metadata-starter.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Exportacao De Colecoes", "description": "Este guia documenta o contrato canonico de backend para exportacao de colecoes resource-oriented no praxis-metadata-starter.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/COLLECTION-EXPORT.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Exportação de Coleções (*Collection Export*)">
+  <meta name="twitter:description" content="Este guia ensina como funciona e como personalizar a exportação de coleções orientada a recursos (POST /{resource}/export) no praxis-metadata-starter...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Exportação de Coleções (*Collection Export*)", "description": "Este guia ensina como funciona e como personalizar a exportação de coleções orientada a recursos (POST /{resource}/export) no praxis-metadata-starter...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/COLLECTION-EXPORT.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,213 +350,1051 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Exportacao De Colecoes</h1>
+<h1 class="title">Exportação de Coleções (*Collection Export*)</h1>
 </header>
-<h1 id="exportacao-de-colecoes">Exportacao De Colecoes</h1>
-<h2 id="objetivo">Objetivo</h2>
-<p>Este guia documenta o contrato canonico de backend para exportacao de
-colecoes resource-oriented no <code>praxis-metadata-starter</code>.</p>
-<p>A exportacao existe para atender componentes como Table e List sem
-mover regras de seguranca, limites, filtros ou campos autorizados para o
-frontend.</p>
-<h2 id="superficie-publica">Superficie Publica</h2>
-<p>O endpoint canonico e:</p>
-<pre class="http"><code>POST /{resource}/export</code></pre>
-<p>O controller resource-oriented publica esse endpoint quando o service
-declara suporte a exportacao de colecao. O resultado pode ser:</p>
+<h1 id="exportação-de-coleções-collection-export">Exportação de Coleções
+(<em>Collection Export</em>)</h1>
+<p>Este guia ensina como funciona e como personalizar a
+<strong>exportação de coleções orientada a recursos</strong>
+(<code>POST /{resource}/export</code>) no
+<code>praxis-metadata-starter</code>, gerando arquivos
+<strong>CSV</strong>, <strong>JSON</strong> e <strong>Excel
+(<code>.xlsx</code>)</strong> com governança LGPD, isolamento por linha,
+limites de volume e proteção contra <em>formula injection</em>
+diretamente no servidor.</p>
+<p>O foco aqui é <strong>o contrato de backend, a governança de campos e
+o comportamento dos engines de exportação</strong>. Para assuntos
+vizinhos, use os guias irmãos:</p>
 <ul>
-<li><code>200 OK</code>, com arquivo inline no corpo da resposta.</li>
-<li><code>202 Accepted</code>, com <code>status=deferred</code>,
-<code>downloadUrl</code> e <code>jobId</code> para execucao
-assincrona.</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> — como o
+mesmo <code>FilterDTO</code> e o <code>ResourceFilterAccessScope</code>
+protegem consultas e exportações;</li>
+<li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
+<code>ResourceSortRegistry</code></a> — validação <em>fail-closed</em>
+da ordenação aplicada à exportação;</li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a> e <a
+href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa de
+Disponibilidade (<em>Enterprise Availability</em>)</a> — como publicar e
+controlar disponibilidade de <code>operations.export</code> em
+<code>/capabilities</code>;</li>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a> —
+ciclo de vida completo das classes-base de serviço.</li>
 </ul>
-<h2 id="request-canonico">Request Canonico</h2>
-<p>O request de exportacao preserva o estado da colecao:</p>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender por que exportar no navegador ou em controller ad hoc
+quebra governança</td>
+<td><a
+href="#1-o-problema-exportação-no-navegador-e-planilhas-sem-governança">1.
+O problema: exportação no navegador e planilhas sem governança</a></td>
+</tr>
+<tr>
+<td>Guardar os princípios antes de customizar a exportação</td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
+</tr>
+<tr>
+<td>Ver o contraste entre um endpoint manual de CSV e o contrato
+canônico</td>
+<td><a href="#3-antes-e-depois-csv-artesanal-vs-exportação-governada">3.
+Antes e depois: CSV artesanal vs. exportação governada</a></td>
+</tr>
+<tr>
+<td>Saber o que o starter já entrega pronto, customizar políticas e ver
+o JSON real</td>
+<td><a
+href="#4-guia-prático-o-que-vem-pronto-política-customizada-e-request-canônico">4.
+Guia prático: o que vem pronto, política customizada e request
+canônico</a></td>
+</tr>
+<tr>
+<td>Escolher opções de CSV, JSON e Excel (<code>.xlsx</code>) com
+segurança contra <em>formula injection</em></td>
+<td><a href="#5-engines-nativos-csv-json-e-excel-xlsx">5. Engines
+nativos: CSV, JSON e Excel (<code>.xlsx</code>)</a></td>
+</tr>
+<tr>
+<td>Consultar os 6 códigos HTTP e todos os headers
+<code>X-Export-*</code> e <code>X-Data-Version</code></td>
+<td><a href="#6-referência-superfície-http-e-headers-de-resultado">6.
+Referência: superfície HTTP e headers de resultado</a></td>
+</tr>
+<tr>
+<td>Decidir entre CSV, XLSX formatado, XLSX tipado, JSON ou job
+assíncrono (<code>202</code>)</td>
+<td><a href="#7-quando-usar-vs-quando-não-usar">7. Quando usar
+vs. quando não usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR ou homologar exportação em produção</td>
+<td><a href="#8-lista-de-verificação-para-revisão">8. Lista de
+verificação para revisão</a></td>
+</tr>
+</tbody>
+</table>
+<p>Os termos em inglês usados neste guia estão explicados no <a
+href="#9-glossário">Glossário</a>.</p>
+<hr />
+<h2
+id="o-problema-exportação-no-navegador-e-planilhas-sem-governança">1. O
+problema: exportação no navegador e planilhas sem governança</h2>
+<p>Imagine uma coordenadora de RH filtrando 4.000 colaboradores por
+unidade em <code>@praxisui/table</code> e clicando em <strong>“Exportar
+Excel”</strong>. Quando um projeto resolve exportação improvisando no
+frontend (ou criando um <code>@GetMapping("/csv")</code> separado no
+backend), quatro problemas graves aparecem em produção:</p>
+<ol type="1">
+<li><strong>Dados incompletos ou navegador travado:</strong> exportar
+apenas os 20 itens da página atual frustra o usuário; tentar baixar
+todas as páginas no navegador para montar uma planilha em JavaScript
+trava a aba e derruba a API.</li>
+<li><strong>Vazamento de campos proibidos pela LGPD:</strong> uma coluna
+sensível (<code>exportable = false</code> em
+<code>@DomainGovernance</code>) acaba indo para a planilha porque o
+endpoint manual serializa o DTO inteiro ou confia na lista de colunas
+enviada pelo cliente.</li>
+<li><strong>Ataque de <em>formula injection</em> em planilhas:</strong>
+se um campo textual começar com <code>=</code>, <code>+</code>,
+<code>-</code> ou <code>@</code> (como <code>=HYPERLINK(...)</code>),
+abrir o CSV ou XLSX no Excel sem sanitização executa a fórmula na
+máquina do operador.</li>
+<li><strong>Quebra de isolamento e ordenação:</strong> um endpoint
+separado de exportação frequentemente esquece o escopo de tenant
+(<code>ResourceFilterAccessScope</code>), deixa passar ordenação
+inválida ou carrega a tabela inteira em memória sem teto de linhas.</li>
+</ol>
+<h3 id="o-que-muda-com-post-resourceexport-no-praxis-metadata-starter">O
+que muda com <code>POST /{resource}/export</code> no
+<code>praxis-metadata-starter</code></h3>
+<p>Todo controller que estende
+<code>AbstractResourceQueryController</code>
+(<code>AbstractResourceController</code> ou
+<code>AbstractReadOnlyResourceController</code>) já herda
+<strong><code>POST /{resource}/export</code></strong>, conectado ao
+<code>AbstractBaseQueryResourceService</code>:</p>
 <ul>
-<li><code>format</code>: formato solicitado, como <code>csv</code>,
-<code>json</code> ou <code>excel</code>.</li>
-<li><code>scope</code>: <code>auto</code>, <code>selected</code>,
-<code>filtered</code>, <code>currentPage</code> ou
-<code>all</code>.</li>
-<li><code>selection</code>: chaves selecionadas,
-<code>allMatchingSelected</code> e exclusoes.</li>
-<li><code>fields</code>: campos solicitados pelo cliente.</li>
-<li><code>filters</code>: DTO de filtro do recurso.</li>
-<li><code>sort</code> e <code>pagination</code>: estado de ordenacao e
-pagina atual.</li>
-<li><code>query</code>: metadados adicionais de busca.</li>
-<li><code>includeHeaders</code>: controla cabecalho em formatos
-tabulares.</li>
-<li><code>applyFormatting</code>: quando <code>true</code>, solicita
-materializacao de apresentacao governada por campo.</li>
-<li><code>maxRows</code>: limite solicitado pelo cliente.</li>
-<li><code>fileName</code>: nome sugerido para download.</li>
-<li><code>formatOptions</code>: opcoes por formato, como delimitador
-CSV, encoding, BOM, aba XLSX e celulas tipadas.</li>
-<li><code>localization</code>: locale/timezone usados como contexto de
-materializacao.</li>
+<li>A exportação reutiliza <strong>exatamente</strong> o
+<code>FilterDTO</code>, o <code>ResourceFilterAccessScope</code>
+(inclusive quando <code>scope = all</code>), o
+<code>ResourceSortRegistry</code> (<em>fail-closed</em>) e a autorização
+por registro (<code>AccessMode.EXPORT</code>).</li>
+<li>A allowlist <code>governedExportFields()</code> aplica
+<code>@DomainGovernance</code> e
+<code>ResourceGovernanceInterceptor.filterExportFields(...)</code> de
+forma inviolável, rejeitando qualquer campo desconhecido ou proibido com
+<code>400 Bad Request</code>.</li>
+<li>O serviço lê <code>windowSize + 1</code> linhas em
+<code>@Transactional(readOnly = true)</code> para detectar truncamento
+sem carregar toda a tabela, e os engines nativos de CSV e Excel
+neutralizam <em>formula injection</em> automaticamente.</li>
 </ul>
-<h2 id="responsabilidade-do-recurso">Responsabilidade Do Recurso</h2>
-<p>O starter fornece a infraestrutura comum, mas cada recurso continua
-responsavel por:</p>
+<h3 id="de-onde-o-pedido-sai-e-para-onde-vai">De onde o pedido sai e
+para onde vai</h3>
+<pre class="text"><code>@praxisui/table ou @praxisui/list (POST /{resource}/export com CollectionExportRequest)
+   │
+   ▼
+AbstractResourceQueryController
+   │
+   ▼
+AbstractBaseQueryResourceService (@Transactional(readOnly = true))
+   ├── ResourceGovernanceInterceptor.authorizeExport(...)
+   ├── resolveResourceFilterAccessScope() (RLS no SQL) + ResourceSortRegistry (fail-closed)
+   ├── governedExportFields() (allowlist final com @DomainGovernance + custom fields exportáveis)
+   └── Lê windowSize + 1 linhas + enforceEntitiesAccessAllowed(..., AccessMode.EXPORT)
+   │
+   ▼
+DefaultCollectionExportExecutor (reconcilia fields/maxRows)
+   ├── CsvCollectionExportEngine  (UTF-8, BOM/sep=; opcional, proteção contra formula injection)
+   ├── JsonCollectionExportEngine (ordem exata das colunas, valores crus ou formatados)
+   └── ExcelCollectionExportEngine (.xlsx real, typedCells ou applyFormatting, precisão &gt; 15 dígitos)
+   │
+   ▼
+200 OK (arquivo + X-Export-Row-Count / X-Export-Truncated / X-Export-Warnings) ou 202 Accepted (deferred)</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Exportação é leitura governada no servidor — nunca uma cópia
+crua das linhas carregadas no navegador.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Antes de customizar limites, campos ou formatos, guarde estas quatro
+regras:</p>
+<h3
+id="regra-1-aproveite-o-que-já-vem-pronto-personalize-apenas-política-e-limites">Regra
+1: aproveite o que já vem pronto — personalize apenas política e
+limites</h3>
+<p>Em qualquer recurso que estenda
+<code>AbstractBaseResourceService</code> ou
+<code>AbstractReadOnlyResourceService</code>, a exportação <strong>já
+funciona pronta</strong> assim que existe um
+<code>CollectionExportExecutor</code> ativo e ao menos um campo
+exportável no <code>ResponseDTO</code>. Só sobrescreva
+<code>supportsCollectionExport()</code>,
+<code>maxExportRows(format)</code>,
+<code>getCollectionExportCapability()</code> ou
+<code>exportFields()</code> quando o recurso exigir política
+própria.</p>
+<h3
+id="regra-2-anuncie-em-capabilities-somente-os-formatos-que-têm-engine-registrado">Regra
+2: anuncie em <code>/capabilities</code> somente os formatos que têm
+engine registrado</h3>
+<p>O enum <code>CollectionExportFormat</code> possui 5 valores
+(<code>csv</code>, <code>json</code>, <code>excel</code>,
+<code>pdf</code>, <code>print</code>), e a implementação padrão de
+<code>getCollectionExportCapability()</code> em
+<code>AbstractBaseQueryResourceService</code> anuncia todos os 5
+(<code>List.of(CollectionExportFormat.values())</code>). Contudo, a
+autoconfiguração padrão (<code>OpenApiUiSchemaAutoConfiguration</code>)
+registra <strong>3 engines nativos</strong> (<code>CSV</code>,
+<code>JSON</code> e <code>EXCEL</code>). Sobrescreva
+<code>getCollectionExportCapability()</code> sempre que quiser anunciar
+exatamente os formatos atendidos no host (ou registre um
+<code>CollectionExportEngine</code> customizado para formatos
+extras).</p>
+<h3
+id="regra-3-jamais-confie-nos-fields-ou-no-maxrows-enviados-pelo-cliente">Regra
+3: jamais confie nos <code>fields</code> ou no <code>maxRows</code>
+enviados pelo cliente</h3>
+<p>O cliente pode escolher quais colunas quer ver, em que ordem e até um
+<code>label</code> amigável, mas <code>key</code>,
+<code>exportable</code>, <code>type</code>, <code>valuePath</code>,
+<code>format</code> e <code>presentation</code> <strong>sempre
+prevalecem a partir da definição canônica do servidor</strong>. Qualquer
+campo fora de <code>governedExportFields()</code> ou
+<code>maxRows</code> acima de <code>maxExportRows(format)</code> falha
+imediatamente com <code>400 Bad Request</code>.</p>
+<h3
+id="regra-4-trate-truncamento-com-transparência-e-use-deferred-202-para-volumes-grandes">Regra
+4: trate truncamento com transparência e use <code>deferred</code>
+(<code>202</code>) para volumes grandes</h3>
+<p>O executor síncrono recebe as linhas resolvidas em memória até
+<code>maxExportRows(format)</code> (padrão <code>10_000</code>). Quando
+atingir o limite, devolva os headers
+<code>X-Export-Truncated: true</code>, <code>X-Export-Max-Rows</code> e
+<code>X-Export-Warnings</code> para que a UI avise o operador; para
+exportações muito grandes, retorne
+<code>CollectionExportResult.deferred(...)</code>
+(<code>202 Accepted</code>) apontando para um job assíncrono do
+host.</p>
+<hr />
+<h2 id="antes-e-depois-csv-artesanal-vs.-exportação-governada">3. Antes
+e depois: CSV artesanal vs. exportação governada</h2>
+<p>Compare um endpoint artesanal de exportação CSV com o modelo
+governado do starter.</p>
+<h3
+id="antes-anti-padrão-sem-rls-vulnerável-a-formula-injection-e-sem-limite">Antes
+(anti-padrão — sem RLS, vulnerável a <em>formula injection</em> e sem
+limite)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo — não crie endpoints manuais de CSV fora do contrato do starter</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@GetMapping</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;/export-csv&quot;</span><span class="op">,</span> produces <span class="op">=</span> <span class="st">&quot;text/csv&quot;</span><span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="bu">String</span> <span class="fu">exportCsv</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1) Carrega toda a tabela em memória; 2) Ignora filtros e tenant; 3) Vaza campos sensíveis; 4) Sem escape de &quot;=SUM(...)&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> repository<span class="op">.</span><span class="fu">findAll</span><span class="op">().</span><span class="fu">stream</span><span class="op">()</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">map</span><span class="op">(</span>e <span class="op">-&gt;</span> e<span class="op">.</span><span class="fu">getRegistration</span><span class="op">()</span> <span class="op">+</span> <span class="st">&quot;,&quot;</span> <span class="op">+</span> e<span class="op">.</span><span class="fu">getFullName</span><span class="op">()</span> <span class="op">+</span> <span class="st">&quot;,&quot;</span> <span class="op">+</span> e<span class="op">.</span><span class="fu">getCpf</span><span class="op">())</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">collect</span><span class="op">(</span>Collectors<span class="op">.</span><span class="fu">joining</span><span class="op">(</span><span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">));</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="depois-exportação-governada-herdada-em-post-resourceexport">Depois
+(exportação governada herdada em
+<code>POST /{resource}/export</code>)</h3>
+<p>No trilho canônico, o endpoint <code>POST /{resource}/export</code>
+já existe no controller. Quando você precisa de política customizada
+(como teto de <code>5_000</code> linhas em Excel, formatação
+<code>pt-BR</code> e allowlist explícita), basta centralizar a política
+e conectá-la aos ganchos do Service — como no
+<code>EmployeeExportPolicy</code> da seção 4.</p>
+<h3 id="o-que-muda-na-prática">O que muda na prática</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (<code>@GetMapping("/export-csv")</code> manual)</th>
+<th>Depois (<code>POST /{resource}/export</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Filtros e isolamento por tenant</strong></td>
+<td>Ignorados ou duplicados manualmente</td>
+<td>Reutiliza <code>FilterDTO</code>,
+<code>ResourceFilterAccessScope</code> e
+<code>AccessMode.EXPORT</code></td>
+</tr>
+<tr>
+<td><strong>Campos LGPD (<code>exportable = false</code>)</strong></td>
+<td>Podem vazar facilmente no CSV</td>
+<td>Filtrados de forma inviolável por
+<code>governedExportFields()</code> (<code>final</code>)</td>
+</tr>
+<tr>
+<td><strong>Proteção contra <em>formula injection</em></strong></td>
+<td>Texto <code>=SUM(A1:A2)</code> vira fórmula no Excel</td>
+<td>Prefixado com apóstrofo (<code>'=SUM(A1:A2)</code>) em CSV e
+XLSX</td>
+</tr>
+<tr>
+<td><strong>Limite de memória e truncamento</strong></td>
+<td><code>findAll()</code> sem teto pode gerar OOM</td>
+<td><code>maxExportRows(format)</code> + leitura
+<code>windowSize + 1</code> + headers <code>X-Export-*</code></td>
+</tr>
+<tr>
+<td><strong>Descoberta pela UI
+(<code>@praxisui/table</code>)</strong></td>
+<td>Botão hardcoded no frontend</td>
+<td>Anunciado automaticamente em
+<code>GET /{resource}/capabilities</code>
+(<code>operations.export</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exemplo de headers HTTP reais devolvidos na resposta inline
+(<code>200 OK</code>):</strong></p>
+<pre class="http"><code>HTTP/1.1 200 OK
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+Content-Disposition: attachment; filename=&quot;colaboradores-ativos.xlsx&quot;
+X-Export-Row-Count: 1000
+X-Export-Truncated: false
+X-Export-Max-Rows: 5000</code></pre>
+<hr />
+<h2
+id="guia-prático-o-que-vem-pronto-política-customizada-e-request-canônico">4.
+Guia prático: o que vem pronto, política customizada e request
+canônico</h2>
+<h3 id="o-que-o-starter-já-entrega-vs.-o-que-personalizar">4.1 O que o
+starter já entrega vs. o que personalizar</h3>
+<p>Em <code>AbstractBaseQueryResourceService</code> (base de
+<code>AbstractBaseResourceService</code> e
+<code>AbstractReadOnlyResourceService</code>), o starter <strong>já
+fornece a implementação completa da exportação</strong> quando o bean
+<code>CollectionExportExecutor</code> está ativo e o
+<code>ResponseDTO</code> possui ao menos um campo exportável permitido
+pela governança:</p>
 <ul>
-<li>resolver a consulta efetiva;</li>
-<li>aplicar filtros e seguranca do dominio;</li>
-<li>impor limite maximo aceito pelo servidor;</li>
-<li>decidir campos exportaveis;</li>
-<li>decidir se o resultado sera inline ou assincrono;</li>
-<li>devolver metadados de auditoria e truncamento.</li>
+<li><strong><code>supportsCollectionExport()</code>:</strong> retorna
+<code>true</code> automaticamente quando há
+<code>CollectionExportExecutor</code> e ao menos um campo permitido em
+<code>governedExportFields()</code>; sobrescreva retornando
+<code>false</code> se um recurso específico não puder ser
+exportado.</li>
+<li><strong><code>maxExportRows(CollectionExportFormat format)</code>:</strong>
+teto padrão de <strong><code>10_000</code></strong> linhas; deve sempre
+retornar um valor <code>&gt;= 1</code> e
+<code>&lt; Integer.MAX_VALUE</code> (caso contrário o starter falha com
+<code>IllegalStateException</code>). Sobrescreva para impor tetos
+diferenciados por formato (por exemplo, <code>5_000</code> para Excel e
+<code>10_000</code> para CSV).</li>
+<li><strong><code>getCollectionExportCapability()</code>:</strong> por
+padrão anuncia todos os valores de
+<code>CollectionExportFormat.values()</code> (inclusive <code>pdf</code>
+e <code>print</code>, mesmo sem engine registrado); sobrescreva para
+anunciar somente os formatos realmente suportados no host
+(<code>CSV</code>, <code>JSON</code>, <code>EXCEL</code>), os escopos
+aceitos e o mapa <code>maxRows</code> por formato.</li>
+<li><strong><code>exportFields()</code> /
+<code>governedExportFields()</code>:</strong> por padrão deriva os
+campos exportáveis do <code>ResponseDTO</code> via
+<code>ResourceExportSupport.defaults(getResponseType())</code>,
+incluindo apenas propriedades anotadas com <code>@UISchema</code> que
+<strong>não</strong> tenham <code>tableHidden = true</code> e passem por
+<code>@DomainGovernance</code>/<code>@DomainLineage</code> (use
+<code>ResourceExportSupport.allExportableFields(getResponseType())</code>
+se quiser incluir colunas <code>tableHidden = true</code> como
+selecionáveis sob demanda). <code>governedExportFields()</code> (método
+<code>final</code>) <strong>sempre reaplica</strong>
+<code>@DomainGovernance</code> e
+<code>ResourceGovernanceInterceptor.filterExportFields(...)</code>,
+mesmo quando o host customiza <code>exportFields()</code>, e integra
+<em>custom fields</em> ativos marcados como exportáveis.</li>
+<li><strong><code>exportCollection(CollectionExportRequest&lt;FilterDTO&gt; request)</code>:</strong>
+executa em <code>@Transactional(readOnly = true)</code>, aciona
+<code>ResourceGovernanceInterceptor.authorizeExport(...)</code>, aplica
+<code>ResourceFilterAccessScope</code> (inclusive quando
+<code>scope = all</code>), valida <code>sort</code> pelo
+<code>ResourceSortRegistry</code> (<em>fail-closed</em>), aplica
+<code>enforceEntitiesAccessAllowed(entities, AccessMode.EXPORT)</code>,
+lê <code>windowSize + 1</code> registros para detectar truncamento sem
+carregar a tabela inteira e valida o valor concreto de cada célula via
+<code>ResourceExportSupport.requireExportableValue(...)</code>
+(bloqueando <code>JsonNode</code>, tipos com
+<code>@JsonAnyGetter</code>/<code>@JsonValue</code> ou subtipos
+concretos que ocultem propriedades restritas por
+<code>@DomainGovernance</code>).</li>
 </ul>
-<p>Nao trate <code>maxRows</code> enviado pelo cliente como limite
-confiavel. O service deve calcular o limite efetivo a partir da politica
-do recurso.</p>
-<h2 id="capabilities">Capabilities</h2>
-<p><code>GET /{resource}/capabilities</code> pode publicar detalhes da
-operacao <code>export</code>. Esses detalhes sao derivados do suporte
-real do service:</p>
+<h4
+id="exemplo-compilável-personalizando-política-campos-e-execução-employeeexportpolicy">Exemplo
+compilável — Personalizando política, campos e execução
+(<code>EmployeeExportPolicy</code>)</h4>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">export</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportCapability</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportExecutor</span><span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportField</span><span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportFieldPresentation</span><span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportFormat</span><span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportRequest</span><span class="op">;</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportResult</span><span class="op">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">exporting</span><span class="op">.</span><span class="im">CollectionExportScope</span><span class="op">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">math</span><span class="op">.</span><span class="im">BigDecimal</span><span class="op">;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Map</span><span class="op">;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> EmployeeExportPolicy <span class="op">{</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">EmployeeExportRow</span><span class="op">(</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> registration<span class="op">,</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> fullName<span class="op">,</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>            LocalDate hiredAt<span class="op">,</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>            <span class="bu">BigDecimal</span> salary<span class="op">,</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>            <span class="dt">boolean</span> active</span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="fu">maxExportRows</span><span class="op">(</span>CollectionExportFormat format<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> format <span class="op">==</span> CollectionExportFormat<span class="op">.</span><span class="fu">EXCEL</span> <span class="op">?</span> <span class="dv">5_000</span> <span class="op">:</span> <span class="dv">10_000</span><span class="op">;</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> CollectionExportCapability <span class="fu">capability</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">CollectionExportCapability</span><span class="op">(</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>                <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span>CollectionExportFormat<span class="op">.</span><span class="fu">CSV</span><span class="op">,</span> CollectionExportFormat<span class="op">.</span><span class="fu">JSON</span><span class="op">,</span> CollectionExportFormat<span class="op">.</span><span class="fu">EXCEL</span><span class="op">),</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>                <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>                        CollectionExportScope<span class="op">.</span><span class="fu">AUTO</span><span class="op">,</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>                        CollectionExportScope<span class="op">.</span><span class="fu">SELECTED</span><span class="op">,</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>                        CollectionExportScope<span class="op">.</span><span class="fu">FILTERED</span><span class="op">,</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>                        CollectionExportScope<span class="op">.</span><span class="fu">CURRENT_PAGE</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>                <span class="op">),</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>                <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>                        CollectionExportFormat<span class="op">.</span><span class="fu">CSV</span><span class="op">.</span><span class="fu">value</span><span class="op">(),</span> <span class="fu">maxExportRows</span><span class="op">(</span>CollectionExportFormat<span class="op">.</span><span class="fu">CSV</span><span class="op">),</span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>                        CollectionExportFormat<span class="op">.</span><span class="fu">JSON</span><span class="op">.</span><span class="fu">value</span><span class="op">(),</span> <span class="fu">maxExportRows</span><span class="op">(</span>CollectionExportFormat<span class="op">.</span><span class="fu">JSON</span><span class="op">),</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>                        CollectionExportFormat<span class="op">.</span><span class="fu">EXCEL</span><span class="op">.</span><span class="fu">value</span><span class="op">(),</span> <span class="fu">maxExportRows</span><span class="op">(</span>CollectionExportFormat<span class="op">.</span><span class="fu">EXCEL</span><span class="op">)</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>                <span class="op">),</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>                <span class="kw">false</span></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">List</span><span class="op">&lt;</span>CollectionExportField<span class="op">&gt;</span> <span class="fu">canonicalFields</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">CollectionExportField</span><span class="op">(</span><span class="st">&quot;registration&quot;</span><span class="op">,</span> <span class="st">&quot;Matrícula&quot;</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;string&quot;</span><span class="op">,</span> <span class="st">&quot;registration&quot;</span><span class="op">),</span></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">CollectionExportField</span><span class="op">(</span><span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;Nome completo&quot;</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;string&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">),</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">CollectionExportField</span><span class="op">(</span></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;hiredAt&quot;</span><span class="op">,</span> <span class="st">&quot;Data de admissão&quot;</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;date&quot;</span><span class="op">,</span> <span class="st">&quot;hiredAt&quot;</span><span class="op">,</span> <span class="st">&quot;dd/MM/yyyy&quot;</span><span class="op">,</span></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>                        <span class="kw">new</span> <span class="fu">CollectionExportFieldPresentation</span><span class="op">(</span><span class="st">&quot;date&quot;</span><span class="op">,</span> <span class="st">&quot;dd/MM/yyyy&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&quot;pt-BR&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&quot;-&quot;</span><span class="op">)</span></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>                <span class="op">),</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">CollectionExportField</span><span class="op">(</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;salary&quot;</span><span class="op">,</span> <span class="st">&quot;Salário&quot;</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;currency&quot;</span><span class="op">,</span> <span class="st">&quot;salary&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>                        <span class="kw">new</span> <span class="fu">CollectionExportFieldPresentation</span><span class="op">(</span><span class="st">&quot;currency&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&quot;BRL&quot;</span><span class="op">,</span> <span class="st">&quot;pt-BR&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&quot;-&quot;</span><span class="op">)</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>                <span class="op">),</span></span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>                <span class="kw">new</span> <span class="fu">CollectionExportField</span><span class="op">(</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;active&quot;</span><span class="op">,</span> <span class="st">&quot;Ativo&quot;</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;boolean&quot;</span><span class="op">,</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>                        <span class="kw">new</span> <span class="fu">CollectionExportFieldPresentation</span><span class="op">(</span><span class="st">&quot;boolean&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&quot;pt-BR&quot;</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="st">&quot;Sim&quot;</span><span class="op">,</span> <span class="st">&quot;Não&quot;</span><span class="op">,</span> <span class="st">&quot;-&quot;</span><span class="op">)</span></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>                <span class="op">)</span></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> CollectionExportResult <span class="fu">exportRows</span><span class="op">(</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>            CollectionExportExecutor executor<span class="op">,</span></span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>            CollectionExportRequest<span class="op">&lt;?&gt;</span> request<span class="op">,</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>            <span class="bu">List</span><span class="op">&lt;</span>EmployeeExportRow<span class="op">&gt;</span> rows<span class="op">,</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>            <span class="dt">boolean</span> truncated</span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> executor<span class="op">.</span><span class="fu">export</span><span class="op">(</span></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>                request<span class="op">,</span></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>                rows<span class="op">,</span></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>                <span class="fu">canonicalFields</span><span class="op">(),</span></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>                <span class="op">(</span>row<span class="op">,</span> field<span class="op">)</span> <span class="op">-&gt;</span> <span class="cf">switch</span> <span class="op">(</span>field<span class="op">.</span><span class="fu">key</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> <span class="st">&quot;registration&quot;</span> <span class="op">-&gt;</span> row<span class="op">.</span><span class="fu">registration</span><span class="op">();</span></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> <span class="st">&quot;fullName&quot;</span> <span class="op">-&gt;</span> row<span class="op">.</span><span class="fu">fullName</span><span class="op">();</span></span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> <span class="st">&quot;hiredAt&quot;</span> <span class="op">-&gt;</span> row<span class="op">.</span><span class="fu">hiredAt</span><span class="op">();</span></span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> <span class="st">&quot;salary&quot;</span> <span class="op">-&gt;</span> row<span class="op">.</span><span class="fu">salary</span><span class="op">();</span></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>                    <span class="cf">case</span> <span class="st">&quot;active&quot;</span> <span class="op">-&gt;</span> row<span class="op">.</span><span class="fu">active</span><span class="op">();</span></span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>                    <span class="kw">default</span> <span class="op">-&gt;</span> <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">IllegalArgumentException</span><span class="op">(</span><span class="st">&quot;Unsupported field: &quot;</span> <span class="op">+</span> field<span class="op">.</span><span class="fu">key</span><span class="op">());</span></span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>                <span class="op">},</span></span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>                <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;truncated&quot;</span><span class="op">,</span> truncated<span class="op">,</span> <span class="st">&quot;maxRows&quot;</span><span class="op">,</span> <span class="fu">maxExportRows</span><span class="op">(</span>request<span class="op">.</span><span class="fu">format</span><span class="op">()))</span></span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h4 id="conectando-a-política-ao-service-do-recurso">Conectando a
+política ao Service do recurso</h4>
+<p>No <code>AbstractBaseResourceService</code> (ou
+<code>AbstractReadOnlyResourceService</code>), basta delegar os três
+ganchos de política para o <code>EmployeeExportPolicy</code> — o fluxo
+transacional, a autorização, o <code>ResourceFilterAccessScope</code> e
+o <code>DefaultCollectionExportExecutor</code> continuam inteiramente
+herdados:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Dentro do seu EmployeeService (que estende AbstractBaseResourceService / AbstractReadOnlyResourceService)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> <span class="dt">int</span> <span class="fu">maxExportRows</span><span class="op">(</span>CollectionExportFormat format<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> exportPolicy<span class="op">.</span><span class="fu">maxExportRows</span><span class="op">(</span>format<span class="op">);</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> Optional<span class="op">&lt;</span>CollectionExportCapability<span class="op">&gt;</span> <span class="fu">getCollectionExportCapability</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">supportsCollectionExport</span><span class="op">()</span> <span class="op">?</span> Optional<span class="op">.</span><span class="fu">of</span><span class="op">(</span>exportPolicy<span class="op">.</span><span class="fu">capability</span><span class="op">())</span> <span class="op">:</span> Optional<span class="op">.</span><span class="fu">empty</span><span class="op">();</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> <span class="bu">List</span><span class="op">&lt;</span>CollectionExportField<span class="op">&gt;</span> <span class="fu">exportFields</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> exportPolicy<span class="op">.</span><span class="fu">canonicalFields</span><span class="op">();</span> <span class="co">// governedExportFields() (final) ainda reaplica @DomainGovernance</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<h3 id="request-canônico-collectionexportrequest">4.2 Request canônico
+(<code>CollectionExportRequest</code>)</h3>
+<p>O payload <code>CollectionExportRequest&lt;FilterDTO&gt;</code>
+preserva todo o estado da consulta da interface:</p>
 <ul>
-<li><code>formats</code>: formatos aceitos pelo recurso.</li>
-<li><code>scopes</code>: escopos aceitos pelo recurso.</li>
-<li><code>maxRows</code>: limites por formato.</li>
-<li><code>async</code>: indica se o recurso pode devolver job
-assincrono.</li>
-</ul>
-<p>Se o service nao declara suporte a exportacao,
-<code>/capabilities</code> nao deve publicar detalhes operacionais de
-exportacao como se a funcionalidade estivesse disponivel.</p>
-<h2 id="campos-exportaveis">Campos Exportaveis</h2>
-<p>Campos solicitados pelo cliente devem ser reconciliados com a lista
-canonica do recurso. Campos desconhecidos ou nao exportaveis nao podem
-abrir acesso a dados internos.</p>
-<p>Regra:</p>
+<li><strong><code>format</code>:</strong> formato solicitado
+(<code>csv</code>, <code>json</code>, <code>excel</code> — padrão
+<code>csv</code> quando omitido);</li>
+<li><strong><code>scope</code>:</strong> <code>auto</code> (padrão:
+resolve para <code>selected</code> se houver <code>selectedKeys</code>
+ou <code>allMatchingSelected = true</code>; caso contrário,
+<code>filtered</code>), <code>selected</code>, <code>filtered</code>,
+<code>currentPage</code> ou <code>all</code>;
 <ul>
-<li>request sem campos usa a lista padrao do recurso;</li>
-<li>request com campos informados exige que todos sejam suportados e
-exportáveis;</li>
-<li>qualquer campo desconhecido ou proibido faz a requisição falhar com
-<code>400</code>, sem ampliar a seleção.</li>
+<li>Em <code>selected</code>, <code>selection</code> é obrigatório: com
+<code>allMatchingSelected = true</code>, aplica
+<code>effectiveSpecification</code> (filtros + RLS) excluindo
+<code>excludedKeys</code>; caso contrário, aplica
+<code>accessSpecification</code> (RLS) + <code>selectedKeys</code>
+excluindo <code>excludedKeys</code>.</li>
+<li>Em <code>currentPage</code>, <code>pagination.pageSize</code> deve
+ser positivo e <code>&lt;= maxExportRows(format)</code>;
+<code>X-Export-Truncated</code> só fica <code>true</code> quando
+<code>pageSize &gt; windowSize</code> (existir página seguinte na
+coleção não sinaliza truncamento).</li>
+</ul></li>
+<li><strong><code>selection</code>:</strong>
+<code>{ mode, keyField, selectedKeys, allMatchingSelected, excludedKeys }</code>;</li>
+<li><strong><code>fields</code>:</strong> lista opcional de
+<code>CollectionExportField</code> solicitados pelo cliente
+(reconciliada contra a allowlist do recurso);</li>
+<li><strong><code>filters</code>:</strong> <code>FilterDTO</code>
+canônico do recurso;</li>
+<li><strong><code>sort</code> e <code>pagination</code>:</strong>
+ordenação (validada pelo <code>ResourceSortRegistry</code>) e paginação
+(<code>pageIndex</code>, <code>pageNumber</code>, <code>pageSize</code>,
+<code>totalItems</code>) usada quando
+<code>scope = currentPage</code>;</li>
+<li><strong><code>query</code> e <code>metadata</code>:</strong>
+metadados auxiliares de busca/telemetria;</li>
+<li><strong><code>includeHeaders</code>:</strong> controla emissão de
+cabeçalho em formatos tabulares (padrão <code>true</code>);</li>
+<li><strong><code>applyFormatting</code>:</strong> quando
+<code>true</code>, materializa formatação visual governada por
+<code>CollectionExportFieldPresentation</code>;</li>
+<li><strong><code>maxRows</code>:</strong> limite solicitado pelo
+cliente (nunca confiável por si só: se <code>maxRows &lt; 1</code> ou
+<code>maxRows &gt; maxExportRows(format)</code>, a requisição falha com
+<code>400 Bad Request</code>);</li>
+<li><strong><code>fileName</code>:</strong> nome sugerido para o arquivo
+de download;</li>
+<li><strong><code>formatOptions</code>:</strong> subcontratos
+<code>csv</code> (<code>CollectionExportCsvOptions</code>) e
+<code>excel</code> (<code>CollectionExportExcelOptions</code>);</li>
+<li><strong><code>localization</code>:</strong>
+<code>{ locale, timeZone }</code> usados na formatação quando
+<code>applyFormatting = true</code>.</li>
 </ul>
-<p>Campos exportaveis podem declarar apresentacao serializavel por meio
-de <code>CollectionExportFieldPresentation</code>. Essa apresentacao
-inclui semantica como <code>currency</code>, <code>date</code>,
-<code>boolean</code>, <code>format</code>, <code>locale</code>, labels
-booleanos e <code>nullDisplay</code> (inclusive
+<h4
+id="payload-json-canônico-de-exportação-xlsx-com-células-tipadas">Payload
+JSON canônico de exportação XLSX com células tipadas</h4>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;componentType&quot;</span><span class="fu">:</span> <span class="st">&quot;praxis-table&quot;</span><span class="fu">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;componentId&quot;</span><span class="fu">:</span> <span class="st">&quot;employees-grid&quot;</span><span class="fu">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/human-resources/employees&quot;</span><span class="fu">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="st">&quot;excel&quot;</span><span class="fu">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;scope&quot;</span><span class="fu">:</span> <span class="st">&quot;filtered&quot;</span><span class="fu">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;fields&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;registration&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Matrícula&quot;</span><span class="fu">,</span> <span class="dt">&quot;visible&quot;</span><span class="fu">:</span> <span class="kw">true</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;fullName&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Colaborador&quot;</span><span class="fu">,</span> <span class="dt">&quot;visible&quot;</span><span class="fu">:</span> <span class="kw">true</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;hiredAt&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Admissão&quot;</span><span class="fu">,</span> <span class="dt">&quot;visible&quot;</span><span class="fu">:</span> <span class="kw">true</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;salary&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Salário&quot;</span><span class="fu">,</span> <span class="dt">&quot;visible&quot;</span><span class="fu">:</span> <span class="kw">true</span> <span class="fu">}</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;fullName,asc&quot;</span><span class="fu">,</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;includeHeaders&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;applyFormatting&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;maxRows&quot;</span><span class="fu">:</span> <span class="dv">1000</span><span class="fu">,</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;fileName&quot;</span><span class="fu">:</span> <span class="st">&quot;colaboradores-ativos.xlsx&quot;</span><span class="fu">,</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;formatOptions&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;excel&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;sheetName&quot;</span><span class="fu">:</span> <span class="st">&quot;Colaboradores Ativos&quot;</span><span class="fu">,</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;freezeHeaders&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;autoFitColumns&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;typedCells&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;includeFormulas&quot;</span><span class="fu">:</span> <span class="kw">false</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;localization&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;locale&quot;</span><span class="fu">:</span> <span class="st">&quot;pt-BR&quot;</span><span class="fu">,</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;timeZone&quot;</span><span class="fu">:</span> <span class="st">&quot;America/Sao_Paulo&quot;</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<hr />
+<h3
+id="capabilities-get-resourcecapabilities-e-governança-de-campos">4.3
+Capabilities (<code>GET /{resource}/capabilities</code>) e governança de
+campos</h3>
+<ul>
+<li><strong>Descoberta em <code>/capabilities</code>:</strong> no
+snapshot de coleção (<code>GET /{resource}/capabilities</code>), quando
+<code>supportsCollectionExport()</code> é <code>true</code>, o starter
+publica <code>canonicalOperations.export = true</code> e preenche
+<code>operations.export</code> a partir de
+<code>getCollectionExportCapability()</code> (<code>formats</code>,
+<code>scopes</code>, <code>maxRows</code> por formato e
+<code>async</code>). Quando <code>supportsCollectionExport()</code>
+retorna <code>false</code>, <code>operations.export</code> não anuncia
+detalhes operacionais de exportação.</li>
+<li><strong>Reconciliação estrita no
+<code>DefaultCollectionExportExecutor</code>:</strong>
+<ul>
+<li><em>Requisição sem <code>fields</code>:</em> exporta todos os campos
+padrão visíveis e exportáveis do recurso;</li>
+<li><em>Requisição com <code>fields</code>:</em> o cliente pode escolher
+subconjunto, ordem e <code>label</code> (quando não vazio), mas
+<code>key</code>, <code>exportable</code>, <code>type</code>,
+<code>valuePath</code>, <code>format</code> e <code>presentation</code>
+<strong>sempre prevalecem a partir do servidor</strong>;</li>
+<li><em>Campo desconhecido ou proibido:</em> qualquer campo ausente de
+<code>governedExportFields()</code> falha imediatamente com
+<strong><code>400 Bad Request</code></strong>, sem fallback
+silencioso.</li>
+</ul></li>
+<li><strong>Apresentação serializável
+(<code>CollectionExportFieldPresentation</code>):</strong> suporta
+<code>semanticType</code> (<code>currency</code>,
+<code>number</code>/<code>integer</code>/<code>decimal</code>,
+<code>percent</code>/<code>percentage</code>, <code>enum</code>,
+<code>date</code>,
+<code>datetime</code>/<code>date-time</code>/<code>timestamp</code>,
+<code>boolean</code>/<code>bool</code>), <code>format</code> (incluindo
 <code>NumericFormat.YEAR</code> serializado sem separador de milhar como
-<code>"0"</code>), alem de validar <code>sort</code> pelo
-<code>ResourceSortRegistry</code> (<em>fail-closed</em>). A apresentacao
-enviada pelo cliente deve ser tratada como intencao materializada e
-reconciliada contra a allowlist do recurso; ela nao autoriza campo nem
-regra de negocio por si so.</p>
-<h2 id="headers-de-resultado">Headers De Resultado</h2>
-<p>Quando a exportacao e concluida inline, o controller pode publicar
-headers de resultado:</p>
-<ul>
-<li><code>X-Export-Row-Count</code>: quantidade de linhas
-retornadas.</li>
-<li><code>X-Export-Truncated</code>: <code>true</code> quando o
-resultado foi limitado pelo servidor.</li>
-<li><code>X-Export-Max-Rows</code>: limite efetivo aplicado pelo
-servidor.</li>
-<li><code>X-Export-Candidate-Row-Count</code>: quantidade de linhas
-candidatas antes do corte.</li>
-<li><code>X-Export-Warnings</code>: avisos legiveis para UI e
-auditoria.</li>
+<code>"0"</code>), <code>currency</code>, <code>locale</code>,
+<code>timeZone</code>, <code>trueLabel</code>, <code>falseLabel</code>,
+<code>nullDisplay</code> e <code>valueLabels</code>.</li>
 </ul>
-<p>A UI deve tratar <code>X-Export-Truncated=true</code> como resultado
-parcial e apresentar o aviso ao operador.</p>
-<h2 id="csv">CSV</h2>
-<p>O engine CSV canonico serializa linhas tabulares com protecao basica
-contra formula injection. Valores iniciados por formula, inclusive
-depois de whitespace inicial, sao prefixados com apostrofo antes da
-serializacao.</p>
-<p>Quando <code>applyFormatting=true</code>, o CSV usa a apresentacao
-governada dos campos. Para compatibilidade com Excel em pt-BR, o cliente
-pode solicitar <code>formatOptions.csv.delimiter=";"</code>,
-<code>encoding="UTF-8"</code>, <code>includeBom=true</code>,
-<code>lineEnding="crlf"</code> e, quando necessario,
-<code>includeSepDirective=true</code>. Isso produz CSV compativel com
-planilha, nao XLSX real.</p>
-<p>Essa protecao nao substitui allowlist de campos nem politicas de
-seguranca do recurso.</p>
-<h2 id="json">JSON</h2>
-<p>O engine JSON canonico preserva a ordem dos campos exportados e emite
-uma lista de objetos tabulares.</p>
-<p>Quando <code>applyFormatting=true</code>, JSON tambem pode
-materializar apresentacao governada. Quando
-<code>applyFormatting=false</code>, deve preservar valores crus sempre
-que o resolver do recurso os fornecer.</p>
-<p>Use JSON quando o consumidor precisar reprocessar dados ou validar o
-payload de forma estruturada. Use CSV quando o objetivo principal for
-abertura em planilhas.</p>
-<h2 id="excel">Excel</h2>
-<p>O engine XLSX canonico produz arquivo <code>.xlsx</code> real com o
-content type
-<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>.
-Ele preserva a ordem de campos resolvida pelo executor, respeita
+<hr />
+<h2 id="engines-nativos-csv-json-e-excel-.xlsx">5. Engines nativos: CSV,
+JSON e Excel (<code>.xlsx</code>)</h2>
+<h3 id="csv-csvcollectionexportengine">5.1 CSV
+(<code>CsvCollectionExportEngine</code>)</h3>
+<ul>
+<li>Content-Type padrão: <code>text/csv; charset=UTF-8</code> (com
+delimitador <code>,</code> e quebra de linha <code>\r\n</code>, ou
+<code>;</code> quando <code>excelCompatibility = true</code>).</li>
+<li><strong>Proteção contra <em>formula injection</em>:</strong> valores
+iniciados por <code>=</code>, <code>+</code>, <code>-</code> ou
+<code>@</code> — inclusive após espaços em branco iniciais — são
+prefixados com apóstrofo (<code>'</code>) antes da serialização entre
+aspas.</li>
+<li>Quando <code>applyFormatting = true</code>, aplica
+<code>CollectionExportFieldPresentation</code>.</li>
+<li>Para máxima compatibilidade com abertura direta no Excel em
+<code>pt-BR</code>, basta enviar
+<code>formatOptions.csv.excelCompatibility = true</code> — esse atalho
+ativa automaticamente delimitador <code>;</code> (quando não informado),
+<code>includeBom = true</code> e <code>includeSepDirective = true</code>
+(quando o delimitador efetivo é <code>;</code>, emitindo
+<code>sep=;</code> na primeira linha). As opções <code>delimiter</code>,
+<code>encoding</code>, <code>includeBom</code>, <code>lineEnding</code>
+(<code>crlf</code> ou <code>lf</code>) e
+<code>includeSepDirective</code> também podem ser ajustadas
+individualmente. Mesmo nesse modo, o arquivo continua sendo CSV — não
+XLSX real.</li>
+</ul>
+<h3 id="json-jsoncollectionexportengine">5.2 JSON
+(<code>JsonCollectionExportEngine</code>)</h3>
+<ul>
+<li>Preserva a ordem exata das colunas resolvidas e serializa uma lista
+de objetos tabulares.</li>
+<li>Com <code>applyFormatting = true</code>, materializa a apresentação
+governada dos campos; com <code>applyFormatting = false</code>, preserva
+valores normalizados crus (<code>BigDecimal.toPlainString()</code>,
+datas ISO, IDs compostos codificados).</li>
+</ul>
+<h3 id="excel-.xlsx-excelcollectionexportengine">5.3 Excel
+(<code>.xlsx</code> — <code>ExcelCollectionExportEngine</code>)</h3>
+<ul>
+<li>Produz arquivo <code>.xlsx</code> real com Content-Type
+<code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code>.</li>
+<li>Preserva a ordem governada das colunas, respeita
 <code>includeHeaders</code>, aplica
 <code>CollectionExportFieldPresentation</code> quando
-<code>applyFormatting=true</code> e neutraliza formula injection em
-textos iniciados por <code>=</code>, <code>+</code>, <code>-</code> ou
-<code>@</code>, inclusive depois de whitespace inicial.</p>
-<p>Quando <code>applyFormatting=true</code>, a prioridade e fidelidade
-visual ao contrato de apresentacao ja publicado pelo recurso; nesse
-modo, valores sao materializados como texto. Quando
-<code>formatOptions.excel.typedCells=true</code> e
-<code>applyFormatting=false</code>, o engine pode escrever celulas
-numericas, booleanas e de data como tipos nativos do Excel.</p>
-<p>Células tipadas conservam a precisão do contrato. Campos declarados
-como <code>string</code> permanecem textuais mesmo quando o valor Java é
-numérico. Valores <code>BigDecimal</code>, <code>BigInteger</code> e
-<code>Long</code> que excedam a precisão ou o intervalo do Excel são
-gravados como texto com seus dígitos e sinal originais; valores seguros
-continuam numéricos. O Excel conserva até 15 dígitos significativos,
-conforme a <a
+<code>applyFormatting = true</code> e neutraliza <em>formula
+injection</em> em textos iniciados por <code>=</code>, <code>+</code>,
+<code>-</code> ou <code>@</code> (inclusive após espaços iniciais).</li>
+<li><strong>Fidelidade visual vs. células tipadas:</strong>
+<ul>
+<li>Com <code>applyFormatting = true</code>, a prioridade é fidelidade
+visual ao contrato de apresentação publicado pelo recurso; nesse modo,
+os valores são gravados como texto formatado.</li>
+<li>Com <code>formatOptions.excel.typedCells = true</code>
+<strong>e</strong> <code>applyFormatting = false</code>, o engine grava
+células numéricas, booleanas e de data (<code>dd/MM/yyyy</code> e
+<code>dd/MM/yyyy HH:mm:ss</code>) como tipos nativos do Excel.</li>
+</ul></li>
+<li><strong>Preservação de precisão em células tipadas:</strong> campos
+declarados como <code>string</code> permanecem textuais mesmo quando o
+valor Java é numérico. Valores <code>BigDecimal</code>,
+<code>BigInteger</code> e <code>Long</code> que excedam a precisão de 15
+dígitos significativos ou o intervalo seguro do Excel (conforme a <a
 href="https://support.microsoft.com/en-us/excel/excel-specifications-and-limits">documentação
-da Microsoft</a>. Isso evita arredondar identificadores e decimais
-extensos apenas por solicitar <code>typedCells</code>. O contrato HTTP
-de exportação e suas opções permanecem os mesmos.</p>
-<p>Opcoes XLSX suportadas:</p>
+da Microsoft</a>) são gravados automaticamente como texto com dígitos e
+sinal intactos, evitando arredondamento silencioso de identificadores
+longos ou decimais financeiros.</li>
+<li><strong>Opções suportadas em <code>formatOptions.excel</code>
+(<code>CollectionExportExcelOptions</code>):</strong>
 <ul>
 <li><code>sheetName</code>: nome da aba, sanitizado e limitado a 31
-caracteres.</li>
-<li><code>freezeHeaders</code>: congela a primeira linha quando headers
-sao emitidos.</li>
-<li><code>autoFitColumns</code>: ajusta a largura das primeiras colunas
-em volumes pequenos.</li>
-<li><code>typedCells</code>: usa tipos nativos quando formatacao visual
-esta desativada.</li>
-<li><code>includeFormulas</code>: reservado para evolucao governada;
-valores de usuario nao sao tratados como formulas livres por
-padrao.</li>
+caracteres (padrão <code>"Export"</code>);</li>
+<li><code>freezeHeaders</code>: congela a primeira linha quando
+<code>includeHeaders</code> não é <code>false</code>;</li>
+<li><code>autoFitColumns</code>: ajusta automaticamente a largura das
+primeiras colunas (até 64 colunas);</li>
+<li><code>typedCells</code>: ativa tipos nativos quando
+<code>applyFormatting</code> não é <code>true</code>;</li>
+<li><code>includeFormulas</code>: reservado para evolução governada;
+valores fornecidos pelo usuário nunca são interpretados como fórmulas
+livres.</li>
+</ul></li>
 </ul>
-<p>CSV compativel com Excel continua sendo CSV e nao deve ser publicado
-como <code>.xlsx</code>. Para volumes grandes, a governanca atual
-continua sendo <code>maxRows</code>, truncamento ou resultado assincrono
-do recurso. Streaming real de ponta a ponta exige evolucao do contrato
-de consulta/exportacao, porque o executor atual recebe linhas ja
-resolvidas em memoria pelo service.</p>
-<h2 id="checklist-minima">Checklist Minima</h2>
-<p>Antes de publicar exportacao em um recurso:</p>
+<blockquote>
+<p><strong>Volumes grandes:</strong> o executor atual recebe as linhas
+já resolvidas em memória pelo Service. Para volumes extensos, combine
+<code>maxExportRows(format)</code> e detecção de truncamento — ou
+devolva <code>CollectionExportResult.deferred(...)</code>
+(<code>202 Accepted</code>) apontando para um job assíncrono governado
+do host.</p>
+</blockquote>
+<hr />
+<h2 id="referência-superfície-http-e-headers-de-resultado">6.
+Referência: superfície HTTP e headers de resultado</h2>
+<h3 id="respostas-http-de-post-resourceexport">Respostas HTTP de
+<code>POST /{resource}/export</code></h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Status HTTP</th>
+<th>Quando ocorre</th>
+<th>Corpo / contrato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>200 OK</code> (arquivo inline)</strong></td>
+<td>Exportação síncrona concluída com bytes em <code>content</code></td>
+<td>Arquivo binário ou textual com
+<code>Content-Disposition: attachment; filename="..."</code>, headers
+<code>X-Export-*</code> e <code>X-Data-Version</code> (quando
+presente)</td>
+</tr>
+<tr>
+<td><strong><code>200 OK</code> (link pronto)</strong></td>
+<td><code>downloadUrl</code> informado e <code>content</code> vazio</td>
+<td>JSON com <code>status</code>, <code>format</code>,
+<code>scope</code>, <code>fileName</code>, <code>downloadUrl</code>,
+<code>jobId</code>, <code>rowCount</code>, <code>warnings</code> e
+<code>metadata</code> (+ <code>X-Data-Version</code>, quando
+presente)</td>
+</tr>
+<tr>
+<td><strong><code>202 Accepted</code></strong></td>
+<td><code>CollectionExportResult.deferred(...)</code></td>
+<td>Mesmo envelope JSON de 9 campos (<code>status: "deferred"</code>,
+<code>format</code>, <code>scope</code>, <code>fileName</code>,
+<code>downloadUrl</code>, <code>jobId</code>, <code>rowCount</code>,
+<code>warnings</code>, <code>metadata</code>) +
+<code>X-Data-Version</code></td>
+</tr>
+<tr>
+<td><strong><code>400 Bad Request</code></strong></td>
+<td>Campo desconhecido/proibido, valor opaco/restrito
+(<code>requireExportableValue</code>), <code>maxRows</code> fora do
+teto, <code>currentPage</code>/<code>selection</code> inválido,
+<code>sort</code> fora do <code>ResourceSortRegistry</code> ou formato
+sem engine</td>
+<td><code>ResponseStatusException(BAD_REQUEST)</code> mapeada pelo
+<code>GlobalExceptionHandler</code> (ver <a
+href="ERROS-E-RESPOSTAS.html">Erros e Respostas</a>)</td>
+</tr>
+<tr>
+<td><strong><code>403 Forbidden</code></strong></td>
+<td>Negação em
+<code>ResourceGovernanceInterceptor.authorizeExport(...)</code> ou
+<code>enforceEntitiesAccessAllowed(..., AccessMode.EXPORT)</code></td>
+<td>Erro padronizado de acesso negado pelo handler de segurança/exceções
+do host</td>
+</tr>
+<tr>
+<td><strong><code>501 Not Implemented</code></strong></td>
+<td><code>supportsCollectionExport() == false</code> ou resultado
+<code>null</code></td>
+<td><code>ResponseStatusException(NOT_IMPLEMENTED)</code> mapeada pelo
+<code>GlobalExceptionHandler</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers-de-resultado-200-ok-inline">Headers de resultado
+(<code>200 OK</code> inline)</h3>
 <ul>
-<li><code>supportsCollectionExport()</code> retorna
-<code>true</code>.</li>
-<li><code>getCollectionExportCapability()</code> descreve formatos,
-escopos, limites e async.</li>
-<li><code>exportCollection(...)</code> usa o executor canonico ou engine
-equivalente governado.</li>
-<li>a consulta aplica filtros, seguranca e limite efetivo do
-servidor.</li>
-<li>campos exportaveis usam allowlist do recurso.</li>
-<li>campos desconhecidos nao caem silenciosamente para defaults.</li>
-<li>truncamento publica metadados e headers.</li>
-<li>CSV protege contra formula injection.</li>
-<li>XLSX protege contra formula injection e so aparece em capabilities
-quando o recurso suporta exportacao Excel real.</li>
-<li>teste HTTP cobre sucesso, limite/truncamento e campo rejeitado.</li>
+<li><strong><code>Content-Disposition</code>:</strong>
+<code>attachment; filename="..."</code>;</li>
+<li><strong><code>X-Export-Row-Count</code>:</strong> quantidade efetiva
+de linhas retornadas;</li>
+<li><strong><code>X-Export-Truncated</code>:</strong> <code>true</code>
+quando o resultado atingiu o teto do servidor
+(<code>result.metadata().get("truncated")</code>);</li>
+<li><strong><code>X-Export-Max-Rows</code>:</strong> teto efetivo
+aplicado pelo servidor
+(<code>result.metadata().get("maxRows")</code>);</li>
+<li><strong><code>X-Export-Candidate-Row-Count</code>:</strong>
+quantidade de linhas candidatas antes do corte, quando informada em
+<code>result.metadata().get("candidateRows")</code>;</li>
+<li><strong><code>X-Export-Warnings</code>:</strong> avisos legíveis
+concatenados com <code>" | "</code> (por exemplo, o aviso padrão de
+truncamento);</li>
+<li><strong><code>X-Data-Version</code>:</strong> versão atual do
+dataset publicada por <code>withVersion(...)</code> quando
+<code>getDatasetVersion()</code> está disponível (presente também em
+<code>200</code> link pronto e <code>202 Accepted</code>).</li>
 </ul>
-<h2 id="referências">Referências</h2>
+<p><strong>Exemplo real de corpo JSON em <code>202 Accepted</code>
+(<code>exportResultBody</code>):</strong></p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;deferred&quot;</span><span class="fu">,</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="st">&quot;excel&quot;</span><span class="fu">,</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;scope&quot;</span><span class="fu">:</span> <span class="st">&quot;all&quot;</span><span class="fu">,</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;fileName&quot;</span><span class="fu">:</span> <span class="st">&quot;colaboradores-ativos.xlsx&quot;</span><span class="fu">,</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;downloadUrl&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/exports/job-123/download&quot;</span><span class="fu">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;jobId&quot;</span><span class="fu">:</span> <span class="st">&quot;job-123&quot;</span><span class="fu">,</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;rowCount&quot;</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;warnings&quot;</span><span class="fu">:</span> <span class="ot">[]</span><span class="fu">,</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;metadata&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;maxRows&quot;</span><span class="fu">:</span> <span class="dv">50000</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>A interface deve tratar <code>X-Export-Truncated: true</code> como
+resultado parcial e exibir o aviso de <code>X-Export-Warnings</code> ao
+operador.</p>
+<hr />
+<h2 id="quando-usar-vs.-quando-não-usar">7. Quando usar vs. quando não
+usar</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Necessidade do usuário / integrador</th>
+<th>Escolha recomendada</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Análise em planilha com somas, filtros e gráficos no Excel</td>
+<td><strong><code>excel</code> com <code>typedCells = true</code> e
+<code>applyFormatting = false</code></strong></td>
+<td>Grava números, datas e booleanos nativos no <code>.xlsx</code>
+preservando precisão &gt; 15 dígitos.</td>
+</tr>
+<tr>
+<td>Relatório pronto para leitura/impressão idêntico à tela</td>
+<td><strong><code>excel</code> ou <code>csv</code> com
+<code>applyFormatting = true</code></strong></td>
+<td>Materializa exatamente a formatação de
+<code>CollectionExportFieldPresentation</code> (<code>pt-BR</code>,
+<code>BRL</code>, <code>Sim</code>/<code>Não</code>).</td>
+</tr>
+<tr>
+<td>Abertura rápida em Excel brasileiro sem gerar <code>.xlsx</code>
+binário</td>
+<td><strong><code>csv</code> com <code>delimiter = ";"</code>,
+<code>includeBom = true</code>,
+<code>lineEnding = "crlf"</code></strong></td>
+<td>Arquivo leve com proteção contra <em>formula injection</em> e
+acentuação preservada.</td>
+</tr>
+<tr>
+<td>Integração entre sistemas ou reprocessamento automatizado</td>
+<td><strong><code>json</code> com
+<code>applyFormatting = false</code></strong></td>
+<td>Preserva valores normalizados crus
+(<code>BigDecimal.toPlainString()</code>, datas ISO) sem ambiguidade de
+separador.</td>
+</tr>
+<tr>
+<td>Extração acima do teto síncrono (<code>&gt; 10_000</code>
+linhas)</td>
+<td><strong><code>CollectionExportResult.deferred(...)</code>
+(<code>202 Accepted</code>)</strong></td>
+<td>Evita estourar memória ou timeout HTTP, delegando para job
+assíncrono governado.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">8. Lista de verificação para
+revisão</h2>
+<p>Antes de habilitar ou homologar exportação em um recurso:</p>
+<ol type="1">
+<li><code>supportsCollectionExport()</code> retorna <code>true</code>
+apenas quando há campos exportáveis governados e um
+<code>CollectionExportExecutor</code> ativo?</li>
+<li><code>getCollectionExportCapability()</code> anuncia somente
+formatos realmente suportados por um <code>CollectionExportEngine</code>
+registrado no host (ex.: <code>CSV</code>, <code>JSON</code>,
+<code>EXCEL</code>), além dos escopos, tetos por formato e flag
+<code>async</code>?</li>
+<li><code>maxExportRows(format)</code> define limites seguros no
+servidor e rejeita <code>maxRows</code> acima do teto com
+<code>400 Bad Request</code>?</li>
+<li>A consulta aplica <code>ResourceFilterAccessScope</code>,
+<code>ResourceSortRegistry</code> (<em>fail-closed</em>) e
+<code>AccessMode.EXPORT</code>?</li>
+<li>Campos sensíveis ou não exportáveis estão excluídos por
+<code>@DomainGovernance</code> /
+<code>governedExportFields()</code>?</li>
+<li>Campos desconhecidos ou proibidos no request falham com
+<code>400 Bad Request</code> (sem fallback silencioso)?</li>
+<li>Truncamento publica <code>X-Export-Truncated: true</code>,
+<code>X-Export-Max-Rows</code> e <code>X-Export-Warnings</code>, e a UI
+exibe o aviso ao operador?</li>
+<li>Testes HTTP cobrem sucesso (CSV/JSON/XLSX), truncamento/teto de
+linhas e rejeição de campo inválido?</li>
+</ol>
+<h3
+id="o-que-o-starter-já-garante-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o starter já garante automaticamente vs. o que depende de revisão
+humana</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Garantido automaticamente pelo starter</th>
+<th>Depende de revisão humana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Execução em <code>@Transactional(readOnly = true)</code>, aplicação
+de <code>ResourceFilterAccessScope</code> e
+<code>ResourceSortRegistry</code>, reconciliação estrita de
+<code>fields</code> em <code>DefaultCollectionExportExecutor</code>,
+reaplicação inviolável de <code>@DomainGovernance</code> em
+<code>governedExportFields()</code> (<code>final</code>), leitura
+<code>windowSize + 1</code> para detectar truncamento, proteção contra
+<em>formula injection</em> e preservação de precisão &gt; 15 dígitos em
+XLSX.</td>
+<td>Definir tetos realistas em <code>maxExportRows(format)</code>,
+restringir <code>getCollectionExportCapability()</code> aos engines
+efetivamente registrados, decidir quando desabilitar exportação
+(<code>supportsCollectionExport() = false</code>) ou usar job assíncrono
+(<code>202</code>), e marcar corretamente
+<code>exportable = false</code> nos campos sensíveis do DTO.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">9. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Allowlist (<code>governedExportFields</code>)</strong></td>
+<td>Lista fechada e autoritativa de campos permitidos para exportação
+após aplicação de <code>@DomainGovernance</code> e
+<code>ResourceGovernanceInterceptor</code></td>
+</tr>
+<tr>
+<td><strong><em>Formula injection</em></strong></td>
+<td>Vulnerabilidade de planilhas em que textos iniciados por
+<code>=</code>, <code>+</code>, <code>-</code> ou <code>@</code> são
+interpretados como fórmulas executáveis pelo Excel; neutralizada
+automaticamente com prefixo <code>'</code></td>
+</tr>
+<tr>
+<td><strong><code>typedCells</code></strong></td>
+<td>Modo do <code>ExcelCollectionExportEngine</code> (com
+<code>applyFormatting = false</code>) que grava números, datas e
+booleanos como tipos nativos do Excel em vez de texto formatado</td>
+</tr>
+<tr>
+<td><strong>Truncamento (<code>X-Export-Truncated</code>)</strong></td>
+<td>Sinalização de que havia mais linhas elegíveis do que o teto
+<code>maxExportRows(format)</code> do servidor, detectado lendo
+<code>windowSize + 1</code> registros</td>
+</tr>
+<tr>
+<td><strong><code>deferred</code>
+(<code>202 Accepted</code>)</strong></td>
+<td>Resposta assíncrona criada com
+<code>CollectionExportResult.deferred(...)</code> para delegar
+exportações extensas a um job com <code>jobId</code> e
+<code>downloadUrl</code></td>
+</tr>
+<tr>
+<td><strong>BOM / <code>sep=;</code></strong></td>
+<td>Marcador UTF-8 (<code>\uFEFF</code>) e diretiva opcional de
+separador que ajudam o Excel em português a abrir arquivos CSV com
+acentos e colunas corretas</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
 <li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
+de Disponibilidade (<em>Enterprise Availability</em>)</a></li>
 <li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
 <code>ResourceSortRegistry</code></a></li>
 <li><a

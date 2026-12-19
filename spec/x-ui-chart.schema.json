@@ -182,7 +182,7 @@
     },
     "kind": {
       "type": "string",
-      "enum": ["bar", "combo", "horizontal-bar", "line", "pie", "donut", "area", "stacked-bar", "stacked-area", "scatter", "funnel", "pyramid", "treemap", "gauge"]
+      "enum": ["bar", "combo", "horizontal-bar", "line", "pie", "donut", "area", "stacked-bar", "stacked-area", "scatter", "funnel", "pyramid", "treemap", "sunburst", "sankey", "chord", "gauge"]
     },
     "preset": {
       "type": "string",
@@ -268,7 +268,7 @@
       "minimum": 1
     },
     "legend": {
-      "$ref": "#/$defs/toggleableFeature"
+      "$ref": "#/$defs/legendFeature"
     },
     "labels": {
       "$ref": "#/$defs/toggleableFeature"
@@ -287,6 +287,24 @@
     },
     "events": {
       "$ref": "#/$defs/events"
+    },
+    "readingGuide": {
+      "$ref": "#/$defs/readingGuide"
+    },
+    "hierarchy": {
+      "type": "object"
+    },
+    "flow": {
+      "type": "object"
+    },
+    "sankey": {
+      "type": "object"
+    },
+    "chord": {
+      "type": "object"
+    },
+    "privacySuppressed": {
+      "type": "boolean"
     }
   },
   "$defs": {
@@ -350,7 +368,7 @@
         },
         "operation": {
           "type": "string",
-          "enum": ["group-by", "timeseries", "distribution"]
+          "enum": ["group-by", "timeseries", "distribution", "comparison", "hierarchy", "flow"]
         },
         "options": {
           "$ref": "#/$defs/sourceOptions"
@@ -390,7 +408,63 @@
         "limit": {
           "type": "integer",
           "minimum": 1
-        }
+        },
+        "hierarchyMode": {
+          "type": "string",
+          "enum": ["DIMENSIONS", "ADJACENCY"]
+        },
+        "flowMode": {
+          "type": "string",
+          "enum": ["PAIR", "STAGES"]
+        },
+        "idField": { "type": "string", "minLength": 1 },
+        "parentField": { "type": "string", "minLength": 1 },
+        "sourceField": { "type": "string", "minLength": 1 },
+        "targetField": { "type": "string", "minLength": 1 },
+        "stages": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "rootKey": { "type": "string", "minLength": 1 },
+        "maxDepth": { "type": "integer", "minimum": 1 },
+        "maxNodes": { "type": "integer", "minimum": 1 },
+        "allowCycles": { "type": "boolean" },
+        "excludeSelfLoops": { "type": "boolean" }
+      }
+    },
+    "readingGuide": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subjectKind": {
+          "type": "string",
+          "enum": ["indicator", "field", "surface"]
+        },
+        "title": { "$ref": "#/$defs/textValue" },
+        "tooltip": { "$ref": "#/$defs/textValue" },
+        "summary": { "$ref": "#/$defs/textValue" },
+        "formula": { "$ref": "#/$defs/textValue" },
+        "interpretation": { "$ref": "#/$defs/textValue" },
+        "targetBand": { "$ref": "#/$defs/textValue" },
+        "legalBasis": { "$ref": "#/$defs/textValue" },
+        "caveat": { "$ref": "#/$defs/textValue" },
+        "epistemicKind": {
+          "type": "string",
+          "enum": [
+            "DETERMINISTIC_LAW",
+            "CALIBRATED_PROBABILITY",
+            "STOCHASTIC_SIMULATION",
+            "CAUSAL_HYPOTHESIS",
+            "OPTIMIZATION_RESULT"
+          ]
+        },
+        "assistantPrompt": { "$ref": "#/$defs/textValue" },
+        "assistantTopicKey": { "type": "string", "minLength": 1 },
+        "resourcePath": { "type": ["string", "null"] },
+        "resourceKey": { "type": ["string", "null"] },
+        "surfaceId": { "type": ["string", "null"] },
+        "entityKey": { "type": ["string", "null"] }
       }
     },
     "refresh": {
@@ -444,7 +518,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["category", "series", "segment", "time", "value"]
+          "enum": ["category", "series", "segment", "time", "value", "hierarchy", "source", "target"]
         },
         "format": {
           "type": "string",
@@ -554,6 +628,27 @@
         },
         {
           "required": ["values"]
+        }
+      ]
+    },
+    "legendFeature": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "position": {
+              "type": "string",
+              "enum": ["top", "bottom", "left", "right"]
+            }
+          },
+          "required": ["enabled"]
         }
       ]
     },
