@@ -421,13 +421,14 @@
         "parentField": { "type": "string", "minLength": 1 },
         "sourceField": { "type": "string", "minLength": 1 },
         "targetField": { "type": "string", "minLength": 1 },
-        "stageFields": {
+        "stages": {
           "type": "array",
           "minItems": 2,
           "items": { "type": "string", "minLength": 1 }
         },
         "rootKey": { "type": "string", "minLength": 1 },
         "maxDepth": { "type": "integer", "minimum": 1 },
+        "maxNodes": { "type": "integer", "minimum": 1 },
         "allowCycles": { "type": "boolean" },
         "excludeSelfLoops": { "type": "boolean" }
       }
@@ -436,16 +437,34 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "title": { "$ref": "#/$defs/textValue" },
-        "summary": { "$ref": "#/$defs/textValue" },
-        "howToRead": { "$ref": "#/$defs/textValue" },
-        "businessDecision": { "$ref": "#/$defs/textValue" },
-        "caveats": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/textValue" }
+        "subjectKind": {
+          "type": "string",
+          "enum": ["indicator", "field", "surface"]
         },
-        "assistantPrompt": { "type": "string", "minLength": 1 },
-        "assistantTopicKey": { "type": "string", "minLength": 1 }
+        "title": { "$ref": "#/$defs/textValue" },
+        "tooltip": { "$ref": "#/$defs/textValue" },
+        "summary": { "$ref": "#/$defs/textValue" },
+        "formula": { "$ref": "#/$defs/textValue" },
+        "interpretation": { "$ref": "#/$defs/textValue" },
+        "targetBand": { "$ref": "#/$defs/textValue" },
+        "legalBasis": { "$ref": "#/$defs/textValue" },
+        "caveat": { "$ref": "#/$defs/textValue" },
+        "epistemicKind": {
+          "type": "string",
+          "enum": [
+            "DETERMINISTIC_LAW",
+            "CALIBRATED_PROBABILITY",
+            "STOCHASTIC_SIMULATION",
+            "CAUSAL_HYPOTHESIS",
+            "OPTIMIZATION_RESULT"
+          ]
+        },
+        "assistantPrompt": { "$ref": "#/$defs/textValue" },
+        "assistantTopicKey": { "type": "string", "minLength": 1 },
+        "resourcePath": { "type": ["string", "null"] },
+        "resourceKey": { "type": ["string", "null"] },
+        "surfaceId": { "type": ["string", "null"] },
+        "entityKey": { "type": ["string", "null"] }
       }
     },
     "refresh": {
@@ -499,7 +518,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["category", "series", "segment", "time", "value"]
+          "enum": ["category", "series", "segment", "time", "value", "hierarchy", "source", "target"]
         },
         "format": {
           "type": "string",

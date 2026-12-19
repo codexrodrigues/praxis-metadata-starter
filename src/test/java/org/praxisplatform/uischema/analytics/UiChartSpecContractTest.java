@@ -71,14 +71,20 @@ class UiChartSpecContractTest {
                       "hierarchyMode": "ADJACENCY",
                       "idField": "unitCode",
                       "parentField": "parentUnitCode",
-                      "maxDepth": 4
+                      "maxDepth": 6,
+                      "maxNodes": 500
                     }
                   },
-                  "dimensions": [{ "field": "unitCode", "role": "category" }],
+                  "dimensions": [{ "field": "unitCode", "role": "hierarchy" }],
                   "metrics": [{ "field": "occupiedSlots", "aggregation": "sum" }],
                   "readingGuide": {
+                    "subjectKind": "indicator",
                     "title": "Distribuição hierárquica",
-                    "summary": "Mostra ocupação por subárvore organizacional."
+                    "summary": "Mostra ocupação por subárvore organizacional.",
+                    "formula": "SUM(occupiedSlots) agregado por nó pai/filho.",
+                    "interpretation": "Clique em um anel para aplicar recorte hierárquico.",
+                    "caveat": "Aplica k-anonimato quando exigido pela governança.",
+                    "epistemicKind": "DETERMINISTIC_LAW"
                   },
                   "privacySuppressed": false
                 }
@@ -102,13 +108,54 @@ class UiChartSpecContractTest {
                     }
                   },
                   "dimensions": [
-                    { "field": "sourceUnit", "role": "category" },
-                    { "field": "targetUnit", "role": "category" }
+                    { "field": "sourceUnit", "role": "source" },
+                    { "field": "targetUnit", "role": "target" }
                   ],
                   "metrics": [{ "field": "quantity", "aggregation": "sum" }]
                 }
                 """);
         assertTrue(schema.validate(chord).isEmpty(), () -> "Chord errors: " + schema.validate(chord));
+
+        JsonNode stagesFlow = objectMapper.readTree("""
+                {
+                  "version": "0.1.0",
+                  "kind": "sankey",
+                  "source": {
+                    "kind": "praxis.stats",
+                    "resource": "/api/workforce/transfers",
+                    "operation": "flow",
+                    "options": {
+                      "flowMode": "STAGES",
+                      "stages": ["originDepartment", "roleCategory", "targetDepartment"]
+                    }
+                  },
+                  "dimensions": [{ "field": "originDepartment", "role": "source" }],
+                  "metrics": [{ "field": "quantity", "aggregation": "sum" }]
+                }
+                """);
+        assertTrue(schema.validate(stagesFlow).isEmpty(), () -> "Stages flow errors: " + schema.validate(stagesFlow));
+
+        JsonNode invalidLegacyGuideAndStageFields = objectMapper.readTree("""
+                {
+                  "version": "0.1.0",
+                  "kind": "sankey",
+                  "source": {
+                    "kind": "praxis.stats",
+                    "resource": "/api/workforce/transfers",
+                    "operation": "flow",
+                    "options": {
+                      "flowMode": "STAGES",
+                      "stageFields": ["a", "b"]
+                    }
+                  },
+                  "dimensions": [{ "field": "a", "role": "source" }],
+                  "metrics": [{ "field": "quantity", "aggregation": "sum" }],
+                  "readingGuide": {
+                    "howToRead": "legacy invented property"
+                  }
+                }
+                """);
+        assertFalse(schema.validate(invalidLegacyGuideAndStageFields).isEmpty());
     }
 
     private JsonSchema chartSchema() throws Exception {
