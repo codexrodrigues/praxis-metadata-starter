@@ -31,18 +31,18 @@ sequenceDiagram
     participant Engine as "JpaResourceBulkEngine"
     participant Store as "Kernel Durável (Propostas e Execuções)"
 
-    Client->>Ctrl: "1. POST /bulk/.../evaluation (seleção + mudanças ou parâmetros)"
-    Ctrl->>Engine: "Avaliação isolada (sem gravar entidades)"
-    Engine->>Store: "Retém proposta imutável (BulkProposal + preview)"
-    Ctrl-->>Client: "200 OK — RestApiResponse<BulkProposal> (proposalId + _links)"
+    Client->>Ctrl: 1. POST /bulk/.../evaluation (seleção + mudanças ou parâmetros)
+    Ctrl->>Engine: Avaliação isolada (sem gravar entidades)
+    Engine->>Store: Retém proposta imutável (BulkProposal + preview)
+    Ctrl-->>Client: 200 OK — RestApiResponse de BulkProposal (proposalId + _links)
 
-    Client->>Ctrl: "2. POST /bulk/... (proposalId + Idempotency-Key)"
-    Ctrl->>Engine: "Revalida política, ETag e plano retido"
-    Engine->>Store: "Reserva execução, muta item a item e grava recibos"
-    Ctrl-->>Client: "200 OK — RestApiResponse<BulkExecution> (executionId + _links)"
+    Client->>Ctrl: 2. POST /bulk/... (proposalId + Idempotency-Key)
+    Ctrl->>Engine: Revalida política, ETag e plano retido
+    Engine->>Store: Reserva execução, muta item a item e grava recibos
+    Ctrl-->>Client: 200 OK — RestApiResponse de BulkExecution (executionId + _links)
 
-    Client->>Ctrl: "3. GET /bulk/executions/{executionId}/results?size=50&after=..."
-    Ctrl-->>Client: "Página por cursor com recibo por item"
+    Client->>Ctrl: 3. GET /bulk/executions/{executionId}/results?size=50&after=...
+    Ctrl-->>Client: Página por cursor com recibo por item
 ```
 
 | Modo (`BulkMode`) | Quando usar | Rotas no controller | O que declara no DTO / Controller |

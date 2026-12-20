@@ -159,7 +159,7 @@ Para o recurso piloto escolhido:
 ## Validação mínima antes do merge do piloto
 
 - Suíte focal do host e gate JUnit nativo verdes;
-- Verificação dos endpoints de discovery (`CHECKLIST-VALIDACAO-IA.md`) e do [Checklist de Prontidão do Piloto](../technical/PILOT-READINESS-CHECKLIST.md);
+- Verificação dos endpoints de discovery ([Checklist de Validação — Código Gerado por IA](CHECKLIST-VALIDACAO-IA.md)) e do [Checklist de Prontidão do Piloto](../technical/PILOT-READINESS-CHECKLIST.md);
 - QA independente (funcional e visual na UI Angular);
 - Estratégia de rollback definida e testada;
 - Observabilidade mínima definida (`X-Correlation-ID`, logs estruturados e métricas HTTP).

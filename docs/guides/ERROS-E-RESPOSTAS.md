@@ -191,7 +191,7 @@ Entenda o papel de cada bloco do envelope de sucesso:
 
 ### 4.2 Envelope de falha e `CustomProblemDetail` (RFC 7807)
 
-Em respostas de erro, `RestApiResponse.failure(message, errors)` retorna `status: "failure"`, uma `message` resumida e a lista `errors` composta por objetos `CustomProblemDetail` (extensão de `org.springframework.http.ProblemDetail`, RFC 7807):
+Em respostas de erro, `RestApiResponse.failure(message, errors)` retorna `status: "failure"`, uma `message` resumida e a lista `errors` composta por objetos `CustomProblemDetail` (extensão de `org.springframework.http.ProblemDetail`, seguindo a [RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807) e sua sucessora retrocompatível [RFC 9457](https://datatracker.ietf.org/doc/html/rfc9457), que preserva integralmente `type`, `title`, `status`, `detail`, `instance` e membros de extensão planos):
 
 ```json
 {
