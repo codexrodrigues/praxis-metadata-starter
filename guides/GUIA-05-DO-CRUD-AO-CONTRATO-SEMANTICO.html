@@ -533,7 +533,13 @@ resultado e refresh)</td>
 <p>Todo recurso nasce sobre <code>AbstractResourceController</code> (ou
 <code>AbstractReadOnlyResourceController</code> e variantes) com
 <code>@ApiResource(value = ..., resourceKey = ...)</code> e
-<code>@ApiGroup(...)</code>. Essa camada define:</p>
+<code>@ApiGroup(...)</code>, apoiado na interface uniforme HTTP (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>),
+<strong><a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI
+3.0</a></strong>, <strong><a href="https://json-schema.org/">JSON
+Schema</a></strong> e no padrão <strong><a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO
+(Martin Fowler, PoEAA)</a></strong>. Essa camada define:</p>
 <ul>
 <li>rotas HTTP reais (<code>GET /{resource}/all</code>,
 <code>GET /{resource}/{id}</code>, <code>POST /{resource}/filter</code>,
@@ -543,12 +549,20 @@ resultado e refresh)</td>
 <li>DTOs separados por propósito (<code>ResponseDTO</code>,
 <code>CreateDTO</code>, <code>UpdateDTO</code>, <code>FilterDTO</code>)
 com <code>@Schema</code>, <code>@UISchema</code>,
-<code>@ResourceIdentity</code> e <code>@DomainGovernance</code>;</li>
+<code>@ResourceIdentity</code> e <code>@DomainGovernance</code>
+(protegendo a API contra <em>Mass Assignment</em> / BOPLA — <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 API3:2023</a>);</li>
 <li>schemas estruturais resolvidos exclusivamente via
 <code>GET /schemas/filtered?path={path}&amp;operation={method}&amp;schemaType={request|response}</code>;</li>
-<li>identidade estável (<code>resourceKey</code>) indexada em
-<code>/schemas/catalog</code> e <code>/schemas/domain</code>, além dos
-links HATEOAS e snapshots de <code>/capabilities</code>.</li>
+<li>identidade estável (<code>resourceKey</code>, separação entre
+identidade lógica e URL da <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986</a>)
+indexada em <code>/schemas/catalog</code> e
+<code>/schemas/domain</code>, além dos links <strong>HATEOAS</strong>
+(Nível 3 do <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a>) e snapshots de <code>/capabilities</code>.</li>
 </ul>
 <p>Nenhuma camada posterior (<code>@ResourceIntent</code>,
 <code>@UiSurface</code>, <code>@WorkflowAction</code> ou
@@ -560,10 +574,14 @@ canônicos.</p>
 id="camada-2-escrita-parcial-patch-com-resourceintent-e-uisurface">Camada
 2 — Escrita parcial (<code>PATCH</code>) com
 <code>@ResourceIntent</code> e <code>@UiSurface</code></h2>
-<p>Nem todo <code>PATCH</code> especializado representa um comando de
-workflow. Quando o usuário precisa editar apenas um subconjunto coerente
-de campos do mesmo recurso (como dados de contato/perfil de um
-colaborador ou dados bancários), a operação <strong>permanece no eixo
+<p>Nem todo <code>PATCH</code> (<a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789</a>,
+distinto da substituição completa via <code>PUT</code> na <a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-9.3.4">RFC
+9110 §9.3.4</a>) representa um comando de workflow. Quando o usuário
+precisa editar apenas um subconjunto coerente de campos do mesmo recurso
+(como dados de contato/perfil de um colaborador ou dados bancários, sem
+reenviar nem expor salário/status), a operação <strong>permanece no eixo
 <code>resource</code></strong>:</p>
 <pre class="mermaid"><code>flowchart TD
     patch[&quot;PATCH tipado real&quot;] --&gt; q1{&quot;Ainda é manutenção do mesmo recurso?&quot;}
@@ -591,10 +609,23 @@ boilerplate:</strong> em recursos versionados (<code>@Version</code> +
 <strong><code>executeVersionedItemPatch(...)</code></strong> herdado de
 <code>AbstractResourceQueryController</code> no controller junto com
 <strong><code>executeVersionedMutation(...)</code></strong> herdado de
-<code>AbstractBaseResourceService</code> no service. Ele valida o
-<code>If-Match</code>, aplica lock pessimista/otimista na transação,
-avalia availability e devolve o novo <code>ETag</code> forte
-automaticamente.</li>
+<code>AbstractBaseResourceService</code> no service. Seguindo os padrões
+<strong><a href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong>
+(<code>ETag</code>/<code>If-Match</code>/<code>412</code>), <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 §5.2.2.6</a></strong> (<code>Cache-Control: no-transform</code>),
+<strong><a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+§3</a></strong> (<code>428 Precondition Required</code>) e <strong><a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock (PoEAA)</a></strong>, ele valida o <code>If-Match</code>
+(concorrência otimista entre tela e servidor), adquire um lock curto
+<code>PESSIMISTIC_WRITE</code> durante os milissegundos da transação SQL
+de gravação, avalia availability e devolve o novo <code>ETag</code>
+forte automaticamente (veja o fluxo completo no <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice">Guia
+02 — Item 8</a>).</li>
 </ul>
 <h3 id="exemplo-compilável-dto-parcial-endpoint-patch-idprofile">Exemplo
 compilável: DTO parcial + endpoint <code>PATCH /{id}/profile</code></h3>
@@ -702,7 +733,13 @@ assinatura já tipada
 <hr />
 <h2 id="camada-3-uisurface-experiências-360-e-coleções-filhas">Camada 3
 — <code>@UiSurface</code>: experiências, 360° e coleções filhas</h2>
-<p><code>@UiSurface</code> não define payload; ela publica metadados
+<p><strong>Por que existe esta camada?</strong> Em aplicações sem
+<code>@UiSurface</code>, o backend publica rotas como
+<code>GET /{id}/hero-profile</code> ou
+<code>GET /{id}/dependents</code>, mas cada tela Angular ou agente de IA
+precisa descobrir no código qual rota serve para ficha 360°, tabela
+filha (<em>Master-Detail</em>), formulário parcial ou gráfico.
+<code>@UiSurface</code> não define payload; ela publica metadados
 semânticos em <code>/schemas/surfaces</code> apontando para uma operação
 HTTP real e para o <code>schemaId</code>/<code>schemaUrl</code>
 resolvido por <code>/schemas/filtered</code>:</p>
@@ -712,10 +749,10 @@ resolvido por <code>/schemas/filtered</code>:</p>
     participant Op as &quot;Operação real&quot;
     participant Schema as &quot;/schemas/filtered&quot;
 
-    UX-&gt;&gt;Catalog: &quot;Descobrir surfaces do recurso&quot;
-    Catalog--&gt;&gt;UX: &quot;Metadados semânticos da surface&quot;
-    UX-&gt;&gt;Schema: &quot;Resolver schema estrutural canônico&quot;
-    UX-&gt;&gt;Op: &quot;Executar a operação HTTP associada&quot;</code></pre>
+    UX-&gt;&gt;Catalog: Descobrir surfaces do recurso
+    Catalog--&gt;&gt;UX: Metadados semânticos da surface
+    UX-&gt;&gt;Schema: Resolver schema estrutural canônico
+    UX-&gt;&gt;Op: Executar a operação HTTP associada</code></pre>
 <h3 id="os-6-valores-canônicos-de-surfacekind-e-surfacescope">Os 6
 valores canônicos de <code>SurfaceKind</code> (e
 <code>SurfaceScope</code>)</h3>
@@ -891,10 +928,17 @@ não renderize affordances quebradas.</p>
 <hr />
 <h2 id="camada-4-workflowaction-comandos-explícitos-de-negócio">Camada 4
 — <code>@WorkflowAction</code>: comandos explícitos de negócio</h2>
-<p><code>@WorkflowAction</code> modela transições de estado, aprovações,
+<p>Seguindo o padrão de <strong>Task-Based UI / <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS</a></strong>,
+<code>@WorkflowAction</code> modela transições de estado, aprovações,
 homologações e atos coletivos que vão além da persistência cadastral
 comum (<code>approve</code>, <code>reject</code>, <code>resubmit</code>,
-<code>bulk-approve</code>).</p>
+<code>bulk-approve</code>) — exigindo estado elegível, confirmação
+explícita, proteção contra clique duplo (<strong><a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft <code>Idempotency-Key</code></a></strong>) e rastreabilidade
+(<code>X-Correlation-ID</code>, alinhado ao <a
+href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a>).</p>
 <pre class="mermaid"><code>flowchart TD
     op[&quot;POST ou PATCH em /actions/...&quot;] --&gt; q1{&quot;É manutenção cadastral do recurso?&quot;}
     q1 -- &quot;não&quot; --&gt; action[&quot;@WorkflowAction&quot;]
@@ -916,6 +960,18 @@ id="exemplo-compilável-comando-de-item-if-match-idempotency-key-e-comando-de-co
 compilável: comando de item (<code>If-Match</code> +
 <code>Idempotency-Key</code>) e comando de coleção
 (<code>SELECTION_MAP</code>)</h3>
+<blockquote>
+<p><strong>Como funcionam <code>If-Match</code> e
+<code>SELECTION_MAP</code> na prática?</strong> Em comandos sobre
+<strong>um único item</strong> (<code>scope = ActionScope.ITEM</code>),
+o cliente envia a versão esperada no header <code>If-Match</code>
+(conforme RFC 9110). Já em comandos sobre <strong>múltiplos itens
+selecionados</strong> (<code>scope = ActionScope.COLLECTION</code>), não
+há um único header por registro — por isso
+<code>ActionResourceVersionTransport.SELECTION_MAP</code> transporta um
+mapa <code>{ id -&gt; ETag }</code> no corpo JSON para validar
+simultaneamente a versão otimista de cada registro selecionado.</p>
+</blockquote>
 <div class="sourceCode" id="cb9"><pre
 class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/approve&quot;</span><span class="op">)</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
@@ -1021,7 +1077,9 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="
 <code>Idempotency-Key</code>:</strong> quando
 <code>idempotencyKey</code> é informado (não nulo/em branco),
 <code>AbstractResourceQueryController</code> delega a gravação e o
-replay durável para um bean
+<strong>replay idempotente</strong> (devolver o resultado já consolidado
+quando o cliente reenvia a mesma chave após queda de rede, sem
+reexecutar a transição de estado) para um bean
 <strong><code>ResourceCommandIdempotencyStore</code></strong>
 configurado no host (retornando <code>503 Service Unavailable</code> se
 o bean não existir). Em ações sem idempotência obrigatória, passe
@@ -1037,10 +1095,14 @@ quando o método retornar <code>ResponseEntity&lt;?&gt;</code> (ou use
 id="camada-5-capabilitysnapshot-capabilities-e-consumo-no-angular">Camada
 5 — <code>CapabilitySnapshot</code> (<code>/capabilities</code>) e
 consumo no Angular</h2>
-<p><code>GET /{resource}/capabilities</code> (coleção) e
-<code>GET /{resource}/{id}/capabilities</code> (item) agregam em uma
+<p>Materializando <strong>HATEOAS</strong> (Nível 3 do <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a>), <code>GET /{resource}/capabilities</code> (coleção)
+e <code>GET /{resource}/{id}/capabilities</code> (item) agregam em uma
 única resposta o que está estruturalmente suportado e contextualmente
-permitido para o estado e principal atuais, montados por
+permitido para o estado e principal atuais — evitando que o frontend ou
+agentes de IA precisem duplicar regras
+<code>if (status === ... &amp;&amp; hasRole(...))</code> —, montados por
 <code>DefaultCapabilityService</code>:</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant Client as &quot;Cliente&quot;
@@ -1049,11 +1111,11 @@ permitido para o estado e principal atuais, montados por
     participant Surfaces as &quot;SurfaceCatalogService&quot;
     participant Actions as &quot;ActionCatalogService&quot;
 
-    Client-&gt;&gt;Capability: &quot;GET /{resource}/{id}/capabilities&quot;
-    Capability-&gt;&gt;Ops: &quot;Resolver operações canônicas e availability&quot;
-    Capability-&gt;&gt;Surfaces: &quot;Resolver surfaces contextuais&quot;
-    Capability-&gt;&gt;Actions: &quot;Resolver actions contextuais&quot;
-    Capability--&gt;&gt;Client: &quot;CapabilitySnapshot agregado&quot;</code></pre>
+    Client-&gt;&gt;Capability: GET /{resource}/{id}/capabilities
+    Capability-&gt;&gt;Ops: Resolver operações canônicas e availability
+    Capability-&gt;&gt;Surfaces: Resolver surfaces contextuais
+    Capability-&gt;&gt;Actions: Resolver actions contextuais
+    Capability--&gt;&gt;Client: CapabilitySnapshot agregado</code></pre>
 <h3
 id="exemplo-real-do-json-publicado-por-get-resourceidcapabilities">Exemplo
 real do JSON publicado por
@@ -1574,12 +1636,18 @@ retorna 0 erros.</label></li>
 <hr />
 <h2 id="onde-isso-aparece-no-starter-e-referências">Onde isso aparece no
 starter e referências</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><strong>Decisão semântica (<code>resource</code> vs
 <code>surface</code> vs <code>action</code> vs
 <code>capability</code>):</strong> <a
 href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><strong>Recurso CRUD completo e concorrência otimista
+(<code>@Version</code> / <code>ETag</code>):</strong> <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — IA Backend:
+Recurso Semântico Metadata-Driven</a></li>
 <li><strong>Sobrescrita segura de endpoints herdados:</strong> <a
 href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no
@@ -1601,9 +1669,10 @@ Operações em Lote</a></li>
 href="COLLECTION-EXPORT.html">Exportação de Coleções</a></li>
 <li><strong>Conceitos e arquitetura:</strong> <a
 href="../concepts/semantic-resource-model.html">Modelo Semântico de
-Recursos</a>, <a href="../concepts/index.html">Hub de Conceitos
-Fundamentais</a> e <a href="../architecture-overview.html">Visão
-Arquitetural</a></li>
+Recursos</a>, <a
+href="../concepts/self-describing-apis.html">Self-describing APIs</a>,
+<a href="../concepts/index.html">Hub de Conceitos Fundamentais</a> e <a
+href="../architecture-overview.html">Visão Arquitetural</a></li>
 <li><strong>Classes canônicas no starter:</strong>
 <code>AnnotationDrivenSurfaceDefinitionRegistry</code>,
 <code>AnnotationDrivenActionDefinitionRegistry</code>,
@@ -1614,6 +1683,39 @@ Arquitetural</a></li>
 <code>filterRelatedChildResource</code>) e
 <code>AbstractBaseResourceService</code>
 (<code>executeVersionedMutation</code>)</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 —
+URI</a></li>
+<li><strong>HTTP, PATCH, Concorrência e Idempotência:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>, <code>If-Match</code>, <code>PUT</code>,
+<code>412</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 — HTTP Caching (<code>Cache-Control: no-transform</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 — HTTP
+<code>PATCH</code></a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code> HTTP Header</a> · <a
+href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a></li>
+<li><strong>Arquitetura e Segurança:</strong> <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a> · <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO —
+PoEAA</a> · <a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock — PoEAA</a> · <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

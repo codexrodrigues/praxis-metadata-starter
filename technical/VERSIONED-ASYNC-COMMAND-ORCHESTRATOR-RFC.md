@@ -69,8 +69,8 @@ Each enterprise host reimplements custom conditional JPQL `UPDATE`s, manual `REQ
 stateDiagram-v2
     [*] --> SUBMITTING: "Tx1 (single writable READ COMMITTED tx): If-Match CAS + fenceEpoch++ + clear old jobId"
     SUBMITTING --> SUCCEEDED: "Sync fast-path commits inside Tx1"
-    SUBMITTING --> RUNNING: "External submit ok -> Tx2a binds externalJobId & executionTtl"
-    SUBMITTING --> FAILED_DISPATCH: "External submit failed -> Tx2b compensation releases lock"
+    SUBMITTING --> RUNNING: "External submit ok → Tx2a binds externalJobId & executionTtl"
+    SUBMITTING --> FAILED_DISPATCH: "External submit failed → Tx2b compensation releases lock"
     SUBMITTING --> RECONCILIATION_REQUIRED: "claimLeaseTtl expired before Tx2a/Tx2b commit"
     RUNNING --> SUCCEEDED: "Tx3 fenced reconcile (epoch + jobId match)"
     RUNNING --> FAILED_DISPATCH: "External terminal failure"

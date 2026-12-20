@@ -40,30 +40,22 @@ Quando uma API Spring Boot não tem um contrato único de respostas e erros, tr�
 
 ### O que muda com o contrato unificado do `praxis-metadata-starter`
 
-No `praxis-metadata-starter`, **toda resposta da superfície canônica segue um único envelope previsível** (`RestApiResponse<T>`), e toda falha é traduzida pelo **`GlobalExceptionHandler`** para **`CustomProblemDetail`** (RFC 7807):
+No `praxis-metadata-starter`, **toda resposta da superfície canônica segue um único envelope previsível** (`RestApiResponse<T>`), e toda falha é traduzida pelo **`GlobalExceptionHandler`** para **`CustomProblemDetail`** — implementação tipada do padrão aberto **[RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807)** / **[RFC 9457 — Problem Details for HTTP APIs](https://datatracker.ietf.org/doc/html/rfc9457)** (o mesmo padrão nativo adotado pelo `ProblemDetail` do Spring Framework 6+):
 
-- No **sucesso**, o consumidor sabe exatamente onde ler os dados (`data`), quais campos têm restrição de visualização/mascaramento (`_fieldAccess`) e quais ações de navegação existem (`_links`).
-- Na **falha**, o runtime Angular (`@praxisui/dynamic-form`), o Cockpit e os agentes de IA leem `errors[].category`, `errors[].code` e `errors[].target` para destacar o campo exato, diferenciar validação de concorrência/permissão e exibir mensagens seguras ao usuário — enquanto o suporte correlaciona o incidente nos logs pelo `traceId`.
+- No **sucesso**, o consumidor sabe exatamente onde ler os dados (`data`), quais campos têm restrição de visualização/mascaramento (`_fieldAccess`) e quais ações de navegação **HATEOAS** ([Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)) existem (`_links`).
+- Na **falha**, o runtime Angular (`@praxisui/dynamic-form`), o Cockpit e os agentes de IA leem status HTTP canônico ([RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110) e [RFC 6585 — `428`](https://datatracker.ietf.org/doc/html/rfc6585#section-3)), `errors[].category`, `errors[].code` e `errors[].target` (incluindo violações do [Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/)) para destacar o campo exato, diferenciar validação de concorrência/permissão e evitar vazamento de SQL/stack traces ([OWASP API Security Top 10](https://owasp.org/API-Security/)) — enquanto o suporte correlaciona o incidente nos logs pelo `traceId` (alinhado ao [W3C Trace Context](https://www.w3.org/TR/trace-context/) e `X-Correlation-ID`).
 
 ### De onde a resposta sai e para onde vai
 
-```text
-Controller / Service / JPA / Rules Engine / Bulk / Intelligence
-   │
-   ├──(sucesso)──▶ RestApiResponse.success(data, links, fieldAccess)
-   │                  └── data + _fieldAccess (opcional) + _links + timestamp
-   │
-   └──(falha)────▶ Exceção (ResourceOperationFailureException, Bean Validation, JPA, Rules, ...)
-                      │
-                      ▼
-                   GlobalExceptionHandler (@RestControllerAdvice)
-                      ├── Deriva status HTTP + ErrorCategory + code + target
-                      ├── Sanitiza detalhes internos (SQL, stack trace, cause privada)
-                      └── Injeta traceId (headers HTTP → MDC)
-                      │
-                      ▼
-                   RestApiResponse.failure(message, List<CustomProblemDetail>)
-                      └── @praxisui/dynamic-form (marca campo target), Cockpit, IA e Logs
+```mermaid
+flowchart LR
+    SRC["Controller / Service / JPA / Rules / Bulk"] --> OK["Sucesso: RestApiResponse.success"]
+    OK --> OKP["data + _fieldAccess + _links (HATEOAS)"]
+    SRC --> ERR["Falha: Exceção (ResourceOperationFailure, Bean Validation, JPA, Rules...)"]
+    ERR --> GEH["GlobalExceptionHandler (@RestControllerAdvice)"]
+    GEH --> SAN["Deriva HTTP + ErrorCategory + code + target + Sanitiza SQL + Injeta traceId"]
+    SAN --> FAIL["RestApiResponse.failure (CustomProblemDetail / RFC 9457)"]
+    FAIL --> CONS["@praxisui/dynamic-form (marca target), Cockpit, IA e Logs"]
 ```
 
 Por isso a regra central deste guia é:
@@ -199,7 +191,7 @@ Entenda o papel de cada bloco do envelope de sucesso:
 
 ### 4.2 Envelope de falha e `CustomProblemDetail` (RFC 7807)
 
-Em respostas de erro, `RestApiResponse.failure(message, errors)` retorna `status: "failure"`, uma `message` resumida e a lista `errors` composta por objetos `CustomProblemDetail` (extensão de `org.springframework.http.ProblemDetail`, RFC 7807):
+Em respostas de erro, `RestApiResponse.failure(message, errors)` retorna `status: "failure"`, uma `message` resumida e a lista `errors` composta por objetos `CustomProblemDetail` (extensão de `org.springframework.http.ProblemDetail`, seguindo a [RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807) e sua sucessora retrocompatível [RFC 9457](https://datatracker.ietf.org/doc/html/rfc9457), que preserva integralmente `type`, `title`, `status`, `detail`, `instance` e membros de extensão planos):
 
 ```json
 {
@@ -416,9 +408,18 @@ Use esta lista ao revisar um PR que adicione validações, serviços de escrita 
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
+- [Guia 02 — Recurso Semântico Metadata-Driven e Concorrência Otimista](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
 - [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
 - [Adoção Corporativa de Disponibilidade (*Enterprise Availability*)](ENTERPRISE-AVAILABILITY-ADOPTION.md)
-- [Especificação: Lifecycle Governado de Operações em Lote](../spec/BULK-OPERATION-LIFECYCLE.md)
+- [Checklist de Validação — Código Gerado por IA](CHECKLIST-VALIDACAO-IA.md)
+- [Especificação: Lifecycle Governado de Operações em Lote](../spec/BULK-OPERATION-LIFECYCLE.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Erros e Semântica HTTP:** [RFC 9457 — Problem Details for HTTP APIs](https://datatracker.ietf.org/doc/html/rfc9457) (sucessor da [RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807)) · [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 6585 — `428 Precondition Required`](https://datatracker.ietf.org/doc/html/rfc6585#section-3)
+- **Validação, Hipermídia, Rastreabilidade e Segurança:** [Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/) · [Richardson Maturity Model / HATEOAS](https://martinfowler.com/articles/richardsonMaturityModel.html) · [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OWASP API Security Top 10](https://owasp.org/API-Security/)

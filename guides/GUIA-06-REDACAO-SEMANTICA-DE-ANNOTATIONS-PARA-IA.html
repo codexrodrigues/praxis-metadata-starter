@@ -493,8 +493,18 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="
 <code>UNIDADE_SAUDE</code> e sabe qual filtro prova uma ausência.
 Nenhuma linha de lógica mudou. Só o texto.</p>
 <h3 id="onde-o-seu-texto-vai-parar">Onde o seu texto vai parar</h3>
-<p>O texto que você escreve em uma annotation não fica só no Swagger.
-Ele é lido em pelo menos cinco lugares:</p>
+<p>O texto que você escreve em uma annotation não fica só no Swagger — e
+tampouco alimenta um formato proprietário da Praxis. Ele preenche
+diretamente os campos oficiais da <strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a></strong> (<code>Operation Object</code>,
+<code>Schema Object</code> e extensões <code>x-*</code>) e do <strong><a
+href="https://json-schema.org/">JSON Schema</a></strong>
+(<code>title</code>, <code>description</code>, <code>examples</code>),
+além de sustentar a seleção de ferramentas e o <em>grounding</em> em
+agentes compatíveis com <strong><a
+href="https://modelcontextprotocol.io/">Model Context Protocol
+(MCP)</a></strong>. Ele é lido em pelo menos cinco lugares:</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -540,6 +550,13 @@ semântica</td>
 </tr>
 </tbody>
 </table>
+<pre class="mermaid"><code>flowchart LR
+    A[&quot;Annotations Java (@Operation, @Schema, @UISchema, @UiSurface, @WorkflowAction, @DomainGovernance)&quot;] --&gt; B[&quot;OpenAPI 3.0 + Extensões x-ui / x-domain-governance&quot;]
+    B --&gt; C[&quot;Superfícies Praxis (/schemas/filtered, /catalog, /surfaces, /actions, /domain, /capabilities)&quot;]
+    C --&gt; D[&quot;Frontend Angular (@praxisui/*)&quot;]
+    C --&gt; E[&quot;Praxis Cockpit (/praxis/cockpit)&quot;]
+    C --&gt; F[&quot;Busca Semântica / RAG&quot;]
+    C --&gt; G[&quot;Agentes de IA e LLMs (MCP)&quot;]</code></pre>
 <p>Por isso a regra central deste guia é:</p>
 <blockquote>
 <p><strong>Texto semântico é contrato de produto.</strong></p>
@@ -600,42 +617,42 @@ recurso completo</h2>
 pagamento, o mesmo dos outros guias, para mostrar todas as annotations
 de um recurso sendo escritas juntas.</p>
 <h3 id="antes">Antes</h3>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FOLHAS_PAGAMENTO</span><span class="op">,</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.folhas-pagamento&quot;</span><span class="op">,</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Folhas&quot;</span><span class="op">,</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Recurso de folhas.&quot;</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span><span class="kw">...</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/agenda-pagamento&quot;</span><span class="op">)</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>summary <span class="op">=</span> <span class="st">&quot;Atualizar dados&quot;</span><span class="op">)</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;form2&quot;</span><span class="op">,</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Editar&quot;</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;</span> <span class="fu">reagendar</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/aprovar-eventos&quot;</span><span class="op">)</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>summary <span class="op">=</span> <span class="st">&quot;Executar action&quot;</span><span class="op">)</span></span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;action1&quot;</span><span class="op">,</span></span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Aprovar&quot;</span><span class="op">,</span></span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>            successMessage <span class="op">=</span> <span class="st">&quot;Folha fechada, contabilizada e enviada ao banco.&quot;</span></span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>AprovacaoEventosResponseDTO<span class="op">&gt;</span> <span class="fu">aprovarEventos</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb10"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;DTO de folha.&quot;</span><span class="op">)</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoResponseDTO <span class="op">{</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de pagamento.&quot;</span><span class="op">)</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataPagamento<span class="op">;</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FOLHAS_PAGAMENTO</span><span class="op">,</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.folhas-pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Folhas&quot;</span><span class="op">,</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Recurso de folhas.&quot;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span><span class="kw">...</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/agenda-pagamento&quot;</span><span class="op">)</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>summary <span class="op">=</span> <span class="st">&quot;Atualizar dados&quot;</span><span class="op">)</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;form2&quot;</span><span class="op">,</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Editar&quot;</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;</span> <span class="fu">reagendar</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/aprovar-eventos&quot;</span><span class="op">)</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span>summary <span class="op">=</span> <span class="st">&quot;Executar action&quot;</span><span class="op">)</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;action1&quot;</span><span class="op">,</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Aprovar&quot;</span><span class="op">,</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>            successMessage <span class="op">=</span> <span class="st">&quot;Folha fechada, contabilizada e enviada ao banco.&quot;</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>AprovacaoEventosResponseDTO<span class="op">&gt;</span> <span class="fu">aprovarEventos</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;DTO de folha.&quot;</span><span class="op">)</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoResponseDTO <span class="op">{</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de pagamento.&quot;</span><span class="op">)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataPagamento<span class="op">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>O que está errado, ponto a ponto:</p>
 <table>
 <colgroup>
@@ -685,51 +702,51 @@ próprio</td>
 </tbody>
 </table>
 <h3 id="depois">Depois</h3>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FOLHAS_PAGAMENTO</span><span class="op">,</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.folhas-pagamento&quot;</span><span class="op">,</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Folhas de pagamento&quot;</span><span class="op">,</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Folhas mensais por funcionário, com valores consolidados, descontos e data de pagamento.&quot;</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span><span class="kw">...</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/agenda-pagamento&quot;</span><span class="op">)</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Reagendar a data de pagamento de uma folha&quot;</span><span class="op">,</span></span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Altera a data operacional de pagamento de uma folha ainda não paga para alinhamento com tesouraria e fechamento financeiro.&quot;</span></span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span><span class="op">,</span></span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Reagendar pagamento&quot;</span><span class="op">,</span></span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Permite ajustar a data operacional de pagamento da folha para alinhamento com tesouraria, fechamento financeiro e comunicação interna.&quot;</span><span class="op">,</span></span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>            intent <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;</span> <span class="fu">reagendar</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/aprovar-eventos&quot;</span><span class="op">)</span></span>
-<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
-<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Aprovar eventos pendentes de folha em lote&quot;</span><span class="op">,</span></span>
-<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Aprova os eventos de folha selecionados e retorna totais e resultado por item para fechamento de competência e tratamento de falhas parciais.&quot;</span></span>
-<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;aprovar-eventos&quot;</span><span class="op">,</span></span>
-<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Aprovar eventos pendentes&quot;</span><span class="op">,</span></span>
-<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Executa a transição de aprovação para eventos de folha selecionados, retornando totais e resultado por item para apoiar fechamento de competência, conferência financeira e tratamento de falhas parciais.&quot;</span><span class="op">,</span></span>
-<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
-<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>            successMessage <span class="op">=</span> <span class="st">&quot;Eventos pendentes aprovados com sucesso.&quot;</span></span>
-<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>AprovacaoEventosResponseDTO<span class="op">&gt;</span> <span class="fu">aprovarEventos</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
-<span id="cb11-37"><a href="#cb11-37" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb12"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Folha mensal de um funcionário: competência, valores consolidados, descontos, salário líquido e data de pagamento.&quot;</span><span class="op">)</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoResponseDTO <span class="op">{</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data em que o pagamento da folha está programado ou foi efetuado; referência para conciliação com tesouraria.&quot;</span><span class="op">)</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataPagamento<span class="op">;</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FOLHAS_PAGAMENTO</span><span class="op">,</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.folhas-pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Folhas de pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Folhas mensais por funcionário, com valores consolidados, descontos e data de pagamento.&quot;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span><span class="kw">...</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/agenda-pagamento&quot;</span><span class="op">)</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Reagendar a data de pagamento de uma folha&quot;</span><span class="op">,</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Altera a data operacional de pagamento de uma folha ainda não paga para alinhamento com tesouraria e fechamento financeiro.&quot;</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>            kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Reagendar pagamento&quot;</span><span class="op">,</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Permite ajustar a data operacional de pagamento da folha para alinhamento com tesouraria, fechamento financeiro e comunicação interna.&quot;</span><span class="op">,</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>            intent <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;</span> <span class="fu">reagendar</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/aprovar-eventos&quot;</span><span class="op">)</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>            summary <span class="op">=</span> <span class="st">&quot;Aprovar eventos pendentes de folha em lote&quot;</span><span class="op">,</span></span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Aprova os eventos de folha selecionados e retorna totais e resultado por item para fechamento de competência e tratamento de falhas parciais.&quot;</span></span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;aprovar-eventos&quot;</span><span class="op">,</span></span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Aprovar eventos pendentes&quot;</span><span class="op">,</span></span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Executa a transição de aprovação para eventos de folha selecionados, retornando totais e resultado por item para apoiar fechamento de competência, conferência financeira e tratamento de falhas parciais.&quot;</span><span class="op">,</span></span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>            scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>            successMessage <span class="op">=</span> <span class="st">&quot;Eventos pendentes aprovados com sucesso.&quot;</span></span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>AprovacaoEventosResponseDTO<span class="op">&gt;</span> <span class="fu">aprovarEventos</span><span class="op">(</span><span class="kw">...</span><span class="op">)</span> <span class="op">{</span> <span class="kw">...</span> <span class="op">}</span></span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Folha mensal de um funcionário: competência, valores consolidados, descontos, salário líquido e data de pagamento.&quot;</span><span class="op">)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> FolhaPagamentoResponseDTO <span class="op">{</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data em que o pagamento da folha está programado ou foi efetuado; referência para conciliação com tesouraria.&quot;</span><span class="op">)</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> LocalDate dataPagamento<span class="op">;</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>O que cada mudança resolve:</p>
 <ul>
 <li><strong><code>@ApiResource.description</code></strong> agora diz o
@@ -756,25 +773,27 @@ por isso que a Regra 1 vem primeiro.</p>
 <p>Antes de redigir as annotations do recurso, confira se o
 <code>resourceKey</code> representa a semântica canônica do recurso, e
 não apenas a URL.</p>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FUNCIONARIOS</span><span class="op">,</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.funcionarios&quot;</span><span class="op">,</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Funcionários&quot;</span><span class="op">,</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Pessoas contratadas, seus vínculos e dados funcionais governados pelo domínio de RH.&quot;</span><span class="op">,</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span><span class="op">,</span></span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Pessoas e RH&quot;</span><span class="op">,</span></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Contexto de pessoas, vínculos, folha e operação de RH.&quot;</span><span class="op">,</span></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;diversity_3&quot;</span><span class="op">,</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;people&quot;</span></span>
-<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">FUNCIONARIOS</span><span class="op">,</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>        resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.funcionarios&quot;</span><span class="op">,</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Funcionários&quot;</span><span class="op">,</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Pessoas contratadas, seus vínculos e dados funcionais governados pelo domínio de RH.&quot;</span><span class="op">,</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>        value <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span><span class="op">,</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Pessoas e RH&quot;</span><span class="op">,</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Contexto de pessoas, vínculos, folha e operação de RH.&quot;</span><span class="op">,</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;diversity_3&quot;</span><span class="op">,</span></span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>        visualTone <span class="op">=</span> <span class="st">&quot;people&quot;</span></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
 <p>O path do recurso pode mudar por roteamento, versão operacional ou
 reorganização. O <code>resourceKey</code> só deve mudar quando a
-identidade semântica do recurso mudar.</p>
+identidade semântica do recurso mudar (mesma separação clássica entre
+identidade lógica estável e URL de transporte descrita na <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986</a>).</p>
 <p>Isso importa porque <code>@ResourceIntent</code>,
 <code>@UiSurface</code>, <code>@WorkflowAction</code>,
 <code>/schemas/surfaces</code>, <code>/schemas/actions</code> e
@@ -791,9 +810,12 @@ polua a busca semântica com negações fora de escopo</h3>
 <pre class="text"><code>Atualiza contato sem alterar salário, cargo, departamento, lotação ou vínculo.</code></pre>
 <p>Mesmo sendo uma negação, a descrição adiciona <code>salário</code>,
 <code>cargo</code>, <code>departamento</code>, <code>lotação</code> e
-<code>vínculo</code> ao contexto semântico da operação. Um LLM ou
-buscador vetorial pode recuperar essa operação para pedidos que não
-dizem respeito a ela.</p>
+<code>vínculo</code> ao contexto semântico da operação. Modelos de
+<em>embeddings</em> e busca vetorial (<strong>RAG</strong> —
+<em>Retrieval-Augmented Generation</em>) aproximam trechos pelos termos
+presentes: mencionar <code>salário</code> em uma frase negativa aproxima
+o vetor dessa operação a perguntas sobre remuneração, fazendo um LLM ou
+buscador recuperá-la para pedidos que não dizem respeito a ela.</p>
 <p>Prefira:</p>
 <pre class="text"><code>Atualiza dados de contato e apresentação do colaborador para manter canais de
 comunicação, identificação visual e informações cadastrais de perfil.</code></pre>
@@ -836,8 +858,11 @@ href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 04</a>.</p>
 <h3 id="escreva-em-linguagem-de-domínio">4.5 Escreva em linguagem de
 domínio</h3>
-<p>Nos textos publicados, evite termos internos quando houver termo de
-negócio:</p>
+<p>Seguindo o princípio de <strong>Linguagem Ubíqua (<em>Ubiquitous
+Language</em>)</strong> do <em>Domain-Driven Design</em> (<a
+href="https://martinfowler.com/bliki/UbiquitousLanguage.html">Martin
+Fowler — Ubiquitous Language</a>), evite termos técnicos internos nos
+textos publicados quando houver termo de negócio:</p>
 <table>
 <thead>
 <tr>
@@ -874,11 +899,28 @@ negócio:</p>
 </table>
 <p>Use termos técnicos apenas quando fizerem parte do contrato público
 ou quando a precisão técnica for necessária.</p>
-<h3 id="escreva-em-português-correto-com-acentos">4.6 Escreva em
-português correto, com acentos</h3>
+<h3 id="escreva-em-português-correto-com-acentos-e-sentence-case">4.6
+Escreva em português correto, com acentos e <em>Sentence case</em></h3>
 <p><code>title</code>, <code>summary</code>, <code>description</code>,
-<code>label</code>, <code>helpText</code> e <code>successMessage</code>
-são textos de produto. Escreva-os em PT-BR, com acentos e cedilha.</p>
+<code>label</code>, <code>group</code>, <code>helpText</code> e
+<code>successMessage</code> são textos de produto. Escreva-os em PT-BR,
+com acentos e cedilha, e adote <strong>Sentence case</strong>
+(capitalização de frase: apenas a primeira palavra, nomes próprios e
+siglas levam inicial maiúscula).</p>
+<ul>
+<li>Prefira <code>"Salário base"</code>,
+<code>"Data de admissão"</code>, <code>"Vínculo e remuneração"</code>,
+<code>"Folhas de pagamento"</code>,
+<code>"Aprovar eventos pendentes"</code>.</li>
+<li>Evite <em>Title Case</em> em estilo inglês
+(<code>"Salário Base"</code>, <code>"Data de Admissão"</code>,
+<code>"Vínculo e Remuneração"</code>) e evite frases inteiras em
+<code>CAIXA ALTA</code> (preserve siglas como <code>CPF</code>,
+<code>CNPJ</code>, <code>ID</code>, <code>URL</code>, <code>RH</code>,
+<code>LGPD</code> e nomes próprios oficiais).</li>
+<li>Prefira a conjunção <code>e</code> no lugar de <code>&amp;</code> em
+títulos e grupos em português.</li>
+</ul>
 <p>A falta de acento não é só estética. “Não e salário” não significa
 “não é salário”, e uma busca por “situação” pode não encontrar
 “situacao”.</p>
@@ -1069,18 +1111,18 @@ iguais em todos os recursos.</p>
 <p>Para dar texto próprio a uma operação herdada, sobrescreva o método
 no controller, declare o <code>@Operation</code> e delegue para a
 classe-base:</p>
-<div class="sourceCode" id="cb21"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span></span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="at">@Operation</span><span class="op">(</span></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;criarFolhaPagamento&quot;</span><span class="op">,</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Registrar folha de pagamento de um funcionário&quot;</span><span class="op">,</span></span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Cria a folha mensal de um funcionário com competência, valores consolidados e data de pagamento programada.&quot;</span></span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">create</span><span class="op">(</span></span>
-<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> CreateFolhaPagamentoDTO input<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">create</span><span class="op">(</span>input<span class="op">);</span></span>
-<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;criarFolhaPagamento&quot;</span><span class="op">,</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Registrar folha de pagamento de um funcionário&quot;</span><span class="op">,</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Cria a folha mensal de um funcionário com competência, valores consolidados e data de pagamento programada.&quot;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>FolhaPagamentoResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">create</span><span class="op">(</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> CreateFolhaPagamentoDTO input<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">create</span><span class="op">(</span>input<span class="op">);</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Está decidido corrigir os textos genéricos na própria classe-base do
 starter. Enquanto isso não for entregue, a sobrescrita é o caminho —
 para a matriz completa de quais métodos sobrescrever (Níveis 1, 2 e 3),
@@ -1098,15 +1140,15 @@ recurso, com DTO próprio e semântica própria.</p>
 <h4 id="id"><code>id</code></h4>
 <p>Estável, curto e semanticamente local ao recurso.</p>
 <p>Bom:</p>
-<div class="sourceCode" id="cb22"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;preferencias-contato&quot;</span></span></code></pre></div>
-<p>Ruim:</p>
 <div class="sourceCode" id="cb23"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;patch1&quot;</span></span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;custom-update&quot;</span></span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;form-perfil-v2&quot;</span></span></code></pre></div>
+class="sourceCode java"><code class="sourceCode java"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;preferencias-contato&quot;</span></span></code></pre></div>
+<p>Ruim:</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;patch1&quot;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;custom-update&quot;</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;form-perfil-v2&quot;</span></span></code></pre></div>
 <p>Os ruins expressam ordem de criação, tecnologia ou versão visual.
 Nenhum deles diz o que a operação mantém.</p>
 <h4 id="title"><code>title</code></h4>
@@ -1139,16 +1181,16 @@ schema canônicos.</p>
 <h4 id="id-1"><code>id</code></h4>
 <p>Identificador estável da experiência dentro do recurso.</p>
 <p>Bom:</p>
-<div class="sourceCode" id="cb27"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;historico-folha&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;historico-folha&quot;</span></span></code></pre></div>
 <p>Evite ids que expressem tecnologia, layout temporário ou versão
 visual:</p>
-<div class="sourceCode" id="cb28"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;modal1&quot;</span></span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;nova-tela&quot;</span></span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;cartao-perfil-v2&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;modal1&quot;</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;nova-tela&quot;</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;cartao-perfil-v2&quot;</span></span></code></pre></div>
 <p>O starter deriva surfaces automáticas com os ids reservados
 <code>list</code>, <code>detail</code>, <code>create</code> e
 <code>edit</code> para os controllers da hierarquia metadata-driven. Ao
@@ -1233,19 +1275,19 @@ tesouraria, fechamento financeiro e comunicação interna.</code></pre>
 o subtítulo da tela não sabe o que é uma “surface parcial”.</p>
 <h4 id="intent-recomendado"><code>intent</code> (recomendado)</h4>
 <p>Rótulo semântico estável para descoberta por assistentes.</p>
-<div class="sourceCode" id="cb32"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
-<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;historico-folha&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;perfil&quot;</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;agenda-pagamento&quot;</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>intent <span class="op">=</span> <span class="st">&quot;historico-folha&quot;</span></span></code></pre></div>
 <p>Não use frases longas, labels de UI ou nomes acoplados ao
 frontend.</p>
 <h4 id="tags-recomendado"><code>tags</code> (recomendado)</h4>
 <p>Tags ajudam agrupamento e descoberta, sem virar um amontoado de
 palavras-chave.</p>
-<div class="sourceCode" id="cb33"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;perfil&quot;</span><span class="op">,</span> <span class="st">&quot;contato&quot;</span><span class="op">}</span></span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;folha&quot;</span><span class="op">,</span> <span class="st">&quot;agenda&quot;</span><span class="op">}</span></span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;analitico&quot;</span><span class="op">,</span> <span class="st">&quot;projecao-leitura&quot;</span><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;perfil&quot;</span><span class="op">,</span> <span class="st">&quot;contato&quot;</span><span class="op">}</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;folha&quot;</span><span class="op">,</span> <span class="st">&quot;agenda&quot;</span><span class="op">}</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>tags <span class="op">=</span> <span class="op">{</span><span class="st">&quot;analitico&quot;</span><span class="op">,</span> <span class="st">&quot;projecao-leitura&quot;</span><span class="op">}</span></span></code></pre></div>
 <p>Evite adicionar tags de assuntos que a operação apenas nega ou
 tangencia.</p>
 <h4 id="legalpurpose-e-legalbasisref"><code>legalPurpose</code> e
@@ -1285,11 +1327,11 @@ em revisão na plataforma. Até a definição, siga o exemplo acima.</p>
 <p>Use para comandos explícitos de negócio.</p>
 <h4 id="id-2"><code>id</code></h4>
 <p>Verbo estável de comando:</p>
-<div class="sourceCode" id="cb34"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;aprovar&quot;</span></span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;rejeitar&quot;</span></span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;reenviar&quot;</span></span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;aprovar-em-lote&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;aprovar&quot;</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;rejeitar&quot;</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;reenviar&quot;</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>id <span class="op">=</span> <span class="st">&quot;aprovar-em-lote&quot;</span></span></code></pre></div>
 <h4 id="title-2"><code>title</code></h4>
 <p>Verbo humano claro:</p>
 <pre class="text"><code>Aprovar
@@ -1336,7 +1378,11 @@ regras da surface.</li>
 mal modelados.</p>
 <h3 id="schema"><code>@Schema</code></h3>
 <p>Use <code>@Schema.description</code> em DTOs como documentação de
-domínio do contrato público.</p>
+domínio do contrato público (ele materializa diretamente a propriedade
+padrão <code>description</code> do <strong><a
+href="https://json-schema.org/">JSON Schema</a></strong> / <strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI
+3.0</a></strong>).</p>
 <h4 id="campo">Campo</h4>
 <p>Cada campo deve explicar:</p>
 <ol type="1">
@@ -1347,12 +1393,12 @@ domínio do contrato público.</p>
 <li>Sensibilidade, quando aplicável.</li>
 </ol>
 <p>Exemplo:</p>
-<div class="sourceCode" id="cb40"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.&quot;</span><span class="op">)</span></span>
-<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
-<p>Evite:</p>
 <div class="sourceCode" id="cb41"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de admissão.&quot;</span><span class="op">)</span></span></code></pre></div>
+class="sourceCode java"><code class="sourceCode java"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.&quot;</span><span class="op">)</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
+<p>Evite:</p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de admissão.&quot;</span><span class="op">)</span></span></code></pre></div>
 <p>A versão ruim só repete o nome do campo. Quem já leu
 <code>dataAdmissao</code> não aprendeu nada.</p>
 <h4 id="dto">DTO</h4>
@@ -1396,15 +1442,20 @@ uso.</li>
 <p>Não use <code>@UISchema(label)</code> como fonte automática para
 <code>@Schema.description</code>. Label é rótulo; description é
 semântica.</p>
-<div class="sourceCode" id="cb47"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.&quot;</span><span class="op">)</span></span>
-<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Admissão&quot;</span><span class="op">,</span> helpText <span class="op">=</span> <span class="st">&quot;Data do primeiro dia de trabalho.&quot;</span><span class="op">)</span></span>
-<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data de início do vínculo empregatício; ancora requisitos de experiência, férias e históricos de folha.&quot;</span><span class="op">)</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Admissão&quot;</span><span class="op">,</span> helpText <span class="op">=</span> <span class="st">&quot;Data do primeiro dia de trabalho.&quot;</span><span class="op">)</span></span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> LocalDate dataAdmissao<span class="op">;</span></span></code></pre></div>
 <h3 id="governança-de-domínio-e-dados-sensíveis">Governança de domínio e
 dados sensíveis</h3>
 <p>Quando o host usar annotations de governança
 (<code>@DomainGovernance</code>, <code>@DomainLineage</code>,
-<code>@AiUsagePolicy</code>), o texto deve ser ainda mais preciso.</p>
+<code>@AiUsagePolicy</code>), o texto deve ser ainda mais preciso (veja
+a arquitetura completa em <a
+href="../concepts/domain-governance-lineage-and-authz.html">Governança
+de Domínio, Linhagem e Autorização</a>, alinhada à conformidade com a
+LGPD — Lei nº 13.709/2018 — e à transparência da LAI — Lei nº
+12.527/2011).</p>
 <p>Em <code>@DomainGovernance</code>:</p>
 <ul>
 <li>Prefira <code>preset = DomainGovernancePreset.*</code> combinado com
@@ -1437,16 +1488,16 @@ DTO é mais fraca que a da origem.</p>
 pode declarar as suas, porque <code>@DomainGovernance</code> aceita
 <code>ElementType.ANNOTATION_TYPE</code> e o starter resolve annotations
 compostas:</p>
-<div class="sourceCode" id="cb48"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
-<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">FIELD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">RECORD_COMPONENT</span><span class="op">})</span></span>
-<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a><span class="at">@DomainGovernance</span><span class="op">(</span></span>
-<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>        preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">LGPD_PERSONAL_ID</span><span class="op">,</span></span>
-<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>        reason <span class="op">=</span> <span class="st">&quot;Documento civil protegido pela LGPD.&quot;</span></span>
-<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;CPF&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">CPF_CNPJ</span><span class="op">)</span></span>
-<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> CpfMetadata <span class="op">{</span></span>
-<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb49"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Retention</span><span class="op">(</span><span class="bu">RetentionPolicy</span><span class="op">.</span><span class="fu">RUNTIME</span><span class="op">)</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Target</span><span class="op">({</span><span class="bu">ElementType</span><span class="op">.</span><span class="fu">FIELD</span><span class="op">,</span> <span class="bu">ElementType</span><span class="op">.</span><span class="fu">RECORD_COMPONENT</span><span class="op">})</span></span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a><span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a>        preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">LGPD_PERSONAL_ID</span><span class="op">,</span></span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a>        reason <span class="op">=</span> <span class="st">&quot;Documento civil protegido pela LGPD.&quot;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;CPF&quot;</span><span class="op">,</span> preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">CPF_CNPJ</span><span class="op">)</span></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="at">@interface</span> CpfMetadata <span class="op">{</span></span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Depois disso, o campo usa <code>@CpfMetadata</code> e mantém o
 próprio <code>@Schema(description = ...)</code>.</p>
 <h4 id="o-que-escrever-em-reason-e-na-descrição">O que escrever em
@@ -1514,10 +1565,12 @@ de actions e surfaces.</p>
 <h3 id="operationid-tags-e-exemplos-openapi"><code>operationId</code>,
 tags e exemplos OpenAPI</h3>
 <ul>
-<li><strong><code>operationId</code>:</strong> mantenha estável e único
-dentro do grupo. Ferramentas, clientes gerados e ligações entre
-catálogos usam essa identidade. Renomear sem necessidade quebra
-referências.</li>
+<li><strong><code>operationId</code>:</strong> pela <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a>, o <code>operationId</code> é o identificador único da operação
+no documento; mantenha-o estável e único dentro do grupo. Ferramentas
+MCP, clientes gerados, determinações reativas e ligações entre catálogos
+usam essa identidade — renomear sem necessidade quebra referências.</li>
 <li><strong><code>tags</code>:</strong> use como eixo de agrupamento no
 OpenAPI e no <code>/schemas/catalog</code>. Evite tags decorativas,
 duplicadas ou genéricas demais.</li>
@@ -1617,6 +1670,13 @@ substitutos de <code>/schemas/filtered</code>.</li>
 primeiro o schema real em <code>/schemas/filtered</code> e a operação
 OpenAPI.</p>
 <h3 id="o-caminho-do-texto">O caminho do texto</h3>
+<pre class="mermaid"><code>flowchart LR
+    A[&quot;Springdoc (OpenAPI 3.0 por grupo)&quot;] --&gt; B[&quot;OpenApiDocumentService&quot;]
+    B --&gt; C[&quot;CanonicalOperationResolver + SchemaReferenceResolver&quot;]
+    C --&gt; D[&quot;/schemas/filtered e /schemas/catalog&quot;]
+    E[&quot;Registros @UiSurface e @WorkflowAction&quot;] --&gt; F[&quot;/schemas/surfaces e /schemas/actions&quot;]
+    D --&gt; G[&quot;/schemas/domain e /capabilities&quot;]
+    F --&gt; G</code></pre>
 <p>Em linhas gerais: o Springdoc gera o OpenAPI por grupo. O starter
 obtém e guarda esse JSON (<code>OpenApiDocumentService</code>), resolve
 a operação canônica (<code>CanonicalOperationResolver</code>) e deriva
@@ -1993,12 +2053,23 @@ aplicação</td>
 <td>Aplicação que usa o <code>praxis-metadata-starter</code></td>
 </tr>
 <tr>
+<td>MCP</td>
+<td><em>Model Context Protocol</em> — protocolo aberto para expor
+ferramentas, recursos e contexto estruturado a agentes de IA</td>
+</tr>
+<tr>
 <td>Payload</td>
 <td>Dados enviados ou devolvidos por uma operação</td>
 </tr>
 <tr>
 <td>Projeção</td>
 <td>Visão de leitura derivada de uma ou mais entidades</td>
+</tr>
+<tr>
+<td>RAG</td>
+<td><em>Retrieval-Augmented Generation</em> — técnica de recuperação
+semântica (busca vetorial/textual) para ancorar respostas de LLMs em
+documentos publicados</td>
 </tr>
 <tr>
 <td>Runtime</td>
@@ -2046,6 +2117,26 @@ href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
 07</a> para escolher quais endpoints herdados sobrescrever no controller
 e evitar armadilhas de Spring MVC, Springdoc, <code>@UiSurface</code> e
 bulking.</li>
+<li>Use o <a href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia
+08</a> para modelar determinações reativas
+(<code>@ReactiveDetermination</code>) que dependem de
+<code>operationId</code> estável e contratos de DTO sem
+ambiguidade.</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 —
+URI</a></li>
+<li><strong>IA e Linguagem de Domínio:</strong> <a
+href="https://modelcontextprotocol.io/">Model Context Protocol (MCP)</a>
+· <a
+href="https://martinfowler.com/bliki/UbiquitousLanguage.html">Ubiquitous
+Language (Martin Fowler / DDD)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -374,6 +374,72 @@ href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema Praxis
 Platform — Arquitetura Completa e Extensão de Inteligência
 Estatística</a>.</p>
 </blockquote>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você precisa…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender o fluxo JVM ↔︎ Python (<code>praxis.intelligence/v1</code>),
+zero PII e taxonomia epistêmica</td>
+<td><a
+href="#arquitetura-da-extensão-poliglota-praxisintelligencev1">Arquitetura
+da Extensão Poliglota (<code>praxis.intelligence/v1</code>)</a></td>
+</tr>
+<tr>
+<td>Declarar <code>@VerifiedAnalyticalRecipe</code> com critérios
+travados e parâmetros limitados</td>
+<td><a
+href="#1-receitas-analíticas-verificadas-verifiedanalyticalrecipe">1.
+Receitas Analíticas Verificadas
+(<code>@VerifiedAnalyticalRecipe</code>)</a></td>
+</tr>
+<tr>
+<td>Consultar descoberta e execução <em>fail-closed</em> em
+<code>/stats/recipes</code></td>
+<td><a href="#2-descoberta-e-execução-fail-closed-statsrecipes">2.
+Descoberta e Execução Fail-Closed (<code>/stats/recipes</code>)</a></td>
+</tr>
+<tr>
+<td>Habilitar inferência estatística e varredura de anomalias</td>
+<td><a
+href="#3-inferência-estatística-e-varredura-de-anomalias-statsinference-e-statsanomalies">3.
+Inferência Estatística e Varredura de Anomalias
+(<code>/stats/inference</code> e <code>/stats/anomalies</code>)</a></td>
+</tr>
+<tr>
+<td>Operar simulação estocástica em duas camadas e busca
+contrafactual</td>
+<td><a
+href="#4-simulação-estocástica-em-duas-camadas-e-busca-contrafactual-statssimulation-e-statscounterfactual">4.
+Simulação Estocástica em Duas Camadas e Busca Contrafactual
+(<code>/stats/simulation</code> e
+<code>/stats/counterfactual</code>)</a></td>
+</tr>
+<tr>
+<td>Publicar agregações hierárquicas
+(<code>sunburst</code>/<code>treemap</code>) e de fluxo
+(<code>sankey</code>/<code>chord</code>)</td>
+<td><a
+href="#5-agregações-hierárquicas-e-de-fluxo-statshierarchy-e-statsflow">5.
+Agregações Hierárquicas e de Fluxo (<code>/stats/hierarchy</code> e
+<code>/stats/flow</code>)</a></td>
+</tr>
+<tr>
+<td>Consultar termos estatísticos/criptográficos e padrões abertos</td>
+<td><a href="#glossário">Glossário</a> e <a
+href="#referências">Referências</a></td>
+</tr>
+</tbody>
+</table>
 <h2
 id="arquitetura-da-extensão-poliglota-praxis.intelligencev1">Arquitetura
 da Extensão Poliglota (<code>praxis.intelligence/v1</code>)</h2>
@@ -442,11 +508,14 @@ intenção de negócio usada em catálogos e IA.</td>
 </tr>
 <tr>
 <td><code>operation</code></td>
-<td>Família estatística: <code>AnalyticsOperation.GROUP_BY</code>,
-<code>TIMESERIES</code>, <code>DISTRIBUTION</code> ou
-<code>COMPARISON</code>. (<code>INFERENCE</code> e
-<code>ANOMALIES</code> não são executadas como receita via
-<code>/stats/recipes/{recipeId}</code>).</td>
+<td>Família estatística suportada em receitas:
+<code>AnalyticsOperation.GROUP_BY</code>, <code>TIMESERIES</code>,
+<code>DISTRIBUTION</code> ou <code>COMPARISON</code>. As outras 6
+operações do enum (<code>INFERENCE</code>, <code>ANOMALIES</code>,
+<code>SIMULATION</code>, <code>COUNTERFACTUAL</code>,
+<code>HIERARCHY</code> e <code>FLOW</code>) são rejeitadas em
+<code>/stats/recipes/{recipeId}</code> e possuem endpoints dedicados
+(Seções 3 a 5).</td>
 </tr>
 <tr>
 <td><code>field</code> / <code>dimensions</code> / <code>metric</code> /
@@ -856,8 +925,9 @@ técnicas cruas nos anéis de <code>sunburst</code> e blocos de
 <li>Em <strong><code>/stats/hierarchy</code></strong>, aplica supressão
 <em>bottom-up</em> por <code>minBucketCount</code> (evitando vazamento
 de folhas pequenas por subtração contra o nó pai) e sinaliza
-<code>privacySuppressed</code> / <code>suppressedNodeCount</code> no
-payload.</li>
+<code>suppressed</code>, <code>suppressedBucketCount</code>,
+<code>minBucketCount</code> e <code>suppressedPoolCount</code> no
+payload de <code>HierarchyStatsResponse</code>.</li>
 <li>Em <strong><code>/stats/flow</code></strong>, aplica supressão de
 arestas abaixo do piso de <em>k</em>-anonimato preservando conservação
 de fluxo e rejeitando ciclos quando <code>allowCycles = false</code>
@@ -871,14 +941,94 @@ de fluxo e rejeitando ciclos quando <code>allowCycles = false</code>
 inclui ambos os sufixos para isenção CSRF limpa de consultas
 read-only.</li>
 </ol>
+<h2 id="glossário">Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SDC (<em>Statistical Disclosure Control</em>) /
+<em>k</em>-anonimato</strong></td>
+<td>Técnica de privacidade estatística que suprime células, folhas ou
+arestas com contagem abaixo de <code>minBucketCount</code> para impedir
+reidentificação de indivíduos (inclusive por subtração em
+hierarquias).</td>
+</tr>
+<tr>
+<td><strong><code>EpistemicKind</code></strong></td>
+<td>Taxonomia fechada de 5 níveis (<code>DETERMINISTIC_LAW</code>,
+<code>CALIBRATED_PROBABILITY</code>, <code>STOCHASTIC_SIMULATION</code>,
+<code>CAUSAL_HYPOTHESIS</code>, <code>OPTIMIZATION_RESULT</code>) que
+distingue fatos determinísticos de estimativas estatísticas.</td>
+</tr>
+<tr>
+<td><strong>Busca contrafactual</strong></td>
+<td>Exploração de alterações mínimas nos atributos de entrada para
+atingir um desfecho alvo — sujeita a validação determinística
+obrigatória no <code>praxis-rules-engine</code> antes de ser exibida
+(<code>VALIDATED_BY_RULES_ENGINE</code>).</td>
+</tr>
+<tr>
+<td><strong>Pseudonimização <code>HMAC-SHA256</code>
+efêmera</strong></td>
+<td>Substituição determinística de identificadores por chave de 256 bits
+gerada por requisição (<a
+href="https://datatracker.ietf.org/doc/html/rfc2104">RFC 2104</a>) e
+descartada no <code>finally</code>, garantindo zero PII no processo
+Python.</td>
+</tr>
+<tr>
+<td><strong><code>ndjson+gzip</code></strong></td>
+<td>Fluxo de JSON delimitado por quebra de linha (<em>Newline-Delimited
+JSON</em>) comprimido com gzip (<a
+href="https://datatracker.ietf.org/doc/html/rfc1952">RFC 1952</a>) para
+transferência tabular em memória constante.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="referências">Referências</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><a
 href="../concepts/analytics-explainability-and-epistemic-intelligence.html">Conceito:
-Analytics, Explicabilidade e Inteligência Epistêmica</a></li>
+Analytics, Explicabilidade e Inteligência Epistêmica</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
 <li><a href="../overview/PRAXIS-PLATFORM-ECOSYSTEM.html">Ecossistema
 Praxis Platform — Arquitetura Completa e Extensão de Inteligência
 Estatística</a></li>
+<li><a href="READ-ONLY-VIEWS.html">Recursos Somente Leitura (Views JPA e
+<code>@Immutable</code>)</a> · <a
+href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa de
+Disponibilidade</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos, Schemas e Streaming:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc8259">RFC 8259 — JSON</a>
+· <a href="https://datatracker.ietf.org/doc/html/rfc1952">RFC 1952 —
+GZIP</a></li>
+<li><strong>HTTP, Integridade e Segurança:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>202</code>, <code>400</code>, <code>403</code>,
+<code>409</code>, <code>422</code>, <code>501</code>,
+<code>503</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc2104">RFC 2104 — HMAC</a>
+· <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API Security Top 10 — API1:2023 (BOLA)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

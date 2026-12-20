@@ -428,10 +428,23 @@ contextual e materialização de coleções filhas</a></td>
 </table>
 <hr />
 <h2 id="objetivo">Objetivo</h2>
+<p>Em APIs corporativas tradicionais, é comum cair em dois extremos
+problemáticos: forçar todas as operações em um <code>PUT</code> genérico
+gigante (“CRUD anêmico”, expondo campos que não deveriam mudar junto) ou
+criar <em>dispatchers</em> RPC opacos (<code>/doAction</code>,
+<code>/executeCommand</code>) sem schema nem descoberta.</p>
 <p>Na <strong>Praxis Platform</strong>, recursos, regras, ações, dados e
-políticas são descritos uma única vez sobre operações HTTP reais e
-operados por quatro canais sem contratos paralelos: <strong>interfaces
-tradicionais (<code>@praxisui/*</code>)</strong>, <strong>interfaces
+políticas são descritos uma única vez sobre operações HTTP reais
+apoiadas em padrões abertos (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>, <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a>, <a
+href="https://json-schema.org/">JSON Schema</a>, <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS / Task-Based UI</a>
+e <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">HATEOAS
+/ Richardson Maturity Model Nível 3</a>), e operados por quatro canais
+sem contratos paralelos: <strong>interfaces tradicionais
+(<code>@praxisui/*</code>)</strong>, <strong>interfaces
 generativas</strong>, <strong>agentes de IA</strong> e
 <strong>integrações HTTP</strong>.</p>
 <p>Para que essa arquitetura funcione sem duplicação de schemas nem
@@ -524,12 +537,28 @@ Operações em Lote</a></td>
 </tr>
 </tbody>
 </table>
+<pre class="mermaid"><code>flowchart TD
+    Q1{&quot;A operação lê ou edita o recurso no contrato CRUD?&quot;}
+    Q1 -- &quot;Sim (CRUD / filtro / export)&quot; --&gt; R[&quot;resource (AbstractResourceController)&quot;]
+    Q1 -- &quot;Sim (edição parcial focada)&quot; --&gt; RI[&quot;resource + @ResourceIntent (PATCH) + @UiSurface (PARTIAL_FORM)&quot;]
+    Q1 -- &quot;Não&quot; --&gt; Q2{&quot;É uma visão ou experiência visual descobrível?&quot;}
+    Q2 -- &quot;Sim (360°, tabela filha, gráfico, árvore)&quot; --&gt; US[&quot;@UiSurface (VIEW / READ_PROJECTION / CHART / HIERARCHY_TREE)&quot;]
+    Q2 -- &quot;Não&quot; --&gt; Q3{&quot;É transição de estado ou comando explícito de negócio?&quot;}
+    Q3 -- &quot;Sim (approve, cancel, deactivate)&quot; --&gt; WA[&quot;@WorkflowAction (If-Match + Idempotency-Key)&quot;]
+    Q3 -- &quot;Não&quot; --&gt; Q4{&quot;Qual é a necessidade?&quot;}
+    Q4 -- &quot;Descobrir o que está permitido agora&quot; --&gt; CAP[&quot;CapabilitySnapshot (GET /capabilities)&quot;]
+    Q4 -- &quot;Simular ou preencher campos ao digitar&quot; --&gt; RD[&quot;@ReactiveDetermination (POST /determinations/...)&quot;]
+    Q4 -- &quot;Alterar vários itens em lote (2 fases)&quot; --&gt; BK[&quot;AbstractBulkGovernedResourceController&quot;]</code></pre>
 <hr />
 <h2 id="resource-contrato-canônico-do-recurso">Resource (contrato
 canônico do recurso)</h2>
 <p>Use o <strong>modelo orientado a recursos
-(<em>resource-oriented</em>)</strong> sempre que a operação fizer parte
-do contrato principal de leitura ou manutenção do recurso.</p>
+(<em>resource-oriented</em>)</strong> sobre a interface uniforme HTTP
+(<a href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>) e
+<a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a> / <a
+href="https://json-schema.org/">JSON Schema</a> sempre que a operação
+fizer parte do contrato principal de leitura ou manutenção do recurso
+(fonte única da verdade / <em>Single Source of Truth</em>).</p>
 <p>Entram nesta camada:</p>
 <ul>
 <li><code>GET /{resource}/all</code> e
@@ -561,11 +590,15 @@ payloads nem duplica schemas inline.</li>
 <h3 id="identidade-visual-de-domínio-e-de-recurso">Identidade visual de
 domínio e de recurso</h3>
 <p>Use <code>@ApiGroup</code> para publicar a identidade visual do
-<strong>domínio ou <em>bounded context</em></strong> (título, descrição,
-ícone e tom visual) e <code>@ApiResource</code> para publicar a
-identidade visual do <strong>recurso específico</strong>. Esses valores
-são tokens canônicos de descoberta — não são classes CSS nem instruções
-de layout de frontend.</p>
+<strong>domínio ou <em>bounded context</em></strong> (fronteira
+funcional do domínio no <em>Domain-Driven Design</em>, como RH,
+Financeiro ou Compras — com título, descrição, ícone e tom visual) e
+<code>@ApiResource</code> para publicar a identidade visual do
+<strong>recurso específico</strong>. Esses valores são <strong>tokens
+semânticos canônicos</strong> de descoberta — não são classes CSS nem
+instruções de layout de frontend (ver <a
+href="../concepts/headless-ui-and-design-systems.html">Headless UI e
+Tokens Semânticos</a>).</p>
 <ul>
 <li><strong>Para o grupo (<code>groupVisual</code> em
 <code>/schemas/catalog</code>):</strong> prevalece a declaração de
@@ -583,6 +616,16 @@ manuais de cores e ícones para cada microsserviço.</p>
 <h2
 id="resourceintent-escrita-parcial-orientada-a-recurso"><code>@ResourceIntent</code>
 (escrita parcial orientada a recurso)</h2>
+<p><strong>Qual problema resolve?</strong> Atualizar apenas endereço,
+telefone ou dados bancários não deveria exigir que o usuário reenvie 40
+campos em um <code>PUT</code> completo (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-9.3.4">RFC
+9110 §9.3.4</a>) nem conceder permissão para alterar salário ou status —
+e tampouco é um comando de aprovação de workflow. O método HTTP padrão
+<strong><a
+href="https://datatracker.ietf.org/doc/html/rfc5789"><code>PATCH</code>
+(RFC 5789)</a></strong> existe exatamente para modificações parciais
+focadas.</p>
 <p>Use <code>@ResourceIntent</code> quando um <code>PATCH</code>
 continua sendo manutenção cadastral do mesmo recurso, mas com escopo
 parcial e semântica própria (por exemplo,
@@ -612,6 +655,13 @@ href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05</a>).</li>
 <h2
 id="uisurface-descoberta-semântica-de-experiências"><code>@UiSurface</code>
 (descoberta semântica de experiências)</h2>
+<p><strong>Qual problema resolve?</strong> Sem <code>@UiSurface</code>,
+um backend pode até publicar <code>GET /{id}/hero-profile</code> ou
+<code>GET /{id}/dependents</code>, mas o frontend
+(<code>@praxisui/*</code>) e os agentes de IA não têm como saber se
+aquela rota representa uma ficha executiva 360°, um formulário parcial,
+uma tabela filha relacionada ou um gráfico sem código chumbado no
+cliente.</p>
 <p>Use <code>@UiSurface</code> quando a interface, um assistente ou um
 integrador precisar descobrir semanticamente uma experiência visual
 sobre uma operação HTTP real.</p>
@@ -651,7 +701,10 @@ starter falha no bootstrap).</li>
 <li><strong>Governança legal (<code>LGPD</code> /
 <code>LAI</code>):</strong> declare <code>legalPurpose</code>
 (<code>LegalTreatmentPurpose</code>) e <code>legalBasisRef</code> sempre
-que a surface projetar ou editar dados pessoais ou sensíveis.</li>
+que a surface projetar ou editar dados pessoais ou sensíveis, ancorando
+a finalidade legal e a base normativa para auditoria e agentes (ver <a
+href="../concepts/domain-governance-lineage-and-authz.html">Governança
+de Domínio, Linhagem e Autorização</a>).</li>
 <li><strong>Cardinalidade de resposta
 (<code>SurfaceResponseCardinality</code>):</strong> o starter deriva
 automaticamente <code>OBJECT</code>, <code>COLLECTION</code>,
@@ -659,7 +712,10 @@ automaticamente <code>OBJECT</code>, <code>COLLECTION</code>,
 retorno HTTP do método, permitindo que o runtime saiba se deve
 renderizar ficha, lista ou tabela sem adivinhar apenas por
 <code>kind</code> e <code>scope</code>.</li>
-<li><strong>Descoberta vs disponibilidade:</strong> em
+<li><strong>Descoberta vs disponibilidade:</strong>
+<strong>descoberta</strong> diz o que existe estruturalmente no recurso;
+<strong>disponibilidade</strong> diz o que está permitido <em>agora</em>
+para o usuário e o registro atuais. Em
 <code>GET /schemas/surfaces?resource={resourceKey}</code>, surfaces de
 escopo <code>ITEM</code> são apenas de descoberta
 (<em>discovery-only</em>, sem <code>resourceId</code>); a
@@ -718,6 +774,14 @@ nos option-sources relacionados.</li>
 <h2
 id="workflowaction-comandos-explícitos-de-negócio"><code>@WorkflowAction</code>
 (comandos explícitos de negócio)</h2>
+<p><strong>Por que comandos de negócio diferem de edição
+cadastral?</strong> Seguindo o princípio de <strong>Task-Based UI / <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS</a></strong>,
+inativar um colaborador ou aprovar uma solicitação não é “alterar o
+texto de um campo <code>status</code>”. São atos explícitos de negócio
+com risco operacional, exigência de confirmação, proteção contra clique
+duplo (<strong>idempotência</strong>) e proteção contra alteração
+concorrente (<strong>concorrência otimista</strong>).</p>
 <p>Use <code>@WorkflowAction</code> quando a operação representar um
 <strong>comando explícito de negócio</strong> ou <strong>transição de
 estado</strong> (<code>approve</code>, <code>reject</code>,
@@ -762,8 +826,14 @@ blocos separados do schema de payload:
 (<code>confirmationRequired</code> — proibido com <code>DIRECT</code>) e
 reversibilidade (<code>reversible</code>);</li>
 <li><code>preconditions</code>: exigências de
-<code>Idempotency-Key</code>, <code>X-Correlation-ID</code> e versão
-persistida (<code>IF_MATCH</code> ou <code>SELECTION_MAP</code>);</li>
+<code>Idempotency-Key</code> (<a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft <code>Idempotency-Key</code></a>), <code>X-Correlation-ID</code>
+(identificador de rastreamento distribuído que correlaciona requisições
+do cliente aos logs e trilhas de auditoria do backend — prática alinhada
+ao <a href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a>)
+e versão persistida (<code>IF_MATCH</code> ou
+<code>SELECTION_MAP</code>);</li>
 <li><code>selection</code>: campos do request que recebem IDs e versões
 de seleção múltipla (exclusivo de
 <code>ActionScope.COLLECTION</code>);</li>
@@ -780,6 +850,23 @@ item (<code>PER_ITEM</code>, exclusivo de coleção) e atomicidade
 id="controle-de-concorrência-otimista-if-match-e-replay-idempotente">Controle
 de concorrência otimista (<code>If-Match</code>) e replay
 idempotente</h3>
+<p>Essa proteção apoia-se em padrões abertos da Web e da arquitetura
+corporativa: <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong> (<code>ETag</code> §8.8.3, <code>If-Match</code>
+§13.1.1, <code>412 Precondition Failed</code> §15.5.13), <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 §5.2.2.6</a></strong> (<code>Cache-Control: no-transform</code>),
+<strong><a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+§3</a></strong> (<code>428 Precondition Required</code>), <strong><a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft <code>Idempotency-Key</code></a></strong> e <strong><a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock (Martin Fowler, PoEAA)</a></strong> (veja o fluxo completo
+passo a passo no <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice">Guia
+02 — Item 8</a>).</p>
 <p>Quando uma ação <code>ITEM</code> exige versão persistida
 (<code>resourceVersion = ActionRequirement.REQUIRED</code>,
 <code>resourceVersionTransport = ActionResourceVersionTransport.IF_MATCH</code>):</p>
@@ -806,7 +893,11 @@ múltiplos valores;</li>
 <li><code>STALE_RESOURCE_VERSION</code>
 (<code>412 Precondition Failed</code>) — versão desatualizada.</li>
 </ul></li>
-<li><strong>Caminho de replay idempotente:</strong> antes de devolver um
+<li><strong>O que é <em>replay idempotente</em> (e como
+tratá-lo):</strong> se a conexão cair logo após o servidor concluir a
+ação e o cliente reenviar a mesma requisição com o mesmo header
+<code>Idempotency-Key</code>, o servidor deve devolver o resultado já
+consolidado sem executar o comando duas vezes. Antes de devolver esse
 replay concluído, chame
 <code>ResourceVersionPreconditions.requireStrongEtag(ifMatch)</code>
 para exigir um único <code>If-Match</code> forte <strong>sem</strong>
@@ -816,57 +907,57 @@ tornou-se naturalmente obsoleto após o primeiro sucesso).</li>
 <h3
 id="exemplo-1-comando-de-item-protegido-por-versão-e-idempotência">Exemplo
 1 — Comando de item protegido por versão e idempotência</h3>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionInteractionMode</span><span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRiskLevel</span><span class="op">;</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">LegalTreatmentPurpose</span><span class="op">;</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PathVariable</span><span class="op">;</span></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> EmployeeWorkflowActionContract <span class="op">{</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/deactivate&quot;</span><span class="op">)</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;deactivateEmployee&quot;</span><span class="op">,</span></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Inativar vínculo do colaborador&quot;</span><span class="op">,</span></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Encerra operacionalmente o vínculo ativo mediante justificativa, ETag forte (If-Match) e Idempotency-Key.&quot;</span></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;deactivate&quot;</span><span class="op">,</span></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Inativar colaborador&quot;</span><span class="op">,</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Encerra o vínculo ativo do colaborador no cadastro funcional.&quot;</span><span class="op">,</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;person_off&quot;</span><span class="op">,</span></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>        tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">DANGER</span><span class="op">,</span></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>        allowedStates <span class="op">=</span> <span class="op">{</span><span class="st">&quot;ACTIVE&quot;</span><span class="op">},</span></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        modifiedFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;deactivatedAt&quot;</span><span class="op">},</span></span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        disallowedStateReason <span class="op">=</span> <span class="st">&quot;Somente colaboradores com vínculo ativo podem ser inativados.&quot;</span><span class="op">,</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>        interactionMode <span class="op">=</span> ActionInteractionMode<span class="op">.</span><span class="fu">FORM</span><span class="op">,</span></span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>        riskLevel <span class="op">=</span> ActionRiskLevel<span class="op">.</span><span class="fu">HIGH</span><span class="op">,</span></span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>        confirmationRequired <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>        idempotencyKey <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>        correlationId <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">OPTIONAL</span><span class="op">,</span></span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>        refreshItem <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>        legalPurpose <span class="op">=</span> LegalTreatmentPurpose<span class="op">.</span><span class="fu">HUMAN_RESOURCES_ADMINISTRATION</span><span class="op">,</span></span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        legalBasisRef <span class="op">=</span> <span class="st">&quot;LGPD Art. 7, V&quot;</span></span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    ResponseEntity<span class="op">&lt;?&gt;</span> <span class="fu">deactivate</span><span class="op">(</span></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>            <span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;If-Match&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> ifMatch<span class="op">,</span></span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;Idempotency-Key&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> idempotencyKey<span class="op">);</span></span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">hr</span><span class="op">.</span><span class="im">employee</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionInteractionMode</span><span class="op">;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRiskLevel</span><span class="op">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">LegalTreatmentPurpose</span><span class="op">;</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PathVariable</span><span class="op">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> EmployeeWorkflowActionContract <span class="op">{</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/deactivate&quot;</span><span class="op">)</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;deactivateEmployee&quot;</span><span class="op">,</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Inativar vínculo do colaborador&quot;</span><span class="op">,</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Encerra operacionalmente o vínculo ativo mediante justificativa, ETag forte (If-Match) e Idempotency-Key.&quot;</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;deactivate&quot;</span><span class="op">,</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Inativar colaborador&quot;</span><span class="op">,</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Encerra o vínculo ativo do colaborador no cadastro funcional.&quot;</span><span class="op">,</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        icon <span class="op">=</span> <span class="st">&quot;person_off&quot;</span><span class="op">,</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">DANGER</span><span class="op">,</span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        allowedStates <span class="op">=</span> <span class="op">{</span><span class="st">&quot;ACTIVE&quot;</span><span class="op">},</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        modifiedFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;deactivatedAt&quot;</span><span class="op">},</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        disallowedStateReason <span class="op">=</span> <span class="st">&quot;Somente colaboradores com vínculo ativo podem ser inativados.&quot;</span><span class="op">,</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        interactionMode <span class="op">=</span> ActionInteractionMode<span class="op">.</span><span class="fu">FORM</span><span class="op">,</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>        riskLevel <span class="op">=</span> ActionRiskLevel<span class="op">.</span><span class="fu">HIGH</span><span class="op">,</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>        confirmationRequired <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>        idempotencyKey <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>        correlationId <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">OPTIONAL</span><span class="op">,</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>        refreshItem <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>        legalPurpose <span class="op">=</span> LegalTreatmentPurpose<span class="op">.</span><span class="fu">HUMAN_RESOURCES_ADMINISTRATION</span><span class="op">,</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>        legalBasisRef <span class="op">=</span> <span class="st">&quot;LGPD Art. 7, V&quot;</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>    ResponseEntity<span class="op">&lt;?&gt;</span> <span class="fu">deactivate</span><span class="op">(</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>            <span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;If-Match&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> ifMatch<span class="op">,</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;Idempotency-Key&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> idempotencyKey<span class="op">);</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <blockquote>
 <p><strong>Metadado não substitui enforcement:</strong> declarar os
 requisitos em <code>@WorkflowAction</code> informa ao runtime o
@@ -883,55 +974,79 @@ protege a versão de <strong>outro recurso</strong> (por exemplo, um
 workspace de mudança governada), declare juntos
 <code>resourceVersionTargetResourceKey</code> e
 <code>resourceVersionTargetIdField</code>:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">policy</span><span class="op">.</span><span class="im">proof</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> OperationalProofWorkflowContract <span class="op">{</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/run-operational-proof&quot;</span><span class="op">)</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;runOperationalProof&quot;</span><span class="op">,</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Executar prova operacional do workspace&quot;</span><span class="op">,</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Dispara a prova operacional exigindo If-Match correspondente à versão atual do workspace informado no corpo.&quot;</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;run-operational-proof&quot;</span><span class="op">,</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Executar prova operacional&quot;</span><span class="op">,</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Valida em execução controlada o conjunto de mudanças associado ao workspace.&quot;</span><span class="op">,</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        resourceVersionTargetResourceKey <span class="op">=</span> <span class="st">&quot;policy.change-workspaces&quot;</span><span class="op">,</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>        resourceVersionTargetIdField <span class="op">=</span> <span class="st">&quot;workspaceId&quot;</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>    ResponseEntity<span class="op">&lt;?&gt;</span> <span class="fu">runOperationalProof</span><span class="op">(</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;If-Match&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> ifMatch<span class="op">);</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">policy</span><span class="op">.</span><span class="im">proof</span><span class="op">.</span><span class="im">controller</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">Operation</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionRequirement</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionResourceVersionTransport</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">action</span><span class="op">.</span><span class="im">ActionScope</span><span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">WorkflowAction</span><span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">http</span><span class="op">.</span><span class="im">ResponseEntity</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PostMapping</span><span class="op">;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestHeader</span><span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> OperationalProofWorkflowContract <span class="op">{</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/actions/run-operational-proof&quot;</span><span class="op">)</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Operation</span><span class="op">(</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>        operationId <span class="op">=</span> <span class="st">&quot;runOperationalProof&quot;</span><span class="op">,</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>        summary <span class="op">=</span> <span class="st">&quot;Executar prova operacional do workspace&quot;</span><span class="op">,</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Dispara a prova operacional exigindo If-Match correspondente à versão atual do workspace informado no corpo.&quot;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        id <span class="op">=</span> <span class="st">&quot;run-operational-proof&quot;</span><span class="op">,</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        title <span class="op">=</span> <span class="st">&quot;Executar prova operacional&quot;</span><span class="op">,</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        description <span class="op">=</span> <span class="st">&quot;Valida em execução controlada o conjunto de mudanças associado ao workspace.&quot;</span><span class="op">,</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>        scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">COLLECTION</span><span class="op">,</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>        resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span><span class="op">,</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>        resourceVersionTargetResourceKey <span class="op">=</span> <span class="st">&quot;policy.change-workspaces&quot;</span><span class="op">,</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        resourceVersionTargetIdField <span class="op">=</span> <span class="st">&quot;workspaceId&quot;</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>    ResponseEntity<span class="op">&lt;?&gt;</span> <span class="fu">runOperationalProof</span><span class="op">(</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>            <span class="at">@RequestHeader</span><span class="op">(</span>value <span class="op">=</span> <span class="st">&quot;If-Match&quot;</span><span class="op">,</span> required <span class="op">=</span> <span class="kw">false</span><span class="op">)</span> <span class="bu">String</span> ifMatch<span class="op">);</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Os dois atributos são atômicos (<code>ActionPreconditionPolicy</code>
 e <code>ActionExecutionContract.validateFor(COLLECTION)</code> rejeitam
 no bootstrap uma ação de coleção com <code>IF_MATCH</code> sem alvo
 <em>cross-resource</em> completo). Para proteger múltiplos registros do
 <strong>próprio</strong> recurso em lote, use
-<code>ActionResourceVersionTransport.SELECTION_MAP</code> +
-<code>selectionIdsField</code> + <code>selectionVersionsField</code> (ou
-o <a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+<code>ActionResourceVersionTransport.SELECTION_MAP</code> (um mapa
+<code>{ id -&gt; ETag }</code> enviado no corpo da requisição para
+validar simultaneamente a versão otimista de cada registro selecionado
+em lote) + <code>selectionIdsField</code> +
+<code>selectionVersionsField</code> (ou o <a
+href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
 Operações em Lote</a>).</p>
 <hr />
 <h2 id="capability-capabilitysnapshot">Capability
 (<code>CapabilitySnapshot</code>)</h2>
+<p><strong>Qual problema resolve?</strong> Sem um snapshot agregado, o
+frontend ou um agente de IA teria de consultar vários endpoints
+separados ou replicar
+<code>if (status === "ACTIVE" &amp;&amp; hasRole(...))</code> no código
+cliente. Com <code>CapabilitySnapshot</code> — materialização prática de
+<strong>HATEOAS</strong> (Nível 3 do <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a>) —, uma única consulta revela exatamente o que existe
+e o que está permitido <em>agora</em>.</p>
 <p>Use <code>GET /{resource}/capabilities</code> (coleção) ou
 <code>GET /{resource}/{id}/capabilities</code> (item) quando o cliente
 precisar de um <strong>snapshot agregado</strong> do que está suportado
 e disponível agora.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant UI as &quot;Cliente / @praxisui / Agente&quot;
+    participant API as &quot;Host Spring (Praxis)&quot;
+
+    UI-&gt;&gt;API: GET /employees/42/capabilities
+    API--&gt;&gt;UI: CapabilitySnapshot (operations, surfaces, actions e availability)
+    Note over UI: UI/Agente habilita só ações e abas permitidas agora
+    UI-&gt;&gt;API: GET /schemas/filtered?path=... (schema da surface ou action escolhida)
+    API--&gt;&gt;UI: JSON Schema + x-ui
+    UI-&gt;&gt;API: PATCH /employees/42/profile ou POST /employees/42/actions/deactivate (com If-Match / Idempotency-Key quando exigidos)
+    API--&gt;&gt;UI: 200 OK (com novo ETag se versionado)</code></pre>
 <p>O snapshot (<code>CapabilitySnapshot</code>) unifica:</p>
 <ul>
 <li><code>canonicalOperations</code> — mapa booleano de suporte
@@ -1073,8 +1188,10 @@ regras contextuais sobre comandos <code>@WorkflowAction</code>.</li>
 <li><strong><code>SurfaceAvailabilityRule</code>:</strong> plugue para
 regras contextuais sobre experiências <code>@UiSurface</code>.</li>
 <li><strong><code>ResourceStateSnapshotProvider</code>:</strong> plugue
-quando operações, surfaces e actions dependem do mesmo estado do item,
-compartilhando o snapshot por requisição sem consultas N+1.</li>
+quando operações, surfaces e actions dependem do mesmo estado do item —
+ele carrega o snapshot do registro uma única vez por requisição e o
+compartilha entre todas as regras de disponibilidade, evitando consultas
+<strong>N+1</strong> repetidas ao banco.</li>
 </ul>
 <p>A interface obtém a disponibilidade real via
 <code>GET /{resource}/capabilities</code>,
@@ -1086,8 +1203,9 @@ substituem capacidades de item quando a decisão depende de
 <h3
 id="coleção-de-recurso-filho-mutável-projetada-por-uma-surface-pai">Coleção
 de recurso filho mutável projetada por uma surface pai</h3>
-<p>Quando uma surface pai retornar uma coleção de um recurso filho
-mutável, use
+<p>Seguindo o princípio arquitetural de <strong>dono único do
+recurso</strong> (<em>single resource owner</em>), quando uma surface
+pai retornar uma coleção de um recurso filho mutável, use
 <strong><code>ResourceRepresentationMaterializer.materializeAll(relatedChildResourceKey, dtos)</code></strong>:</p>
 <ul>
 <li>mantém <code>_links.self</code>, actions e descoberta contextual sob
@@ -1100,7 +1218,13 @@ válidos).</li>
 </ul>
 <hr />
 <h2 id="referências">Referências</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — IA
+Backend: Recurso Semântico Metadata-Driven no Core Atual</a></li>
 <li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
 Cadastro Básico ao Contrato Semântico</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
@@ -1116,8 +1240,42 @@ Operações em Lote</a></li>
 <li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a></li>
 <li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
 e Curadoria Executiva Inteligente</a></li>
-<li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
-Semântico de Recursos</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos Fundamentais</a> ·
+<a href="../concepts/semantic-resource-model.html">Modelo Semântico de
+Recursos</a> · <a
+href="../concepts/self-describing-apis.html">Self-describing APIs</a> ·
+<a href="../concepts/headless-ui-and-design-systems.html">Headless UI e
+Tokens Semânticos</a> · <a
+href="../concepts/domain-governance-lineage-and-authz.html">Governança
+de Domínio, Linhagem e Autorização</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a></li>
+<li><strong>HTTP, PATCH, Concorrência e Idempotência:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>, <code>If-Match</code>, <code>PUT</code>,
+<code>412</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 — HTTP Caching (<code>Cache-Control: no-transform</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 — HTTP
+<code>PATCH</code></a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code> HTTP Header</a> · <a
+href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a></li>
+<li><strong>Arquitetura:</strong> <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS (Martin Fowler)</a> · <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS / Task-Based UI</a>
+· <a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock — PoEAA</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

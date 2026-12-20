@@ -64,26 +64,17 @@ No começo isso até compila. Mas, conforme a aplicação cresce para dezenas de
 
 As seis anotações tipadas do `praxis-metadata-starter` — **`@UiFormat`**, **`@UiRange`**, **`@UiPresentation`**, **`@UiDateRange`**, **`@UiInlineOverlay`** e **`@UiWhen`** — substituem essas strings frágeis por **contratos Java verificados em compilação**, com preenchimento automático (*autocomplete*) na IDE, suporte a **estereótipos compostos** do próprio domínio (como `@BrlCurrency`) e auditoria estática pelo `SemanticMetadataReviewer`.
 
-E o ponto mais importante para a arquitetura: **nada muda no contrato JSON consumido pelo frontend ou pelos agentes de IA**. O starter compila as anotações tipadas exatamente para as mesmas chaves oficiais de `x-ui` documentadas em [`x-ui-field.schema.json`](../spec/x-ui-field.schema.json).
+E o ponto mais importante para a arquitetura: **nada muda no contrato JSON consumido pelo frontend ou pelos agentes de IA**. O starter compila as anotações tipadas exatamente para as mesmas chaves oficiais de extensão `x-ui` sobre **[OpenAPI 3.0 (`Specification Extensions`)](https://spec.openapis.org/oas/v3.0.3)** e **[JSON Schema](https://json-schema.org/)** documentadas em [`x-ui-field.schema.json`](../spec/x-ui-field.schema.json) — adotando padrões internacionais para moedas (**[ISO 4217](https://www.iso.org/iso-4217-currency-codes.html)**), datas (**[ISO 8601](https://www.iso.org/iso-8601-date-and-time-format.html)**), locales (**[IETF BCP 47 / RFC 5646](https://datatracker.ietf.org/doc/html/rfc5646)**), expressões condicionais (**[JSON Logic](https://jsonlogic.com/)**) e cache condicional de schemas (**[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)** / **[RFC 9111](https://datatracker.ietf.org/doc/html/rfc9111)**).
 
 ### De onde o metadado sai e para onde vai
 
-```text
-DTO Java (@UISchema + @UiFormat / @UiRange / @UiPresentation / @UiDateRange / @UiInlineOverlay / @UiWhen)
-   │
-   ├──(compilação)─────────────────────▶ javac
-   │                                     (valida tipos, nomes de atributos e constantes de enum)
-   │
-   ├──(testes / auditoria estática)────▶ SemanticMetadataReviewer + UiWhenStaticReviewer
-   │                                     (bloqueia controles incompatíveis, ciclos, enums inexistentes, conflitos)
-   │
-   ├──(startup / geração OpenAPI)──────▶ CustomOpenApiResolver + PraxisExpressionStaticValidator
-   │                                     (compila para x-ui canônico + valida árvores JSON Logic)
-   │
-   └──(por requisição HTTP)────────────▶ GET /schemas/filtered
-                                            ├── FilterFieldMetadataInheritanceSupport (herança para FilterDTO)
-                                            ├── DateRangeShortcutSchemaEnricher (atalhos dinâmicos + ETag/Vary)
-                                            └── Runtime Angular (@praxisui/*), Cockpit e Assistentes de IA
+```mermaid
+flowchart LR
+    DTO["DTO Java (@UISchema + @UiFormat / @UiRange / @UiPresentation / @UiDateRange / @UiInlineOverlay / @UiWhen)"] --> JAVAC["Compilação: javac (tipos e enums)"]
+    DTO --> REV["Testes: SemanticMetadataReviewer + UiWhenStaticReviewer"]
+    DTO --> OAPI["Startup OpenAPI: CustomOpenApiResolver + PraxisExpressionStaticValidator (JSON Logic)"]
+    OAPI --> FILT["GET /schemas/filtered (Herança FilterDTO + DateRangeShortcutSchemaEnricher + ETag/Vary)"]
+    FILT --> CONS["Runtime Angular (@praxisui/*), Cockpit e Assistentes de IA"]
 ```
 
 | Etapa | Quem consome | O que faz com a anotação tipada |
@@ -868,7 +859,9 @@ Use esta lista ao revisar um PR que adicione ou altere metadados visuais e condi
 
 ## Relação com os demais guias e especificações
 
-- [Conceito: UI Schema (`x-ui`)](../concepts/ui-schema.md)
+### Documentação Interna da Praxis Platform
+
+- [Conceito: UI Schema (`x-ui`)](../concepts/ui-schema.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
 - [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 - [Semantic Metadata Authoring](SEMANTIC-METADATA-AUTHORING.md)
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
@@ -876,3 +869,8 @@ Use esta lista ao revisar um PR que adicione ou altere metadados visuais e condi
 - [RFC — Typed Field-Level `x-ui` Annotations](../technical/TYPED-XUI-FIELD-METADATA-ANNOTATIONS-RFC.md)
 - [RFC — Typed Conditional UI Annotations (`@UiWhen` / `@UiCondition`)](../technical/TYPED-XUI-CONDITIONAL-ANNOTATIONS-RFC.md)
 - [JSON Schema oficial `x-ui-field.schema.json`](../spec/x-ui-field.schema.json)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, Schemas e Expressões:** [OpenAPI Specification 3.0 (`Specification Extensions`)](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [JSON Logic](https://jsonlogic.com/)
+- **Formatação Internacional e Cache HTTP:** [ISO 4217 (Códigos de Moeda)](https://www.iso.org/iso-4217-currency-codes.html) · [ISO 8601 (Datas e Intervalos)](https://www.iso.org/iso-8601-date-and-time-format.html) · [IETF BCP 47 / RFC 5646 (Tags de Locale)](https://datatracker.ietf.org/doc/html/rfc5646) · [RFC 9110 — HTTP Semantics (`ETag`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 9111 — HTTP Caching (`Vary`, `Cache-Control`)](https://datatracker.ietf.org/doc/html/rfc9111)

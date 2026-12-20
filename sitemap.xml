@@ -2122,6 +2122,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/capability/DefaultResourceAvailabilityService.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/capability/MvcCanonicalCapabilityResolver.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/capability/NoOpResourceOperationAvailabilityProvider.html</loc>
   </url>
   <url>
@@ -2201,6 +2204,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/capability/class-use/DefaultResourceAvailabilityService.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/capability/class-use/MvcCanonicalCapabilityResolver.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/capability/class-use/NoOpResourceOperationAvailabilityProvider.html</loc>

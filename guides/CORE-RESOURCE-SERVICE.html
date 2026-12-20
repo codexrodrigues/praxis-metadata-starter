@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Core resource service e comandos versionados</title>
+  <title>Core Resource Service, Exportação e Comandos Versionados</title>
   <style>
     html {
       color: #1a1a1a;
@@ -166,18 +166,83 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="AbstractBaseQueryResourceService concentra consultas, enriquecimento e exportação tanto para serviços mutáveis quanto read-only. AbstractBaseResourceService...">
+  <meta name="description" content="Este guia detalha o funcionamento interno, os hooks de domínio e as garantias transacionais das classes-base de serviço do praxis-metadata-starter...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/CORE-RESOURCE-SERVICE.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Core resource service e comandos versionados">
-  <meta property="og:description" content="AbstractBaseQueryResourceService concentra consultas, enriquecimento e exportação tanto para serviços mutáveis quanto read-only. AbstractBaseResourceService...">
+  <meta property="og:title" content="Core Resource Service, Exportação e Comandos Versionados">
+  <meta property="og:description" content="Este guia detalha o funcionamento interno, os hooks de domínio e as garantias transacionais das classes-base de serviço do praxis-metadata-starter...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/CORE-RESOURCE-SERVICE.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Core resource service e comandos versionados">
-  <meta name="twitter:description" content="AbstractBaseQueryResourceService concentra consultas, enriquecimento e exportação tanto para serviços mutáveis quanto read-only. AbstractBaseResourceService...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Core resource service e comandos versionados", "description": "AbstractBaseQueryResourceService concentra consultas, enriquecimento e exportação tanto para serviços mutáveis quanto read-only. AbstractBaseResourceService...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/CORE-RESOURCE-SERVICE.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Core Resource Service, Exportação e Comandos Versionados">
+  <meta name="twitter:description" content="Este guia detalha o funcionamento interno, os hooks de domínio e as garantias transacionais das classes-base de serviço do praxis-metadata-starter...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Core Resource Service, Exportação e Comandos Versionados", "description": "Este guia detalha o funcionamento interno, os hooks de domínio e as garantias transacionais das classes-base de serviço do praxis-metadata-starter...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/CORE-RESOURCE-SERVICE.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,81 +350,495 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Core resource service e comandos versionados</h1>
+<h1 class="title">Core Resource Service, Exportação e Comandos
+Versionados</h1>
 </header>
-<h1 id="core-resource-service-e-comandos-versionados">Core resource
-service e comandos versionados</h1>
-<p><code>AbstractBaseQueryResourceService</code> concentra consultas,
-enriquecimento e exportação tanto para serviços mutáveis quanto
-read-only. <code>AbstractBaseResourceService</code> acrescenta o ciclo
-transacional de escrita. O host fornece regras de domínio, escopo
-autenticado e mapeamento; não precisa reimplementar a infraestrutura
-descrita abaixo.</p>
-<h2 id="identidade-cursor-e-posição">Identidade, cursor e posição</h2>
-<p>O opt-in continua sendo <code>supportsCursorPagination()</code>.
-<code>getIdentityPaths()</code> detecta <code>@Id</code>,
-<code>@EmbeddedId</code> e identidades com múltiplos componentes; pode
-ser sobrescrito para mapeamentos explícitos. O sort público
-<code>id</code> expande para esses componentes. O cursor acrescenta os
-componentes da identidade como desempate às demais ordenações.</p>
-<p>Os tokens usam <code>CursorEncoder.BASE64_URL</code> sem padding, com
-valores separados por <code>:</code>; <code>%</code>, <code>:</code> e
-<code>~</code> literais são escapados e <code>~</code> representa null.
-Na ordenação apenas pela identidade, o token contém exatamente seus
-componentes. Nas demais ordenações contém a tupla completa de ordenação,
-inclusive o desempate. Isso permite continuar depois de excluir a linha
-que originou o token. Use o mesmo filtro e sort na navegação; reinicie
-os tokens quando qualquer um mudar. Os tokens são opacos para
-consumidores e não concedem acesso: o servidor reaplica o escopo em cada
-consulta. A ordenação determinística não cria um snapshot MVCC entre
-requests. Inserções e alterações concorrentes nos campos de sort podem
-mudar o conjunto observado. Relatórios de auditoria que exijam um
-instante contábil precisam de uma projeção/snapshot governado pelo
-domínio. Ordenação por coleção <code>1:N</code> é rejeitada; publique
-uma projeção com valor escalar agregado.</p>
-<p>No fallback com repositório JPA e sem EntityManager no serviço, a
-consulta usa a mesma ordenação Criteria explícita do boundary, incluindo
-precedência de nulos e navegação reversa; o Sort nativo do banco não
-decide a ordem. Consultas <code>distinct</code> nesse fallback exigem a
-composição com EntityManager, pois o caminho canônico precisa projetar
-as expressões de ordenação junto da entidade. Essa composição é
-obrigatória para filtros relacionais que deduplicam resultados.</p>
-<p><code>after</code> e <code>before</code> são exclusivos. A consulta
-usa predicado lexicográfico, janela de <code>size + 1</code> e ordenação
-invertida para navegação anterior. Não usa posição em memória nem
-deslocamento SQL. Nulls são ordenados explicitamente: por padrão ao
-final, ou conforme <code>Sort.NullHandling</code> explícito.
-<code>locate</code> consulta o item dentro do filtro/escopo e conta em
-SQL os registros anteriores; seu índice é baseado em zero. Não
-materializa a coleção inteira.</p>
-<h2 id="autorização-e-enriquecimento">Autorização e enriquecimento</h2>
+<h1 id="core-resource-service-exportação-e-comandos-versionados">Core
+Resource Service, Exportação e Comandos Versionados</h1>
+<p>Este guia detalha o funcionamento interno, os hooks de domínio e as
+garantias transacionais das classes-base de serviço do
+<code>praxis-metadata-starter</code>:
+<code>AbstractBaseQueryResourceService</code> (base comum de consultas,
+cursor, autorização, enriquecimento, stats e exportação),
+<code>AbstractReadOnlyResourceService</code> (recursos somente leitura)
+e <code>AbstractBaseResourceService</code> (ciclo transacional completo
+de escrita, versionamento otimista/pessimista e comandos
+idempotentes).</p>
+<p>Ele trabalha em conjunto com os seguintes guias complementares:</p>
 <ul>
-<li><code>resolveResourceFilterAccessScope()</code> é obrigatório para
-hosts que isolam linhas. Governa coleções, inclusão de IDs no filtro,
-cursor, locate, option sources, stats e exportação.</li>
-<li><code>assertEntityAccessAllowed(E)</code> executa depois do lookup
-por chave em leituras de item, by-ids, update e exclusões. O host lança
-sua exceção de acesso negado (<code>403</code>). Linha inexistente é
-<code>404</code>; leituras by-ids e exclusões exigem existência de todos
-os IDs informados. Isso não se aplica a <code>includeIds</code> do
-filtro, que ignora chaves fora do escopo. Exclusão múltipla valida os
-alvos antes de executar hooks, adquire locks em ordem estável e preserva
-a ordem solicitada ao executar
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend
+para Aplicação Nova</a> — criação passo a passo do primeiro recurso
+completo;</li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — CRUD e
+Metadados</a> — hierarquia de controllers, DTOs e operações
+herdadas;</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> —
+contrato HTTP de <code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code> e <code>@Filterable</code>;</li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a> —
+contrato completo de <code>POST /export</code>, formatos e headers
+HTTP;</li>
+<li><a href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas e
+Campos Dinâmicos</a> — <code>CustomFieldValidator</code>, raízes JSON
+Logic e envelope de erros
+<code>400</code>/<code>409</code>/<code>422</code>;</li>
+<li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
+e Curadoria Executiva</a> — <code>assertItemAccessible(id)</code>,
+<code>ContextualSurfaceSummaryProjector</code> e performance da gaveta
+360°;</li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção de
+Disponibilidade Corporativa</a> — <code>ResourceStateSnapshot</code> e
+regras contextuais de disponibilidade.</li>
+</ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Perfil / Objetivo</th>
+<th>Por onde começar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Entendendo a arquitetura de serviços do
+starter</strong></td>
+<td>Leia as <a
+href="#1-o-problema-real-por-que-serviços-crud-artesanais-quebram-sob-concorrência-e-governança">Seções
+1 a 3</a> para enxergar a hierarquia, o modelo mental e o exemplo
+compilável.</td>
+</tr>
+<tr>
+<td><strong>Implementando paginação por cursor, <code>locate</code> ou
+isolamento multi-tenant</strong></td>
+<td>Consulte as <a
+href="#4-identidade-paginação-por-cursor-e-locate">Seções 4 e
+5</a>.</td>
+</tr>
+<tr>
+<td><strong>Configurando exportação governada ou rascunho de validação
+de <code>@CustomFields</code></strong></td>
+<td>Consulte a <a
+href="#6-exportação-governada-e-rascunho-de-validação-customfields">Seção
+6</a>.</td>
+</tr>
+<tr>
+<td><strong>Implementando <code>PUT</code> versionado,
+<code>PATCH</code> parcial (<code>@ResourceIntent</code>) ou
+<code>@WorkflowAction</code> com
+<code>Idempotency-Key</code></strong></td>
+<td>Vá direto à <a
+href="#7-atualizações-intents-parciais-e-comandos-versionados">Seção
+7</a>.</td>
+</tr>
+<tr>
+<td><strong>Integrando snapshots de estado, stats, lookups ou coleções
+filhas</strong></td>
+<td>Consulte as <a
+href="#8-snapshots-de-estado-stats-builders-e-coleções-filhas">Seções 8
+a 10</a> e o checklist de PR.</td>
+</tr>
+</tbody>
+</table>
+<p>Se encontrar termos como <em>keyset cursor</em>, <em>advisory
+lock</em>, <em>fingerprint de comando</em> ou <em>presença explícita em
+<code>PATCH</code></em>, consulte o <a
+href="#11-glossário">Glossário</a> ao final.</p>
+<hr />
+<h2
+id="o-problema-real-por-que-serviços-crud-artesanais-quebram-sob-concorrência-e-governança">1.
+O problema real: por que serviços CRUD artesanais quebram sob
+concorrência e governança</h2>
+<p>Em aplicações corporativas, o serviço de um recurso quase nunca falha
+no primeiro <em>happy path</em> — ele falha meses depois, sob carga real
+e auditoria:</p>
+<ul>
+<li><strong>Vazamento silencioso entre tenants ou unidades:</strong> um
+desenvolvedor aplica o filtro de escopo no <code>GET /filter</code>, mas
+esquece de aplicá-lo no <code>GET /{id}</code>, no <code>/export</code>,
+no <code>/options/filter</code> ou no <code>/stats/group-by</code>.</li>
+<li><strong>Perda de atualização (<em>lost update</em>):</strong> dois
+operadores editam o mesmo registro ao mesmo tempo; sem
+<code>@Version</code>, <code>If-Match</code> e lock transacional, o
+segundo <code>PUT</code> sobrescreve silenciosamente a aprovação do
+primeiro.</li>
+<li><strong>Duplicidade em retries de rede:</strong> o cliente sofre
+<em>timeout</em> ao disparar <code>POST /{id}/actions/approve</code> e
+reenvia a requisição; sem recibo transacional idempotente no mesmo banco
+da mutação, a ação executa duas vezes ou rejeita o retry com falso
+conflito.</li>
+<li><strong>Ambiguidade em <code>PATCH</code> parcial:</strong> um DTO
+comum não distingue <em>“o cliente não enviou o campo
+<code>observacao</code>”</em> de <em>“o cliente enviou explicitamente
+<code>observacao: null</code> para limpar o valor”</em>.</li>
+<li><strong>Paginação cara ou instável:</strong> <code>OFFSET</code>
+alto degrada no banco e pula registros em listas concorrentes, enquanto
+paginação manual em memória explode o heap em exportações grandes.</li>
+</ul>
+<p>O <code>praxis-metadata-starter</code> concentra essa infraestrutura
+inteira nas classes-base de serviço, deixando para o host apenas o que
+pertence ao domínio: escopo autenticado, regras de negócio e
+mapeamento.</p>
+<pre class="mermaid"><code>flowchart TB
+    Q[&quot;AbstractBaseQueryResourceService\nConsultas, Cursor Keyset, locate\nresolveResourceFilterAccessScope\nassertEntityAccessAllowed / assertEntitiesAccessAllowed\nenrichResponses, Stats (4 AUTO + 6 opt-in), Export\ntoResourceStateSnapshot, assertItemAccessible&quot;]
+
+    Q --&gt; RO[&quot;AbstractReadOnlyResourceService\nRecursos somente leitura\n(views, catálogos, projeções)&quot;]
+    Q --&gt; RW[&quot;AbstractBaseResourceService\nCiclo transacional de escrita\nprepareCreateValidationDraft / prepareUpdateValidationDraft\nexecuteVersionedMutation, deleteAllById&quot;]
+    RW -. &quot;opt-in concorrência&quot; .-&gt; V[&quot;VersionedCreateUpdateResourceService\nupdate(id, dto, precondition)\nIf-Match + @Version + PESSIMISTIC_WRITE&quot;]
+    V -. &quot;opt-in idempotência&quot; .-&gt; R[&quot;ResourceCommandIdempotencyStore\nJdbcResourceCommandReceiptStore\nPostgreSQL advisory lock + READ COMMITTED&quot;]</code></pre>
+<blockquote>
+<p>[!IMPORTANT] <strong>Regra central:</strong> o host fornece
+<strong>regras de domínio</strong>, <strong>escopo autenticado</strong>
+e <strong>mapeamento</strong>; jamais reimplemente na mão paginação por
+cursor, governança de exportação, verificação de <code>If-Match</code>
+ou tabela ad hoc de idempotência fora dos hooks canônicos do
+<code>AbstractBaseQueryResourceService</code> e
+<code>AbstractBaseResourceService</code>.</p>
+</blockquote>
+<hr />
+<h2 id="as-4-regras-essenciais-do-modelo-mental">2. As 4 regras
+essenciais do modelo mental</h2>
+<ol type="1">
+<li><strong>Uma base de consulta, uma camada de escrita:</strong> toda
+leitura (item, filtro, cursor, <code>locate</code>, opções, stats,
+exportação e leitura contextual) nasce em
+<code>AbstractBaseQueryResourceService</code>;
+<code>AbstractBaseResourceService</code> acrescenta exclusivamente o
+ciclo transacional de criação, edição, exclusão e mutações
+versionadas.</li>
+<li><strong>Autorização em duas fronteiras complementares:</strong>
+<code>resolveResourceFilterAccessScope()</code> isola linhas no SQL em
+todas as consultas de coleção; <code>assertEntityAccessAllowed(E)</code>
+(e o hook em lote
+<code>assertEntitiesAccessAllowed(Collection&lt;E&gt;)</code>) protege
+leituras por chave, <code>by-ids</code>, atualizações e exclusões.</li>
+<li><strong>Mutações versionadas são <em>fail-closed</em>:</strong>
+recursos que implementam
+<code>VersionedCreateUpdateResourceService</code> exigem revisão
+persistida (<code>@Version</code> numérico), validam que a precondição
+<code>If-Match</code> pertence ao mesmo <code>ID</code> e revertem toda
+a transação se a revisão estiver ausente ou obsoleta (<code>428</code> /
+<code>400</code> / <code>412</code>).</li>
+<li><strong>Idempotência de comando vive na mesma transação do
+domínio:</strong> quando o cliente envia <code>Idempotency-Key</code>, o
+<code>JdbcResourceCommandReceiptStore</code> exige o <strong>mesmo
+<code>DataSource</code> e o mesmo
+<code>PlatformTransactionManager</code></strong> da mutação em
+<code>READ COMMITTED</code>, garantindo que recibo e efeito de negócio
+sejam gravados ou revertidos atomicamente.</li>
+</ol>
+<hr />
+<h2
+id="antes-vs.-depois-serviço-crud-manual-vs.-core-resource-service-versionado">3.
+Antes vs. Depois: serviço CRUD manual vs. Core Resource Service
+versionado</h2>
+<h3 id="antes-anti-pattern">Antes (anti-pattern)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// ANTI-PATTERN: PATCH confunde omissão com null, sem If-Match/@Version, sem idempotência transacional</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Transactional</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> WorkOrderDTO <span class="fu">patchOrder</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">,</span> <span class="bu">Map</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">,</span> <span class="bu">Object</span><span class="op">&gt;</span> rawPatch<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    WorkOrder entity <span class="op">=</span> repository<span class="op">.</span><span class="fu">findById</span><span class="op">(</span>id<span class="op">).</span><span class="fu">orElseThrow</span><span class="op">();</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. Não verifica escopo/tenant (assertEntityAccessAllowed ausente)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. Não verifica If-Match / @Version (sobrescreve edição concorrente)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 3. Map livre ignora @JsonProperty, aliases e validação tipada</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>rawPatch<span class="op">.</span><span class="fu">containsKey</span><span class="op">(</span><span class="st">&quot;description&quot;</span><span class="op">))</span> <span class="op">{</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>        entity<span class="op">.</span><span class="fu">setDescription</span><span class="op">((</span><span class="bu">String</span><span class="op">)</span> rawPatch<span class="op">.</span><span class="fu">get</span><span class="op">(</span><span class="st">&quot;description&quot;</span><span class="op">));</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> mapper<span class="op">.</span><span class="fu">toDto</span><span class="op">(</span>repository<span class="op">.</span><span class="fu">save</span><span class="op">(</span>entity<span class="op">));</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="depois-exemplo-canônico-compilável-java-21">Depois (exemplo
+canônico compilável Java 21)</h3>
+<p>O exemplo abaixo compila com Java 21 e demonstra na prática três
+pilares do Core Resource Service: 1.
+<strong><code>PartialUpdateInput</code> +
+<code>ResourceStateCopySupport.copySuppliedPatchProperties(...)</code></strong>
+preservando a diferença entre campo omitido e <code>null</code>
+explícito, respeitando <code>@JsonProperty</code>; 2.
+<strong><code>CursorEncoder.BASE64_URL</code></strong> para codificação
+transport-safe sem padding; 3.
+<strong><code>ResourceCommandIdempotencyStore.Identity</code></strong> e
+<strong><code>JdbcResourceCommandReceiptStore</code></strong> vinculados
+ao mesmo <code>DataSource</code>/<code>PlatformTransactionManager</code>
+da mutação.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">workforce</span><span class="op">.</span><span class="im">service</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">fasterxml</span><span class="op">.</span><span class="im">jackson</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">JsonProperty</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">fasterxml</span><span class="op">.</span><span class="im">jackson</span><span class="op">.</span><span class="im">databind</span><span class="op">.</span><span class="im">ObjectMapper</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">command</span><span class="op">.</span><span class="im">JdbcResourceCommandReceiptStore</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">command</span><span class="op">.</span><span class="im">ResourceCommandIdempotencyStore</span><span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">PartialUpdateInput</span><span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceStateCopySupport</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">CursorEncoder</span><span class="op">;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">jdbc</span><span class="op">.</span><span class="im">core</span><span class="op">.</span><span class="im">JdbcTemplate</span><span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">transaction</span><span class="op">.</span><span class="im">PlatformTransactionManager</span><span class="op">;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> CoreResourceServiceExample <span class="op">{</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="fu">CoreResourceServiceExample</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="kw">class</span> WorkOrderPatchInput <span class="kw">extends</span> PartialUpdateInput <span class="op">{</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> description<span class="op">;</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Integer</span> priority<span class="op">;</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        <span class="at">@JsonProperty</span><span class="op">(</span><span class="st">&quot;work_description&quot;</span><span class="op">)</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getDescription</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> description<span class="op">;</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>        <span class="at">@JsonProperty</span><span class="op">(</span><span class="st">&quot;work_description&quot;</span><span class="op">)</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setDescription</span><span class="op">(</span><span class="bu">String</span> description<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">description</span> <span class="op">=</span> description<span class="op">;</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>            <span class="fu">supplied</span><span class="op">(</span><span class="st">&quot;work_description&quot;</span><span class="op">);</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Integer</span> <span class="fu">getPriority</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> priority<span class="op">;</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setPriority</span><span class="op">(</span><span class="bu">Integer</span> priority<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">priority</span> <span class="op">=</span> priority<span class="op">;</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>            <span class="fu">supplied</span><span class="op">(</span><span class="st">&quot;priority&quot;</span><span class="op">);</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="kw">class</span> WorkOrderUpdateTarget <span class="op">{</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> description<span class="op">;</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Integer</span> priority<span class="op">;</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>        <span class="at">@JsonProperty</span><span class="op">(</span><span class="st">&quot;work_description&quot;</span><span class="op">)</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getDescription</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> description<span class="op">;</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>        <span class="at">@JsonProperty</span><span class="op">(</span><span class="st">&quot;work_description&quot;</span><span class="op">)</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setDescription</span><span class="op">(</span><span class="bu">String</span> description<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">description</span> <span class="op">=</span> description<span class="op">;</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Integer</span> <span class="fu">getPriority</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> priority<span class="op">;</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setPriority</span><span class="op">(</span><span class="bu">Integer</span> priority<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">priority</span> <span class="op">=</span> priority<span class="op">;</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> WorkOrderUpdateTarget <span class="fu">applyTypedPatch</span><span class="op">(</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>            WorkOrderPatchInput patch<span class="op">,</span></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>            WorkOrderUpdateTarget currentDto<span class="op">,</span></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>            ObjectMapper objectMapper</span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Copia apenas as propriedades efetivamente enviadas no JSON (preservando omissão vs. null/false/0)</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>        ResourceStateCopySupport<span class="op">.</span><span class="fu">copySuppliedPatchProperties</span><span class="op">(</span>patch<span class="op">,</span> currentDto<span class="op">,</span> objectMapper<span class="op">);</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> currentDto<span class="op">;</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="bu">String</span> <span class="fu">encodeCursorTuple</span><span class="op">(</span><span class="bu">String</span> rawTuple<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> CursorEncoder<span class="op">.</span><span class="fu">BASE64_URL</span><span class="op">.</span><span class="fu">encode</span><span class="op">(</span>rawTuple<span class="op">);</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> ResourceCommandIdempotencyStore <span class="fu">createReceiptStore</span><span class="op">(</span></span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a>            JdbcTemplate jdbcTemplate<span class="op">,</span></span>
+<span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a>            PlatformTransactionManager transactionManager<span class="op">,</span></span>
+<span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a>            ObjectMapper objectMapper</span>
+<span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Exige o mesmo DataSource do transactionManager JDBC/JPA e tabela instalada via db/praxis-command-receipts.sql</span></span>
+<span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">JdbcResourceCommandReceiptStore</span><span class="op">(</span>jdbcTemplate<span class="op">,</span> transactionManager<span class="op">,</span> objectMapper<span class="op">);</span></span>
+<span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-88"><a href="#cb3-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-89"><a href="#cb3-89" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> ResourceCommandIdempotencyStore<span class="op">.</span><span class="fu">Identity</span> <span class="fu">buildReceiptIdentity</span><span class="op">(</span></span>
+<span id="cb3-90"><a href="#cb3-90" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> tenantScope<span class="op">,</span></span>
+<span id="cb3-91"><a href="#cb3-91" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> actor<span class="op">,</span></span>
+<span id="cb3-92"><a href="#cb3-92" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> itemId<span class="op">,</span></span>
+<span id="cb3-93"><a href="#cb3-93" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> commandId<span class="op">,</span></span>
+<span id="cb3-94"><a href="#cb3-94" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> idempotencyKey</span>
+<span id="cb3-95"><a href="#cb3-95" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-96"><a href="#cb3-96" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> ResourceCommandIdempotencyStore<span class="op">.</span><span class="fu">Identity</span><span class="op">(</span></span>
+<span id="cb3-97"><a href="#cb3-97" aria-hidden="true" tabindex="-1"></a>                tenantScope<span class="op">,</span></span>
+<span id="cb3-98"><a href="#cb3-98" aria-hidden="true" tabindex="-1"></a>                actor<span class="op">,</span></span>
+<span id="cb3-99"><a href="#cb3-99" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;workforce.work-orders&quot;</span><span class="op">,</span></span>
+<span id="cb3-100"><a href="#cb3-100" aria-hidden="true" tabindex="-1"></a>                itemId<span class="op">,</span></span>
+<span id="cb3-101"><a href="#cb3-101" aria-hidden="true" tabindex="-1"></a>                commandId<span class="op">,</span></span>
+<span id="cb3-102"><a href="#cb3-102" aria-hidden="true" tabindex="-1"></a>                idempotencyKey</span>
+<span id="cb3-103"><a href="#cb3-103" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb3-104"><a href="#cb3-104" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-105"><a href="#cb3-105" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (serviço manual)</th>
+<th>Depois (Core Resource Service)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Isolamento de linhas</strong></td>
+<td>Depende de lembrar o <code>WHERE</code> em cada método</td>
+<td><code>resolveResourceFilterAccessScope()</code> +
+<code>assertEntityAccessAllowed</code> /
+<code>assertEntitiesAccessAllowed</code> em todas as rotas</td>
+</tr>
+<tr>
+<td><strong><code>PATCH</code> parcial</strong></td>
+<td>Confunde campo omitido com <code>null</code> ou usa <code>Map</code>
+sem tipo</td>
+<td><code>PartialUpdateInput</code> +
+<code>ResourceStateCopySupport.copySuppliedPatchProperties</code> com
+nomes JSON públicos</td>
+</tr>
+<tr>
+<td><strong>Concorrência (<code>If-Match</code>)</strong></td>
+<td>Sobrescritas silenciosas</td>
+<td><code>VersionedCreateUpdateResourceService</code> +
+<code>PESSIMISTIC_WRITE</code> +
+<code>428</code>/<code>400</code>/<code>412</code> + <code>ETag</code>
+forte</td>
+</tr>
+<tr>
+<td><strong>Retries de comando</strong></td>
+<td>Execução dupla ou erro falso em retry</td>
+<td><code>JdbcResourceCommandReceiptStore</code> na mesma transação
+<code>READ COMMITTED</code> + advisory lock PostgreSQL</td>
+</tr>
+<tr>
+<td><strong>Paginação e posição</strong></td>
+<td><code>OFFSET</code> lento ou carga em memória</td>
+<td>Cursor keyset (<code>after</code>/<code>before</code>,
+<code>size + 1</code>) + <code>locate</code> zero-based em SQL</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="identidade-paginação-por-cursor-e-locate">4. Identidade,
+paginação por cursor e <code>locate</code></h2>
+<ul>
+<li><strong>Opt-in e componentes de identidade:</strong> o opt-in
+continua sendo <code>supportsCursorPagination()</code>.
+<code>getIdentityPaths()</code> detecta automaticamente
+<code>@Id</code>, <code>@EmbeddedId</code> e identidades com múltiplos
+componentes, podendo ser sobrescrito para mapeamentos explícitos. O sort
+público <code>id</code> expande para esses componentes, e o cursor
+acrescenta os componentes da identidade como desempate determinístico às
+demais ordenações.</li>
+<li><strong>Formato e segurança do token:</strong> os tokens usam
+<code>CursorEncoder.BASE64_URL</code> sem padding, prefixados por uma
+assinatura da ordenação (<code>sortSignature</code>) e com valores
+separados por <code>:</code>; os caracteres literais <code>%</code>,
+<code>:</code> e <code>~</code> são escapados (<code>%25</code>,
+<code>%3A</code>, <code>%7E</code>), <code>""</code> (string vazia) é
+codificada como <code>%00</code> e <code>~</code> representa
+<code>null</code>.
+<ul>
+<li>Na ordenação apenas pela identidade, o token contém exatamente seus
+componentes;</li>
+<li>Nas demais ordenações, contém a tupla completa de ordenação
+(incluindo o desempate), permitindo continuar navegando mesmo se a linha
+que originou o token for excluída;</li>
+<li>Mantenha o mesmo filtro e sort durante a navegação e reinicie os
+tokens quando qualquer um mudar;</li>
+<li>Os tokens são <strong>opacos</strong> para consumidores e
+<strong>não concedem acesso</strong>: o servidor reaplica o escopo de
+autorização em cada consulta.</li>
+</ul></li>
+<li><strong>Semântica de consistência e restrições de sort:</strong>
+<ul>
+<li>A ordenação determinística não cria um snapshot MVCC entre
+requisições: inserções e alterações concorrentes nos campos de sort
+podem alterar o conjunto observado. Relatórios de auditoria que exijam
+um instante contábil congelado precisam de uma projeção ou snapshot
+governado pelo domínio.</li>
+<li>Ordenação por coleção <code>1:N</code> é rejeitada; publique uma
+projeção com valor escalar agregado.</li>
+</ul></li>
+<li><strong>Navegação <code>after</code>/<code>before</code>, nulos e
+<code>EntityManager</code>:</strong>
+<ul>
+<li><code>after</code> e <code>before</code> são mutuamente exclusivos.
+A consulta usa predicado lexicográfico, janela de <code>size + 1</code>
+e ordenação invertida para navegação anterior — sem posição em memória
+nem deslocamento <code>OFFSET</code> SQL.</li>
+<li>Nulos são ordenados explicitamente: ao final por padrão, ou conforme
+<code>Sort.NullHandling</code> explícito.</li>
+<li>No fallback com repositório JPA e sem <code>EntityManager</code> no
+serviço, a consulta aplica a mesma ordenação Criteria explícita do
+boundary (incluindo precedência de nulos e navegação reversa); o
+<code>Sort</code> nativo do banco não decide a ordem. Consultas
+<code>distinct</code> nesse fallback exigem composição com
+<code>EntityManager</code> para projetar as expressões de ordenação
+junto da entidade (obrigatório em filtros relacionais que deduplicam
+resultados).</li>
+</ul></li>
+<li><strong><code>locate</code>:</strong> consulta o item dentro do
+filtro/escopo atual e conta em SQL os registros anteriores. O índice
+retornado é baseado em zero e não materializa a coleção inteira.</li>
+</ul>
+<p>Para o contrato HTTP completo de filtros e paginação, consulte <a
+href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a>.</p>
+<hr />
+<h2
+id="autorização-por-escopo-guardas-em-lote-e-enriquecimento-enrichresponses">5.
+Autorização por escopo, guardas em lote e enriquecimento
+(<code>enrichResponses</code>)</h2>
+<ul>
+<li><strong><code>resolveResourceFilterAccessScope()</code>:</strong>
+obrigatório para hosts que isolam linhas (tenant, órgão, unidade ou
+titular). Governa coleções, <code>includeIds</code> no filtro, cursor,
+<code>locate</code>, option sources, stats e exportação.</li>
+<li><strong><code>assertEntityAccessAllowed(E)</code>:</strong> executa
+após o lookup por chave em leituras de item, <code>by-ids</code>,
+atualizações e exclusões. O host lança sua exceção de acesso negado
+(<code>403</code>); linha inexistente resulta em <code>404</code>.
+<ul>
+<li>Leituras <code>by-ids</code> e exclusões exigem existência de
+<strong>todos</strong> os IDs informados;</li>
+<li><code>includeIds</code> do filtro é diferente: chaves fora do escopo
+são simplesmente ignoradas;</li>
+<li><code>deleteAllById(Collection&lt;ID&gt;)</code> valida todos os
+alvos antes de executar hooks, adquire locks em ordem estável (evitando
+deadlocks) e preserva a ordem solicitada ao executar
 <code>beforeDelete</code>/<code>afterDelete</code> por item na mesma
 transação.</li>
-<li><code>enrichResponses(List&lt;ResponseDTO&gt;)</code> recebe um lote
-de projeções para enriquecimento em batch. É chamado uma vez por
-resultado de item/coleção, filtro, cursor e exportação; também integra
-as respostas de create/update. Não substitui autorização nem pode
-alterar a revisão persistida.</li>
+</ul></li>
+<li><strong><code>assertEntitiesAccessAllowed(Collection&lt;E&gt;)</code>:</strong>
+guardas de coleção podem sobrescrever este método para carregar fatos
+compartilhados de autorização em lote (o default delega para
+<code>assertEntityAccessAllowed(E)</code> por entidade). Página, cursor,
+<code>includeIds</code> e exportação passam por essa fronteira, mantendo
+obrigatórios o escopo SQL de <code>ResourceFilterAccessScope</code> e a
+guarda de lookup individual. <strong>Nunca</strong> mantenha grants em
+cache global entre requisições ou órgãos.</li>
+<li><strong><code>enrichResponses(List&lt;ResponseDTO&gt;)</code>:</strong>
+recebe o lote de projeções para enriquecimento em batch (evitando N+1).
+É chamado uma única vez por resultado de item, coleção, filtro, cursor e
+exportação, além de integrar as respostas de
+<code>create</code>/<code>update</code>. Não substitui autorização nem
+pode alterar a revisão persistida.</li>
 </ul>
-<h2 id="exportação-governada">Exportação governada</h2>
-<p>O executor é fornecido pela auto-configuração existente, com CSV,
-JSON e Excel. O serviço suporta export quando há executor e pelo menos
-um campo permitido. O limite padrão síncrono é 10.000 linhas por
-formato; sobrescreva <code>maxExportRows(format)</code> para um limite
-explícito do recurso. <code>maxRows</code> deve ser positivo e não pode
-ultrapassar o limite publicado em capabilities.</p>
+<hr />
+<h2 id="exportação-governada-e-rascunho-de-validação-customfields">6.
+Exportação governada e rascunho de validação
+(<code>CustomFields</code>)</h2>
+<h3 id="exportação-governada-no-serviço">Exportação governada no
+serviço</h3>
+<p>O executor de exportação é fornecido pela auto-configuração do
+starter (CSV, JSON e Excel). O serviço anuncia suporte quando existe
+executor registrado e pelo menos um campo permitido. O limite padrão
+síncrono é de <strong>10.000 linhas por formato</strong> — sobrescreva
+<code>maxExportRows(CollectionExportFormat)</code> para um teto
+específico do recurso (<code>maxRows</code> solicitado deve ser positivo
+e nunca ultrapassar o limite publicado em capabilities).</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -374,18 +853,18 @@ ultrapassar o limite publicado em capabilities.</p>
 <tbody>
 <tr>
 <td><code>AUTO</code></td>
-<td><code>SELECTED</code> se há seleção; caso contrário
+<td><code>SELECTED</code> se houver seleção explícita; caso contrário
 <code>FILTERED</code></td>
 </tr>
 <tr>
 <td><code>SELECTED</code></td>
 <td>Chaves explícitas dentro do escopo obrigatório; seleção de todos os
-correspondentes reaplica o filtro; subtrai
+correspondentes reaplica o filtro e subtrai
 <code>excludedKeys</code></td>
 </tr>
 <tr>
 <td><code>FILTERED</code></td>
-<td>Filtro funcional e escopo obrigatório</td>
+<td>Filtro funcional combinado ao escopo obrigatório</td>
 </tr>
 <tr>
 <td><code>CURRENT_PAGE</code></td>
@@ -400,209 +879,656 @@ funcional</td>
 </tr>
 </tbody>
 </table>
-<p>Chaves simples e compostas são convertidas pelo contrato canônico. A
-resposta publica <code>metadata.effectiveScope</code>,
-<code>metadata.maxRows</code> e <code>metadata.truncated</code>. Não há
-carga integral para aplicar o limite depois.
-<code>resolveExportSort</code> aceita <code>Sort</code>, strings
-<code>campo,asc|desc</code>, listas dessas strings e entradas
-<code>{property, direction}</code>. Caminhos inválidos falham na
-execução JPA.</p>
-<p><code>defaultExportFields()</code> resolve o tipo de resposta e
-seleciona somente propriedades anotadas com
-<code>@UISchema(tableHidden = false)</code>, por <code>order</code>.
-Infere data (<code>dd/MM/yyyy</code>), data/hora
-(<code>dd/MM/yyyy HH:mm</code>), moeda (<code>CURRENCY_INPUT</code>, sem
-inferir uma moeda de negócio) e labels de booleanos.
-<code>exportFields()</code> é o hook de curadoria explícita.
-<code>governedExportFields()</code> reaplica a restrição das
-propriedades do DTO, mesmo a listas sobrescritas:
+<ul>
+<li>Chaves simples e compostas são convertidas pelo contrato canônico, e
+a resposta publica <code>metadata.effectiveScope</code>,
+<code>metadata.maxRows</code> e <code>metadata.truncated</code> (sem
+carregar a coleção inteira em memória para cortar depois).</li>
+<li><code>resolveExportSort</code> aceita <code>Sort</code>, strings
+<code>campo,asc|desc</code>, listas dessas strings e objetos
+<code>{property, direction}</code>; caminhos inválidos falham na
+execução JPA.</li>
+<li><strong><code>defaultExportFields()</code>
+vs. <code>exportFields()</code>
+vs. <code>governedExportFields()</code>:</strong>
+<ul>
+<li><code>defaultExportFields()</code> seleciona propriedades anotadas
+com <code>@UISchema(tableHidden = false)</code> por <code>order</code>
+(quando <code>includeTableHiddenExportFieldsByDefault</code> é
+<code>true</code>, o serviço parte de <code>allExportableFields()</code>
+em vez de <code>defaultExportFields()</code>), inferindo data
+(<code>dd/MM/yyyy</code>), data/hora (<code>dd/MM/yyyy HH:mm</code>),
+moeda (<code>CURRENCY_INPUT</code>, sem inferir moeda de negócio) e
+rótulos de booleanos; <code>BigDecimal</code> isolado
+<strong>não</strong> é classificado automaticamente como moeda.</li>
+<li><code>exportFields()</code> é o hook de curadoria explícita (onde o
+host deve declarar moeda, locale e fuso quando houver significado de
+negócio; sem moeda explícita, usa-se a moeda do locale efetivo).</li>
+<li><code>governedExportFields()</code> reaplica as restrições de
+governança <strong>mesmo sobre listas sobrescritas</strong>:
 <code>@DomainGovernance(exportable = false)</code> e a tag
-<code>NON_EXPORTABLE</code> impedem exportação. O executor reconcilia os
-campos do cliente com essa allowlist, preservando o value path e a
-apresentação canônicos. <code>tableHidden</code> controla a seleção
-padrão; não é autorização.</p>
-<p>A governança percorre tipos genéricos em listas, mapas, arrays,
-opcionais e objetos de valor, inclusive getters e subtipos concretos.
-Exportar um objeto pai inteiro é bloqueado se algum filho for restrito;
-um caminho explícito para um filho permitido continua válido. Tipos
-opacos (<code>Object</code>, mapas sem tipo, <code>JsonNode</code>,
+<code>NON_EXPORTABLE</code> bloqueiam a exportação. O executor
+reconcilia os campos solicitados pelo cliente com essa allowlist,
+preservando o <em>value path</em> e a apresentação canônicos
+(<code>tableHidden</code> controla apenas a seleção padrão, nunca
+autorização).</li>
+</ul></li>
+<li><strong>Travessia profunda e tipos opacos:</strong> a governança
+percorre tipos genéricos em listas, mapas, arrays, <code>Optional</code>
+e objetos de valor (inclusive getters e subtipos concretos). Exportar um
+objeto pai inteiro é bloqueado se qualquer filho for restrito, mas um
+caminho explícito para um filho permitido continua válido. Tipos opacos
+(<code>Object</code>, mapas sem tipo, <code>JsonNode</code>,
 <code>@JsonAnyGetter</code>/<code>@JsonValue</code>) exigem projeção
-tipada de exportação. Serializadores customizados do host devem
-respeitar a mesma governança.</p>
-<p>A curadoria em <code>exportFields()</code> deve declarar moeda,
-locale e fuso quando houver significado de negócio. Sem moeda explícita,
-o engine usa a moeda do locale efetivo da exportação;
-<code>BigDecimal</code> isolado não é classificado automaticamente como
-valor monetário. Quando há corte por limite,
-<code>warnings</code>/<code>X-Export-Warnings</code> e
-<code>X-Export-Truncated</code> informam o corte. O consumidor deve
-mostrar o aviso junto ao download e permitir refinar filtro/seleção. Em
-hosts com CORS, exponha esses headers na configuração existente; o
-starter não redefine o CORS do host.</p>
-<h2 id="draft-efetivo-para-validação-de-campos-dinâmicos">Draft efetivo
-para validação de campos dinâmicos</h2>
-<p>O request é capturado e suas guardas primitivas são verificadas antes
-dos hooks. Quando JSON Logic observa <code>draft</code>,
-<code>prepareCreateValidationDraft(dto, candidate)</code> pode hidratar
-o candidato novo e devolver uma projeção DTO autorizada.
-<code>prepareUpdateValidationDraft(id, candidate, dto)</code> recebe uma
-cópia destacada, após acesso e If-Match, conservando o estado persistido
-em <code>entity</code>. Os defaults preservam o request; as regras são
-avaliadas antes dos hooks de negócio/save. Os preparos não podem
-persistir, alterar entidades gerenciadas ou executar efeitos.</p>
-<p>Escritas especializadas reaproveitam
+tipada de exportação, e serializadores customizados do host devem
+respeitar a mesma governança.</li>
+<li><strong>Avisos de truncamento e CORS:</strong> quando há corte por
+limite, <code>warnings</code> / <code>X-Export-Warnings</code> e
+<code>X-Export-Truncated</code> informam o truncamento ao consumidor. Em
+hosts com CORS, exponha esses headers na configuração CORS existente — o
+starter não redefine o CORS do host. Veja o contrato HTTP completo em <a
+href="COLLECTION-EXPORT.html">Exportação de Coleções</a>.</li>
+</ul>
+<h3
+id="rascunho-efetivo-para-validação-de-campos-dinâmicos-customfields">Rascunho
+efetivo para validação de campos dinâmicos
+(<code>@CustomFields</code>)</h3>
+<ul>
+<li>O request é capturado e suas guardas primitivas são verificadas
+antes dos hooks de negócio.</li>
+<li>Quando uma expressão JSON Logic observa <code>draft</code>:
+<ul>
+<li><strong><code>prepareCreateValidationDraft(CreateDTO dto, E candidate)</code></strong>
+pode hidratar o candidato novo e devolver uma projeção DTO
+autorizada;</li>
+<li><strong><code>prepareUpdateValidationDraft(ID id, E candidate, UpdateDTO dto)</code></strong>
+recebe uma cópia destacada (após verificação de acesso e
+<code>If-Match</code>), conservando o estado persistido em
+<code>entity</code>.</li>
+</ul></li>
+<li>Por padrão, <code>prepareCreateValidationDraft</code> retorna o
+próprio <code>dto</code>, enquanto
+<code>prepareUpdateValidationDraft</code> aplica o update na cópia
+destacada e retorna <code>toResponse(candidate)</code> (fazendo fallback
+para <code>dto</code> se <code>null</code>); as regras são avaliadas
+<strong>antes</strong> dos hooks de negócio e do <code>save</code>. Os
+preparos <strong>não podem</strong> persistir, alterar entidades
+gerenciadas nem disparar efeitos colaterais.</li>
+<li>Escritas especializadas reaproveitam
 <code>validatePreparedCustomFieldsForUpdate(prepared, id, existing, dto)</code>
-e preservam os valores read-only retornados. A avaliação de lote usa a
-mesma preparação. O <a href="GOVERNED-RULE-BRIDGE.html">guia de
-regras</a> define omissão opcional, raízes e a admissão compartilhada
-<code>CustomFieldValidationRules.validate</code>.</p>
-<h2 id="atualizações-e-comandos-versionados">Atualizações e comandos
-versionados</h2>
-<p>Serviços optam pelo contrato
+e preservam os valores <em>read-only</em> retornados; a avaliação em
+lote usa a mesma preparação. Para raízes JSON Logic, omissão opcional e
+<code>CustomFieldValidationRules.validate</code>, consulte <a
+href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas e Campos
+Dinâmicos</a>.</li>
+</ul>
+<hr />
+<h2 id="atualizações-intents-parciais-e-comandos-versionados">7.
+Atualizações, intents parciais e comandos versionados</h2>
+<pre class="mermaid"><code>sequenceDiagram
+    participant C as Cliente&lt;br/&gt;HTTP
+    participant Ctrl as Query&lt;br/&gt;Controller
+    participant Store as ReceiptStore&lt;br/&gt;(JDBC)
+    participant Svc as Resource&lt;br/&gt;Service
+    participant DB as Banco&lt;br/&gt;Operacional
+
+    C-&gt;&gt;Ctrl: POST /{id}/actions/approve&lt;br/&gt;If-Match + Idempotency-Key
+    Ctrl-&gt;&gt;Ctrl: Valida precondição e ID&lt;br/&gt;(428 ausente / 400 inválida&lt;br/&gt;ou Idempotency-Key em branco)
+    alt Idempotency-Key sem store
+        Ctrl--&gt;&gt;C: 503 Service Unavailable
+    else Store configurado
+        Ctrl-&gt;&gt;Store: execute(identity, fingerprint,&lt;br/&gt;authorize, mutation)
+        Store-&gt;&gt;DB: Contexto JPA limpo + READ COMMITTED&lt;br/&gt;+ pg_advisory_xact_lock(scopeHash)
+        Store-&gt;&gt;Svc: authorize() → findById(id)
+        alt Recibo com mesmo fingerprint
+            Store--&gt;&gt;Ctrl: Replay histórico&lt;br/&gt;(sem reexecutar mutação)
+            Ctrl--&gt;&gt;C: 200 OK (ETag histórico +&lt;br/&gt;Cache-Control: no-transform)
+        else Fingerprint diferente
+            Store--&gt;&gt;C: 409 Conflict
+        else Cache miss autorizado
+            Store-&gt;&gt;Ctrl: GovernedResourceCommandExecutor&lt;br/&gt;(availability)
+            Ctrl-&gt;&gt;Svc: executeVersionedMutation(&lt;br/&gt;id, precondition, mutator)
+            Svc-&gt;&gt;DB: PESSIMISTIC_WRITE + acesso&lt;br/&gt;+ @Version (412 se obsoleta)
+            Svc-&gt;&gt;DB: Mutação + @CustomFields&lt;br/&gt;+ save / flush / refresh
+            Store-&gt;&gt;DB: Grava recibo&lt;br/&gt;(mesma tx READ COMMITTED)
+            Ctrl--&gt;&gt;C: 200 OK (novo ETag forte +&lt;br/&gt;Cache-Control: no-transform)
+        end
+    end</code></pre>
+<h3
+id="ciclo-versionado-no-serviço-versionedcreateupdateresourceservice">Ciclo
+versionado no serviço
+(<code>VersionedCreateUpdateResourceService</code>)</h3>
+<ul>
+<li>Serviços que optam por concorrência explícita implementam
 <code>VersionedCreateUpdateResourceService</code>; a base fornece o
-método concreto <code>update(id, dto, precondition)</code>.
-<code>getEntityResourceVersion</code> detecta <code>@Version</code>
-numérico em field ou getter, inclusive herdado, com cache de
-introspecção por classe. Um recurso versionado sem revisão persistida
-falha e reverte a mutação.</p>
-<p>O ciclo exige transação de escrita e contexto de persistência limpo
-antes das primeiras leituras, adquire <code>PESSIMISTIC_WRITE</code>,
-verifica acesso e compara a revisão sob o lock. Executa os hooks e o
-mapper, preserva custom fields readonly, salva, faz flush/refresh e
-captura corpo e revisão após o último hook modificador.
-<code>usePessimisticLockOnVersionedWrite()</code> permite optar por
-controle otimista, mantendo a comparação e o flush antes de sucesso. Sem
-EntityManager, a porta de repositório continua utilizável, mas o
-adaptador deve fornecer sua garantia transacional.</p>
-<p>Comandos/intents implementam um método público
-<code>@Transactional</code> no serviço e chamam
-<code>executeVersionedMutation(id, precondition, Consumer&lt;E&gt;)</code>.
-A variante <code>BiConsumer&lt;E,E&gt;</code> recebe uma cópia anterior
-e a entidade atual. A cópia padrão separa coleções/mapas/arrays
-aninhados, JSON, datas e <code>@Embeddable</code>, preservando ciclos.
-Associações lazy e objetos mutáveis não suportados falham antes do
-mutator; sobrescreva <code>snapshotBeforeMutation</code> com uma cópia
-anterior independente e limitada ao domínio. Evite inicializar grafos
-indiscriminadamente. O helper não inventa um <code>UpdateDTO</code> e
-não executa hooks de edição ordinária em nome de um comando de negócio.
-Com <code>@CustomFields</code> e o validador nativo configurado, o
-helper captura o estado anterior e valida a projeção DTO resultante
-antes do save final; <code>entity</code> representa o estado anterior
-autorizado e <code>draft</code> a projeção atual. Efeitos do callback
-devem participar da mesma transação para que uma rejeição também reverta
-eventuais flushes intermediários. Para intents tipados,
-<code>ResourceStateCopySupport.copySuppliedPatchProperties(patch, dto, objectMapper)</code>
-copia apenas propriedades fornecidas, preservando omissão,
-<code>null</code>, <code>false</code> e zero. A presença usa o nome
-público JSON, incluindo <code>@JsonProperty</code>, aliases admitidos e
-a estratégia de nomes do mapper HTTP. Os setters de
-<code>PartialUpdateInput</code> registram o nome público canônico, mesmo
-quando o JSON usa um alias. A variante de dois argumentos usa a
-configuração Jackson padrão. A autorização dos campos e sua nulabilidade
-continuam no contrato e no serviço do domínio.</p>
-<p>Guardas de coleção podem sobrescrever
-<code>assertEntitiesAccessAllowed(Collection&lt;E&gt;)</code> para
-carregar fatos compartilhados de autorização em lote. O default chama a
-guarda individual para cada entidade. Página, cursor, includeIds e
-exportação usam essa fronteira; o escopo SQL obrigatório de
-<code>ResourceFilterAccessScope</code> e a guarda de lookup individual
-continuam exigidos. Não mantenha grants num cache global entre
-requisições ou órgãos.</p>
-<p>No controller, use
-<code>executeVersionedItemCommand(actionId, id, ifMatch, idempotencyKey, payload, mutation)</code>
+método concreto
+<code>update(ID id, UpdateDTO dto, ResourceVersionUpdatePrecondition&lt;ID&gt; precondition)</code>.</li>
+<li><code>getEntityResourceVersion(E)</code> detecta
+<code>@Version</code> numérico em field ou getter (inclusive herdado)
+com cache de introspecção por classe. Um recurso versionado sem revisão
+persistida falha e reverte a mutação.</li>
+<li><strong>Ciclo transacional:</strong> exige transação de escrita e
+contexto de persistência limpo antes das primeiras leituras, adquire
+<code>PESSIMISTIC_WRITE</code>, verifica acesso e compara a revisão sob
+o lock. Em seguida executa hooks e mapper, preserva campos dinâmicos
+<em>read-only</em>, salva, faz flush/refresh e captura corpo + revisão
+após o último hook modificador.
+<ul>
+<li>Sobrescreva <code>usePessimisticLockOnVersionedWrite()</code>
+retornando <code>false</code> para optar por controle puramente otimista
+(mantendo a comparação e o flush antes de reportar sucesso).</li>
+<li>Sem <code>EntityManager</code>, a porta de repositório continua
+utilizável, mas o adaptador do host deve fornecer sua própria garantia
+transacional.</li>
+</ul></li>
+<li><strong>Comandos e intents
+(<code>executeVersionedMutation</code>):</strong>
+<ul>
+<li>Implemente um método público <code>@Transactional</code> no serviço
+e delegue para
+<code>executeVersionedMutation(id, precondition, Consumer&lt;E&gt;)</code>
 ou
-<code>executeVersionedItemPatch(intentId, id, ifMatch, mutation)</code>.
-O executor governado aplica availability; a mutação continua responsável
-pela autorização transacional. O envelope mantém o <code>ETag</code>
-forte da revisão capturada e <code>Cache-Control: no-transform</code>,
-sem releitura para obter uma revisão mais recente. Preconditions
-ausentes, inválidas e obsoletas preservam respectivamente
-<code>428</code>, <code>400</code> e <code>412</code>. A base verifica
-também que a precondição está vinculada ao mesmo ID passado ao método;
-uma precondição de outro item nunca autoriza a escrita.</p>
-<h3 id="recibos-idempotentes-opcionais">Recibos idempotentes
-opcionais</h3>
-<p>Registre um bean <code>ResourceCommandIdempotencyStore</code>. A
+<code>executeVersionedMutation(id, precondition, BiConsumer&lt;E, E&gt;)</code>
+(que entrega uma cópia anterior independente e a entidade atual).</li>
+<li>A cópia padrão (<code>snapshotBeforeMutation</code>) separa
+coleções, mapas, arrays aninhados, nós JSON, datas e
+<code>@Embeddable</code>, preservando ciclos. Em campos anotados com
+associações JPA (<code>@ManyToOne</code>, <code>@OneToOne</code>,
+<code>@OneToMany</code>, <code>@ManyToMany</code> e
+<code>@ElementCollection</code>), proxies <em>lazy</em> não
+inicializados são copiados como <code>null</code> e associações
+inicializadas recebem cópia rasa; proxies Hibernate não inicializados
+fora dessas anotações, tipos mutáveis não suportados e grafos acima de
+<code>10.000</code> objetos falham antes do mutator — nesses casos,
+sobrescreva <code>snapshotBeforeMutation(E)</code> com uma cópia
+anterior independente e limitada ao domínio (sem inicializar grafos
+indiscriminadamente).</li>
+<li>O helper <strong>não</strong> inventa um <code>UpdateDTO</code> nem
+dispara hooks de edição ordinária em nome de um comando de negócio.</li>
+<li>Quando <code>@CustomFields</code> e o validador nativo estão
+configurados, o helper captura o estado anterior e valida a projeção DTO
+resultante antes do save final (<code>entity</code> = estado anterior
+autorizado; <code>draft</code> = projeção atual). Efeitos do callback
+devem participar da mesma transação para que uma rejeição reverta
+eventuais flushes intermediários.</li>
+</ul></li>
+<li><strong>Intents parciais tipados
+(<code>PartialUpdateInput</code>):</strong>
+<ul>
+<li><code>ResourceStateCopySupport.copySuppliedPatchProperties(patch, dto, objectMapper)</code>
+copia apenas as propriedades efetivamente fornecidas, distinguindo
+omissão de <code>null</code>, <code>false</code> e <code>0</code>.</li>
+<li>A presença usa o nome público JSON (incluindo
+<code>@JsonProperty</code>, aliases admitidos e a estratégia de nomes do
+<code>ObjectMapper</code> HTTP); os setters de
+<code>PartialUpdateInput</code> registram o nome público canônico mesmo
+quando o JSON chega por alias. A sobrecarga de dois argumentos usa a
+configuração Jackson padrão. Autorização dos campos e nulabilidade
+permanecem sob responsabilidade do contrato e do serviço de
+domínio.</li>
+</ul></li>
+</ul>
+<h3 id="helpers-de-comando-no-controller">Helpers de comando no
+Controller</h3>
+<ul>
+<li>Use no Controller:
+<ul>
+<li><code>executeVersionedItemCommand(actionId, id, ifMatch, idempotencyKey, payload, mutation)</code>
+— retorna <code>RestApiResponse&lt;ResponseDTO&gt;</code> com
+<code>_links</code>, <code>ETag</code> forte e
+<code>Cache-Control: no-transform</code>;</li>
+<li><code>executeVersionedItemCommandDirect(...)</code> — variante sem
+envelope (<code>ResponseEntity&lt;B&gt;</code> /
+<code>ResponseEntity&lt;ResponseDTO&gt;</code>), preservando
+<code>ETag</code> e mapeando rejeições para
+<code>ResponseStatusException</code>;</li>
+<li><code>executeVersionedItemPatch(intentId, id, ifMatch, mutation)</code>
+e <code>executeVersionedItemPatchDirect(...)</code> — atalhos para
+<code>@ResourceIntent</code> parcial.</li>
+</ul></li>
+<li>O executor governado (<code>GovernedResourceCommandExecutor</code>)
+aplica <em>availability</em>; a mutação continua responsável pela
+autorização transacional.</li>
+<li>O envelope preserva o <code>ETag</code> forte da revisão capturada e
+<code>Cache-Control: no-transform</code> (emitindo por padrão
+<code>no-cache, no-store, max-age=0, must-revalidate, no-transform</code>
+via <code>withResourceVersion</code>), sem releitura adicional para
+buscar uma revisão mais nova.</li>
+<li><strong>Códigos HTTP de precondição:</strong> ausente →
+<code>428 Precondition Required</code>; malformada/inválida →
+<code>400 Bad Request</code>; obsoleta →
+<code>412 Precondition Failed</code>. A base verifica que a precondição
+está vinculada ao <strong>mesmo ID</strong> passado ao método — uma
+precondição de outro item nunca autoriza a escrita.</li>
+</ul>
+<h3
+id="recibos-idempotentes-opcionais-jdbcresourcecommandreceiptstore">Recibos
+idempotentes opcionais
+(<code>JdbcResourceCommandReceiptStore</code>)</h3>
+<ul>
+<li>Registre um bean <code>ResourceCommandIdempotencyStore</code>. A
 implementação PostgreSQL <code>JdbcResourceCommandReceiptStore</code>
-recebe <code>JdbcTemplate</code>, o <strong>mesmo transaction manager da
-mutação</strong> e <code>ObjectMapper</code>. Instale explicitamente
-<code>classpath:db/praxis-command-receipts.sql</code> como migração do
-host; a biblioteca não cria tabelas nem aplica migrações
-automaticamente. Um construtor adicional aceita um nome validado de
-tabela, inclusive qualificado por schema.</p>
-<p>O recibo isola chave por escopo confiável, ator autenticado, recurso,
-item e comando. O fingerprint inclui payload e If-Match. Um advisory
-lock transacional PostgreSQL serializa retries antes do lock de domínio.
-Mutação e gravação do corpo/revisão são uma única transação
-<code>READ COMMITTED</code>. O construtor exige o mesmo objeto
-DataSource do transaction manager JDBC/JPA, além do mesmo banco; a
-execução verifica a conexão efetivamente vinculada, writable e
-<code>READ COMMITTED</code>. Transações externas readonly ou com outro
-isolamento são rejeitadas, inclusive quando o isolamento efetivo difere
-do default declarado no Spring. Com JPA, um contexto sujo é rejeitado
-antes da consulta de autorização para impedir autoflush anterior à
-governança.</p>
-<p>Replay devolve corpo e revisão históricos antes das guardas de uma
-nova transição; não renova o ETag. Ainda verifica o acesso atual ao
-item, dentro da transação do recibo. Implementações da SPI devem
-executar <code>authorize</code> antes de consultar/devolver recibos,
-tanto na primeira execução quanto no replay, e executar
-<code>mutation</code> apenas quando não houver recibo. A mesma chave com
-payload ou If-Match diferente retorna <code>409</code>. Uma chave
-enviada sem store configurado retorna <code>503</code>, sem executar a
-mutação. <code>resourceCommandActor()</code> usa o principal Servlet;
-hosts com outro mecanismo de autenticação devem fornecer sua identidade
-confiável nesse hook. O fallback <code>anonymous</code> só distingue o
-escopo público, sem separar pessoas; recursos corporativos autenticados
-devem validar o principal real e nunca aceitar ator/tenant livremente no
-payload. Retenção/limpeza de recibos e coordenação de efeitos externos
-pertencem ao host; não remova um recibo enquanto o retry ainda for
-válido.</p>
-<h2 id="snapshots-stats-e-authoring">Snapshots, stats e authoring</h2>
-<p><code>toResourceStateSnapshot(E)</code> fornece o estado de domínio
-para availability. O provider padrão
-<code>ResourceServiceDelegatingStateSnapshotProvider</code> procura um
-serviço pelo seu <code>getResourceKey()</code> (derivado de
+recebe
+<code>(JdbcTemplate, PlatformTransactionManager, ObjectMapper)</code> —
+ou um 4º argumento com o nome validado da tabela (inclusive qualificado
+por schema, no padrão
+<code>[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?</code>; default
+<code>praxis_resource_command_receipts</code>).</li>
+<li>Instale explicitamente
+<code>classpath:db/praxis-command-receipts.sql</code> via migração do
+host (Flyway/Liquibase); o starter nunca cria tabelas nem aplica
+migrações automaticamente.</li>
+<li><strong>Isolamento e atomicidade:</strong>
+<ul>
+<li>A chave de recibo
+(<code>ResourceCommandIdempotencyStore.Identity</code>, com
+<code>Idempotency-Key</code> de até 256 caracteres e não em branco; um
+header não-nulo composto apenas por espaços lança
+<code>IllegalArgumentException</code> → <code>400 Bad Request</code> no
+controller em vez de ser ignorado ou retornar <code>503</code>) isola
+escopo confiável, ator autenticado, <code>resourceKey</code>,
+<code>resourceId</code>, <code>commandId</code> e
+<code>Idempotency-Key</code>. O fingerprint inclui <code>payload</code>
+e <code>If-Match</code>.</li>
+<li>O construtor exige que o <code>JdbcTemplate</code> e o
+<code>PlatformTransactionManager</code> (JDBC ou JPA) apontem para o
+<strong>mesmo objeto <code>DataSource</code></strong> e o mesmo banco;
+em execução, verifica que a conexão efetivamente vinculada é
+transacional, <em>writable</em> e está em
+<code>READ COMMITTED</code>.</li>
+<li>Transações externas <em>read-only</em> ou com outro nível de
+isolamento são rejeitadas. Com JPA, um contexto de persistência sujo é
+rejeitado <strong>antes</strong> da consulta de autorização para impedir
+<em>autoflush</em> anterior à governança.</li>
+<li>Um <em>advisory lock</em> transacional PostgreSQL serializa retries
+concorrentes antes do lock de domínio; mutação e gravação do recibo
+ocorrem na mesma transação <code>READ COMMITTED</code>.</li>
+</ul></li>
+<li><strong>Comportamento de replay e erros:</strong>
+<ul>
+<li>Replay devolve corpo e revisão históricos antes das guardas de uma
+nova transição e <strong>não</strong> renova o <code>ETag</code>, mas
+ainda executa <code>authorize</code> (verificando o acesso atual ao
+item) dentro da transação do recibo. Implementações customizadas da SPI
+devem sempre executar <code>authorize</code> antes de ler/devolver
+recibos e invocar <code>mutation</code> apenas em cache miss
+autorizado.</li>
+<li>Mesma <code>Idempotency-Key</code> com <code>payload</code> ou
+<code>If-Match</code> diferente → <code>409 Conflict</code>.</li>
+<li><code>Idempotency-Key</code> enviada sem bean
+<code>ResourceCommandIdempotencyStore</code> configurado →
+<code>503 Service Unavailable</code> (sem executar a mutação).</li>
+</ul></li>
+<li><strong>Identidade do ator e retenção:</strong>
+<code>resourceCommandActor()</code> lê o <code>Principal</code> do
+Servlet (com fallback <code>"anonymous"</code> apenas para escopo
+público); hosts com autenticação própria devem sobrescrever esse hook
+com a identidade confiável e nunca aceitar ator/tenant livremente no
+payload. A retenção/expurgo dos recibos e a coordenação de efeitos
+externos pertencem ao host (nunca remova um recibo enquanto retries
+ainda forem válidos).</li>
+</ul>
+<hr />
+<h2 id="snapshots-de-estado-stats-builders-e-coleções-filhas">8.
+Snapshots de estado, stats, builders e coleções filhas</h2>
+<ul>
+<li><strong>Snapshots de estado
+(<code>toResourceStateSnapshot(E)</code>):</strong>
+<ul>
+<li>Sobrescreva <code>toResourceStateSnapshot(E)</code> no serviço para
+expor o estado de domínio usado por regras de disponibilidade
+(<code>@UiSurface</code> / <code>@WorkflowAction</code>).</li>
+<li>O provider padrão
+<code>ResourceServiceDelegatingStateSnapshotProvider</code> localiza o
+serviço pelo <code>getResourceKey()</code> (derivado de
 <code>resolveResourceKey()</code>), converte o ID e delega ao método
-transacional que verifica existência e acesso. Declare a mesma chave
-semântica do controller no serviço/entidade ou no hook de resolução.
-Chaves ambíguas falham explicitamente. O provider é substituível por
-bean do host; <code>ResourceStateSnapshotScope</code> mantém a
-deduplicação por request/recurso.</p>
-<p>Discovery de item e consultas de coleções filhas verificam o item pai
-por <code>assertItemAccessible(id)</code>. A implementação padrão da
-interface delega a <code>findById</code>; a base canônica evita a
-montagem e o enriquecimento do DTO quando não existe override desse
-método. Acesso e existência continuam sendo validados por
-<code>findEntityById</code>. Overrides do host, inclusive por proxies de
-interface, mantêm suas verificações. Em capabilities, o snapshot obtido
-nessa verificação é reutilizado apenas no
-<code>ResourceStateSnapshotScope</code> corrente, identificado por
-serviço e ID. Não há cache de autorização entre requisições nem
-compartilhamento de estado entre itens.</p>
-<p>Os quatro modos de stats retornam <code>AUTO</code> quando o registry
-não é vazio. Elegibilidade dos campos, infraestrutura e limites
-continuam determinando as capabilities executáveis.</p>
-<p><code>EntityLookupDescriptor.directoryBuilder(entityKey, codePath, descriptionPaths...)</code>
-fornece selection policy, capabilities de leitura, drawer de detalhe,
-display directory e filtering. Informe status, política de seleção,
-dependências e surfaces reais do domínio. A surface default
-<code>detail</code> precisa existir no recurso referenciado.
-<code>LookupCapabilities.standardDirectory()</code> não anuncia
-create/edit, favoritos nem histórico privado.</p>
-<p><code>ReactiveDeterminationDefinition.forResource(id, createOperationId, updateOperationId, determinationOperationId)</code>
-inicia o builder com os dois modos de formulário e IDs explícitos.
-Informe fontes, inputs, outputs e provenance. Os bindings usam JSON
-Pointer; as rotas e schemas continuam sendo resolvidos pelo compilador
-canônico, sem heurística de nomes.</p>
-<p><code>filterRelatedChildResource</code> valida o pai, limita
-<code>page &gt;= 0</code> e <code>size</code> entre 1 e 200, vincula o
-FilterDTO filho e retorna a página com link <code>collection</code>. O
-serviço filho mantém seu próprio escopo de acesso.
-<code>X-Data-Version</code> vem do serviço filho, não do pai.
-<code>childPath</code> é o caminho local canônico fornecido pelo
-host.</p>
+transacional que valida existência e acesso. Declare a mesma chave
+semântica do Controller no serviço/entidade ou no hook de resolução —
+chaves ambíguas falham explicitamente. O provider pode ser substituído
+por bean do host, e <code>ResourceStateSnapshotScope</code> deduplica
+consultas por requisição e recurso.</li>
+</ul></li>
+<li><strong>Descoberta leve de item
+(<code>assertItemAccessible(id)</code>):</strong>
+<ul>
+<li>Discovery de item (<code>/{id}/surfaces</code>,
+<code>/{id}/actions</code>, <code>/{id}/capabilities</code>) e consultas
+de coleções filhas validam o item pai via
+<code>assertItemAccessible(id)</code>.</li>
+<li>Enquanto o default da interface delega a <code>findById(id)</code>,
+<code>AbstractBaseQueryResourceService</code> evita a montagem e o
+<code>enrichResponses</code> do DTO quando o serviço não sobrescreve
+<code>findById(ID)</code> (validando existência e acesso via
+<code>findEntityById</code> e semeando o snapshot no
+<code>ResourceStateSnapshotScope</code> corrente). Overrides do host
+(inclusive por proxies de interface) preservam suas verificações. Não há
+cache de autorização entre requisições nem compartilhamento entre
+itens.</li>
+</ul></li>
+<li><strong>Modos de stats (<code>StatsSupportMode</code>):</strong>
+<ul>
+<li>Os <strong>4 modos descritivos</strong> (<code>groupBy</code>,
+<code>timeSeries</code>, <code>distribution</code>,
+<code>comparison</code>) retornam <code>StatsSupportMode.AUTO</code>
+automaticamente quando o <code>StatsFieldRegistry</code> do recurso não
+está vazio (elegibilidade de campos, infraestrutura e limites continuam
+definindo as capabilities executáveis).</li>
+<li>Os <strong>6 modos analíticos avançados</strong>
+(<code>inference</code>, <code>anomaly</code>, <code>simulation</code>,
+<code>counterfactual</code>, <code>hierarchy</code>, <code>flow</code>)
+retornam <code>StatsSupportMode.DISABLED</code> por padrão e exigem
+opt-in explícito no serviço.</li>
+</ul></li>
+<li><strong>Builders de authoring:</strong>
+<ul>
+<li><code>EntityLookupDescriptor.directoryBuilder(entityKey, codePath, descriptionPaths...)</code>
+(ou <code>directoryBuilderFromDto(...)</code>) configura política de
+seleção, capabilities de leitura, drawer de detalhe, display directory e
+filtros. Informe status, política de seleção, dependências e surfaces
+reais (a surface default <code>detail</code> precisa existir no recurso
+referenciado). <code>LookupCapabilities.standardDirectory()</code> não
+anuncia create/edit, favoritos nem histórico privado.</li>
+<li><code>ReactiveDeterminationDefinition.forResource(id, createOperationId, updateOperationId, determinationOperationId)</code>
+inicia o builder com os dois modos de formulário e IDs explícitos; os
+bindings usam JSON Pointer e as rotas/schemas são resolvidos pelo
+compilador canônico sem heurística de nomes.</li>
+</ul></li>
+<li><strong>Coleções filhas
+(<code>filterRelatedChildResource</code>):</strong>
+<ul>
+<li>Valida acesso ao item pai
+(<code>assertItemAccessible(parentId)</code>), exige
+<code>page &gt;= 0</code> e <code>size</code> entre <code>1</code> e
+<code>200</code>, valida que <code>childPath</code> é um caminho local
+absoluto (iniciando com <code>/</code>, sem <code>//</code>,
+<code>?</code> ou <code>#</code>), vincula o <code>FilterDTO</code>
+filho via <code>parentBinder</code> e retorna a página com link
+<code>collection</code>.</li>
+<li>O serviço filho mantém seu próprio
+<code>resolveResourceFilterAccessScope()</code>, e o header
+<code>X-Data-Version</code> publicado na resposta vem do <strong>serviço
+filho</strong>, nunca do pai.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="quando-usar-cada-hook-do-core-resource-service">9. Quando usar
+cada hook do Core Resource Service</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Necessidade do recurso</th>
+<th>Hook / contrato canônico</th>
+<th>Evite fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Isolamento multi-tenant ou por unidade</strong></td>
+<td>Sobrescrever <code>resolveResourceFilterAccessScope()</code> +
+<code>assertEntityAccessAllowed(E)</code> (e
+<code>assertEntitiesAccessAllowed</code> para batch)</td>
+<td>Filtrar manualmente apenas em um endpoint ou cachear grants
+globalmente</td>
+</tr>
+<tr>
+<td><strong>Carregar contagens ou rótulos derivados sem
+N+1</strong></td>
+<td>Sobrescrever
+<code>enrichResponses(List&lt;ResponseDTO&gt;)</code></td>
+<td>Fazer queries por item dentro do mapper ou sobrescrever
+<code>findById(ID)</code> sem necessidade</td>
+</tr>
+<tr>
+<td><strong>Edição parcial governada
+(<code>@ResourceIntent</code>)</strong></td>
+<td><code>PartialUpdateInput</code> +
+<code>ResourceStateCopySupport.copySuppliedPatchProperties(...)</code> +
+<code>executeVersionedItemPatch</code></td>
+<td>Receber <code>Map&lt;String, Object&gt;</code> livre ou reutilizar
+<code>UpdateDTO</code> completo para patch</td>
+</tr>
+<tr>
+<td><strong>Transição de negócio com <code>If-Match</code> e
+<code>Idempotency-Key</code></strong></td>
+<td><code>executeVersionedMutation(...)</code> +
+<code>executeVersionedItemCommand(...)</code> +
+<code>JdbcResourceCommandReceiptStore</code></td>
+<td>Salvar entidade sem <code>@Version</code>, sem lock ou usando cache
+em memória para idempotência</td>
+</tr>
+<tr>
+<td><strong>Listas grandes com paginação estável</strong></td>
+<td><code>supportsCursorPagination()</code> = <code>true</code> +
+<code>getIdentityPaths()</code></td>
+<td>Depender de <code>OFFSET</code> alto ou paginar lista completa em
+memória</td>
+</tr>
+<tr>
+<td><strong>Exportação customizada de campos e limites</strong></td>
+<td><code>exportFields()</code> +
+<code>maxExportRows(format)</code></td>
+<td>Ignorar <code>@DomainGovernance(exportable = false)</code> ou
+exportar <code>JsonNode</code>/<code>Object</code> sem projeção</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="checklist-de-revisão-de-pr-e-fronteira-de-responsabilidades">10.
+Checklist de revisão de PR e fronteira de responsabilidades</h2>
+<h3 id="checklist-objetivo-para-revisão-de-pr">Checklist objetivo para
+revisão de PR</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />Serviços multi-tenant sobrescrevem
+<strong>tanto</strong> <code>resolveResourceFilterAccessScope()</code>
+quanto <code>assertEntityAccessAllowed(E)</code> (sem cache global de
+grants)?</label></li>
+<li><label><input
+type="checkbox" /><code>enrichResponses(List&lt;ResponseDTO&gt;)</code>
+é usado para enriquecimento em lote sem alterar a revisão persistida nem
+substituir autorização?</label></li>
+<li><label><input type="checkbox" />Recursos mutáveis com concorrência
+implementam <code>VersionedCreateUpdateResourceService</code>, possuem
+<code>@Version</code> numérico na entidade e usam
+<code>executeVersionedMutation</code> +
+<code>executeVersionedItemCommand</code>/<code>Patch</code>?</label></li>
+<li><label><input type="checkbox" />Quando <code>Idempotency-Key</code>
+é suportada, <code>classpath:db/praxis-command-receipts.sql</code> está
+nas migrações do host, <code>JdbcResourceCommandReceiptStore</code> usa
+o mesmo <code>DataSource</code>/<code>PlatformTransactionManager</code>
+e <code>resourceCommandActor()</code> retorna o principal autenticado
+real?</label></li>
+<li><label><input type="checkbox" />Intents parciais usam
+<code>PartialUpdateInput</code> chamando
+<code>supplied("&lt;wireName&gt;")</code> em cada setter e
+<code>ResourceStateCopySupport.copySuppliedPatchProperties</code>?</label></li>
+<li><label><input type="checkbox" />Campos restritos têm
+<code>@DomainGovernance(exportable = false)</code> e não vazam por
+objetos pai ou tipos opacos (<code>Object</code>/<code>JsonNode</code>)
+na exportação?</label></li>
+<li><label><input type="checkbox" />Consultas com <code>distinct</code>
++ cursor possuem <code>EntityManager</code> disponível no serviço e
+evitam sort por coleções <code>1:N</code>?</label></li>
+</ul>
+<h3
+id="o-que-o-starter-garante-automaticamente-vs.-o-que-depende-do-host">O
+que o starter garante automaticamente vs. o que depende do host</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Responsabilidade</th>
+<th>Starter (<code>praxis-metadata-starter</code>)</th>
+<th>Host (aplicação corporativa)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cursor keyset (<code>after</code>/<code>before</code>,
+<code>size + 1</code>, tie-breaker, escape
+<code>~</code>/<code>:</code>/<code>%</code>) e <code>locate</code>
+SQL</strong></td>
+<td>Garante automaticamente em
+<code>AbstractBaseQueryResourceService</code>.</td>
+<td>Optar via <code>supportsCursorPagination()</code> e manter
+<code>EntityManager</code> para <code>distinct</code>.</td>
+</tr>
+<tr>
+<td><strong>Reaplicação de
+<code>@DomainGovernance(exportable = false)</code> e bloqueio de tipos
+opacos</strong></td>
+<td>Garante em <code>governedExportFields()</code> mesmo sobre
+<code>exportFields()</code> sobrescrito.</td>
+<td>Declarar <code>@DomainGovernance</code>, curar moeda/locale/fuso em
+<code>exportFields()</code> e expor headers CORS.</td>
+</tr>
+<tr>
+<td><strong>Validação de <code>If-Match</code>
+(<code>428</code>/<code>400</code>/<code>412</code>), vínculo ao ID,
+<code>PESSIMISTIC_WRITE</code> e <code>ETag</code> forte</strong></td>
+<td>Garante em <code>VersionedCreateUpdateResourceService</code> +
+<code>AbstractResourceQueryController</code>.</td>
+<td>Declarar <code>@Version</code> numérico na entidade e usar
+<code>executeVersionedMutation</code> em
+<code>@Transactional</code>.</td>
+</tr>
+<tr>
+<td><strong>Serialização de retries (advisory lock),
+<code>READ COMMITTED</code>, check de contexto JPA sujo e
+<code>409</code>/<code>503</code></strong></td>
+<td>Garante em <code>JdbcResourceCommandReceiptStore</code> e
+<code>AbstractResourceQueryController</code>.</td>
+<td>Instalar <code>db/praxis-command-receipts.sql</code>, registrar o
+bean com o mesmo
+<code>DataSource</code>/<code>TransactionManager</code>, sobrescrever
+<code>resourceCommandActor()</code> se necessário e gerir retenção.</td>
+</tr>
+<tr>
+<td><strong>Escopo de acesso por linha/tenant e políticas de
+domínio</strong></td>
+<td>Invoca <code>resolveResourceFilterAccessScope()</code> e
+<code>assertEntityAccessAllowed</code> em todas as rotas.</td>
+<td><strong>Obrigatório no host:</strong> implementar corretamente as
+regras de isolamento e nunca cachear grants globalmente.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">11. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição prática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Keyset cursor</strong></td>
+<td>Estratégia de paginação baseada em predicados lexicográficos sobre a
+tupla de ordenação + chave primária (<code>size + 1</code>), evitando
+<code>OFFSET</code> SQL e saltos em listas grandes.</td>
+</tr>
+<tr>
+<td><strong>Presença explícita
+(<code>PartialUpdateInput</code>)</strong></td>
+<td>Rastreamento dos nomes públicos JSON efetivamente enviados pelo
+cliente em um <code>PATCH</code>, diferenciando campo omitido de
+<code>null</code>, <code>false</code> ou <code>0</code>.</td>
+</tr>
+<tr>
+<td><strong>Precondição vinculada ao ID</strong></td>
+<td>Garantia de que o <code>ETag</code> enviado em <code>If-Match</code>
+pertence ao mesmo <code>ID</code> alvo da mutação; um <code>ETag</code>
+válido de outro registro nunca autoriza escrita.</td>
+</tr>
+<tr>
+<td><strong>Fingerprint de comando</strong></td>
+<td>Hash determinístico sobre <code>payload</code> e
+<code>If-Match</code> usado pelo
+<code>ResourceCommandIdempotencyStore</code> para distinguir um retry
+legítimo (replay) de reuso indevido da mesma
+<code>Idempotency-Key</code> (<code>409 Conflict</code>).</td>
+</tr>
+<tr>
+<td><strong>Advisory lock transacional</strong></td>
+<td>Lock leve de escopo de transação no PostgreSQL adquirido pelo
+<code>JdbcResourceCommandReceiptStore</code> sobre o hash da identidade
+do recibo para serializar retries concorrentes antes do lock de
+domínio.</td>
+</tr>
+<tr>
+<td><strong>Tipo opaco na exportação</strong></td>
+<td>Propriedade sem estrutura tipada inspecionável (<code>Object</code>,
+<code>Map</code> sem tipo, <code>JsonNode</code>,
+<code>@JsonAnyGetter</code>/<code>@JsonValue</code>) bloqueada pela
+governança até receber projeção tipada.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
+<ul>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend
+para Aplicação Nova</a> — criação de um recurso completo do zero;</li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — CRUD e
+Metadados</a> — endpoints herdados e contratos de controller;</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> —
+<code>/filter</code>, <code>/filter/cursor</code>, <code>/locate</code>
+e <code>@Filterable</code>;</li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a> —
+contrato HTTP de <code>POST /export</code>, formatos e headers;</li>
+<li><a href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas e
+Campos Dinâmicos</a> — validação de <code>@CustomFields</code> e erros
+<code>400</code>/<code>409</code>/<code>422</code>;</li>
+<li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
+e Curadoria Executiva</a> — <code>assertItemAccessible(id)</code> e
+leitura contextual compacta;</li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção de
+Disponibilidade Corporativa</a> — <code>ResourceStateSnapshot</code> e
+rules de availability;</li>
+<li><a href="../spec/CONFORMANCE.html">Especificação de Conformidade</a>
+· <a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a>.</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>HTTP, Concorrência e Idempotência:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>, <code>If-Match</code>, <code>409</code>,
+<code>412</code>, <code>Cache-Control: no-transform</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585">RFC 6585
+(<code>428 Precondition Required</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code> HTTP Header</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc4648">RFC 4648 §5 —
+Base64url</a></li>
+<li><strong>Patch, Persistência e Arquitetura:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc7396">RFC 7396 — JSON
+Merge Patch</a> (contraste com presença explícita em
+<code>PartialUpdateInput</code>) · <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence (<code>@Version</code>, <code>PESSIMISTIC_WRITE</code>)</a>
+· <a href="https://martinfowler.com/eaaCatalog/">Patterns of Enterprise
+Application Architecture (Optimistic/Pessimistic Offline Lock, Unit of
+Work)</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

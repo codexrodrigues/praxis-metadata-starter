@@ -37,35 +37,37 @@ Imagine uma coordenadora de RH filtrando 4.000 colaboradores por unidade em `@pr
 
 ### O que muda com `POST /{resource}/export` no `praxis-metadata-starter`
 
-Todo controller que estende `AbstractResourceQueryController` (`AbstractResourceController` ou `AbstractReadOnlyResourceController`) já herda **`POST /{resource}/export`**, conectado ao `AbstractBaseQueryResourceService`:
+Todo controller que estende `AbstractResourceQueryController` (`AbstractResourceController` ou `AbstractReadOnlyResourceController`) já herda **`POST /{resource}/export`**, conectado ao `AbstractBaseQueryResourceService`. No **fluxo padrão** (sem override de `exportCollection(...)` e com `DefaultCollectionExportExecutor`):
 
 - A exportação reutiliza **exatamente** o `FilterDTO`, o `ResourceFilterAccessScope` (inclusive quando `scope = all`), o `ResourceSortRegistry` (*fail-closed*) e a autorização por registro (`AccessMode.EXPORT`).
-- A allowlist `governedExportFields()` aplica `@DomainGovernance` e `ResourceGovernanceInterceptor.filterExportFields(...)` de forma inviolável, rejeitando qualquer campo desconhecido ou proibido com `400 Bad Request`.
+- A allowlist `governedExportFields()` aplica `@DomainGovernance` e `ResourceGovernanceInterceptor.filterExportFields(...)`, e o `DefaultCollectionExportExecutor` rejeita qualquer campo desconhecido ou proibido com `400 Bad Request`.
 - O serviço lê `windowSize + 1` linhas em `@Transactional(readOnly = true)` para detectar truncamento sem carregar toda a tabela, e os engines nativos de CSV e Excel neutralizam *formula injection* automaticamente.
+- **Pontos de extensão (`override` e engines customizados):** sobrescrever `exportCollection(...)` no service sem delegar a `super` contorna o pipeline padrão (o controller apenas despacha o `CollectionExportResult` ou `null` → `501`), cabendo ao override preservar escopo, limites e autorização; igualmente, em um `CollectionExportEngine` customizado, o uso de `valueResolver`/`requireExportableValue`, a sanitização de saída e o retorno de `rowCount`/`metadata` ficam sob responsabilidade do engine.
 
 ### De onde o pedido sai e para onde vai
 
-```text
-@praxisui/table ou @praxisui/list (POST /{resource}/export com CollectionExportRequest)
-   │
-   ▼
-AbstractResourceQueryController
-   │
-   ▼
-AbstractBaseQueryResourceService (@Transactional(readOnly = true))
-   ├── ResourceGovernanceInterceptor.authorizeExport(...)
-   ├── resolveResourceFilterAccessScope() (RLS no SQL) + ResourceSortRegistry (fail-closed)
-   ├── governedExportFields() (allowlist final com @DomainGovernance + custom fields exportáveis)
-   └── Lê windowSize + 1 linhas + enforceEntitiesAccessAllowed(..., AccessMode.EXPORT)
-   │
-   ▼
-DefaultCollectionExportExecutor (reconcilia fields/maxRows)
-   ├── CsvCollectionExportEngine  (UTF-8, BOM/sep=; opcional, proteção contra formula injection)
-   ├── JsonCollectionExportEngine (ordem exata das colunas, valores crus ou formatados)
-   └── ExcelCollectionExportEngine (.xlsx real, typedCells ou applyFormatting, precisão > 15 dígitos)
-   │
-   ▼
-200 OK (arquivo + X-Export-Row-Count / X-Export-Truncated / X-Export-Warnings) ou 202 Accepted (deferred)
+#### Fluxo 1 — Pipeline governado no servidor até a seleção do engine
+
+```mermaid
+flowchart TB
+    UI["@praxisui/table ou @praxisui/list\nPOST /{resource}/export\n(CollectionExportRequest)"] --> CTRL["AbstractResourceQueryController\nChama service.exportCollection(request)"]
+    CTRL --> SVC["Fluxo padrão: AbstractBaseQueryResourceService\n(@Transactional readOnly = true)\n1. supportsCollectionExport (501)\n   e 1 ≤ maxRows ≤ maxExportRows (400)\n2. authorizeExport(...) (403)"]
+    CTRL -. "Override de\nexportCollection()" .-> SHORT["Override no service\n(pode pular passos 1–7 se não delegar a super)\nDespacho do controller pelo resultado:\n• null → 501 Not Implemented\n• DEFERRED → 202 Accepted JSON\n• COMPLETED + downloadUrl (content vazio)\n  → 200 OK JSON\n• demais COMPLETED → 200 OK inline\n(headers X-Export-* e X-Data-Version condicionais)"]
+    SVC --> QRY["3. Resolve scope + ResourceFilterAccessScope (RLS)\n   + ResourceSortRegistry (fail-closed)\n4. Lê janela de windowSize + 1 entidades"]
+    QRY --> ENF["5. enforceEntitiesAccessAllowed(\n   entities, AccessMode.EXPORT) (403)\n6. Detecta truncamento, projeta DTOs\n   e resolve governedExportFields()\n   (@DomainGovernance + custom fields)"]
+    ENF --> EXEC["7. DefaultCollectionExportExecutor\nReconcilia fields vs. allowlist (400)\ne seleciona o 1º CollectionExportEngine\nque suporta o formato (400 se ausente)"]
+```
+
+#### Fluxo 2 — Execução do engine selecionado, pós-processamento e respostas HTTP
+
+```mermaid
+flowchart TB
+    EXEC["CollectionExportEngine selecionado\nRecebe (request, rows, fields,\nvalueResolver, metadata do serviço base)"] --> NAT["Engines Nativos (CSV, JSON, Excel)\n1. Invocam valueResolver por célula\n   (requireExportableValue → 400)\n2. Serializam: CSV (RFC 4180-like, UTF-8,\n   BOM/sep=;, anti formula injection),\n   JSON (RFC 8259, cru/formatado) ou\n   Excel (.xlsx OOXML, typedCells/formatting,\n   precisão acima de 15 dígitos, anti formula)\n3. Retornam COMPLETED + content,\n   rowCount = rows.size() e metadata"]
+    EXEC -. "Engine customizado\n(1º compatível)" .-> CUST["CollectionExportEngine customizado\n• Pode usar valueResolver (opcional;\n  requireExportableValue só corre se invocado)\n• Pode retornar DEFERRED, COMPLETED com\n  downloadUrl (content vazio) ou demais COMPLETED\n• rowCount, metadata e warnings dependem do engine"]
+    NAT --> POST["Pós-engine no AbstractBaseQueryResourceService\nSe truncated = true, anexa aviso em warnings\n(preservando status, content, rowCount e metadata)"]
+    CUST --> POST
+    POST -- "demais COMPLETED" --> INLINE["200 OK inline (Content-Disposition sempre)\nNos 3 nativos: X-Export-Row-Count,\nX-Export-Truncated e X-Export-Max-Rows\n(no controller: condicionais a rowCount /\nmetadata ≠ null; aplicável a engine customizado)\nCondicionais: X-Export-Candidate-Row-Count,\nX-Export-Warnings, X-Data-Version"]
+    POST -. "DEFERRED ou COMPLETED +\ndownloadUrl (content vazio)" .-> ASYNC["200 OK JSON (downloadUrl, content vazio)\nou 202 Accepted JSON (deferred)\nCorpo JSON: status, format, scope,\nfileName, downloadUrl, jobId, rowCount,\nwarnings, metadata\nHeader condicional: X-Data-Version"]
 ```
 
 Por isso a regra central deste guia é:
@@ -80,7 +82,7 @@ Antes de customizar limites, campos ou formatos, guarde estas quatro regras:
 
 ### Regra 1: aproveite o que já vem pronto — personalize apenas política e limites
 
-Em qualquer recurso que estenda `AbstractBaseResourceService` ou `AbstractReadOnlyResourceService`, a exportação **já funciona pronta** assim que existe um `CollectionExportExecutor` ativo e ao menos um campo exportável no `ResponseDTO`. Só sobrescreva `supportsCollectionExport()`, `maxExportRows(format)`, `getCollectionExportCapability()` ou `exportFields()` quando o recurso exigir política própria.
+Em qualquer recurso que estenda `AbstractBaseResourceService` ou `AbstractReadOnlyResourceService`, a capacidade estrutural de exportação (`supportsCollectionExport()`) é habilitada assim que existe um `CollectionExportExecutor` ativo e ao menos um campo exportável permitido pela governança (`governedExportFields()`). Isso não substitui a disponibilidade contextual em `/capabilities` nem dispensa as verificações da execução efetiva: além do `SecurityFilterChain`, no **fluxo padrão** (`AbstractBaseQueryResourceService` + `DefaultCollectionExportExecutor`) cada requisição de `POST /{resource}/export` ainda exige um `CollectionExportEngine` registrado para o formato solicitado (`CSV`, `JSON` e `EXCEL` por padrão; `400` se ausente) e aprovação em `authorizeExport(...)`, `ResourceFilterAccessScope` e `AccessMode.EXPORT` (em overrides de `exportCollection(...)` sem delegação a `super` ou executores customizados, cabe à implementação customizada preservar essas verificações). Só sobrescreva `supportsCollectionExport()`, `maxExportRows(format)`, `getCollectionExportCapability()` ou `exportFields()` quando o recurso exigir política própria.
 
 ### Regra 2: anuncie em `/capabilities` somente os formatos que têm engine registrado
 
@@ -88,11 +90,11 @@ O enum `CollectionExportFormat` possui 5 valores (`csv`, `json`, `excel`, `pdf`,
 
 ### Regra 3: jamais confie nos `fields` ou no `maxRows` enviados pelo cliente
 
-O cliente pode escolher quais colunas quer ver, em que ordem e até um `label` amigável, mas `key`, `exportable`, `type`, `valuePath`, `format` e `presentation` **sempre prevalecem a partir da definição canônica do servidor**. Qualquer campo fora de `governedExportFields()` ou `maxRows` acima de `maxExportRows(format)` falha imediatamente com `400 Bad Request`.
+No fluxo padrão (`AbstractBaseQueryResourceService` + `DefaultCollectionExportExecutor`), o cliente pode escolher quais colunas quer ver, em que ordem e até um `label` amigável, mas `key`, `exportable`, `type`, `valuePath`, `format` e `presentation` prevalecem a partir da definição canônica do servidor; qualquer campo fora de `governedExportFields()` ou `maxRows` menor que `1` / acima de `maxExportRows(format)` falha imediatamente com `400 Bad Request`. Overrides de `exportCollection(...)` sem delegação a `super` ou executores customizados devem preservar essa mesma regra.
 
 ### Regra 4: trate truncamento com transparência e use `deferred` (`202`) para volumes grandes
 
-O executor síncrono recebe as linhas resolvidas em memória até `maxExportRows(format)` (padrão `10_000`). Quando atingir o limite, devolva os headers `X-Export-Truncated: true`, `X-Export-Max-Rows` e `X-Export-Warnings` para que a UI avise o operador; para exportações muito grandes, retorne `CollectionExportResult.deferred(...)` (`202 Accepted`) apontando para um job assíncrono do host.
+No fluxo padrão, o serviço resolve em memória até `windowSize` linhas (`maxRows`, até o teto `maxExportRows(format)`, padrão `10_000`; em `CURRENT_PAGE`, `min(maxRows, pagination.pageSize)`) e sinaliza truncamento quando há mais de `windowSize` registros — sendo que em `CURRENT_PAGE` isso só ocorre se `pagination.pageSize > windowSize`. Em respostas `200 OK` inline truncadas com os 3 engines nativos, o controller publica `X-Export-Row-Count`, `X-Export-Truncated: true`, `X-Export-Max-Rows` e `X-Export-Warnings` (além de `X-Export-Candidate-Row-Count` quando `candidateRows` está em `metadata`); em engines customizados ou overrides, esses headers dependem de `rowCount`, `metadata` e `warnings` devolvidos no `CollectionExportResult`, e em respostas JSON (`200 OK` link pronto ou `202 Accepted` *deferred*) os dados vão no corpo JSON. Para volumes grandes, implemente `CollectionExportResult.deferred(...)` (`202 Accepted`) via override de `exportCollection(...)` ou engine customizado apontando para um job assíncrono do host.
 
 ---
 
@@ -465,9 +467,18 @@ Antes de habilitar ou homologar exportação em um recurso:
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Core Resource Service](CORE-RESOURCE-SERVICE.md)
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
 - [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Adoção Corporativa de Disponibilidade (*Enterprise Availability*)](ENTERPRISE-AVAILABILITY-ADOPTION.md)
 - [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
-- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md)
+- [Checklist de Validação — Código Gerado por IA](CHECKLIST-VALIDACAO-IA.md)
+- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **HTTP e Download de Arquivos:** [RFC 9110 — HTTP Semantics (`200`, `202`, `400`, `403`, `501`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 6266 — `Content-Disposition` Header](https://datatracker.ietf.org/doc/html/rfc6266)
+- **Formatos de Exportação:** [RFC 4180 — CSV Format (base RFC 4180-like)](https://datatracker.ietf.org/doc/html/rfc4180) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259) · [ECMA-376 — Office Open XML (`.xlsx`)](https://ecma-international.org/publications-and-standards/standards/ecma-376/)
+- **Segurança de Planilhas e APIs:** [OWASP — CSV / Formula Injection](https://owasp.org/www-community/attacks/CSV_Injection) · [OWASP API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) · [OWASP API3:2023 (BOPLA)](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)

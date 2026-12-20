@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Guia 03 - IA Frontend - Angular Runtime de Recursos Completo</title>
+  <title>Guia 03 — IA Frontend: Runtime Angular de Recursos Completo</title>
   <style>
     html {
       color: #1a1a1a;
@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Este guia orienta uma LLM a gerar o frontend Angular canonico (@praxisui/) para um recurso que ja publica corretamente o contrato semantico do...">
+  <meta name="description" content="Este guia orienta uma pessoa ou uma LLM a gerar o frontend Angular canônico (@praxisui/) para um recurso que já publica corretamente o contrato semântico do...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Guia 03 - IA Frontend - Angular Runtime de Recursos Completo">
-  <meta property="og:description" content="Este guia orienta uma LLM a gerar o frontend Angular canonico (@praxisui/) para um recurso que ja publica corretamente o contrato semantico do...">
+  <meta property="og:title" content="Guia 03 — IA Frontend: Runtime Angular de Recursos Completo">
+  <meta property="og:description" content="Este guia orienta uma pessoa ou uma LLM a gerar o frontend Angular canônico (@praxisui/) para um recurso que já publica corretamente o contrato semântico do...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Guia 03 - IA Frontend - Angular Runtime de Recursos Completo">
-  <meta name="twitter:description" content="Este guia orienta uma LLM a gerar o frontend Angular canonico (@praxisui/) para um recurso que ja publica corretamente o contrato semantico do...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guia 03 - IA Frontend - Angular Runtime de Recursos Completo", "description": "Este guia orienta uma LLM a gerar o frontend Angular canonico (@praxisui/) para um recurso que ja publica corretamente o contrato semantico do...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Guia 03 — IA Frontend: Runtime Angular de Recursos Completo">
+  <meta name="twitter:description" content="Este guia orienta uma pessoa ou uma LLM a gerar o frontend Angular canônico (@praxisui/) para um recurso que já publica corretamente o contrato semântico do...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guia 03 — IA Frontend: Runtime Angular de Recursos Completo", "description": "Este guia orienta uma pessoa ou uma LLM a gerar o frontend Angular canônico (@praxisui/) para um recurso que já publica corretamente o contrato semântico do...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -350,35 +350,146 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Guia 03 - IA Frontend - Angular Runtime de Recursos
+<h1 class="title">Guia 03 — IA Frontend: Runtime Angular de Recursos
 Completo</h1>
 </header>
-<h1
-id="guia-03---ia-frontend---angular-runtime-de-recursos-completo">Guia
-03 - IA Frontend - Angular Runtime de Recursos Completo</h1>
+<h1 id="guia-03-ia-frontend-runtime-angular-de-recursos-completo">Guia
+03 — IA Frontend: Runtime Angular de Recursos Completo</h1>
+<h2 id="como-ler-este-guia">Como ler este guia</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você precisa…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender por que o frontend Praxis é <em>zero-boilerplate</em></td>
+<td><a href="#objetivo">Objetivo</a></td>
+</tr>
+<tr>
+<td>Conferir a ordem segura de construção entre backend e frontend</td>
+<td><a href="#ordem-de-leitura-para-a-llm">Ordem de leitura para a
+LLM</a></td>
+</tr>
+<tr>
+<td>Saber quando usar <code>praxis-crud</code>
+vs. <code>praxis-table</code> (e quando não usar este guia)</td>
+<td><a href="#quando-usar-este-guia">Quando usar este guia</a></td>
+</tr>
+<tr>
+<td>Preparar as 6 entradas mínimas e instalar os pacotes
+<code>@praxisui/*</code></td>
+<td><a href="#o-que-a-llm-deve-receber-como-entrada">O que a LLM deve
+receber como entrada</a></td>
+</tr>
+<tr>
+<td>Configurar <code>resourcePath</code>, <code>API_URL</code>, proxy e
+<code>layoutPolicy</code> schema-driven</td>
+<td><a href="#contratos-canônicos-de-runtime">Contratos canônicos de
+runtime</a></td>
+</tr>
+<tr>
+<td>Entender como o Angular busca e cacheia
+<code>/schemas/filtered</code> (<code>ETag</code>/<code>304</code>)</td>
+<td><a href="#fluxo-de-schema">Fluxo de schema</a></td>
+</tr>
+<tr>
+<td>Tratar conflitos de edição simultânea (<code>ETag</code> /
+<code>If-Match</code> / <code>412</code> / <code>428</code>)</td>
+<td><a href="#concorrência-em-recursos-versionados">Concorrência em
+recursos versionados</a></td>
+</tr>
+<tr>
+<td>Copiar o prompt pronto, revisar o checklist e rodar a validação
+mínima</td>
+<td><a href="#prompt-recomendado-para-ia">Prompt recomendado para
+IA</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
 <h2 id="objetivo">Objetivo</h2>
-<p>Este guia orienta uma LLM a gerar o frontend Angular canonico
-(<code>@praxisui/*</code>) para um recurso que ja publica corretamente o
-contrato semantico do <code>praxis-metadata-starter</code> — operando
-como o canal de <strong>interfaces tradicionais e generativas</strong>
-da <strong>Praxis Platform</strong>, sobre os mesmos recursos, regras,
-acoes, dados e politicas tambem operados por agentes de IA e
-integracoes.</p>
-<p>O objetivo nao e montar “qualquer tela Angular que compile”. O
-objetivo e gerar um host <strong>fino (zero-boilerplate)</strong>
-alinhado ao runtime oficial da plataforma, onde colunas, mascaras,
-moeda, filtros, opcoes remotas, agrupamento de formulario e acoes do
-recurso sao materializados automaticamente a partir de
-<code>/schemas/filtered</code>:</p>
+<p>Este guia orienta uma pessoa ou uma LLM a gerar o frontend Angular
+canônico (<code>@praxisui/*</code>) para um recurso que já publica
+corretamente o contrato semântico do
+<code>praxis-metadata-starter</code> — operando como o canal de
+<strong>interfaces tradicionais e generativas</strong> da <strong>Praxis
+Platform</strong>, sobre os mesmos recursos, regras, ações, dados e
+políticas também operados por agentes de IA e integrações.</p>
+<p>O objetivo não é montar “qualquer tela Angular que compile”. O
+objetivo é gerar um host <strong>fino
+(<em>zero-boilerplate</em>)</strong> alinhado ao runtime oficial da
+plataforma, onde colunas, máscaras, moeda, filtros, opções remotas,
+agrupamento de formulário e ações do recurso são materializados
+automaticamente a partir de <code>/schemas/filtered</code> (ver <a
+href="../concepts/schema-driven-ui.html">Schema-driven UI</a> e <a
+href="../concepts/declarative-ui.html">Declarative UI</a>):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Dimensão na tela</th>
+<th>Frontend Angular tradicional</th>
+<th>Host Fino com <code>@praxisui/*</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tabela, colunas e filtros</strong></td>
+<td>Colunas, formatação monetária e componentes de filtro codificados à
+mão em cada página</td>
+<td><code>@praxisui/table</code> lê <code>x-ui</code> de
+<code>/schemas/filtered</code> e materializa colunas,
+<code>@MicroVisualization</code>, <code>@QuickFilter</code> e
+filtros</td>
+</tr>
+<tr>
+<td><strong>Formulários e validações</strong></td>
+<td><code>FormGroup</code> + HTML repetidos para dezenas de campos,
+grupos e condicionais</td>
+<td><code>@praxisui/dynamic-form</code>
+(<code>layoutPolicy.source = 'schema'</code>) monta campos, grupos,
+presets, <code>@FormLayout</code> e validações</td>
+</tr>
+<tr>
+<td><strong>Fluxo completo (CRUD)</strong></td>
+<td>Modais/drawers, roteamento e checagem de permissões duplicados no
+TypeScript</td>
+<td><code>@praxisui/crud</code> orquestra listagem, criação,
+visualização, edição
+(<code>drawer</code>/<code>modal</code>/<code>route</code>) e ações via
+<code>/capabilities</code></td>
+</tr>
+<tr>
+<td><strong>Concorrência otimista</strong></td>
+<td>Sobrescrita silenciosa no <code>PUT</code> ou lógica manual de
+versão por tela</td>
+<td><code>GenericCrudService</code> e <code>SchemaMetadataClient</code>
+gerenciam <code>ETag</code>, <code>If-Match</code>,
+<code>If-None-Match</code> e <code>X-Schema-Hash</code></td>
+</tr>
+</tbody>
+</table>
+<p>Resumo dos componentes canônicos abordados neste guia:</p>
 <ul>
-<li><code>@praxisui/crud</code> como shell canonico de fluxo completo de
+<li><code>@praxisui/crud</code> como shell canônico de fluxo completo de
 recurso (com suporte a <code>openMode = 'drawer'</code>,
 <code>'modal'</code> ou <code>'route'</code>)</li>
-<li><code>@praxisui/table</code> como superficie canonica de listagem e
+<li><code>@praxisui/table</code> como superfície canônica de listagem e
 filtro</li>
-<li><code>@praxisui/dynamic-form</code> como superficie canonica de
-formulario (<code>layoutPolicy.source = 'schema'</code>)</li>
-<li><code>@praxisui/list</code> como superficie alternativa de
+<li><code>@praxisui/dynamic-form</code> como superfície canônica de
+formulário (<code>layoutPolicy.source = 'schema'</code>)</li>
+<li><code>@praxisui/list</code> como superfície alternativa de
 cards/lista</li>
 <li><code>GenericCrudService</code> e <code>SchemaMetadataClient</code>
 consumindo <code>GET {resource}/schemas</code> e
@@ -386,68 +497,87 @@ consumindo <code>GET {resource}/schemas</code> e
 <li><code>resourcePath</code>, <code>idField</code>, <code>ETag</code> e
 <code>X-Schema-Hash</code> usados de forma coerente</li>
 </ul>
+<hr />
 <h2 id="ordem-de-leitura-para-a-llm">Ordem de leitura para a LLM</h2>
-<p>Este guia so deve ser usado depois que o backend ja publicar
+<p>Este guia só deve ser usado depois que o backend já publicar
 corretamente o contrato metadata-driven.</p>
 <p>Use esta ordem:</p>
 <ol type="1">
-<li><code>GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</code></li>
-<li><code>GUIA-02-AI-BACKEND-CRUD-METADATA.md</code></li>
-<li>este guia</li>
-<li><code>CHECKLIST-VALIDACAO-IA.md</code></li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Backend:
+Recurso Semântico Metadata-Driven</a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a> <em>(quando
+houver ações, superfícies 360° ou <code>PATCH</code> parcial)</em></li>
+<li>Este Guia 03</li>
+<li><a href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação
+IA</a></li>
 </ol>
-<p>Nenhum passo deste guia depende de consultar app externo.</p>
-<h2 id="hierarquia-canonica">Hierarquia canonica</h2>
+<p>Nenhum passo deste guia depende de consultar aplicação externa.</p>
+<hr />
+<h2 id="hierarquia-canônica">Hierarquia canônica</h2>
+<p>Seguindo uma arquitetura <strong><em>contract-first</em> e
+<em>backend-agnostic</em></strong> sobre <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a> e <a
+href="https://json-schema.org/">JSON Schema</a>, o backend define a
+semântica do domínio e o pacote Angular materializa a interface sem
+duplicar regras:</p>
 <ol type="1">
-<li><code>praxis-metadata-starter</code>
+<li><strong><code>praxis-metadata-starter</code></strong>
 <ul>
 <li>define <code>x-ui</code>, <code>/schemas/filtered</code>,
 <code>idField</code>, capabilities, HATEOAS e o contrato
-metadata-driven</li>
+metadata-driven.</li>
 </ul></li>
-<li><code>praxis-ui-angular</code>
+<li><strong><code>praxis-ui-angular</code></strong>
 <ul>
 <li>define o runtime oficial: <code>@praxisui/core</code>,
 <code>@praxisui/table</code>, <code>@praxisui/dynamic-form</code>,
-<code>@praxisui/crud</code> e <code>@praxisui/list</code></li>
+<code>@praxisui/crud</code> e <code>@praxisui/list</code>.</li>
 </ul></li>
 </ol>
-<p>O starter nao redefine semantica de frontend. Ele orienta o consumo
+<p>O starter não redefine semântica de frontend; ele orienta o consumo
 correto do runtime oficial Angular.</p>
+<hr />
 <h2 id="quando-usar-este-guia">Quando usar este guia</h2>
 <p>Use este guia quando a LLM precisar gerar a parte frontend de um
-fluxo completo de recurso ja exposto pelo backend Praxis.</p>
+fluxo completo de recurso já exposto pelo backend Praxis.</p>
 <p>Este guia cobre:</p>
 <ul>
 <li>lista com <code>praxis-table</code></li>
 <li>filtro remoto metadata-driven</li>
-<li>formulario metadata-driven com
+<li>formulário metadata-driven com
 <code>layoutPolicy.source = 'schema'</code></li>
-<li>acoes <code>create</code>, <code>view</code>, <code>edit</code> e
+<li>ações <code>create</code>, <code>view</code>, <code>edit</code> e
 <code>delete</code></li>
 <li>host unificado com <code>praxis-crud</code> (<code>drawer</code>,
 <code>modal</code> ou <code>route</code>)</li>
 </ul>
-<h2 id="quando-nao-usar-este-guia">Quando nao usar este guia</h2>
-<p>Este guia nao e o lugar correto para:</p>
+<hr />
+<h2 id="quando-não-usar-este-guia">Quando não usar este guia</h2>
+<p>Este guia não é o lugar correto para:</p>
 <ul>
-<li>page builder</li>
+<li><em>page builder</em></li>
 <li>editor visual de metadados</li>
-<li>UX fora do fluxo canonico de recurso</li>
+<li>UX fora do fluxo canônico de recurso</li>
 </ul>
 <p>Se o pedido for apenas uma lista remota simples,
 <code>praxis-table</code> pode bastar. Se o pedido exigir fluxo completo
-de listagem, detalhe, criacao e edicao do recurso, prefira
+de listagem, detalhe, criação e edição do recurso, prefira
 <code>praxis-crud</code>.</p>
+<hr />
 <h2 id="o-que-a-llm-deve-receber-como-entrada">O que a LLM deve receber
 como entrada</h2>
-<p>No minimo:</p>
+<p>No mínimo, informe 6 dados antes de gerar a interface:</p>
 <ol type="1">
 <li>nome do recurso frontend</li>
-<li><code>resourcePath</code> canonico do backend (sem prefixo
+<li><code>resourcePath</code> canônico do backend (sem prefixo
 <code>/api</code>)</li>
-<li><code>idField</code></li>
-<li>estrategia de abertura: <code>drawer</code>, <code>modal</code> ou
+<li><code>idField</code> (nome da propriedade identificadora no JSON,
+ex.: <code>id</code>)</li>
+<li>estratégia de abertura: <code>drawer</code>, <code>modal</code> ou
 <code>route</code></li>
 <li>rota Angular desejada</li>
 <li><code>endpointKey</code> quando houver mais de uma API
@@ -457,57 +587,59 @@ configurada</li>
 <pre class="text"><code>Gere o frontend Angular completo para o recurso abaixo.
 
 Entrada:
-- Recurso: Funcionarios
+- Recurso: Funcionários
 - resourcePath: human-resources/funcionarios
 - idField: id
 - endpointKey: default
 - rota da lista: /funcionarios
-- rota de visualizacao: /funcionarios/view/:id
-- openMode padrao: drawer</code></pre>
-<h2 id="dependencias-frontend-minimas">Dependencias frontend
-minimas</h2>
+- rota de visualização: /funcionarios/view/:id
+- openMode padrão: drawer</code></pre>
+<hr />
+<h2 id="dependências-frontend-mínimas">Dependências frontend
+mínimas</h2>
 <p>Para um fluxo completo de recurso na linha ativa
 <code>@praxisui/*</code> (<code>10.0.0-rc.*</code> / <code>latest</code>
 correspondente ao trem Angular do host):</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> i @angular/animations @angular/cdk @angular/material</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> i @praxisui/core @praxisui/table @praxisui/dynamic-form @praxisui/crud @praxisui/dynamic-fields</span></code></pre></div>
-<p>Para um app Angular novo, resolva tambem o fecho completo de peer
-dependencies da linha <code>@praxisui/*</code> adotada (que pode incluir
-<code>@praxisui/settings-panel</code>,
+<p>Para um app Angular novo, resolva também o fecho completo de <em>peer
+dependencies</em> da linha <code>@praxisui/*</code> adotada (que pode
+incluir <code>@praxisui/settings-panel</code>,
 <code>@praxisui/metadata-editor</code>, <code>@praxisui/dialog</code>,
 <code>@praxisui/rich-content</code>,
 <code>@praxisui/visual-builder</code>,
 <code>@praxisui/table-rule-builder</code>, <code>@praxisui/ai</code> e
 <code>@google/generative-ai</code>).</p>
-<p>Referencia de linha ativa:</p>
+<p>Referência de linha ativa:</p>
 <ul>
 <li><code>praxis-metadata-starter</code>: linha <code>8.x</code>
-(<code>8.0.0-rc.225</code> ou estavel mais recente no Maven
+(<code>8.0.0-rc.233</code> ou estável mais recente no Maven
 Central)</li>
 <li><code>@praxisui/*</code>: linha <code>10.0.0-rc.*</code> no npm
 (<code>dist-tag=latest</code>, 22 pacotes)</li>
 <li>Conceitos fundamentais e contratos consumidos pelo runtime
 (incluindo <code>x-ui.sortable</code> via
 <code>ResourceSortRegistry</code>, <code>_fieldAccess</code> para
-mascaramento/read-only server-side, <code>emptyText</code> vs
-<code>fallbackText</code> em <code>@MicroVisualization</code> e
+mascaramento/<em>read-only</em> server-side, <code>emptyText</code>
+vs. <code>fallbackText</code> em <code>@MicroVisualization</code> e
 annotations tipadas <code>x-ui</code>): consulte o <a
 href="../concepts/index.html">Hub de Conceitos Fundamentais</a>.</li>
 </ul>
-<h2 id="contratos-canonicos-de-runtime">Contratos canonicos de
+<hr />
+<h2 id="contratos-canônicos-de-runtime">Contratos canônicos de
 runtime</h2>
 <h3 id="resourcepath">1. <code>resourcePath</code></h3>
 <p>No runtime Angular atual, o <code>resourcePath</code> segue o
 formato:</p>
 <pre class="text"><code>human-resources/funcionarios</code></pre>
-<p>Se <code>API_URL</code> ja aponta para <code>/api</code>, mantenha o
-<code>resourcePath</code> relativo ao dominio do recurso e
+<p>Se <code>API_URL</code> já aponta para <code>/api</code>, mantenha o
+<code>resourcePath</code> relativo ao domínio do recurso e
 <strong>nunca</strong> repita o prefixo <code>/api</code>,
 <code>/filter</code> ou <code>/all</code>.</p>
 <h3 id="api_url">2. <code>API_URL</code></h3>
 <p>O app host precisa fornecer o token <code>API_URL</code>.</p>
-<p>Exemplo minimo:</p>
+<p>Exemplo mínimo:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { ApplicationConfig } <span class="im">from</span> <span class="st">&#39;@angular/core&#39;</span><span class="op">;</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> { API_URL<span class="op">,</span> <span class="kw">type</span> ApiUrlConfig } <span class="im">from</span> <span class="st">&#39;@praxisui/core&#39;</span><span class="op">;</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -527,7 +659,7 @@ formato:</p>
 <span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
 <span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  ]<span class="op">,</span></span>
 <span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>}<span class="op">;</span></span></code></pre></div>
-<p>Se houver endpoint dedicado por dominio:</p>
+<p>Se houver endpoint dedicado por domínio:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>{</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  provide<span class="op">:</span> API_URL<span class="op">,</span></span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  useFactory<span class="op">:</span> ()<span class="op">:</span> ApiUrlConfig <span class="kw">=&gt;</span> {</span>
@@ -541,10 +673,20 @@ formato:</p>
 <span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    } <span class="im">as</span> ApiUrlConfig<span class="op">;</span></span>
 <span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  }<span class="op">,</span></span>
 <span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
-<p>Para app Angular novo fora do workspace oficial, prefira
-<code>baseUrl = window.location.origin</code> com proxy de
-desenvolvimento para <code>/api</code> e <code>/schemas</code>.</p>
-<p>Para app novo, o bootstrap tambem deve prover:</p>
+<p><strong>Por que usar <code>baseUrl = window.location.origin</code>
+com <code>proxy.conf.js</code>?</strong> Para um app Angular novo fora
+do workspace oficial, encaminhar <code>/api</code> e
+<code>/schemas</code> pelo proxy de desenvolvimento do Angular garante
+que frontend e backend respondam no <strong>mesmo
+<em>origin</em></strong> (<code>http://127.0.0.1:4200</code>). Mesmo com
+o backend expondo <code>Access-Control-Expose-Headers</code>
+(<code>ETag</code>, <code>X-Schema-Hash</code>,
+<code>X-Praxis-Schema-Publication</code>), rodar no mesmo
+<em>origin</em> elimina pré-voos de <strong><a
+href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS</a></strong>
+no desenvolvimento local e espelha exatamente a topologia de produção
+atrás de Nginx ou Kubernetes Ingress.</p>
+<p>Para app novo, o bootstrap também deve prover:</p>
 <ul>
 <li><code>provideHttpClient()</code></li>
 <li><code>provideAnimationsAsync()</code> ou equivalente</li>
@@ -553,27 +695,38 @@ desenvolvimento para <code>/api</code> e <code>/schemas</code>.</p>
 </ul>
 <h3 id="providepraxisglobalconfigbootstrap">3.
 <code>providePraxisGlobalConfigBootstrap()</code></h3>
-<p>Nao faz parte do baseline minimo de um host Angular novo.</p>
-<p>So use esse bootstrap quando o host realmente integrar
-<code>praxis-config-starter</code> e precisar de config remota em
+<p>Não faz parte do baseline mínimo de um host Angular novo.</p>
+<p>Só use esse bootstrap quando o host realmente integrar
+<code>praxis-config-starter</code> e precisar de configuração remota em
 <code>/api/praxis/config/**</code>.</p>
 <h3 id="genericcrudservice-e-layoutpolicy-schema-driven">4.
 <code>GenericCrudService</code> e <code>layoutPolicy</code>
 Schema-Driven</h3>
-<p>Regras canonicas:</p>
+<p>Na <a href="https://angular.dev/guide/di">Injeção de Dependências
+(DI) do Angular</a>, é importante entender quem provê o
+<code>GenericCrudService</code>: - <strong><em>Self-hosted</em>
+(<code>praxis-table</code>):</strong> o próprio componente declara o
+serviço nos seus <code>providers</code>, mantendo uma instância isolada
+para listagem, filtros e paginação. - <strong><em>Host-driven</em>
+(<code>praxis-dynamic-form</code>):</strong> o formulário consome o
+<code>GenericCrudService</code> fornecido pelo componente ou rota pai
+(ou pelo <code>praxis-crud</code>), permitindo que abertura,
+carregamento por ID, atualização e controle de <code>ETag</code>
+compartilhem o mesmo contexto.</p>
+<p>Regras canônicas:</p>
 <ul>
-<li><code>praxis-table</code> e self-hosted para
+<li><code>praxis-table</code> é <em>self-hosted</em> para
 <code>GenericCrudService</code></li>
-<li><code>praxis-dynamic-form</code> e host-driven para
+<li><code>praxis-dynamic-form</code> é <em>host-driven</em> para
 <code>GenericCrudService</code> e deve usar <code>layoutPolicy</code>
 orientada por schema:
 <ul>
-<li>formularios de criacao/edicao (<code>command</code>):
+<li>formulários de criação/edição (<code>command</code>):
 <code>layoutPolicy: { source: 'schema', intent: 'command', preset: 'groupedCommand' }</code></li>
-<li>formularios de detalhe/leitura (<code>detail</code>):
+<li>formulários de detalhe/leitura (<code>detail</code>):
 <code>layoutPolicy: { source: 'schema', intent: 'detail', preset: 'compactPresentation' }</code></li>
-<li>nao declare <code>FormConfig.sections</code> manuais ou
-<code>sections: []</code> vazias apenas para fazer um formulario
+<li>não declare <code>FormConfig.sections</code> manuais ou
+<code>sections: []</code> vazias apenas para fazer um formulário
 schema-driven funcionar; deixe o runtime materializar os grupos
 (<code>group</code>) e a ordem (<code>order</code>) publicados em
 <code>@UISchema</code> no backend (e o bloco opcional
@@ -584,16 +737,31 @@ capítulos macro <code>steps[]</code>, etapas opcionais
 rascunho de sessão <code>draftPersistence</code> e política de leitura
 <code>stepperInReadMode</code>)</li>
 </ul></li>
-<li><code>praxis-crud</code> e o shell recomendado para orquestrar
-listagem e manutencao completa do recurso (usando
+<li><code>praxis-crud</code> é o shell recomendado para orquestrar
+listagem e manutenção completa do recurso (usando
 <code>CrudLauncherService</code> com <code>openMode = 'drawer'</code>,
 <code>'modal'</code> ou <code>'route'</code> sem criar drawers/modais
 manuais no host)</li>
 </ul>
+<hr />
 <h2 id="fluxo-de-schema">Fluxo de schema</h2>
-<p>O frontend oficial consome:</p>
+<p>O frontend oficial descobre o contrato estrutural sem acoplar paths
+internos de OpenAPI, apoiado em <strong>requisições condicionais
+HTTP</strong> (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-8.8.3">RFC
+9110 — <code>ETag</code> §8.8.3</a>, <a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-13.1.2"><code>If-None-Match</code>
+§13.1.2</a> e <a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-15.4.5"><code>304 Not Modified</code>
+§15.4.5</a>): na primeira visita, o servidor devolve o JSON Schema com
+<code>ETag</code> e <code>X-Schema-Hash</code>; nas visitas seguintes, o
+cliente reenvia <code>If-None-Match</code> e recebe
+<code>304 Not Modified</code> instantaneamente caso o contrato não tenha
+mudado.</p>
+<p>Endpoints e cabeçalhos envolvidos:</p>
 <ul>
-<li><code>GET {resource}/schemas</code></li>
+<li><code>GET {resource}/schemas</code> <em>(redireciona
+<code>302 Found</code> para <code>/schemas/filtered</code>)</em></li>
 <li><code>/schemas/filtered?path=.../filter&amp;operation=post&amp;schemaType=response</code></li>
 <li><code>/schemas/filtered?path=.../filter&amp;operation=post&amp;schemaType=request</code></li>
 <li><code>/schemas/filtered?path=...&amp;operation=post&amp;schemaType=request</code>
@@ -601,15 +769,69 @@ manuais no host)</li>
 <li><code>/schemas/filtered?path=.../{id}&amp;operation=put&amp;schemaType=request</code>
 (update)</li>
 </ul>
-<p>Tambem usa:</p>
+<p>Cabeçalhos e propriedades estruturais consumidos pelo runtime:</p>
 <ul>
 <li><code>If-None-Match</code></li>
 <li><code>ETag</code></li>
 <li><code>X-Schema-Hash</code></li>
 <li><code>x-ui.resource.idField</code></li>
 </ul>
-<h2 id="concorrencia-em-recursos-versionados">Concorrencia em recursos
-versionados</h2>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant UI as &quot;Shell Angular (@praxisui/crud)&quot;
+    participant API as &quot;Backend Praxis&quot;
+
+    UI-&gt;&gt;API: GET /api/human-resources/funcionarios/schemas
+    API--&gt;&gt;UI: 302 Found -&gt; /schemas/filtered?path=...&amp;schemaType=response
+    UI-&gt;&gt;API: GET /schemas/filtered?... (envia If-None-Match se já em cache)
+    alt Contrato mudou ou 1ª carga
+        API--&gt;&gt;UI: 200 OK | ETag + X-Schema-Hash + JSON Schema (x-ui)
+    else Contrato idêntico ao cache local
+        API--&gt;&gt;UI: 304 Not Modified
+    end
+    Note over UI: Materializa colunas da tabela, filtros e grupos do formulário</code></pre>
+<hr />
+<p><a id="concorrencia-em-recursos-versionados"></a> ## Concorrência em
+recursos versionados</p>
+<h3 id="por-que-o-frontend-precisa-lidar-com-isso-lost-update">Por que o
+frontend precisa lidar com isso (<em>Lost Update</em>)</h3>
+<p>Imagine que dois operadores abram ao mesmo tempo a ficha do
+colaborador <code>42</code> no <code>@praxisui/crud</code>. O primeiro
+corrige o telefone e salva; segundos depois, o segundo salva um ajuste
+cadastral usando a tela antiga carregada antes da primeira gravação. Sem
+controle de concorrência, o segundo <code>PUT</code> apagaria
+silenciosamente o novo telefone.</p>
+<p>Para evitar essa perda (<strong>Optimistic Offline Lock</strong> — <a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Martin
+Fowler, PoEAA</a>), o backend e o runtime Angular aplicam os padrões
+abertos da Web (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>
+<code>ETag</code>/<code>If-Match</code>/<code>412</code>, <a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 §5.2.2.6</a> <code>Cache-Control: no-transform</code> e <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+§3</a> <code>428 Precondition Required</code> — veja também a visão do
+servidor no <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice">Guia
+02 — Item 8</a>).</p>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant UI as &quot;Formulário (@praxisui/dynamic-form)&quot;
+    participant API as &quot;Backend Versionado&quot;
+
+    UI-&gt;&gt;API: GET /api/human-resources/funcionarios/42
+    API--&gt;&gt;UI: 200 OK | ETag: &quot;v1-hmac&quot; | Cache-Control: no-transform
+    UI-&gt;&gt;API: PUT /api/human-resources/funcionarios/42 (com ou sem If-Match)
+    alt Header If-Match ausente
+        API--&gt;&gt;UI: 428 RESOURCE_VERSION_REQUIRED
+    else Nenhum outro usuário salvou antes
+        API--&gt;&gt;UI: 200 OK | novo ETag: &quot;v2-hmac&quot;
+    else Outro usuário já atualizou (versão 2 no banco)
+        API--&gt;&gt;UI: 412 STALE_RESOURCE_VERSION
+        Note over UI: Recarrega o registro e pede decisão explícita do usuário (nunca repete PUT automático)
+    end</code></pre>
+<h3 id="regras-normativas-do-contrato-entre-frontend-e-backend">Regras
+normativas do contrato entre frontend e backend</h3>
 <p>Recursos que implementam
 <code>VersionedCreateUpdateResourceService</code> publicam update
 condicional:</p>
@@ -617,74 +839,90 @@ condicional:</p>
 <li>a leitura do item retorna um <code>ETag</code> forte;</li>
 <li>o cliente envia esse valor em <code>If-Match</code> no
 <code>PUT</code>;</li>
-<li>o service bloqueia ou le a versao persistida e valida a precondicao
-dentro da mesma transacao do update;</li>
+<li>o service bloqueia ou lê a versão persistida e valida a precondição
+dentro da mesma transação do update;</li>
 <li>a resposta bem-sucedida devolve o novo <code>ETag</code>.</li>
 </ol>
-<p>Quando <code>withResourceVersion</code> emite o ETag da revisão
-capturada, a resposta inclui <code>Cache-Control: no-transform</code>:
-preserva todas as políticas existentes e, se não houver política, usa
+<p>Quando <code>withResourceVersion</code> emite o <code>ETag</code> da
+revisão capturada, a resposta inclui
+<code>Cache-Control: no-transform</code>: preserva todas as políticas
+existentes e, se não houver política, usa
 <code>no-cache, no-store, max-age=0, must-revalidate</code> junto à
-diretiva. Isso protege o validator forte contra transformação por
-intermediários sem tornar respostas privadas cacheáveis. GET e PUT
-versionados e replay pelo helper usam essa regra; respostas sem revisão
-e ETags emitidos manualmente por outros caminhos não são alterados. O
-cliente deve reenviar o token original forte, sem remover
-<code>W/</code> ou normalizar a assinatura. Após release/adoção,
-conferir o header efetivamente servido nas variantes identity/gzip/br e
-o uso do token intacto; testes MVC não certificam um proxy ou deployment
+diretiva. Isso protege o validador forte contra transformação por
+intermediários (como proxies que adicionam <code>W/</code> ao comprimir
+gzip/brotli) sem tornar respostas privadas cacheáveis. <code>GET</code>
+e <code>PUT</code> versionados e replay pelo helper usam essa regra;
+respostas sem revisão e ETags emitidos manualmente por outros caminhos
+não são alterados. O cliente deve reenviar o token original forte, sem
+remover <code>W/</code> ou normalizar a assinatura. Após release/adoção,
+confira o header efetivamente servido nas variantes
+<code>identity</code>/<code>gzip</code>/<code>br</code> e o uso do token
+intacto; testes MVC não certificam um proxy ou deployment
 específico.</p>
 <p>Em <code>ResourceRepresentationResult</code>, corpo e
-<code>persistedVersion</code> sao capturados da <strong>mesma
+<code>persistedVersion</code> são capturados da <strong>mesma
 entidade</strong>. <code>findById</code> projeta ambos na transação de
-leitura; o PUT versionado de três argumentos captura ambos após o último
-hook e <code>flush</code>, sem reconsulta tardia para formar o header.
-Serviços versionados implementam
+leitura; o <code>PUT</code> versionado de três argumentos captura ambos
+após o último hook e <code>flush</code>, sem reconsulta tardia para
+formar o header. Serviços versionados implementam
 <code>getEntityResourceVersion(entity)</code> e exigem
 <code>result.requirePersistedVersion()</code> dentro da mesma transação
 de escrita antes de retornar, para que ausência de versão reverta
 domínio e versão juntos. A entrada Java de dois argumentos permanece
 protegida por <code>428</code>. Em replay histórico de action, reutilize
-revisão historicamente capturada ou omita ETag; nunca assine a versão
-atual para um corpo antigo.</p>
-<p>O <code>ETag</code> tambem e vinculado ao escopo de isolamento
-resolvido pelo servidor. Por padrao o starter usa o escopo global; hosts
+revisão historicamente capturada ou omita <code>ETag</code>; nunca
+assine a versão atual para um corpo antigo.</p>
+<p>O <code>ETag</code> também é vinculado ao escopo de isolamento
+resolvido pelo servidor. Por padrão o starter usa o escopo global; hosts
 multi-tenant devem publicar um <code>ResourceVersionScopeProvider</code>
-baseado no contexto autenticado de tenant e ambiente. O provider nao
-deve confiar diretamente em valores livres do payload ou em headers nao
-validados. Assim, um token emitido para outro tenant ou ambiente nunca e
-aceito como precondicao, mesmo quando id e versao numerica
+baseado no contexto autenticado de tenant e ambiente. O provider não
+deve confiar diretamente em valores livres do payload ou em headers não
+validados. Assim, um token emitido para outro tenant ou ambiente nunca é
+aceito como precondição, mesmo quando <code>id</code> e versão numérica
 coincidem.</p>
-<p>Ausencia de <code>If-Match</code> retorna
-<code>428 RESOURCE_VERSION_REQUIRED</code>; uma versao valida, mas
+<p>Ausência de <code>If-Match</code> retorna
+<code>428 RESOURCE_VERSION_REQUIRED</code>; uma versão válida, mas
 desatualizada, retorna <code>412 STALE_RESOURCE_VERSION</code>; um
 header malformado retorna <code>400 INVALID_RESOURCE_VERSION</code>. O
-frontend deve recarregar o registro e pedir uma decisao explicita do
-usuario antes de tentar novamente. Nao deve sobrescrever silenciosamente
-nem construir o <code>ETag</code> a partir de campos de negocio.</p>
-<p>Se outra transacao vencer a corrida depois da validacao inicial, o
-bloqueio otimista da persistencia tambem e projetado como
+frontend deve recarregar o registro e pedir uma decisão explícita do
+usuário antes de tentar novamente — não deve sobrescrever
+silenciosamente nem construir o <code>ETag</code> a partir de campos de
+negócio.</p>
+<p>Se outra transação vencer a corrida depois da validação inicial, o
+bloqueio otimista da persistência também é projetado como
 <code>412 STALE_RESOURCE_VERSION</code>. Detalhes de entidade, SQL e
-estado interno nao sao devolvidos. Esse resultado exige a mesma UX de
-conflito: recarregar, comparar e obter uma decisao explicita; nunca
+estado interno não são devolvidos. Esse resultado exige a mesma UX de
+conflito: recarregar, comparar e obter uma decisão explícita; nunca
 repetir automaticamente o <code>PUT</code>.</p>
-<p>Recursos nao versionados continuam usando
-<code>BaseCreateUpdateResourceService</code> e nao passam a exigir
+<p>Recursos não versionados continuam usando
+<code>BaseCreateUpdateResourceService</code> e não passam a exigir
 <code>If-Match</code> por efeito colateral.</p>
-<h2 id="padrao-canonico-para-fluxo-completo-de-recurso">Padrao canonico
+<hr />
+<h2 id="padrão-canônico-para-fluxo-completo-de-recurso">Padrão canônico
 para fluxo completo de recurso</h2>
-<pre class="text"><code>lista + acoes:
+<pre class="text"><code>lista + ações:
   praxis-crud
-    -&gt; praxis-table
-    -&gt; crudContext estavel
+    -&gt; praxis-table (self-hosted GenericCrudService)
+    -&gt; crudContext estável
     -&gt; create/view/edit/delete (drawer | modal | route)
 
-formulario:
-  praxis-dynamic-form
+formulário:
+  praxis-dynamic-form (host-driven GenericCrudService)
     -&gt; schema-driven (layoutPolicy.source = &#39;schema&#39;)
     -&gt; usa GenericCrudService quando depende de resourcePath/resourceId</code></pre>
-<h2 id="arquivos-minimos-do-frontend">Arquivos minimos do frontend</h2>
-<p>Para um app Angular novo, gere no minimo:</p>
+<blockquote>
+<p><strong>Por que <code>crudContext</code> precisa ser
+estável?</strong> Mantenha o objeto <code>crudContext</code> em uma
+propriedade imutável ou <code>signal</code> do componente host — nunca
+em um <em>getter</em> que cria um objeto novo <code>{ ... }</code> a
+cada ciclo de <em>change detection</em> do Angular. Trocar a referência
+de <code>crudContext</code> reinicia o <code>praxis-crud</code> e
+dispara recargas repetidas de <code>/schemas/filtered</code> e
+<code>/filter</code>.</p>
+</blockquote>
+<hr />
+<h2 id="arquivos-mínimos-do-frontend">Arquivos mínimos do frontend</h2>
+<p>Para um app Angular novo, gere no mínimo:</p>
 <ul>
 <li><code>src/app/app.config.ts</code></li>
 <li><code>src/app/app.routes.ts</code></li>
@@ -697,20 +935,21 @@ formulario:
 <li><code>angular.json</code> com
 <code>serve.options.proxyConfig</code></li>
 </ul>
+<hr />
 <h2 id="prompt-recomendado-para-ia">Prompt recomendado para IA</h2>
-<pre class="text"><code>Voce esta gerando o frontend Angular canonico para um recurso semantico Praxis.
+<pre class="text"><code>Você está gerando o frontend Angular canônico para um recurso semântico Praxis.
 
-Use apenas o contrato metadata-driven ja publicado pelo backend.
-Considere praxis-ui-angular como runtime canonico.
+Use apenas o contrato metadata-driven já publicado pelo backend.
+Considere praxis-ui-angular como runtime canônico.
 
 Gere:
-- host com praxis-crud para a lista principal (sem criar servicos HTTP customizados nem colunas hardcoded)
+- host com praxis-crud para a lista principal (sem criar serviços HTTP customizados nem colunas hardcoded)
 - praxis-dynamic-form com layoutPolicy.source=&#39;schema&#39; (preset &#39;groupedCommand&#39; para escrita e &#39;compactPresentation&#39; para detalhe) quando houver rota
 - API_URL coerente (sem duplicar /api no resourcePath)
 - resource.path e idField corretos
-- create/view/edit/delete conectados ao fluxo canonico
+- create/view/edit/delete conectados ao fluxo canônico
 
-Nao invente wrappers locais, FormConfig.sections manuais nem duplicacoes de contrato.
+Não invente wrappers locais, FormConfig.sections manuais nem duplicações de contrato.
 
 Entrada:
 - resourcePath: {resource-path}
@@ -718,50 +957,100 @@ Entrada:
 - endpointKey: {endpoint-key}
 - rota da lista: {list-route}
 - rota de view: {view-route}
-- openMode padrao: {open-mode}</code></pre>
-<h2 id="checklist-minimo">Checklist minimo</h2>
+- openMode padrão: {open-mode}</code></pre>
+<hr />
+<h2 id="checklist-mínimo">Checklist mínimo</h2>
 <p>Antes de concluir:</p>
-<ul>
-<li>existe um host <code>praxis-crud</code> para a lista principal</li>
-<li><code>resource.path</code> e <code>idField</code> estao corretos no
-metadata (sem <code>/api</code> no <code>resourcePath</code>)</li>
-<li><code>GenericCrudService</code> foi provido ou configurado no host
-correto</li>
-<li>o formulario usa <code>praxis-dynamic-form</code> com
+<ul class="task-list">
+<li><label><input type="checkbox" />Existe um host
+<code>praxis-crud</code> para a lista principal.</label></li>
+<li><label><input type="checkbox" /><code>resource.path</code> e
+<code>idField</code> estão corretos no metadata (sem <code>/api</code>
+no <code>resourcePath</code>).</label></li>
+<li><label><input type="checkbox" /><code>GenericCrudService</code> foi
+provido ou configurado no host correto.</label></li>
+<li><label><input type="checkbox" />O formulário usa
+<code>praxis-dynamic-form</code> com
 <code>layoutPolicy.source = 'schema'</code> sem <code>sections</code>
-manuais redundantes</li>
-<li>o recurso remoto carrega schema sem ajuste local de contrato</li>
-<li><code>create</code>, <code>view</code>, <code>edit</code> e
-<code>delete</code> estao conectados ao fluxo correto</li>
+manuais redundantes.</label></li>
+<li><label><input type="checkbox" />O recurso remoto carrega schema sem
+ajuste local de contrato.</label></li>
+<li><label><input type="checkbox" /><code>create</code>,
+<code>view</code>, <code>edit</code> e <code>delete</code> estão
+conectados ao fluxo correto (e conflitos
+<code>412</code>/<code>428</code> recarregam e pedem decisão explícita
+do usuário quando versionado).</label></li>
 </ul>
-<h2 id="validacao-minima-recomendada">Validacao minima recomendada</h2>
+<hr />
+<h2 id="validação-mínima-recomendada">Validação mínima recomendada</h2>
 <p>Quando o workspace Angular tiver <code>node_modules</code> de
 Windows, prefira executar via <code>cmd.exe /c</code>.</p>
 <p>Quando a prova usar um app Angular novo fora do workspace oficial, a
-validacao minima deve incluir:</p>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> run build</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> start <span class="at">--</span> <span class="at">--host</span> 127.0.0.1 <span class="at">--port</span> 4305</span></code></pre></div>
-<p>Evidencias esperadas:</p>
+validação mínima deve incluir:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> run build</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="ex">npm</span> start <span class="at">--</span> <span class="at">--host</span> 127.0.0.1 <span class="at">--port</span> 4305</span></code></pre></div>
+<p>Evidências esperadas:</p>
 <ul>
-<li>build fecha sem erro de bundle ou peer dependency</li>
+<li>build fecha sem erro de bundle ou <em>peer dependency</em></li>
 <li><code>/funcionarios</code> responde <code>200</code></li>
 <li>o host sobe com proxy ativo para <code>/api</code> e
 <code>/schemas</code></li>
 <li><code>POST /api/.../filter?page=0&amp;size=10</code> responde
-<code>200</code> no mesmo origin do host</li>
+<code>200</code> no mesmo <em>origin</em> do host</li>
 </ul>
-<p>Se houver trilha browser-level complementar, trate-a como validacao
-separada do baseline material acima.</p>
-<h2 id="referencias-publicas">Referencias publicas</h2>
+<p>Se houver trilha <em>browser-level</em> complementar, trate-a como
+validação separada do baseline material acima.</p>
+<hr />
+<h2 id="referências">Referências</h2>
+<h3
+id="documentação-interna-e-repositórios-da-praxis-platform">Documentação
+Interna e Repositórios da Praxis Platform</h3>
 <ul>
-<li>repositório público do runtime Angular:
-<code>https://github.com/codexrodrigues/praxis-ui-angular</code></li>
-<li>pacotes publicados: <code>@praxisui/core</code>,
+<li>Repositório público do runtime Angular: <a
+href="https://github.com/codexrodrigues/praxis-ui-angular">codexrodrigues/praxis-ui-angular</a></li>
+<li>Pacotes publicados: <code>@praxisui/core</code>,
 <code>@praxisui/table</code>, <code>@praxisui/dynamic-form</code>,
 <code>@praxisui/crud</code>, <code>@praxisui/list</code></li>
-<li><code>praxis-metadata-starter/docs/guides/GUIA-01-AI-BACKEND-APLICACAO-NOVA.md</code></li>
-<li><code>praxis-metadata-starter/docs/guides/GUIA-02-AI-BACKEND-CRUD-METADATA.md</code></li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a></li>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Backend:
+Recurso Semântico Metadata-Driven</a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a></li>
+<li><a href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação
+IA</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos Fundamentais</a> ·
+<a href="../concepts/schema-driven-ui.html">Schema-driven UI</a> · <a
+href="../concepts/declarative-ui.html">Declarative UI</a> · <a
+href="../concepts/dynamic-component-rendering.html">Dynamic Component
+Rendering</a> · <a
+href="../concepts/headless-ui-and-design-systems.html">Headless UI e
+Tokens Semânticos</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a></li>
+<li><strong>HTTP, Caching Condicional e Concorrência:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>, <code>If-Match</code>,
+<code>If-None-Match</code>, <code>304</code>, <code>412</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 — HTTP Caching (<code>Cache-Control: no-transform</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a> · <a
+href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS
+(MDN Web Docs)</a></li>
+<li><strong>Arquitetura e Frontend:</strong> <a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock — PoEAA</a> · <a
+href="https://angular.dev/guide/di">Angular Dependency
+Injection</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -39,31 +39,23 @@ Quando um time enfrenta esse pedido sem conhecer o trilho somente leitura do sta
 
 ### O que muda com `AbstractReadOnlyResourceController` + `AbstractReadOnlyResourceService`
 
-O `praxis-metadata-starter` resolve esse dilema separando **leitura** e **escrita** na própria hierarquia de classes:
+O `praxis-metadata-starter` resolve esse dilema aplicando **[CQRS (Martin Fowler)](https://martinfowler.com/bliki/CQRS.html)** na própria hierarquia de classes — separando modelos de **leitura** e **escrita** desde o contrato **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)** / **[JSON Schema](https://json-schema.org/)** e a semântica HTTP (**[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)**):
 
-- **Segurança por construção:** `AbstractReadOnlyResourceController` herda diretamente de `AbstractResourceQueryController` e define `isReadOnlyResource() = true`. Nenhuma rota de mutação (`POST /`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch`) sequer é mapeada no Spring MVC.
-- **Contrato coerente em toda a pilha:** os links `schema` já saem com `readOnly=true`, o `/capabilities` informa com honestidade que o recurso não suporta mutação, e o `@praxisui/crud` remove automaticamente os botões de escrita mantendo filtros, ordenação, exportação e ficha 360° ativos.
-- **Consulta e analytics completos de graça:** com poucas linhas declarativas, a view ganha paginação *offset*/cursor, busca por IDs, *options*, exportação CSV/JSON/XLSX e endpoints `/stats/*` prontos para dashboards e IA.
+- **Segurança por construção:** `AbstractReadOnlyResourceController` herda diretamente de `AbstractResourceQueryController` e define `isReadOnlyResource() = true`. Nenhuma rota de mutação (`POST /`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch`) sequer é mapeada no Spring MVC, evitando bloqueios tardios (`405`).
+- **Contrato coerente em toda a pilha:** os links `schema` já saem com `readOnly=true`, o `/capabilities` (HATEOAS — [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)) informa com honestidade que o recurso não suporta mutação, e o `@praxisui/crud` remove automaticamente os botões de escrita mantendo filtros, ordenação, exportação e ficha 360° ativos.
+- **Consulta, segurança e analytics completos de graça:** sobre **[Jakarta Persistence](https://jakarta.ee/specifications/persistence/)** + `@Immutable`, a view ganha paginação *offset*/cursor, busca por IDs, *options*, *Row-Level Security* ([OWASP API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)), exportação CSV/JSON/XLSX e `/stats/*` com *k-anonymity* opcional.
 
 ### De onde o dado sai e para onde vai
 
-```text
-View SQL / Entidade @Immutable (vw_vendas_resumo)
-   │
-   ▼
-BaseResourceRepository<E, ID>
-   │
-   ▼
-AbstractReadOnlyResourceService<E, ResponseDTO, ID, FilterDTO>
-   ├── GenericSpecificationsBuilder (@Filterable) + resolveResourceFilterAccessScope() (RLS)
-   ├── StatsFieldRegistry + StatsSupportConfig (/stats/* com k-anonymity opcional)
-   └── CollectionExportExecutor (/export CSV, JSON e XLSX)
-   │
-   ▼
-AbstractReadOnlyResourceController<ResponseDTO, ID, FilterDTO>  (isReadOnlyResource() = true)
-   ├── Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)
-   ├── Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas?readOnly=true)
-   └── Runtime Angular (@praxisui/crud, @praxisui/charts), Cockpit e Assistentes de IA
+```mermaid
+flowchart LR
+    VIEW["View SQL / Entidade @Immutable (vw_vendas_resumo)"] --> REPO["BaseResourceRepository"]
+    REPO --> SVC["AbstractReadOnlyResourceService (RLS + @Filterable + Stats/k-anonymity + Export)"]
+    SVC --> CTRL["AbstractReadOnlyResourceController (isReadOnlyResource = true)"]
+    CTRL --> QRY["Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)"]
+    CTRL --> DISC["Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas → /schemas/filtered?...&readOnly=true)"]
+    QRY --> CONS["@praxisui/crud (interactive), @praxisui/charts, Cockpit e IA"]
+    DISC --> CONS
 ```
 
 Por isso a regra central deste guia é:
@@ -671,6 +663,8 @@ Use esta lista ao revisar um PR que publique uma view ou projeção somente leit
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
 - [Guia 02 — Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md)
@@ -679,4 +673,9 @@ Use esta lista ao revisar um PR que publique uma view ou projeção somente leit
 - [Guia Prático — Anotações Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Receitas Analíticas Verificadas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md)
 - [Declarative `k-anonymity` em Recursos Somente Leitura](../technical/READ-ONLY-K-ANONYMITY-RFC.md)
-- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md)
+- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Arquitetura e Persistência:** [CQRS (Martin Fowler)](https://martinfowler.com/bliki/CQRS.html) · [Jakarta Persistence](https://jakarta.ee/specifications/persistence/) · [Richardson Maturity Model / HATEOAS](https://martinfowler.com/articles/richardsonMaturityModel.html)
+- **Contratos, HTTP e Segurança:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [OWASP API Security Top 10 — API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)

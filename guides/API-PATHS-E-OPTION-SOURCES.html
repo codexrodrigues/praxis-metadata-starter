@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Caminhos de API e fontes de opções no host Java</title>
+  <title>Caminhos de API e Fontes de Opções no Host Java (`ApiPaths` e `OptionSource`)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Centralize os caminhos reutilizados do host em uma classe final ApiPaths, com construtor privado e constantes public static final String calculáveis em...">
+  <meta name="description" content="Este guia ensina como organizar caminhos de API compartilhados em uma classe final ApiPaths no host Java e como conectá-los de forma determinística ao...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/API-PATHS-E-OPTION-SOURCES.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Caminhos de API e fontes de opções no host Java">
-  <meta property="og:description" content="Centralize os caminhos reutilizados do host em uma classe final ApiPaths, com construtor privado e constantes public static final String calculáveis em...">
+  <meta property="og:title" content="Caminhos de API e Fontes de Opções no Host Java (`ApiPaths` e `OptionSource`)">
+  <meta property="og:description" content="Este guia ensina como organizar caminhos de API compartilhados em uma classe final ApiPaths no host Java e como conectá-los de forma determinística ao...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/API-PATHS-E-OPTION-SOURCES.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Caminhos de API e fontes de opções no host Java">
-  <meta name="twitter:description" content="Centralize os caminhos reutilizados do host em uma classe final ApiPaths, com construtor privado e constantes public static final String calculáveis em...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Caminhos de API e fontes de opções no host Java", "description": "Centralize os caminhos reutilizados do host em uma classe final ApiPaths, com construtor privado e constantes public static final String calculáveis em...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/API-PATHS-E-OPTION-SOURCES.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Caminhos de API e Fontes de Opções no Host Java (`ApiPaths` e `OptionSource`)">
+  <meta name="twitter:description" content="Este guia ensina como organizar caminhos de API compartilhados em uma classe final ApiPaths no host Java e como conectá-los de forma determinística ao...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Caminhos de API e Fontes de Opções no Host Java (`ApiPaths` e `OptionSource`)", "description": "Este guia ensina como organizar caminhos de API compartilhados em uma classe final ApiPaths no host Java e como conectá-los de forma determinística ao...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/API-PATHS-E-OPTION-SOURCES.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -350,25 +350,456 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Caminhos de API e fontes de opções no host Java</h1>
+<h1 class="title">Caminhos de API e Fontes de Opções no Host Java
+(`ApiPaths` e `OptionSource`)</h1>
 </header>
-<h1 id="caminhos-de-api-e-fontes-de-opções-no-host-java">Caminhos de API
-e fontes de opções no host Java</h1>
-<h2 id="decisão-de-plataforma">Decisão de plataforma</h2>
-<p>Centralize os caminhos reutilizados do host em uma classe
-<code>final ApiPaths</code>, com construtor privado e constantes
-<code>public static final String</code> calculáveis em compilação.
-Compartilhe essas constantes entre controllers, DTOs, FilterDTOs,
-comandos, superfícies, links e registro de fontes. Em hosts maiores,
-agrupe por domínio em classes finais aninhadas ou classes de caminhos
-por módulo; não crie um catálogo global de todos os produtos dentro do
-starter.</p>
-<p>Esta é uma convenção de autoria Praxis, fundamentada nas restrições
-do Java e nos contratos existentes; Java e Spring não impõem uma classe
-chamada <code>ApiPaths</code>. É adoção de capacidade já suportada, sem
-novo atributo público ou endpoint.</p>
-<h2 id="separe-três-responsabilidades">Separe três
-responsabilidades</h2>
+<h1
+id="caminhos-de-api-e-fontes-de-opções-no-host-java-apipaths-e-optionsource">Caminhos
+de API e Fontes de Opções no Host Java (<code>ApiPaths</code> e
+<code>OptionSource</code>)</h1>
+<p>Este guia ensina como organizar <strong>caminhos de API
+compartilhados</strong> em uma classe <code>final ApiPaths</code> no
+host Java e como conectá-los de forma determinística ao
+<strong><code>OptionSourceRegistry</code></strong> e ao
+<strong><code>OptionSourceRuntimeContract</code></strong> do
+<code>praxis-metadata-starter</code>, para que
+<code>@ApiResource</code>, <code>@UISchema(endpoint = ...)</code>,
+descritores e o runtime Angular falem exatamente o mesmo contrato — sem
+URLs hardcoded, sem erros de digitação silenciosos e sem quebrar as
+regras de expressões constantes do Java.</p>
+<p>O foco aqui é <strong>a convenção de autoria <code>ApiPaths</code>, o
+vínculo com <code>OptionSourceRegistry</code> e o gate de
+adoção/auditoria</strong>. Para assuntos vizinhos, consulte os guias
+irmãos:</p>
+<ul>
+<li><a href="OPTIONS-ENDPOINT.html">Options e Option-Sources</a> —
+taxonomia completa de fontes de opções,
+<code>EntityLookupDescriptor</code>, filtros e recarga por IDs;</li>
+<li><a href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
+<code>OptionSourceProvider</code> externo</a> — fontes não-JPA e
+catálogos externos;</li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de Metadados
+Semânticos</a> — <code>PraxisUiOptionEnum</code> para opções estáticas,
+<code>UISchemaPreset.ENTITY_LOOKUP</code> e
+<code>SemanticMetadataReviewer</code>;</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> — como
+<code>/options/filter</code> e <code>/options/by-ids</code> convivem com
+filtros e <code>ResourceFilterAccessScope</code>;</li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
+de Disponibilidade</a> — <code>PraxisMetadataRequestMatchers</code> para
+proteger rotas <code>POST</code> de opções no
+<code>SecurityFilterChain</code>.</li>
+</ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender por que repetir strings de rotas em DTOs quebra
+<code>x-ui.optionSource</code></td>
+<td><a
+href="#1-o-problema-literais-espalhados-urls-com-domínio-fixo-e-optionsource-desconectado">1.
+O problema: literais espalhados, URLs com domínio fixo e
+<code>optionSource</code> desconectado</a></td>
+</tr>
+<tr>
+<td>Guardar os princípios antes de centralizar caminhos ou registrar
+fontes</td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
+</tr>
+<tr>
+<td>Ver o contraste entre strings soltas e <code>final ApiPaths</code> +
+<code>OptionSourceDescriptor</code> validados</td>
+<td><a
+href="#3-antes-e-depois-literais-espalhados-vs-final-apipaths--contrato-publicado">3.
+Antes e depois: literais espalhados vs. <code>final ApiPaths</code> +
+contrato publicado</a></td>
+</tr>
+<tr>
+<td>Entender as 3 responsabilidades, a resolução no
+<code>FilteredSchemaProjectionService</code> e os limites do Java</td>
+<td><a
+href="#4-guia-prático-responsabilidades-resolução-de-x-uioptionsource-e-limites-do-java">4.
+Guia prático: responsabilidades, resolução de
+<code>x-ui.optionSource</code> e limites do Java</a></td>
+</tr>
+<tr>
+<td>Seguir o passo a passo de adoção e entender o auditor estático do
+workspace</td>
+<td><a href="#5-gate-de-adoção-e-auditoria-estática-de-constantes">5.
+Gate de adoção e auditoria estática de constantes</a></td>
+</tr>
+<tr>
+<td>Decidir quando usar <code>ApiPaths</code>, enum estático, segmento
+local ou literal independente em teste</td>
+<td><a href="#6-quando-usar-vs-quando-não-usar">6. Quando usar
+vs. quando não usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR que adiciona rotas, constantes ou fontes de
+opções</td>
+<td><a href="#7-lista-de-verificação-para-revisão">7. Lista de
+verificação para revisão</a></td>
+</tr>
+</tbody>
+</table>
+<p>Os termos em inglês usados neste guia estão explicados no <a
+href="#8-glossário">Glossário</a>.</p>
+<hr />
+<h2
+id="o-problema-literais-espalhados-urls-com-domínio-fixo-e-optionsource-desconectado">1.
+O problema: literais espalhados, URLs com domínio fixo e
+<code>optionSource</code> desconectado</h2>
+<p>Imagine um sistema corporativo onde 8 DTOs diferentes (criação,
+atualização, resposta, filtro e comandos de transferência) precisam de
+um campo <code>departmentId</code> com lookup remoto para o recurso de
+Departamentos (<code>/api/organization/departments</code>).</p>
+<p>Quando o host não adota uma convenção clara de caminhos e fontes de
+opções, quatro problemas aparecem rapidamente:</p>
+<ol type="1">
+<li><strong>Erro de digitação silencioso que desconecta
+<code>x-ui.optionSource</code>:</strong> um DTO escreve
+<code>"/api/organization/department/option-sources/department/options/filter"</code>
+(no singular) enquanto o <code>OptionSourceDescriptor</code> está
+registrado em <code>"/api/organization/departments"</code>. O projeto
+compila normalmente, mas o <code>/schemas/filtered</code> não encontra o
+descritor no <code>OptionSourceRegistry</code> e publica o campo sem
+<code>byIdsEndpoint</code>, <code>entityLookup</code> nem políticas de
+seleção.</li>
+<li><strong>Host, porta ou contexto vazando para dentro dos
+DTOs:</strong> alguém cola
+<code>"https://api.empresa.com/api/organization/departments/..."</code>
+em <code>@UISchema(endpoint = ...)</code>, acoplando o bytecode ao
+ambiente de produção e quebrando homologação/preview.</li>
+<li><strong>Tentativas que violam a JLS (Java Language
+Specification):</strong> desenvolvedores tentam evitar duplicação usando
+<code>enum.getPath()</code>, <code>String.format(...)</code> ou builders
+dentro de <code>@UISchema(endpoint = ...)</code>, e esbarram no erro de
+compilação porque valores <code>String</code> de anotações Java exigem
+<strong>expressões constantes de compilação</strong> (JLS §9.7.1).</li>
+<li><strong>Frontend reconstruindo rotas manualmente:</strong> sem
+confiar em <code>x-ui.optionSource.filterEndpoint</code> e
+<code>byIdsEndpoint</code>, telas Angular começam a concatenar
+<code>"/options/by-ids"</code> por string — quebrando assim que uma
+fonte usa contrato ou prefixo customizado.</li>
+</ol>
+<h3 id="o-que-muda-com-final-apipaths-optionsourceruntimecontract">O que
+muda com <code>final ApiPaths</code> +
+<code>OptionSourceRuntimeContract</code></h3>
+<p>A plataforma combina uma <strong>convenção limpa no host
+Java</strong> com o <strong>contrato publicado pelo
+starter</strong>:</p>
+<ul>
+<li>No host, uma classe <code>final ApiPaths</code> (com construtor
+privado e constantes <code>public static final String</code> calculáveis
+em compilação) centraliza apenas os caminhos e chaves efetivamente
+reutilizados entre controllers, DTOs, filtros, comandos e registro de
+fontes.</li>
+<li>No starter, <code>ApiDocsController</code> (via
+<code>FilteredSchemaProjectionService</code>) resolve
+<code>@UISchema(endpoint = ...)</code> contra o
+<code>OptionSourceRegistry</code> e materializa
+<code>x-ui.optionSource</code> com <code>filterEndpoint</code>,
+<code>byIdsEndpoint</code>, <code>selectedReloadPolicy</code> e
+<code>invalidSortPolicy</code> diretamente a partir de
+<code>OptionSourceRuntimeContract</code>.</li>
+<li>O Angular consome <code>x-ui.optionSource</code> pronto —
+<strong>jamais reconstrói caminhos no frontend</strong>.</li>
+</ul>
+<blockquote>
+<p>Esta é uma convenção de autoria Praxis fundamentada nas restrições do
+Java e nos contratos existentes; Java e Spring não impõem uma classe
+chamada <code>ApiPaths</code>. Em hosts maiores, agrupe por domínio em
+classes finais aninhadas ou classes de caminhos por módulo —
+<strong>nunca</strong> crie um catálogo global de todos os produtos
+dentro do starter.</p>
+</blockquote>
+<h3 id="de-onde-os-caminhos-saem-e-para-onde-vão">De onde os caminhos
+saem e para onde vão</h3>
+<pre class="mermaid"><code>flowchart LR
+    AP[&quot;final class ApiPaths (constantes de compilação no host)&quot;] --&gt; RES[&quot;@ApiResource (resourceKey + caminho relativo RFC 3986)&quot;]
+    AP --&gt; DESC[&quot;OptionSourceDescriptor → OptionSourceRuntimeContract (filterEndpoint + byIdsEndpoint)&quot;]
+    AP --&gt; UI[&quot;@UISchema(preset = ENTITY_LOOKUP, endpoint = ...)&quot;]
+    DESC --&gt; PROJ[&quot;ApiDocsController → FilteredSchemaProjectionService (OptionSourceRegistry)&quot;]
+    UI --&gt; PROJ
+    PROJ --&gt; XUI[&quot;x-ui.optionSource em /schemas/filtered (OpenAPI 3.0 + JSON Schema)&quot;]
+    XUI --&gt; ANG[&quot;Runtime Angular (@praxisui/dynamic-form, @praxisui/table) — sem concatenar URLs&quot;]</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>Caminho compartilhado no host mora em constante de compilação
+(<code>final ApiPaths</code>); o transporte efetivo publicado para o
+frontend (<code>filterEndpoint</code> e <code>byIdsEndpoint</code>)
+pertence ao <code>OptionSourceRuntimeContract</code> no
+<code>/schemas/filtered</code>.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Antes de criar constantes ou vincular fontes de opções, guarde estes
+quatro princípios:</p>
+<h3
+id="regra-1-separe-implantação-caminhos-do-host-e-contrato-publicado">Regra
+1: separe implantação, caminhos do host e contrato publicado</h3>
+<p>Origem/porta/proxy pertencem à configuração de ambiente; caminhos e
+chaves reutilizados do host pertencem a <code>ApiPaths</code>; e
+<code>filterEndpoint</code>/<code>byIdsEndpoint</code>/políticas
+publicadas pertencem ao <code>OptionSourceDescriptor</code> /
+<code>OptionSourceRuntimeContract</code> do starter.</p>
+<h3
+id="regra-2-use-final-class-construtor-privado-expressões-constantes-de-compilação">Regra
+2: use <code>final class</code> + construtor privado + expressões
+constantes de compilação</h3>
+<p>Para funcionar em <code>@ApiResource</code> e
+<code>@UISchema(endpoint = ...)</code>, cada constante precisa ser
+<code>public static final String</code> inicializada exclusivamente com
+literais, outras constantes de compilação e operador <code>+</code> (JLS
+§15.29). Jamais use interface de constantes, herança de controllers,
+<code>enum.getPath()</code>, <code>String.format(...)</code> ou
+<code>String.join(...)</code>.</p>
+<h3
+id="regra-3-vincule-fontes-remotas-por-uischemaendpoint-...-e-não-crie-endpoint-para-select-estático">Regra
+3: vincule fontes remotas por <code>@UISchema(endpoint = ...)</code> — e
+não crie endpoint para <code>SELECT</code> estático</h3>
+<p>Um <code>SELECT</code>, multi-select ou lista de valores fixos deve
+usar <code>enum implements PraxisUiOptionEnum</code> ou opções estáticas
+(veja <a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de Metadados
+Semânticos</a>), nunca um endpoint remoto só por causa do controle
+visual. Para opções remotas, use <code>@UISchema(endpoint = ...)</code>
+apontando para a fonte registrada no <code>OptionSourceRegistry</code> —
+nunca invente um atributo
+<code>@UISchema(optionSource = ...)</code>.</p>
+<h3
+id="regra-4-valide-igualdade-com-runtimecontract.filterendpoint-mas-mantenha-testes-de-contrato-com-literais-independentes">Regra
+4: valide igualdade com <code>runtimeContract().filterEndpoint()</code>,
+mas mantenha testes de contrato com literais independentes</h3>
+<p>No host, teste que as constantes de <code>ApiPaths</code> coincidem
+com <code>descriptor.runtimeContract().filterEndpoint()</code>,
+<strong>mas preserve strings literais independentes nos testes de
+contrato HTTP</strong>. Se um teste usar a própria constante de
+<code>ApiPaths</code>, uma alteração acidental na constante passará
+silenciosamente sem detectar quebra de compatibilidade HTTP.</p>
+<hr />
+<h2
+id="antes-e-depois-literais-espalhados-vs.-final-apipaths-contrato-publicado">3.
+Antes e depois: literais espalhados vs. <code>final ApiPaths</code> +
+contrato publicado</h2>
+<p>Compare literais repetidos em DTOs com o padrão canônico
+<code>final ApiPaths</code> conectado ao
+<code>OptionSourceDescriptor</code> e validado por
+<code>SemanticMetadataReviewer</code>.</p>
+<h3
+id="antes-anti-padrão-url-acoplada-ao-ambiente-string-duplicada-e-método-inválido-em-anotação">Antes
+(anti-padrão — URL acoplada ao ambiente, string duplicada e método
+inválido em anotação)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo — não acoplar host/porta em DTO nem usar chamadas de método em anotações</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">ENTITY_LOOKUP</span><span class="op">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    endpoint <span class="op">=</span> <span class="st">&quot;https://api.empresa.com/api/organization/departments/option-sources/department/options/filter&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="bu">Long</span> departmentId<span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">// Nem sequer compila (JLS §9.7.1 — chamada de método não é expressão constante):</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">// @UISchema(endpoint = OrganizationRouteEnum.DEPARTMENTS.getOptionsPath())</span></span></code></pre></div>
+<h3
+id="depois-compilável-e-validado-contra-optionsourceruntimecontract-e-semanticmetadatareviewer">Depois
+(compilável e validado contra <code>OptionSourceRuntimeContract</code> e
+<code>SemanticMetadataReviewer</code>)</h3>
+<h4 id="centralização-em-final-apipaths">1. Centralização em
+<code>final ApiPaths</code></h4>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">organization</span><span class="op">.</span><span class="im">constants</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> ApiPaths <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="fu">ApiPaths</span><span class="op">()</span> <span class="op">{}</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> BASE <span class="op">=</span> <span class="st">&quot;/api&quot;</span><span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="kw">class</span> Organization <span class="op">{</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="fu">Organization</span><span class="op">()</span> <span class="op">{}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> DEPARTMENTS <span class="op">=</span> BASE <span class="op">+</span> <span class="st">&quot;/organization/departments&quot;</span><span class="op">;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> DEPARTMENT_SOURCE <span class="op">=</span> <span class="st">&quot;department&quot;</span><span class="op">;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> DEPARTMENT_OPTIONS <span class="op">=</span> DEPARTMENTS</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> <span class="st">&quot;/option-sources/&quot;</span> <span class="op">+</span> DEPARTMENT_SOURCE <span class="op">+</span> <span class="st">&quot;/options/filter&quot;</span><span class="op">;</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h4 id="reuso-no-dto-com-semântica-de-negócio-e-governança-completas">2.
+Reuso no DTO (com semântica de negócio e governança completas)</h4>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">organization</span><span class="op">.</span><span class="im">allocation</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">organization</span><span class="op">.</span><span class="im">constants</span><span class="op">.</span><span class="im">ApiPaths</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernance</span><span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernancePreset</span><span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchemaPreset</span><span class="op">;</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeAllocationDTO <span class="op">{</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Identificador do departamento organizacional ao qual o colaborador está formalmente lotado para apuração de centro de custos e aprovações.&quot;</span><span class="op">)</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>            label <span class="op">=</span> <span class="st">&quot;Departamento&quot;</span><span class="op">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>            preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTITY_LOOKUP</span><span class="op">,</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>            endpoint <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">Organization</span><span class="op">.</span><span class="fu">DEPARTMENT_OPTIONS</span><span class="op">,</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>            order <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DomainGovernance</span><span class="op">(</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">INTERNAL_OPERATIONAL</span><span class="op">,</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            reason <span class="op">=</span> <span class="st">&quot;Referência organizacional interna utilizada para roteamento e lotação.&quot;</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> departmentId<span class="op">;</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">getDepartmentId</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> departmentId<span class="op">;</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<blockquote>
+<p><code>UISchemaPreset.ENTITY_LOOKUP</code> já define
+<code>type = "number"</code>, <code>controlType = "entityLookup"</code>,
+<code>valueField = "id"</code>, <code>displayField = "label"</code> e
+<code>icon = "link"</code> — dispensando repetir esses atributos em cada
+DTO.</p>
+</blockquote>
+<h4 id="registro-no-optionsourceregistry-com-verificação-de-contrato">3.
+Registro no <code>OptionSourceRegistry</code> com verificação de
+contrato</h4>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">organization</span><span class="op">.</span><span class="im">allocation</span><span class="op">;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">organization</span><span class="op">.</span><span class="im">constants</span><span class="op">.</span><span class="im">ApiPaths</span><span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">EntityLookupDescriptor</span><span class="op">;</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">OptionSourceDescriptor</span><span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">OptionSourcePolicy</span><span class="op">;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">OptionSourceRegistry</span><span class="op">;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">options</span><span class="op">.</span><span class="im">OptionSourceType</span><span class="op">;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> OrganizationOptionSourceRegistration <span class="op">{</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">DepartmentEntity</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">,</span> <span class="bu">String</span> code<span class="op">,</span> <span class="bu">String</span> name<span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> OptionSourceDescriptor <span class="fu">departmentDescriptor</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>        EntityLookupDescriptor lookup <span class="op">=</span> EntityLookupDescriptor</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">directoryBuilder</span><span class="op">(</span><span class="st">&quot;organization.departments&quot;</span><span class="op">,</span> <span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;name&quot;</span><span class="op">)</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">OptionSourceDescriptor</span><span class="op">(</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>                ApiPaths<span class="op">.</span><span class="fu">Organization</span><span class="op">.</span><span class="fu">DEPARTMENT_SOURCE</span><span class="op">,</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>                OptionSourceType<span class="op">.</span><span class="fu">RESOURCE_ENTITY</span><span class="op">,</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>                ApiPaths<span class="op">.</span><span class="fu">Organization</span><span class="op">.</span><span class="fu">DEPARTMENTS</span><span class="op">,</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;departmentId&quot;</span><span class="op">,</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;department&quot;</span><span class="op">,</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;name&quot;</span><span class="op">,</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>                <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(),</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>                OptionSourcePolicy<span class="op">.</span><span class="fu">defaults</span><span class="op">(),</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>                lookup</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> OptionSourceRegistry <span class="fu">buildRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>        OptionSourceDescriptor descriptor <span class="op">=</span> <span class="fu">departmentDescriptor</span><span class="op">();</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(!</span>ApiPaths<span class="op">.</span><span class="fu">Organization</span><span class="op">.</span><span class="fu">DEPARTMENT_OPTIONS</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>descriptor<span class="op">.</span><span class="fu">runtimeContract</span><span class="op">().</span><span class="fu">filterEndpoint</span><span class="op">()))</span> <span class="op">{</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">IllegalStateException</span><span class="op">(</span><span class="st">&quot;Divergência entre ApiPaths e OptionSourceRuntimeContract.&quot;</span><span class="op">);</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> OptionSourceRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">add</span><span class="op">(</span>DepartmentEntity<span class="op">.</span><span class="fu">class</span><span class="op">,</span> descriptor<span class="op">)</span></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="recorte-de-transporte-e-políticas-publicado-em-x-ui.optionsource-descriptor.tometadatamap">Recorte
+de transporte e políticas publicado em <code>x-ui.optionSource</code>
+(<code>descriptor.toMetadataMap()</code>)</h3>
+<p>Quando o <code>FilteredSchemaProjectionService</code> resolve
+<code>ApiPaths.Organization.DEPARTMENT_OPTIONS</code> contra o
+<code>OptionSourceRegistry</code>, ele publica o contrato abaixo em
+<code>x-ui.optionSource</code> (além dos subcontratos
+<code>selectionPolicy</code>, <code>capabilities</code>,
+<code>detail</code>, <code>display</code> e <code>filtering</code>
+produzidos por
+<code>EntityLookupDescriptor.directoryBuilder(...)</code>):</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;department&quot;</span><span class="fu">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/organization/departments&quot;</span><span class="fu">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filterField&quot;</span><span class="fu">:</span> <span class="st">&quot;departmentId&quot;</span><span class="fu">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;propertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;department&quot;</span><span class="fu">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;labelPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;name&quot;</span><span class="fu">,</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;valuePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;entityKey&quot;</span><span class="fu">:</span> <span class="st">&quot;organization.departments&quot;</span><span class="fu">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;excludeSelfField&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;searchMode&quot;</span><span class="fu">:</span> <span class="st">&quot;contains&quot;</span><span class="fu">,</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;pageSize&quot;</span><span class="fu">:</span> <span class="dv">25</span><span class="fu">,</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;includeIds&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;cachePolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;none&quot;</span><span class="fu">,</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filterEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/organization/departments/option-sources/department/options/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;byIdsEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/organization/departments/option-sources/department/options/by-ids&quot;</span><span class="fu">,</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;selectedReloadPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;required&quot;</span><span class="fu">,</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;invalidSortPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;reject&quot;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (literais espalhados / URL fixa)</th>
+<th>Depois (<code>final ApiPaths</code> +
+<code>OptionSourceDescriptor</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Acoplamento ao ambiente</strong></td>
+<td>Host/porta vazam para o bytecode do DTO</td>
+<td>Caminho relativo puro; origem/proxy ficam na configuração de
+deploy</td>
+</tr>
+<tr>
+<td><strong>Consistência entre controller, DTO e descritor</strong></td>
+<td>Erro de digitação em um DTO desliga <code>x-ui.optionSource</code>
+silenciosamente</td>
+<td>Mesmas constantes (<code>DEPARTMENTS</code>,
+<code>DEPARTMENT_SOURCE</code>, <code>DEPARTMENT_OPTIONS</code>) + prova
+contra <code>runtimeContract()</code></td>
+</tr>
+<tr>
+<td><strong>Compilação Java (JLS §9.7.1)</strong></td>
+<td>Métodos/builders falham ao compilar em anotações</td>
+<td>Constantes <code>public static final String</code> com
+<code>+</code> compilam em qualquer anotação</td>
+</tr>
+<tr>
+<td><strong>Consumo pelo Angular</strong></td>
+<td>Frontend tenta deduzir <code>/options/by-ids</code> por string</td>
+<td>Runtime lê <code>filterEndpoint</code> e <code>byIdsEndpoint</code>
+publicados em <code>x-ui.optionSource</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2
+id="guia-prático-responsabilidades-resolução-de-x-ui.optionsource-e-limites-do-java">4.
+Guia prático: responsabilidades, resolução de
+<code>x-ui.optionSource</code> e limites do Java</h2>
+<h3 id="separe-estritamente-três-responsabilidades">4.1 Separe
+estritamente três responsabilidades</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -382,192 +813,426 @@ responsabilidades</h2>
 </thead>
 <tbody>
 <tr>
-<td>Endereço de implantação</td>
-<td>Configuração de ambiente: origem, porta, proxy e contexto. Não
+<td><strong>Endereço de implantação</strong></td>
+<td>Configuração de ambiente: origem, porta, proxy e context path. Nunca
 colocar <code>https://host:porta</code> em DTOs.</td>
 </tr>
 <tr>
-<td>Caminho e chave da fonte do host</td>
-<td><code>ApiPaths</code>: recurso, chave de option-source e constantes
-de endpoints efetivamente reutilizados. <code>resourceKey</code> é
-identidade semântica, não URL.</td>
+<td><strong>Caminho e chave da fonte no host</strong></td>
+<td><code>ApiPaths</code>: base de recurso, chave de option-source e
+constantes de endpoints efetivamente reutilizados.
+<code>resourceKey</code> (ex.: <code>"organization.departments"</code>)
+é identidade semântica, <strong>não</strong> URL.</td>
 </tr>
 <tr>
-<td>Semântica e transporte publicados</td>
+<td><strong>Semântica e transporte publicados</strong></td>
 <td><code>OptionSourceDescriptor</code> /
-<code>OptionSourceRuntimeContract</code> do Metadata Starter. O Angular
-consome <code>x-ui.optionSource.filterEndpoint</code> e
-<code>byIdsEndpoint</code>; não reconstrói esses caminhos.</td>
+<code>OptionSourceRuntimeContract</code> no
+<code>praxis-metadata-starter</code>. O Angular consome
+<code>x-ui.optionSource.filterEndpoint</code> e
+<code>byIdsEndpoint</code> sem reconstruir caminhos.</td>
 </tr>
 </tbody>
 </table>
-<p>Um <code>SELECT</code>, multi-select ou lista pode usar enum/opções
-estáticas. Não crie endpoint por causa do controle visual. Para opções
-remotas, escolha a taxonomia adequada e registre a fonte;
-<code>ApiPaths</code> não substitui o descritor, a política de seleção,
-a recarga por IDs, as dependências ou a autorização.</p>
-<h2 id="padrão-de-autoria">Padrão de autoria</h2>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> ApiPaths <span class="op">{</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="fu">ApiPaths</span><span class="op">()</span> <span class="op">{}</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> BASE <span class="op">=</span> <span class="st">&quot;/api&quot;</span><span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="kw">class</span> Organization <span class="op">{</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="fu">Organization</span><span class="op">()</span> <span class="op">{}</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> DEPARTMENTS <span class="op">=</span> BASE <span class="op">+</span> <span class="st">&quot;/organization/departments&quot;</span><span class="op">;</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> DEPARTMENT_SOURCE <span class="op">=</span> <span class="st">&quot;department&quot;</span><span class="op">;</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="bu">String</span> DEPARTMENT_OPTIONS <span class="op">=</span> DEPARTMENTS</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                <span class="op">+</span> <span class="st">&quot;/option-sources/&quot;</span> <span class="op">+</span> DEPARTMENT_SOURCE <span class="op">+</span> <span class="st">&quot;/options/filter&quot;</span><span class="op">;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<p>Use <code>ApiPaths.Organization.DEPARTMENTS</code> em
-<code>@ApiResource(value = ...)</code> e no <code>resourcePath</code> do
-descritor; use <code>DEPARTMENT_SOURCE</code> na chave do descritor. Nos
-DTOs de criação, atualização, resposta, filtro e comando, reutilize:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@UISchema</span><span class="op">(</span>controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">ENTITY_LOOKUP</span><span class="op">,</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    endpoint <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">Organization</span><span class="op">.</span><span class="fu">DEPARTMENT_OPTIONS</span><span class="op">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    valueField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span> displayField <span class="op">=</span> <span class="st">&quot;label&quot;</span><span class="op">)</span></span></code></pre></div>
-<p>O trecho mostra apenas o vínculo de transporte. Complete
-<code>@Schema</code>, governança, label, grupos e demais metadados com a
-semântica real do campo. O payload <code>OptionDTO</code> usa
-<code>id</code>/<code>label</code>; propriedades adicionais pertencem ao
-contrato rico do lookup, não a uma suposição de que o endpoint retorna o
-ResponseDTO inteiro.</p>
-<p>O ponto de vinculação atual é <code>@UISchema.endpoint</code>:
-<code>ApiDocsController</code> resolve o par
-<code>resourcePath + sourceKey</code> desse endpoint contra
-<code>OptionSourceRegistry</code> e materializa
-<code>x-ui.optionSource</code>. Não invente
-<code>@UISchema(optionSource = ...)</code> nem remova o endpoint supondo
-que o nome da propriedade sempre basta para resolver uma referência
-entre recursos. O starter também possui resolução por campo registrado
-no próprio recurso; confirme a resolução efetiva antes de migrar.</p>
-<h2 id="limites-e-alternativas">Limites e alternativas</h2>
-<ul>
-<li>Não use interface de constantes, herança de controllers,
-<code>enum.getPath()</code>, <code>String.format</code>,
-<code>String.join</code> ou builders para valores de anotações: chamadas
-de método não são expressões constantes. Uma classe <code>final</code>
-sozinha não basta; o inicializador da <code>String</code> precisa ser
-uma expressão constante.</li>
-<li>Placeholders de configuração são suportados em mappings Spring, mas
-isso não prova interpolação em <code>@UISchema.endpoint</code> e em
-descritores. Não os adote como substituto geral de <code>ApiPaths</code>
-sem prova de toda a cadeia.</li>
-<li>Métodos de construção de links/HATEOAS continuam apropriados em
-runtime. Não podem fornecer o valor de uma anotação Java.</li>
-<li>Um segmento local de método, por exemplo <code>/{id}/summary</code>,
-pode permanecer no controller quando não é repetido. Se houver
-referência externa ao mesmo path, compartilhe o segmento e componha o
-caminho completo em <code>ApiPaths</code>. Matchers de segurança são
-padrões, não endpoints; reutilize a base sem mudar o padrão.</li>
-<li>Não copie todos os endpoints herdados do starter em constantes sem
-uso. Para endpoints necessários em anotações, mantenha constantes e
-valide sua igualdade com
-<code>descriptor.runtimeContract().filterEndpoint()</code>.</li>
-<li>Constantes Java são incorporadas no bytecode dos consumidores.
-Alterações de caminhos exigem recompilar o host e avaliar
-compatibilidade HTTP, documentação, integrações e artefatos publicados.
-Centralizar não torna renomear uma rota automaticamente compatível. Não
-distribua um JAR de constantes de todos os hosts nem imponha dependência
-do frontend em constantes Java.</li>
-</ul>
-<h2 id="gate-de-adoção">Gate de adoção</h2>
+<p><code>ApiPaths</code> organiza constantes, mas <strong>não
+substitui</strong> o <code>OptionSourceDescriptor</code>, a política de
+seleção (<code>EntityLookupDescriptor</code>), a recarga por IDs
+(<code>/options/by-ids</code>), as dependências entre filtros
+(<code>dependsOn</code> / <code>dependencyFilterMap</code>) nem a
+autorização no backend.</p>
+<h3
+id="como-apidocscontroller-e-filteredschemaprojectionservice-resolvem-x-ui.optionsource">4.2
+Como <code>ApiDocsController</code> e
+<code>FilteredSchemaProjectionService</code> resolvem
+<code>x-ui.optionSource</code></h3>
+<p>Ao gerar <code>/schemas/filtered</code>, o
+<code>ApiDocsController</code> delega ao
+<code>FilteredSchemaProjectionService</code>
+(<code>resolveFieldOptionSource</code>), que procura o
+<code>OptionSourceDescriptor</code> em duas etapas ordenadas:</p>
 <ol type="1">
-<li>Inventarie literais em <code>src/main/java</code>, incluindo DTOs
-herdados, filtros, comandos, controllers, registry, surfaces, HATEOAS e
-matchers de segurança.</li>
-<li>Em uma extração sem mudança de contrato, preserve exatamente cada
-string e capture a correspondência literal → constante. Não renomeie
-rotas nesse corte.</li>
-<li>Compile e valide cada endpoint de DTO contra o runtime do descritor
-e o mapping real do controller. Preserve testes de contrato com caminhos
-literais independentes para detectar uma mudança acidental de toda a
-cadeia.</li>
-<li>Verifique metadata gerada e, quando mudar comportamento/endereço,
-prove <code>/schemas/filtered</code>, filtro e by-ids por HTTP com
-dependências e escopo reais. Teste local de anotações não equivale a
-integração HTTP ou aceite visual. O auditor estático do workspace
-resolve literais, concatenação e referências qualificadas como
-<code>ApiPaths.Domain.OPTIONS</code>, com imports explícitos. Não
-interpreta toda a linguagem Java: referências simples por import
-estático, chamadas de método, ambiguidades e ciclos permanecem não
-comprovados, sem aprovação por prefixo literal. Herança por si só não
-impede a prova: o auditor transporta o <strong>tipo declarante
-exato</strong> de cada campo, preserva seus imports e percorre
-superclasses/interfaces usando os fontes do host e do starter
-selecionado (<code>--metadata-sources</code>, diretório ou
-<code>sources.jar</code>). O universo de fontes recebe um SHA-256 no
-relatório.</li>
+<li><strong>Vínculo explícito por <code>@UISchema.endpoint</code>
+(prioridade 1):</strong> <code>parseOptionSourceEndpoint(...)</code>
+exige o padrão
+<code>&lt;resourcePath&gt;/option-sources/&lt;sourceKey&gt;/options/...</code>
+(ignorando query string e <code>#fragment</code>) e consulta
+<code>OptionSourceRegistry.resolveByResourcePathAndKey(resourcePath, sourceKey)</code>.
+Note que <code>OptionSourceRuntimeContract.canonical(...)</code> exige
+<code>sourceKey</code> <em>URL-safe</em> no padrão
+<code>[A-Za-z0-9][A-Za-z0-9._-]*</code>. Se um DTO apontar apenas para
+<code>/{resource}/options/filter</code> (sem
+<code>/option-sources/&lt;sourceKey&gt;/</code>), esse parser retorna
+<code>null</code> e cai no passo 2 — por isso lookups
+<em>cross-resource</em> devem sempre usar o caminho completo com
+<code>/option-sources/&lt;sourceKey&gt;/options/filter</code>.</li>
+<li><strong>Fallback por campo no próprio recurso (prioridade
+2):</strong> se <code>x-ui.endpoint</code> não estiver presente ou não
+contiver <code>/option-sources/&lt;sourceKey&gt;/options/...</code>,
+consulta
+<code>OptionSourceRegistry.resolveByResourcePathAndField(basePath, fieldName)</code>
+no recurso atual.</li>
+<li><strong>Precedência autoritativa e sanitização:</strong>
+<code>descriptor.toMetadataMap()</code> prevalece como base autoritativa
+de <code>x-ui.optionSource</code> (eventuais metadados pré-existentes só
+preenchem chaves públicas ausentes via
+<code>mergeMissingPublicOptionSourceMetadata</code>), e toda a saída
+passa pela allowlist de
+<code>sanitizeOptionSourceMetadata(...)</code>.</li>
 </ol>
-<p>A referência importada é comprovada quando o grafo completo demonstra
-ausência de membro que possa ocultá-la. Referências em annotations ou
-corpos de métodos não são declarações de membros. A regra funciona para
-interfaces vazias ou com membros, hierarquias genéricas, diamantes e
-classes aninhadas; não contém lista de nomes de interfaces, recursos ou
-projetos autorizados.</p>
-<p>Fonte ausente, ciclo, tipo duplicado, binding ambíguo, possível
-sombreamento ou declaração fora da gramática suportada mantêm o endpoint
-não comprovado. O resolvedor não decide arbitrariamente acessibilidade
-ou precedência entre membros herdados conflitantes: não substitui um
-deles por import ou escopo externo. Chamadores sem tipo exato só podem
-inferi-lo quando o arquivo declara um único tipo. Unicode escapes e text
-blocks exigem análise Java fora deste lexer e não recebem prova por
-aproximação. O diagnóstico distingue falta de comprovação de endpoint
-literal inválido. Nenhum desses limites autoriza dispensar o gate. O
-teste Java do host continua sendo necessário para comprovar os valores
-compilados.</p>
-<ol start="5" type="1">
-<li><p>Atualize exemplos e testes de contrato do recurso. Constantes
-corretas sem cobertura de teste no host não evitam regressões de
-roteamento em novos recursos.</p></li>
-<li><p>Ao alterar ou adicionar fontes de opções no host, compile e teste
-os descritores diretamente contra a coordenada do starter consumida no
-projeto, validando que os <code>filterEndpoint</code> e
-<code>byIdsEndpoint</code> publicados em <code>/schemas/filtered</code>
-correspondem exatamente às rotas expostas pelo controller.</p></li>
+<p>Por isso: - <strong>Não invente
+<code>@UISchema(optionSource = ...)</code></strong> — o ponto de
+vinculação canônico no DTO é <code>@UISchema(endpoint = ...)</code>. -
+<strong>Não remova o <code>endpoint</code></strong> supondo que o nome
+da propriedade sempre basta para referências entre recursos diferentes;
+confirme a resolução efetiva em <code>/schemas/filtered</code> antes de
+migrar. - <strong>Lembre o contrato de
+<code>OptionDTO&lt;ID&gt;(ID id, String label, Map&lt;String, Object&gt; extra)</code>:</strong>
+os endpoints <code>/options/filter</code> e <code>/options/by-ids</code>
+devolvem essa projeção leve
+(<code>id</code>/<code>label</code>/<code>extra</code>). Atributos
+adicionais de exibição pertencem ao contrato rico de
+<code>EntityLookupDescriptor</code> (veja <a
+href="OPTIONS-ENDPOINT.html">Options e Option-Sources</a>), e não a uma
+suposição de que o endpoint retorna o <code>ResponseDTO</code>
+inteiro.</p>
+<blockquote>
+<p><strong>Atenção para <code>RESOURCE_ENTITY</code>:</strong> em
+recursos reais de produção, registre o
+<code>EntityLookupDescriptor</code> completo no
+<code>OptionSourceDescriptor</code> (proibido deixar subcontratos
+obrigatórios <code>null</code> — o
+<code>SemanticMetadataReviewer.reviewOptionSourceRegistry(...)</code>
+audita esses subcontratos, como detalhado em <a
+href="OPTIONS-ENDPOINT.html">Options e Option-Sources</a>).</p>
+</blockquote>
+<h3 id="limites-de-compilação-java-e-boas-práticas-de-manutenção">4.3
+Limites de compilação Java e boas práticas de manutenção</h3>
+<ul>
+<li><strong>Somente expressões constantes de compilação:</strong> não
+use interface de constantes (<em>constant interface anti-pattern</em>),
+herança de controllers, <code>enum.getPath()</code>,
+<code>String.format(...)</code>, <code>String.join(...)</code> ou
+builders em valores de anotações. Uma classe <code>final</code> sozinha
+não basta: o inicializador da <code>String</code> precisa ser uma
+expressão constante (JLS §15.29).</li>
+<li><strong>Placeholders de configuração (<code>${...}</code>):</strong>
+embora suportados em mappings do Spring MVC, eles não provam
+interpolação em <code>@UISchema.endpoint</code> nem em descritores; não
+os adote como substituto geral de <code>ApiPaths</code> sem prova ponta
+a ponta de toda a cadeia.</li>
+<li><strong>HATEOAS em runtime vs. anotações em compilação:</strong>
+métodos auxiliares de montagem de links HATEOAS continuam apropriados em
+runtime, mas nunca podem fornecer o valor de uma anotação Java.</li>
+<li><strong>Segmentos locais e matchers de segurança:</strong> um
+segmento exclusivo de um único método (como <code>/{id}/summary</code>)
+pode ficar no controller quando não é repetido; se surgir referência
+externa ao mesmo path, promova-o para <code>ApiPaths</code>. Matchers de
+segurança (<code>PraxisMetadataRequestMatchers</code>) são
+<strong>padrões de rota</strong>, não endpoints — reutilize o prefixo
+base sem distorcer o padrão.</li>
+<li><strong>Não inflar <code>ApiPaths</code> com rotas herdadas sem
+uso:</strong> não copie todos os endpoints herdados do starter em
+constantes ociosas; mantenha apenas as constantes efetivamente usadas em
+anotações e registros, validando igualdade contra
+<code>descriptor.runtimeContract().filterEndpoint()</code>.</li>
+<li><strong>Bytecode e compatibilidade HTTP:</strong> constantes
+<code>static final String</code> são incorporadas (<em>inlined</em>) no
+bytecode dos consumidores em tempo de compilação (JLS §13.1). Alterar
+uma rota exige recompilar o host e avaliar impacto de compatibilidade
+HTTP, documentação, integrações e artefatos publicados — centralizar
+<strong>não</strong> torna renomear uma rota automaticamente
+retrocompatível. Nunca distribua um JAR compartilhado de constantes
+entre todos os hosts nem crie acoplamento do frontend a constantes
+Java.</li>
+</ul>
+<hr />
+<h2 id="gate-de-adoção-e-auditoria-estática-de-constantes">5. Gate de
+adoção e auditoria estática de constantes</h2>
+<p>Ao extrair ou evoluir <code>ApiPaths</code> e fontes de opções em um
+host Java, siga estes 6 passos:</p>
+<ol type="1">
+<li><strong>Inventarie literais em <code>src/main/java</code>:</strong>
+inclua DTOs herdados, filtros, comandos, controllers, registry de
+option-sources, surfaces, links HATEOAS e matchers de segurança.</li>
+<li><strong>Extraia sem mudar o contrato HTTP:</strong> em uma
+refatoração pura, preserve exatamente cada string e registre a
+correspondência <em>literal → constante</em>, sem renomear rotas no
+mesmo corte.</li>
+<li><strong>Valide compilação, <code>runtimeContract()</code> e testes
+literais independentes:</strong> comprove que cada <code>endpoint</code>
+de DTO corresponde exatamente a
+<code>descriptor.runtimeContract().filterEndpoint()</code> e ao mapping
+real do controller, mantendo strings literais independentes nos testes
+de contrato HTTP para pegar regressões de rota.</li>
+<li><strong>Prove por HTTP quando alterar endereço ou
+comportamento:</strong> valide <code>/schemas/filtered</code>,
+<code>POST .../options/filter</code> e
+<code>POST .../options/by-ids</code> com dependências
+(<code>dependsOn</code>), filtros e
+<code>ResourceFilterAccessScope</code> reais. Teste local de anotações
+não substitui prova HTTP nem validação visual.</li>
+<li><strong>Atualize exemplos e testes de contrato do recurso:</strong>
+constantes corretas sem cobertura de teste no host não evitam regressões
+de roteamento em novos recursos.</li>
+<li><strong>Valide contra a coordenada real do starter consumida no
+projeto:</strong> ao criar ou alterar fontes de opções no host, compile
+e valide os descritores contra a versão efetiva do starter, garantindo
+que <code>filterEndpoint</code> e <code>byIdsEndpoint</code> publicados
+em <code>/schemas/filtered</code> batem exatamente com as rotas expostas
+pelo controller.</li>
 </ol>
-<h2 id="fundamentos-consultados-em-28102026">Fundamentos consultados em
-28/10/2026</h2>
+<h3 id="limites-e-garantias-do-auditor-estático-do-workspace">Limites e
+garantias do auditor estático do workspace</h3>
+<p>Quando o host passa pelo auditor estático do workspace (que analisa
+fontes com <code>--metadata-sources</code>, diretório ou
+<code>sources.jar</code>, registrando um SHA-256 do universo de fontes
+no relatório):</p>
+<ul>
+<li><strong>O que o auditor resolve automaticamente:</strong> literais
+<code>String</code>, concatenação (<code>+</code>) e referências
+qualificadas como <code>ApiPaths.Domain.OPTIONS</code> com imports
+explícitos. Ele transporta o <strong>tipo declarante exato</strong> de
+cada campo, preserva seus imports e percorre superclasses/interfaces
+(incluindo interfaces vazias ou com membros, hierarquias genéricas,
+diamantes e classes aninhadas, sem lista hardcoded de projetos ou
+interfaces) para comprovar ausência de sombreamento de membro
+(referências em annotations ou corpos de métodos não contam como
+declarações de membros).</li>
+<li><strong>O que permanece não comprovado (sem aprovação por
+aproximação):</strong> referências simples via
+<code>import static</code>, chamadas de método, fonte ausente, ciclos,
+tipos duplicados, <em>binding</em> ambíguo, possível sombreamento,
+membros herdados conflitantes (o resolvedor não arbitra
+acessibilidade/precedência entre eles), arquivos com múltiplos tipos
+quando o chamador não tem tipo exato, <em>unicode escapes</em> e
+<em>text blocks</em> fora da gramática suportada.</li>
+<li><strong>Diagnóstico rigoroso:</strong> o auditor distingue
+<strong>falta de comprovação</strong> de <strong>endpoint literal
+inválido</strong>. Nenhum desses limites autoriza dispensar o gate — o
+teste Java do host continua obrigatório para comprovar os valores
+compilados.</li>
+</ul>
+<hr />
+<h2 id="quando-usar-vs.-quando-não-usar">6. Quando usar vs. quando não
+usar</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cenário no host Java</th>
+<th>O que usar</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caminho ou chave de option-source reutilizado entre controller,
+DTOs, FilterDTO e registry</td>
+<td><strong><code>final ApiPaths</code>
+(<code>public static final String</code>)</strong></td>
+<td>Expressão constante de compilação (JLS §9.7.1) que elimina erros de
+digitação sem acoplar host/porta</td>
+</tr>
+<tr>
+<td>Campo de seleção com poucos valores fixos de domínio
+(<code>DRAFT</code>, <code>ACTIVE</code>, <code>SUSPENDED</code>)</td>
+<td><strong><code>enum implements PraxisUiOptionEnum</code></strong></td>
+<td>Evita criar endpoint remoto desnecessário apenas por causa do
+controle visual <code>SELECT</code></td>
+</tr>
+<tr>
+<td>Segmento local exclusivo de um único handler do controller (ex.:
+<code>/{id}/summary</code>)</td>
+<td><strong>Literal local no método do controller</strong></td>
+<td>Evita poluir <code>ApiPaths</code> com constantes de uso único
+(promova se surgir referência externa)</td>
+</tr>
+<tr>
+<td>Descoberta de URLs de lookup pelo frontend Angular</td>
+<td><strong><code>x-ui.optionSource.filterEndpoint</code> e
+<code>byIdsEndpoint</code></strong></td>
+<td>O runtime Angular consome o <code>OptionSourceRuntimeContract</code>
+publicado em <code>/schemas/filtered</code> sem reconstruir paths</td>
+</tr>
+<tr>
+<td>Asserção de rota em teste de contrato HTTP (<code>MockMvc</code> /
+<code>WebTestClient</code>)</td>
+<td><strong>String literal independente no teste</strong></td>
+<td>Detecta mudanças acidentais na constante <code>ApiPaths</code> que
+quebrariam clientes externos</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">7. Lista de verificação para
+revisão</h2>
+<p>Antes de aprovar um PR que cria ou altera <code>ApiPaths</code> ou
+fontes de opções:</p>
+<ol type="1">
+<li><code>ApiPaths</code> é uma classe <code>final</code> com construtor
+privado (e classes aninhadas <code>final</code> por domínio, quando
+aplicável), usando apenas constantes
+<code>public static final String</code> sem chamadas de método?</li>
+<li>Nenhum DTO ou constante contém origem de implantação
+(<code>https://host:porta</code>)?</li>
+<li>Todo <code>@UISchema(endpoint = ...)</code> de lookup remoto aponta
+para a constante exata correspondente a
+<code>descriptor.runtimeContract().filterEndpoint()</code>?</li>
+<li>Nenhum <code>SELECT</code> estático criou endpoint remoto
+desnecessariamente (usando <code>PraxisUiOptionEnum</code> quando
+apropriado)?</li>
+<li>Os testes de contrato HTTP mantêm caminhos literais independentes
+para detectar alterações acidentais de rota?</li>
+<li><code>SemanticMetadataReviewer.reviewOptionSourceRegistry(registry)</code>
+e a inspeção de <code>/schemas/filtered</code> confirmam
+<code>x-ui.optionSource</code> completo (<code>filterEndpoint</code>,
+<code>byIdsEndpoint</code>, <code>entityLookup</code>,
+<code>filtering</code>)?</li>
+</ol>
+<h3
+id="o-que-o-compilador-e-o-starter-garantem-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o compilador e o starter garantem automaticamente vs. o que depende
+de revisão humana</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Garantido automaticamente pelo compilador / starter</th>
+<th>Depende de revisão humana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rejeição em compilação de chamadas de método em anotações (JLS
+§9.7.1), validação de <code>sourceKey</code> <em>URL-safe</em>
+(<code>[A-Za-z0-9][A-Za-z0-9._-]*</code>), geração determinística de
+<code>filterEndpoint</code>/<code>byIdsEndpoint</code> em
+<code>OptionSourceRuntimeContract.canonical(...)</code>, resolução
+ordenada em <code>FilteredSchemaProjectionService</code> e auditoria de
+subcontratos em
+<code>SemanticMetadataReviewer.reviewOptionSourceRegistry(...)</code>.</td>
+<td>Organizar <code>ApiPaths</code> sem criar JAR global nem inflar com
+rotas ociosas, manter testes de contrato HTTP com literais
+independentes, avaliar impacto de breaking change antes de renomear
+qualquer constante e provar <code>/schemas/filtered</code>,
+<code>filter</code> e <code>by-ids</code> por HTTP real no host.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">8. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>ApiPaths</code></strong></td>
+<td>Convenção de classe <code>final</code> no host Java com constantes
+<code>public static final String</code> calculáveis em compilação para
+caminhos e chaves compartilhados</td>
+</tr>
+<tr>
+<td><strong>Expressão constante de compilação</strong></td>
+<td>Expressão formada apenas por literais, constantes
+<code>static final</code> e <code>+</code> (JLS §15.29), exigida pelo
+Java em atributos <code>String</code> de anotações (JLS §9.7.1)</td>
+</tr>
+<tr>
+<td><strong><code>OptionSourceRegistry</code></strong></td>
+<td>Registro canônico no backend que associa recursos e chaves de
+option-source aos seus <code>OptionSourceDescriptor</code></td>
+</tr>
+<tr>
+<td><strong><code>OptionSourceRuntimeContract</code></strong></td>
+<td>Subcontrato publicado em <code>x-ui.optionSource</code> com
+<code>filterEndpoint</code>, <code>byIdsEndpoint</code>,
+<code>selectedReloadPolicy</code> e <code>invalidSortPolicy</code></td>
+</tr>
+<tr>
+<td><strong><code>OptionDTO&lt;ID&gt;</code></strong></td>
+<td>Projeção leve canônica (<code>id</code>, <code>label</code>,
+<code>extra</code>) retornada pelos endpoints
+<code>/options/filter</code> e <code>/options/by-ids</code></td>
+</tr>
+<tr>
+<td><strong><code>resourceKey</code></strong></td>
+<td>Identidade semântica estável do recurso (ex.:
+<code>"organization.departments"</code>), distinta da URL HTTP
+(<code>resourcePath</code>)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="fundamentos-consultados-e-fontes-internas">Fundamentos
+consultados e fontes internas</h2>
 <ul>
 <li><a
 href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.7.1">Java
-Language Specification 21, §9.7.1</a>: valores de anotações String
-exigem expressões constantes.</li>
+Language Specification 21, §9.7.1</a>: valores de anotações
+<code>String</code> exigem expressões constantes de compilação.</li>
 <li><a
 href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.29">JLS
-§15.29</a>: composição de constantes com literais, referências
-constantes e <code>+</code>.</li>
+§15.29</a>: composição de expressões constantes com literais,
+referências constantes e <code>+</code>.</li>
 <li><a
 href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.1">JLS
-§13.1</a>: referências a constantes resolvidas em compilação.</li>
+§13.1</a>: referências a constantes <em>inlined</em> em tempo de
+compilação.</li>
 <li><a
 href="https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html">Spring
 MVC — Mapping Requests</a>: composição entre mapping de classe e método,
 placeholders e expressões nos mappings.</li>
-<li><a
-href="https://learn.openapis.org/specification/paths.html">OpenAPI — API
-Endpoints</a>: separação entre caminhos e endereço do servidor. Essa
-especificação não define a resolução de <code>x-ui</code>; a resolução
-de origem permanece responsabilidade do runtime Praxis.</li>
+<li><a href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 —
+Uniform Resource Identifier (URI)</a>: separação entre
+autoridade/esquema de implantação e caminho relativo do recurso.</li>
+<li><a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> (<a
+href="https://learn.openapis.org/specification/paths.html">API
+Endpoints</a>) e <a href="https://json-schema.org/">JSON Schema</a>:
+separação entre caminhos e endereço do servidor, com publicação de
+<code>x-ui.optionSource</code> via extensão oficial
+<code>x-*</code>.</li>
 </ul>
-<p>Fontes internas: <code>annotation/ApiResource.java</code>,
+<p>Fontes internas do starter
+(<code>src/main/java/org/praxisplatform/uischema/</code>):
+<code>annotation/ApiResource.java</code>,
 <code>extension/annotation/UISchema.java</code>,
 <code>controller/docs/ApiDocsController.java</code>,
+<code>schema/FilteredSchemaProjectionService.java</code>,
+<code>dto/OptionDTO.java</code>,
 <code>options/OptionSourceDescriptor.java</code>,
 <code>options/OptionSourceRuntimeContract.java</code> e
-<code>options/OptionSourceRegistry.java</code>, sob
-<code>src/main/java/org/praxisplatform/uischema/</code>. O API
-Quickstart já demonstra <code>constants/ApiPaths.java</code> com
-agrupamento por domínio; essa organização é referência de autoria, não
-uma dependência obrigatória de novos hosts.</p>
-<h2 id="referências-relacionadas">Referências relacionadas</h2>
+<code>options/OptionSourceRegistry.java</code>. O
+<code>praxis-api-quickstart</code> demonstra
+<code>constants/ApiPaths.java</code> agrupado por domínio como
+referência de autoria (não uma dependência obrigatória de novos
+hosts).</p>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
 <ul>
 <li><a href="OPTIONS-ENDPOINT.html">Options e Option-Sources</a></li>
 <li><a href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
 <code>OptionSourceProvider</code> externo</a></li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de Metadados
+Semânticos</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
+de Disponibilidade</a></li>
 <li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
 Semântico de Recursos</a></li>
 </ul>

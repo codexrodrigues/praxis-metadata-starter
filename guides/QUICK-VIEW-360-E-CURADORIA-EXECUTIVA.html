@@ -354,499 +354,1545 @@
 </header>
 <h1 id="quick-view-360-e-curadoria-executiva-inteligente">Quick View
 360° e Curadoria Executiva Inteligente</h1>
-<h2 id="objetivo">Objetivo</h2>
 <p>Este guia estabelece o padrão canônico de engenharia e de curadoria
 de negócio para os cartões <strong>Quick View</strong> e gavetas
 (<em>drawers</em>) de <strong>Visão 360°</strong> em aplicações
-corporativas construídas sobre o <code>praxis-metadata-starter</code> e
+construídas com <code>praxis-metadata-starter</code> e
 <code>@praxisui/*</code> (<code>@praxisui/core</code>,
 <code>@praxisui/dialog</code>, <code>@praxisui/table</code>,
 <code>@praxisui/crud</code>).</p>
-<p>Um cartão Quick View <strong>não é</strong> um despejo aleatório de
-colunas da tabela nem um mini-formulário técnico. Ele é uma
-<strong>ficha executiva de inspeção instantânea</strong> projetada para
-que um analista, gestor ou operador responda às 4 perguntas mais
-importantes sobre um registro ou relacionamento em <strong>menos de 2
-segundos</strong> — e copie um identificador ou o resumo estruturado
-completo em <strong>1 clique</strong> (para colar no SEI, Jira, Teams,
-Slack ou e-mail), respeitando rigorosamente a governança LGPD
-(<em>fail-closed</em>).</p>
+<p>Ele trabalha em conjunto com os seguintes guias complementares:</p>
+<ul>
+<li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
+06 — Redação Semântica de Annotations para IA</a> — redação de
+<code>@Schema</code>, <code>@UISchema</code> e convenção de <em>Sentence
+case</em> em PT-BR;</li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de Metadados
+Semânticos</a> — <code>@UISchemaPreset</code>,
+<code>@MicroVisualization</code>, <code>@DomainGovernance</code>,
+<code>@DomainLineage</code> e
+<code>PraxisExpressionStaticValidator</code>;</li>
+<li><a href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
+Sources</a> — <code>OptionSourceDescriptor</code>,
+<code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code> e
+resolução de catálogos relacionais;</li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção de
+Disponibilidade Corporativa</a> — <code>@UiSurface</code>,
+<code>ResourceStateSnapshotScope</code> e avaliação contextual de
+disponibilidade;</li>
+<li><a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção de
+Duplicate-Draft</a> — limpeza de chaves únicas com
+<code>@DraftCleared</code>.</li>
+</ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Perfil / Objetivo</th>
+<th>Por onde começar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Primeiro contato com Quick View 360°</strong></td>
+<td>Leia as <a
+href="#1-o-problema-real-por-que-cartões-improvisados-falham-em-operação">Seções
+1 a 3</a> para entender o problema, o modelo mental e a anatomia real do
+cartão no Angular.</td>
+</tr>
+<tr>
+<td><strong>Implementando ou evoluindo um <code>ResponseDTO</code> e
+<code>Controller</code></strong></td>
+<td>Vá direto à <a
+href="#4-antes-vs-depois-ficha-improvisada-vs-curadoria-executiva-canônica">Seção
+4 (Antes vs. Depois compilável)</a> e aplique os <a
+href="#5-os-8-pilares-da-curadoria-executiva-quick-view-curation-gate">8
+Pilares da Seção 5</a>.</td>
+</tr>
+<tr>
+<td><strong>Otimizando latência, segurança LGPD e leitura
+compacta</strong></td>
+<td>Consulte a <a
+href="#6-leitura-contextual-compacta-segurança-lgpd-e-performance-da-gaveta-360">Seção
+6 (<code>/{id}/surfaces/{surfaceId}/summary</code>)</a>.</td>
+</tr>
+<tr>
+<td><strong>Revisando um PR antes de publicar</strong></td>
+<td>Use a <a
+href="#7-quando-usar-e-quando-não-usar-quick-view-360-e-leitura-contextual-compacta">Seção
+7 (Quando usar)</a> e o <a
+href="#8-checklist-de-revisão-de-pr-e-fronteira-de-responsabilidades">Checklist
+da Seção 8</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>Se encontrar termos como <em>eyebrow</em>,
+<code>COMPANION_VALUE</code>, <em>fence de publicação</em> ou <em>boneca
+russa</em>, consulte o <a href="#9-glossário">Glossário</a> ao
+final.</p>
 <hr />
-<h2 id="anatomia-real-do-cartão-quick-view-no-runtime-angular">1.
-Anatomia Real do Cartão Quick View no Runtime Angular</h2>
-<p>Para curar informações inteligentes no backend Java, o autor do
-recurso (<code>Controller</code> + <code>ResponseDTO</code>) precisa
-compreender como o <code>ResourceQuickViewService</code>
-(<code>@praxisui/core</code>) e o
+<h2
+id="o-problema-real-por-que-cartões-improvisados-falham-em-operação">1.
+O problema real: por que cartões improvisados falham em operação</h2>
+<p>Imagine uma analista de gestão de pessoas analisando uma lista com
+dezenas de colaboradores alocados em diferentes unidades. Antes de
+aprovar uma movimentação ou responder a uma solicitação no canal interno
+da empresa, ela precisa responder a <strong>4 perguntas em menos de 2
+segundos</strong> — sem abrir cinco abas nem disparar consultas pesadas
+no banco:</p>
+<ol type="1">
+<li><strong>Quem é este registro?</strong> (nome humano, código estável,
+subtítulo contextual e situação operacional imediata);</li>
+<li><strong>Qual é o enquadramento decisório?</strong> (documento
+governado, lotação, vínculo, faixa ou indicadores quantitativos);</li>
+<li><strong>O que posso fazer agora a partir daqui?</strong> (ações
+contextuais permitidas para o meu perfil naquele registro);</li>
+<li><strong>Posso copiar e compartilhar esse resumo com
+segurança?</strong> (sem vazar dados protegidos por LGPD para a área de
+transferência).</li>
+</ol>
+<p>Sem curadoria estrutural no backend, os cartões de inspeção rápida
+degeneram rapidamente em cinco falhas recorrentes:</p>
+<ul>
+<li><strong>Efeito “boneca russa”:</strong> o cartão repete
+<code>id</code>, <code>nome</code> ou <code>subtítulo</code> tanto no
+cabeçalho quanto nas primeiras linhas do corpo, desperdiçando espaço
+nobre.</li>
+<li><strong>Códigos crus de banco na tela:</strong> o analista lê
+<code>ON_LEAVE</code>, <code>MESTRADO</code>, <code>10</code> ou
+<code>departmentId = 42</code> em vez de rótulos humanos traduzidos e
+navegáveis.</li>
+<li><strong>Ruído numérico:</strong> contadores inteiros como dias de
+casa ou saldo de vagas aparecem formatados como <code>1.826,00</code>
+por ausência de <code>NumericFormat.INTEGER</code>.</li>
+<li><strong>Latência multiplicada no hover:</strong> cada
+pré-visualização dispara <code>GET /{id}</code> completo com
+<code>enrichResponses</code> (contagens agregadas e coleções filhas) e
+múltiplas chamadas de descoberta sem reuso.</li>
+<li><strong>Vazamento silencioso de dados sensíveis:</strong> um botão
+“Copiar resumo” construído só no frontend pode copiar um CPF ou dado
+restrito que deveria ter sido omitido <em>fail-closed</em> no
+servidor.</li>
+</ul>
+<pre class="mermaid"><code>flowchart TB
+    A[&quot;Backend: ResponseDTO + Controller\n@ResourceIdentity + @UISchema\n@ResourceReference + @MicroVisualization\n@DomainGovernance&quot;] --&gt; B[&quot;Backend: GET /{id}/surfaces/{surfaceId}/summary\nContextualSurfaceSummaryProjector\n+ visibleForAuthorities fail-closed\n+ sanitizeContextualSurfaceSummary&quot;]
+    B --&gt; C[&quot;Resposta: ContextualSurfaceRead\nCache-Control: no-store\nsurfaceId + schemaPublication\ndata + destinations\n(+ _fieldAccess opcional do host/authz)&quot;]
+    C --&gt; D[&quot;Angular: ResourceQuickViewService\nMescla x-ui.fieldAccess + _fieldAccess\nResolve @UiOption e microvisualizações\nSeleciona até 4 ações contextuais&quot;]
+    D --&gt; E[&quot;Angular: PraxisQuickViewOverlayComponent\nCabeçalho 3 níveis + badge de status\nCorpo sem overlap + badge LGPD\nCopiar linha / Copiar resumo / IA / Detalhe&quot;]</code></pre>
+<blockquote>
+<p>[!IMPORTANT] <strong>Regra central:</strong> um cartão Quick View
+<strong>não é</strong> um despejo aleatório de colunas da tabela nem um
+mini-formulário técnico. Ele é uma <strong>ficha executiva de inspeção
+instantânea</strong> curada declarativamente no
+<code>ResponseDTO</code>, projetada <em>fail-closed</em> no servidor e
+materializada pelo runtime Angular em menos de 2 segundos.</p>
+</blockquote>
+<hr />
+<h2 id="as-4-regras-essenciais-do-modelo-mental">2. As 4 regras
+essenciais do modelo mental</h2>
+<p>Antes de memorizar anotações ou códigos do
+<code>SemanticMetadataReviewer</code>, internalize estes quatro
+princípios:</p>
+<ol type="1">
+<li><strong>Identidade no topo, decisão no corpo — zero
+overlap:</strong> <code>@ResourceIdentity</code> no
+<code>ResponseDTO</code> define o cabeçalho (<code>keyField</code>,
+<code>titleField</code>, <code>subtitleField</code>,
+<code>avatarField</code>) e as 2 a 3 linhas de enquadramento imediato
+(<code>metadataFields</code>). Os demais 4 a 8 campos decisórios recebem
+<code>@UISchema(quickViewVisible = true, quickViewOrder = 1..N)</code>.
+Nenhum campo pode aparecer em dois lugares ao mesmo tempo.</li>
+<li><strong>Leitura compacta e <em>fail-closed</em> antes de abrir a
+gaveta:</strong> superfícies <code>ITEM</code> do tipo <code>VIEW</code>
+ou <code>READ_PROJECTION</code> que retornam o <code>ResponseDTO</code>
+canônico ganham automaticamente o endpoint compacto
+<code>GET /{id}/surfaces/{surfaceId}/summary</code>. Ele projeta somente
+os campos do Quick View, aplica
+<code>@UISchema(visibleForAuthorities)</code> <em>fail-closed</em> e
+invoca <code>sanitizeContextualSurfaceSummary(...)</code> antes de
+qualquer dado sair do servidor.</li>
+<li><strong>Zero códigos crus e zero ruído visual:</strong> domínios
+fechados usam <code>@UiOption</code> ou <code>PraxisUiOptionEnum</code>
+com rótulos curtos em <em>Sentence case</em> PT-BR; entidades
+relacionadas usam o campo de nome resolvido com
+<code>@ResourceReference</code>; inteiros e contadores declaram
+<code>NumericFormat.INTEGER</code>.</li>
+<li><strong>Cópia e navegação em 1 clique sem vazar LGPD:</strong> cada
+linha copiável oferece cópia pontual, e o rodapé oferece
+<code>Copiar resumo</code>, <code>Perguntar à IA</code> (quando
+habilitado) e <code>Abrir detalhe</code>. Qualquer campo mascarado exibe
+o badge <code>LGPD</code>, bloqueia a cópia da linha e é omitido do
+resumo copiado.</li>
+</ol>
+<hr />
+<h2 id="anatomia-real-do-cartão-quick-view-no-runtime-angular">3.
+Anatomia real do cartão Quick View no runtime Angular</h2>
+<p>Para curar o backend com precisão, vale enxergar exatamente como
+<code>ResourceQuickViewService</code> (<code>@praxisui/core</code>) e
 <code>PraxisQuickViewOverlayComponent</code>
-(<code>@praxisui/dialog</code>) materializam o contrato publicado em
-<code>/schemas/filtered</code>:</p>
+(<code>@praxisui/dialog</code>) transformam
+<code>/schemas/filtered</code> + <code>ContextualSurfaceRead</code> em
+interface:</p>
+<pre class="text"><code>+----------------------------------------------------------------------+
+| [AVATAR]  [icon] COLABORADORES  [#1042]  (• Ativo)               [x] |  &lt;- Nível 1 (Eyebrow + Chave + Status)
+|           Helena Vasconcelos de Albuquerque                          |  &lt;- Nível 2 (titleField)
+|           Analista de arquitetura de sistemas                        |  &lt;- Nível 3 (subtitleField)
++----------------------------------------------------------------------+
+|  [badge]  CPF                     •••.456.789-••    [LGPD]           |  &lt;- Linhas 1..M: metadataFields
+|  [apt]    Unidade                 Arquitetura de plataforma     [cp] |
+|  [work]   Cargo                   Arquiteta de sistemas         [cp] |  &lt;- Linhas M+1..N: quickViewVisible=true
+|  [event]  Admissão                15/03/2021                    [cp] |     ordenados por quickViewOrder
+|  [time]   Tempo de casa           1.826 dias                    [cp] |
+|  [chart]  Alocação                [========--] 82% / 100%       [cp] |  &lt;- @MicroVisualization inline/bar
++----------------------------------------------------------------------+
+|  [tune] Transferir unidade   [edit] Editar cadastro   [&gt;] Vínculos   |  &lt;- Até 4 ações contextuais (ITEM)
++----------------------------------------------------------------------+
+|  [Copiar resumo]  [IA]                           [Abrir detalhe -&gt;]  |  &lt;- Rodapé operacional
++----------------------------------------------------------------------+</code></pre>
+<h3 id="as-4-zonas-materializadas-pelo-runtime">As 4 zonas
+materializadas pelo runtime</h3>
 <ol type="1">
-<li><strong>Cabeçalho Coeso em 3 Níveis (<code>@ResourceIdentity</code>
--&gt; <code>x-ui.resource.identity</code>):</strong>
+<li><strong>Cabeçalho coeso em 3 níveis (<code>@ResourceIdentity</code>
+→ <code>x-ui.resource.identity</code>):</strong>
 <ul>
-<li><strong>Nível 1 (Eyebrow + Pílula de Chave):</strong> exibe
-<code>[icon] CONTEXT LABEL</code> (extraídos do título/ícone da
-<code>@UiSurface</code> ou do <code>@ApiResource</code>) acompanhado na
-mesma linha superior pela pílula compacta do <code>keyField</code>
-(<code>[data-testid="quick-view-key-badge"]</code>, ex.:
-<code>#1</code>, <code>#1001:1</code>), com tooltip
-<code>"${label}: ${badge}"</code> e deduplicação automática caso
-<code>key.value</code> seja idêntico ao título principal. O
-<code>&lt;praxis-resource-identity&gt;</code> recebe
-<code>[showKey]="false"</code> para eliminar linhas órfãs intermediárias
-entre o eyebrow e o título.</li>
-<li><strong>Nível 2 (<code>titleField</code>):</strong> título humano
-principal do registro em destaque (<code>1.04rem</code>,
-<code>font-weight: 700</code>, <code>line-height: 1.28</code>),
-acompanhado de <code>avatarField</code> validado quando disponível.</li>
+<li><strong>Nível 1 (Eyebrow + Chave + Status):</strong> exibe
+<code>[icon] CONTEXTO</code> (derivados de <code>@UiSurface</code> /
+<code>@ApiResource</code>), a pílula compacta do <code>keyField</code>
+(<code>[data-testid="quick-view-key-badge"]</code>, com deduplicação
+automática caso o valor da chave seja idêntico ao título) e o badge de
+status promovido (<code>[data-testid="quick-view-status-badge"]</code>)
+quando há campo de situação não mascarado
+(<code>valueKind === 'status'</code>, priorizando nomes de ciclo de vida
+como <code>status</code>/<code>situacao</code>/<code>estado</code> e
+excluindo <code>estadoCivil</code>). Ao promover esse campo
+(<code>promotedToHeader = true</code>), o componente remove-o de
+<code>visibleSummaryItems()</code> para não duplicá-lo no corpo
+<code>&lt;dl&gt;</code>. O <code>&lt;praxis-resource-identity&gt;</code>
+recebe <code>[showKey]="false"</code> para eliminar linhas órfãs entre o
+<em>eyebrow</em> e o título.</li>
+<li><strong>Nível 2 (<code>titleField</code> +
+<code>avatarField</code>):</strong> título humano principal acompanhado
+do avatar validado (<code>[data-testid="quick-view-avatar"]</code>)
+quando configurado.</li>
 <li><strong>Nível 3 (<code>subtitleField</code>):</strong> subtítulo
-contextual imediatamente abaixo do título
-(<code>Helena Vasconcelos de Albuquerque</code> num vínculo ou
-averbação; <code>Nome social</code> numa pessoa; <code>Sigla</code> num
-órgão).</li>
+contextual imediatamente abaixo do título.</li>
 </ul></li>
-<li><strong>Corpo Executivo do Cartão
-(<code>summaryItems</code>):</strong>
+<li><strong>Corpo executivo (<code>summaryItems</code> em
+<code>[data-testid="quick-view-summary-list"]</code>):</strong>
 <ul>
-<li>Quando o cartão possui itens de resumo
-(<code>summaryItems.length &gt; 0</code>), o cabeçalho
-<code>PraxisResourceIdentityComponent</code> <strong>oculta os chips de
-<code>metadata</code></strong> para evitar o efeito “boneca russa”
-(duplicação entre cabeçalho e corpo).</li>
-<li>O <code>ResourceQuickViewService.buildSummaryItems</code> constrói a
-lista de linhas do corpo nesta <strong>ordem estrita</strong>:
+<li>Quando há itens no corpo (<code>summaryItems.length &gt; 0</code>),
+o componente <code>PraxisResourceIdentityComponent</code> oculta os
+chips de <code>metadata</code> do cabeçalho para impedir o efeito
+“boneca russa”.</li>
+<li><code>ResourceQuickViewService.buildSummaryItems</code> monta as
+linhas em ordem estrita:
 <ol type="1">
-<li><strong>Primeiro (<code>Linhas 1..M</code>):</strong> os campos
-declarados em <code>@ResourceIdentity(metadataFields = {...})</code> que
-tenham valor não-vazio no payload;</li>
-<li><strong>Depois (<code>Linhas M+1..N</code>):</strong> os campos do
-<code>ResponseDTO</code> anotados com
-<code>@UISchema(quickViewVisible = true)</code>, ordenados por
-<code>quickViewOrder</code> crescente (<code>1, 2, 3...</code>).</li>
+<li><strong>Linhas <code>1..M</code>:</strong> campos de
+<code>@ResourceIdentity(metadataFields = {...})</code> não nulos, não
+ocultos e que não repitam o cabeçalho;</li>
+<li><strong>Linhas <code>M+1..N</code>:</strong> campos com
+<code>@UISchema(quickViewVisible = true)</code> ordenados por
+<code>quickViewOrder</code> crescente (desempate por
+<code>order</code>).</li>
 </ol></li>
+<li>Campos anotados com <code>@MicroVisualization</code> renderizam
+componentes inline
+(<code>[data-testid="quick-view-micro-vis-inline"]</code>) ou em barra
+(<code>[data-testid="quick-view-micro-vis-bar"]</code>).</li>
 </ul></li>
-<li><strong>Barra de Ações Contextuais Rápidas
-(<code>contextualActions</code> /
-<code>[data-testid="quick-view-contextual-actions"]</code>):</strong>
+<li><strong>Barra de ações contextuais
+(<code>[data-testid="quick-view-contextual-actions"]</code>):</strong>
 <ul>
-<li>A partir do catálogo <code>GET /{id}/surfaces</code> já descoberto
-para o item,
+<li>A partir das superfícies <code>ITEM</code> autorizadas
+(<code>availability.allowed === true</code>),
 <code>ResourceQuickViewService.buildContextualActions</code> seleciona
-até <strong>4 superfícies <code>ITEM</code> autorizadas
-(<code>availability.allowed === true</code>)</strong> adicionais
-(excluindo a superfície de preview ativa e a superfície primária de
-<code>"Abrir detalhe"</code>).</li>
-<li>A curadoria prioriza <code>@ResourceIntent</code>s
-(<code>PARTIAL_FORM</code> -&gt; abre em <code>modal</code>), edição
-(<code>FORM</code> -&gt; abre em <code>modal</code>) e projeções
-analíticas/360° (<code>VIEW</code> / <code>READ_PROJECTION</code> -&gt;
-abre em <code>drawer</code>).</li>
-<li>Ao clicar em uma pílula de ação contextual
-(<code>[data-testid="quick-view-contextual-action"]</code>),
-<code>openSurfaceFromActivePreview(surfaceId)</code> fecha o popover
-Quick View e abre diretamente a superfície escolhida com a apresentação
-apropriada (<code>modal</code> ou <code>drawer</code>).</li>
+até <strong>4</strong> ações adicionais, excluindo a superfície de
+preview ativa, o destino primário de <code>"Abrir detalhe"</code> e
+superfícies genéricas de leitura redundantes (<code>detail</code>,
+<code>view</code>, <code>item</code> ou mesmo <code>path</code>).</li>
+<li>Prioridade de ordenação: <code>PARTIAL_FORM</code> (<code>1</code>)
+→ <code>FORM</code> (<code>2</code>) → <code>VIEW</code> /
+<code>READ_PROJECTION</code> (<code>3</code>) → demais (<code>4</code>),
+desempatando por <code>order</code>.</li>
+<li>Cada botão é renderizado com
+<code>.pdx-quick-view__contextual-btn</code> e
+<code>[attr.data-surface-id]</code>/<code>[attr.data-surface-kind]</code>;
+ao clicar, <code>openSurfaceFromActivePreview(surfaceId)</code> fecha o
+popover e abre diretamente a superfície escolhida.</li>
 </ul></li>
-<li><strong>Ações de Cópia e Rodapé (<code>Copiar</code> por linha +
-<code>Copiar resumo</code> + <code>Abrir detalhe</code>):</strong>
+<li><strong>Rodapé, cópia e proteção LGPD fail-closed:</strong>
 <ul>
-<li><strong>Cópia pontual por linha
-(<code>.pdx-quick-view__copy-btn</code>):</strong> ícone discreto de
-cópia à direita de cada linha copiável, revelado em <code>:hover</code>
-/ <code>:focus-within</code> (ou em modo mobile/narrow), com confirmação
-visual imediata (<code>check</code> verde +
-<code>data-copied="true"</code> por <code>1800ms</code>).</li>
-<li><strong>Cópia executiva do cartão (<code>Copiar resumo</code> /
-<code>[data-testid="quick-view-copy-summary"]</code>):</strong> botão
-secundário no rodapé que copia uma ficha multi-linha estruturada
-(<code>[Contexto] Título (#Chave)</code>, <code>Subtítulo</code> e
-<code>• Rótulo: Valor Formatado</code> para todos os itens não
-mascarados).</li>
-<li><strong>Proteção LGPD Fail-Closed:</strong> qualquer campo cujo
-valor esteja mascarado (<code>masked = true</code>, seja por
-<code>visibleForAuthorities</code> negado em
-<code>x-ui.fieldAccess</code> ou por token mascarado <code>••</code> /
-<code>**</code>) exibe o badge <strong><code>LGPD</code></strong>
+<li><strong>Cópia por linha
+(<code>.pdx-quick-view__copy-btn</code>):</strong> ícone discreto
+exibido em <code>:hover</code> / <code>:focus-within</code> (ou modo
+mobile), com confirmação visual (<code>data-copied="true"</code>) por
+<code>1800ms</code>.</li>
+<li><strong>Cópia do resumo
+(<code>[data-testid="quick-view-copy-summary"]</code>):</strong> copia
+uma ficha multi-linha estruturada com cabeçalho e itens não
+mascarados.</li>
+<li><strong>Perguntar à IA
+(<code>[data-testid="quick-view-ask-ai"]</code>):</strong> aciona o
+assistente operacional já contextualizado no registro, quando habilitado
+no host.</li>
+<li><strong>Abrir detalhe
+(<code>[data-testid="quick-view-open-detail"]</code>):</strong> revalida
+<code>recordOpen</code> e abre a superfície completa
+(<code>drawer</code> ou <code>modal</code>).</li>
+<li><strong>Proteção LGPD Fail-Closed:</strong>
+<code>ResourceQuickViewService</code> mescla
+<code>x-ui.fieldAccess</code> do schema com a projeção
+<em>row-level</em> <code>_fieldAccess</code> da resposta e também
+detecta tokens mascarados (<code>••</code> / <code>**</code>). Qualquer
+campo bloqueado ou mascarado exibe o badge
+<strong><code>LGPD</code></strong>
 (<code>[data-testid="quick-view-masked-indicator"]</code>), recebe
-<code>copyable = false</code>, não exibe botão de cópia na linha e
-<strong>é estritamente omitido do texto gerado por
+<code>copyable = false</code>, oculta o botão de cópia da linha e
+<strong>é omitido do texto gerado por
 <code>Copiar resumo</code></strong>.</li>
 </ul></li>
 </ol>
 <hr />
 <h2
-id="as-7-regras-de-ouro-da-curadoria-executiva-quick-view-curation-gate">2.
-As 7 Regras de Ouro da Curadoria Executiva
-(<code>Quick View Curation Gate</code>)</h2>
+id="antes-vs.-depois-ficha-improvisada-vs.-curadoria-executiva-canônica">4.
+Antes vs. Depois: ficha improvisada vs. curadoria executiva
+canônica</h2>
+<h3 id="antes-anti-pattern">Antes (anti-pattern)</h3>
+<p>O DTO abaixo compila, mas falha na curadoria executiva e é bloqueado
+pelo <code>SemanticMetadataReviewer</code>:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// ANTI-PATTERN: overlap de identidade, código cru, sem @ResourceReference e sem NumericFormat.INTEGER</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>        keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>        titleField <span class="op">=</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>        metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;id&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;salutation&quot;</span><span class="op">}</span> <span class="co">// repete cabeçalho + campo protocolar de baixo valor</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> BadEmployeeDTO <span class="op">{</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Nome&quot;</span><span class="op">,</span> quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> quickViewOrder <span class="op">=</span> <span class="dv">1</span><span class="op">)</span> <span class="co">// repete titleField</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> fullName<span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> salutation<span class="op">;</span>   <span class="co">// &quot;Sra.&quot; no topo do cartão</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> departmentId<span class="op">;</span>   <span class="co">// FK numérica bruta sem campo humano</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Dias&quot;</span><span class="op">,</span> quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> quickViewOrder <span class="op">=</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Integer</span> tenureDays<span class="op">;</span>  <span class="co">// sem NumericFormat.INTEGER -&gt; risco de exibir 1.826,00</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Status&quot;</span><span class="op">,</span> quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> quickViewOrder <span class="op">=</span> <span class="dv">3</span><span class="op">)</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> status<span class="op">;</span>       <span class="co">// código cru &quot;ACTIVE&quot; sem @UiOption / tone</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="depois-exemplo-canônico-compilável-java-21">Depois (exemplo
+canônico compilável Java 21)</h3>
+<p>O exemplo abaixo é autossuficiente, compila com Java 21, passa com
+<strong>0 erros e 0 avisos</strong> em
+<code>SemanticMetadataReviewer.reviewResourceController(...)</code> e
+demonstra a projeção compacta via
+<code>ContextualSurfaceSummaryProjector</code>:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">workforce</span><span class="op">.</span><span class="im">quickview</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">io</span><span class="op">.</span><span class="im">swagger</span><span class="op">.</span><span class="im">v3</span><span class="op">.</span><span class="im">oas</span><span class="op">.</span><span class="im">annotations</span><span class="op">.</span><span class="im">media</span><span class="op">.</span><span class="im">Schema</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">FieldControlType</span><span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">NumericFormat</span><span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ApiResource</span><span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernance</span><span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DomainGovernancePreset</span><span class="op">;</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DraftCleared</span><span class="op">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">FilterCriterion</span><span class="op">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">MicroVisualization</span><span class="op">;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">MicroVisualizationKind</span><span class="op">;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilter</span><span class="op">;</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">QuickFilterTone</span><span class="op">;</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceIdentity</span><span class="op">;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceReference</span><span class="op">;</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">ResourceState</span><span class="op">;</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">TableView</span><span class="op">;</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UiSurface</span><span class="op">;</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchemaPreset</span><span class="op">;</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">filter</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">Filterable</span><span class="op">;</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">filter</span><span class="op">.</span><span class="im">dto</span><span class="op">.</span><span class="im">GenericFilterDTO</span><span class="op">;</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">option</span><span class="op">.</span><span class="im">PraxisUiOptionEnum</span><span class="op">;</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">ContextualSurfaceSummaryProjector</span><span class="op">;</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">SurfaceKind</span><span class="op">;</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">surface</span><span class="op">.</span><span class="im">SurfaceScope</span><span class="op">;</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">GetMapping</span><span class="op">;</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">PathVariable</span><span class="op">;</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RequestMapping</span><span class="op">;</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">springframework</span><span class="op">.</span><span class="im">web</span><span class="op">.</span><span class="im">bind</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">RestController</span><span class="op">;</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Map</span><span class="op">;</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Set</span><span class="op">;</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> EmployeeQuickViewExample <span class="op">{</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="fu">EmployeeQuickViewExample</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">enum</span> EmploymentStatus <span class="kw">implements</span> PraxisUiOptionEnum <span class="op">{</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        <span class="bu">ACTIVE</span><span class="op">(</span><span class="st">&quot;ACTIVE&quot;</span><span class="op">,</span> <span class="st">&quot;Ativo&quot;</span><span class="op">,</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">),</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>        <span class="fu">ON_LEAVE</span><span class="op">(</span><span class="st">&quot;ON_LEAVE&quot;</span><span class="op">,</span> <span class="st">&quot;Afastado&quot;</span><span class="op">,</span> <span class="st">&quot;pause_circle&quot;</span><span class="op">,</span> QuickFilterTone<span class="op">.</span><span class="fu">WARNING</span><span class="op">),</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>        <span class="fu">SECONDED</span><span class="op">(</span><span class="st">&quot;SECONDED&quot;</span><span class="op">,</span> <span class="st">&quot;Cedido&quot;</span><span class="op">,</span> <span class="st">&quot;swap_horiz&quot;</span><span class="op">,</span> QuickFilterTone<span class="op">.</span><span class="fu">INFO</span><span class="op">);</span></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="bu">String</span> value<span class="op">;</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="bu">String</span> label<span class="op">;</span></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> <span class="bu">String</span> icon<span class="op">;</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="dt">final</span> QuickFilterTone tone<span class="op">;</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>        <span class="fu">EmploymentStatus</span><span class="op">(</span><span class="bu">String</span> value<span class="op">,</span> <span class="bu">String</span> label<span class="op">,</span> <span class="bu">String</span> icon<span class="op">,</span> QuickFilterTone tone<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">value</span> <span class="op">=</span> value<span class="op">;</span></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">label</span> <span class="op">=</span> label<span class="op">;</span></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">icon</span> <span class="op">=</span> icon<span class="op">;</span></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>            <span class="kw">this</span><span class="op">.</span><span class="fu">tone</span> <span class="op">=</span> tone<span class="op">;</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="bu">String</span> <span class="fu">value</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> value<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="bu">String</span> <span class="fu">label</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> label<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> <span class="bu">String</span> <span class="fu">icon</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> icon<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Override</span> <span class="kw">public</span> QuickFilterTone <span class="fu">tone</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> tone<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>    <span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>            keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>            titleField <span class="op">=</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a>            displayLabelField <span class="op">=</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>            subtitleField <span class="op">=</span> <span class="st">&quot;roleTitle&quot;</span><span class="op">,</span></span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>            metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;taxId&quot;</span><span class="op">,</span> <span class="st">&quot;departmentName&quot;</span><span class="op">}</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a>    <span class="at">@TableView</span><span class="op">(</span></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>            columns <span class="op">=</span> <span class="op">{</span><span class="st">&quot;id&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;departmentName&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;hireDate&quot;</span><span class="op">,</span> <span class="st">&quot;tenureDays&quot;</span><span class="op">},</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>            pinnedStart <span class="op">=</span> <span class="op">{</span><span class="st">&quot;id&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">},</span></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>            pinnedEnd <span class="op">=</span> <span class="op">{</span><span class="st">&quot;status&quot;</span><span class="op">}</span></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb4-77"><a href="#cb4-77" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">EmployeeProfileDTO</span><span class="op">(</span></span>
+<span id="cb4-78"><a href="#cb4-78" aria-hidden="true" tabindex="-1"></a>            <span class="at">@DraftCleared</span></span>
+<span id="cb4-79"><a href="#cb4-79" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Identificador único do colaborador.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
+<span id="cb4-80"><a href="#cb4-80" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;tag&quot;</span><span class="op">,</span> numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">INTEGER</span><span class="op">,</span> readOnly <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb4-81"><a href="#cb4-81" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb4-82"><a href="#cb4-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-83"><a href="#cb4-83" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Nome civil completo do colaborador.&quot;</span><span class="op">)</span></span>
+<span id="cb4-84"><a href="#cb4-84" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Nome completo&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;person&quot;</span><span class="op">)</span></span>
+<span id="cb4-85"><a href="#cb4-85" aria-hidden="true" tabindex="-1"></a>            <span class="at">@ResourceReference</span><span class="op">(</span></span>
+<span id="cb4-86"><a href="#cb4-86" aria-hidden="true" tabindex="-1"></a>                    resourceKey <span class="op">=</span> <span class="st">&quot;workforce.employees&quot;</span><span class="op">,</span></span>
+<span id="cb4-87"><a href="#cb4-87" aria-hidden="true" tabindex="-1"></a>                    valueField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb4-88"><a href="#cb4-88" aria-hidden="true" tabindex="-1"></a>                    surfaceId <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span></span>
+<span id="cb4-89"><a href="#cb4-89" aria-hidden="true" tabindex="-1"></a>                    previewSurfaceId <span class="op">=</span> <span class="st">&quot;hero-profile&quot;</span><span class="op">,</span></span>
+<span id="cb4-90"><a href="#cb4-90" aria-hidden="true" tabindex="-1"></a>                    detailPresentation <span class="op">=</span> <span class="st">&quot;drawer&quot;</span></span>
+<span id="cb4-91"><a href="#cb4-91" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-92"><a href="#cb4-92" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> fullName<span class="op">,</span></span>
+<span id="cb4-93"><a href="#cb4-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-94"><a href="#cb4-94" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Título funcional principal ocupado atualmente.&quot;</span><span class="op">)</span></span>
+<span id="cb4-95"><a href="#cb4-95" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Cargo atual&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;work&quot;</span><span class="op">)</span></span>
+<span id="cb4-96"><a href="#cb4-96" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> roleTitle<span class="op">,</span></span>
+<span id="cb4-97"><a href="#cb4-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-98"><a href="#cb4-98" aria-hidden="true" tabindex="-1"></a>            <span class="at">@DraftCleared</span></span>
+<span id="cb4-99"><a href="#cb4-99" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Cadastro de Pessoa Física do colaborador.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
+<span id="cb4-100"><a href="#cb4-100" aria-hidden="true" tabindex="-1"></a>            <span class="at">@DomainGovernance</span><span class="op">(</span>preset <span class="op">=</span> DomainGovernancePreset<span class="op">.</span><span class="fu">LGPD_PERSONAL_ID</span><span class="op">)</span></span>
+<span id="cb4-101"><a href="#cb4-101" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-102"><a href="#cb4-102" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;CPF&quot;</span><span class="op">,</span></span>
+<span id="cb4-103"><a href="#cb4-103" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;badge&quot;</span><span class="op">,</span></span>
+<span id="cb4-104"><a href="#cb4-104" aria-hidden="true" tabindex="-1"></a>                    visibleForAuthorities <span class="op">=</span> <span class="op">{</span><span class="st">&quot;ROLE_HR_READ&quot;</span><span class="op">,</span> <span class="st">&quot;ROLE_HR_ADMIN&quot;</span><span class="op">}</span></span>
+<span id="cb4-105"><a href="#cb4-105" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-106"><a href="#cb4-106" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> taxId<span class="op">,</span></span>
+<span id="cb4-107"><a href="#cb4-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-108"><a href="#cb4-108" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Identificador técnico da unidade de lotação.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
+<span id="cb4-109"><a href="#cb4-109" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código da unidade&quot;</span><span class="op">,</span> hidden <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tableHidden <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> formHidden <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb4-110"><a href="#cb4-110" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Long</span> departmentId<span class="op">,</span></span>
+<span id="cb4-111"><a href="#cb4-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-112"><a href="#cb4-112" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Nome da unidade organizacional de lotação atual.&quot;</span><span class="op">)</span></span>
+<span id="cb4-113"><a href="#cb4-113" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Unidade&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;apartment&quot;</span><span class="op">)</span></span>
+<span id="cb4-114"><a href="#cb4-114" aria-hidden="true" tabindex="-1"></a>            <span class="at">@ResourceReference</span><span class="op">(</span></span>
+<span id="cb4-115"><a href="#cb4-115" aria-hidden="true" tabindex="-1"></a>                    resourceKey <span class="op">=</span> <span class="st">&quot;workforce.departments&quot;</span><span class="op">,</span></span>
+<span id="cb4-116"><a href="#cb4-116" aria-hidden="true" tabindex="-1"></a>                    valueField <span class="op">=</span> <span class="st">&quot;departmentId&quot;</span><span class="op">,</span></span>
+<span id="cb4-117"><a href="#cb4-117" aria-hidden="true" tabindex="-1"></a>                    surfaceId <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span></span>
+<span id="cb4-118"><a href="#cb4-118" aria-hidden="true" tabindex="-1"></a>                    previewSurfaceId <span class="op">=</span> <span class="st">&quot;department-card&quot;</span><span class="op">,</span></span>
+<span id="cb4-119"><a href="#cb4-119" aria-hidden="true" tabindex="-1"></a>                    detailPresentation <span class="op">=</span> <span class="st">&quot;drawer&quot;</span></span>
+<span id="cb4-120"><a href="#cb4-120" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-121"><a href="#cb4-121" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> departmentName<span class="op">,</span></span>
+<span id="cb4-122"><a href="#cb4-122" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-123"><a href="#cb4-123" aria-hidden="true" tabindex="-1"></a>            <span class="at">@ResourceState</span><span class="op">(</span>initialStates <span class="op">=</span> <span class="op">{</span><span class="st">&quot;ACTIVE&quot;</span><span class="op">},</span> putMutableStates <span class="op">=</span> <span class="op">{</span><span class="st">&quot;ACTIVE&quot;</span><span class="op">,</span> <span class="st">&quot;ON_LEAVE&quot;</span><span class="op">})</span></span>
+<span id="cb4-124"><a href="#cb4-124" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Situação funcional vigente do colaborador.&quot;</span><span class="op">)</span></span>
+<span id="cb4-125"><a href="#cb4-125" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-126"><a href="#cb4-126" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span></span>
+<span id="cb4-127"><a href="#cb4-127" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;verified&quot;</span><span class="op">,</span></span>
+<span id="cb4-128"><a href="#cb4-128" aria-hidden="true" tabindex="-1"></a>                    preset <span class="op">=</span> UISchemaPreset<span class="op">.</span><span class="fu">ENTERPRISE_STATUS</span><span class="op">,</span></span>
+<span id="cb4-129"><a href="#cb4-129" aria-hidden="true" tabindex="-1"></a>                    controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">SELECT</span><span class="op">,</span></span>
+<span id="cb4-130"><a href="#cb4-130" aria-hidden="true" tabindex="-1"></a>                    optionEnum <span class="op">=</span> EmploymentStatus<span class="op">.</span><span class="fu">class</span><span class="op">,</span></span>
+<span id="cb4-131"><a href="#cb4-131" aria-hidden="true" tabindex="-1"></a>                    quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-132"><a href="#cb4-132" aria-hidden="true" tabindex="-1"></a>                    quickViewOrder <span class="op">=</span> <span class="dv">1</span></span>
+<span id="cb4-133"><a href="#cb4-133" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-134"><a href="#cb4-134" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> status<span class="op">,</span></span>
+<span id="cb4-135"><a href="#cb4-135" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-136"><a href="#cb4-136" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Data oficial de admissão na organização.&quot;</span><span class="op">)</span></span>
+<span id="cb4-137"><a href="#cb4-137" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-138"><a href="#cb4-138" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Data de admissão&quot;</span><span class="op">,</span></span>
+<span id="cb4-139"><a href="#cb4-139" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;event&quot;</span><span class="op">,</span></span>
+<span id="cb4-140"><a href="#cb4-140" aria-hidden="true" tabindex="-1"></a>                    controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">DATE_PICKER</span><span class="op">,</span></span>
+<span id="cb4-141"><a href="#cb4-141" aria-hidden="true" tabindex="-1"></a>                    quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-142"><a href="#cb4-142" aria-hidden="true" tabindex="-1"></a>                    quickViewOrder <span class="op">=</span> <span class="dv">2</span></span>
+<span id="cb4-143"><a href="#cb4-143" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-144"><a href="#cb4-144" aria-hidden="true" tabindex="-1"></a>            LocalDate hireDate<span class="op">,</span></span>
+<span id="cb4-145"><a href="#cb4-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-146"><a href="#cb4-146" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;E-mail corporativo institucional do colaborador.&quot;</span><span class="op">)</span></span>
+<span id="cb4-147"><a href="#cb4-147" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-148"><a href="#cb4-148" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;E-mail corporativo&quot;</span><span class="op">,</span></span>
+<span id="cb4-149"><a href="#cb4-149" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;email&quot;</span><span class="op">,</span></span>
+<span id="cb4-150"><a href="#cb4-150" aria-hidden="true" tabindex="-1"></a>                    controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">EMAIL_INPUT</span><span class="op">,</span></span>
+<span id="cb4-151"><a href="#cb4-151" aria-hidden="true" tabindex="-1"></a>                    quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-152"><a href="#cb4-152" aria-hidden="true" tabindex="-1"></a>                    quickViewOrder <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb4-153"><a href="#cb4-153" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-154"><a href="#cb4-154" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> workEmail<span class="op">,</span></span>
+<span id="cb4-155"><a href="#cb4-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-156"><a href="#cb4-156" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Total de dias corridos desde a admissão.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
+<span id="cb4-157"><a href="#cb4-157" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-158"><a href="#cb4-158" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Tempo de casa&quot;</span><span class="op">,</span></span>
+<span id="cb4-159"><a href="#cb4-159" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;timelapse&quot;</span><span class="op">,</span></span>
+<span id="cb4-160"><a href="#cb4-160" aria-hidden="true" tabindex="-1"></a>                    numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">INTEGER</span><span class="op">,</span></span>
+<span id="cb4-161"><a href="#cb4-161" aria-hidden="true" tabindex="-1"></a>                    readOnly <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-162"><a href="#cb4-162" aria-hidden="true" tabindex="-1"></a>                    quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-163"><a href="#cb4-163" aria-hidden="true" tabindex="-1"></a>                    quickViewOrder <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb4-164"><a href="#cb4-164" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-165"><a href="#cb4-165" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Integer</span> tenureDays<span class="op">,</span></span>
+<span id="cb4-166"><a href="#cb4-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-167"><a href="#cb4-167" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Percentual de alocação atual frente à meta semanal.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
+<span id="cb4-168"><a href="#cb4-168" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span></span>
+<span id="cb4-169"><a href="#cb4-169" aria-hidden="true" tabindex="-1"></a>                    label <span class="op">=</span> <span class="st">&quot;Alocação&quot;</span><span class="op">,</span></span>
+<span id="cb4-170"><a href="#cb4-170" aria-hidden="true" tabindex="-1"></a>                    icon <span class="op">=</span> <span class="st">&quot;donut_large&quot;</span><span class="op">,</span></span>
+<span id="cb4-171"><a href="#cb4-171" aria-hidden="true" tabindex="-1"></a>                    numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">INTEGER</span><span class="op">,</span></span>
+<span id="cb4-172"><a href="#cb4-172" aria-hidden="true" tabindex="-1"></a>                    readOnly <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-173"><a href="#cb4-173" aria-hidden="true" tabindex="-1"></a>                    quickViewVisible <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-174"><a href="#cb4-174" aria-hidden="true" tabindex="-1"></a>                    quickViewOrder <span class="op">=</span> <span class="dv">5</span></span>
+<span id="cb4-175"><a href="#cb4-175" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-176"><a href="#cb4-176" aria-hidden="true" tabindex="-1"></a>            <span class="at">@MicroVisualization</span><span class="op">(</span></span>
+<span id="cb4-177"><a href="#cb4-177" aria-hidden="true" tabindex="-1"></a>                    kind <span class="op">=</span> MicroVisualizationKind<span class="op">.</span><span class="fu">BULLET</span><span class="op">,</span></span>
+<span id="cb4-178"><a href="#cb4-178" aria-hidden="true" tabindex="-1"></a>                    valueExpr <span class="op">=</span> <span class="st">&quot;allocationPercent&quot;</span><span class="op">,</span></span>
+<span id="cb4-179"><a href="#cb4-179" aria-hidden="true" tabindex="-1"></a>                    targetExpr <span class="op">=</span> <span class="st">&quot;allocationTargetPercent&quot;</span><span class="op">,</span></span>
+<span id="cb4-180"><a href="#cb4-180" aria-hidden="true" tabindex="-1"></a>                    tone <span class="op">=</span> <span class="st">&quot;info&quot;</span><span class="op">,</span></span>
+<span id="cb4-181"><a href="#cb4-181" aria-hidden="true" tabindex="-1"></a>                    fallbackText <span class="op">=</span> <span class="st">&quot;Alocação indisponível&quot;</span></span>
+<span id="cb4-182"><a href="#cb4-182" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb4-183"><a href="#cb4-183" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Integer</span> allocationPercent<span class="op">,</span></span>
+<span id="cb4-184"><a href="#cb4-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-185"><a href="#cb4-185" aria-hidden="true" tabindex="-1"></a>            <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Meta de alocação semanal em percentual.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
+<span id="cb4-186"><a href="#cb4-186" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Meta de alocação&quot;</span><span class="op">,</span> hidden <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> tableHidden <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> formHidden <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb4-187"><a href="#cb4-187" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Integer</span> allocationTargetPercent</span>
+<span id="cb4-188"><a href="#cb4-188" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-189"><a href="#cb4-189" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-190"><a href="#cb4-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-191"><a href="#cb4-191" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="dt">final</span> <span class="kw">class</span> EmployeeFilterDTO <span class="kw">implements</span> GenericFilterDTO <span class="op">{</span></span>
+<span id="cb4-192"><a href="#cb4-192" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> Filterable<span class="op">.</span><span class="fu">FilterOperation</span><span class="op">.</span><span class="fu">EQUAL</span><span class="op">)</span></span>
+<span id="cb4-193"><a href="#cb4-193" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Filtra colaboradores pela situação funcional vigente.&quot;</span><span class="op">)</span></span>
+<span id="cb4-194"><a href="#cb4-194" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> controlType <span class="op">=</span> FieldControlType<span class="op">.</span><span class="fu">SELECT</span><span class="op">,</span> optionEnum <span class="op">=</span> EmploymentStatus<span class="op">.</span><span class="fu">class</span><span class="op">)</span></span>
+<span id="cb4-195"><a href="#cb4-195" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> status<span class="op">;</span></span>
+<span id="cb4-196"><a href="#cb4-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-197"><a href="#cb4-197" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Filterable</span><span class="op">(</span>operation <span class="op">=</span> Filterable<span class="op">.</span><span class="fu">FilterOperation</span><span class="op">.</span><span class="fu">GREATER_OR_EQUAL</span><span class="op">)</span></span>
+<span id="cb4-198"><a href="#cb4-198" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Filtra colaboradores com tempo de casa mínimo em dias.&quot;</span><span class="op">)</span></span>
+<span id="cb4-199"><a href="#cb4-199" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Tempo de casa mínimo&quot;</span><span class="op">,</span> numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">INTEGER</span><span class="op">)</span></span>
+<span id="cb4-200"><a href="#cb4-200" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Integer</span> minTenureDays<span class="op">;</span></span>
+<span id="cb4-201"><a href="#cb4-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-202"><a href="#cb4-202" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getStatus</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> status<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-203"><a href="#cb4-203" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setStatus</span><span class="op">(</span><span class="bu">String</span> status<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">status</span> <span class="op">=</span> status<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-204"><a href="#cb4-204" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Integer</span> <span class="fu">getMinTenureDays</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> minTenureDays<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-205"><a href="#cb4-205" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="dt">void</span> <span class="fu">setMinTenureDays</span><span class="op">(</span><span class="bu">Integer</span> minTenureDays<span class="op">)</span> <span class="op">{</span> <span class="kw">this</span><span class="op">.</span><span class="fu">minTenureDays</span> <span class="op">=</span> minTenureDays<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb4-206"><a href="#cb4-206" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-207"><a href="#cb4-207" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-208"><a href="#cb4-208" aria-hidden="true" tabindex="-1"></a>    <span class="at">@RestController</span></span>
+<span id="cb4-209"><a href="#cb4-209" aria-hidden="true" tabindex="-1"></a>    <span class="at">@RequestMapping</span><span class="op">(</span><span class="st">&quot;/api/workforce/employees&quot;</span><span class="op">)</span></span>
+<span id="cb4-210"><a href="#cb4-210" aria-hidden="true" tabindex="-1"></a>    <span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb4-211"><a href="#cb4-211" aria-hidden="true" tabindex="-1"></a>            value <span class="op">=</span> <span class="st">&quot;/api/workforce/employees&quot;</span><span class="op">,</span></span>
+<span id="cb4-212"><a href="#cb4-212" aria-hidden="true" tabindex="-1"></a>            resourceKey <span class="op">=</span> <span class="st">&quot;workforce.employees&quot;</span><span class="op">,</span></span>
+<span id="cb4-213"><a href="#cb4-213" aria-hidden="true" tabindex="-1"></a>            title <span class="op">=</span> <span class="st">&quot;Colaboradores&quot;</span><span class="op">,</span></span>
+<span id="cb4-214"><a href="#cb4-214" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Cadastro corporativo de colaboradores e lotações vigentes.&quot;</span><span class="op">,</span></span>
+<span id="cb4-215"><a href="#cb4-215" aria-hidden="true" tabindex="-1"></a>            icon <span class="op">=</span> <span class="st">&quot;badge&quot;</span><span class="op">,</span></span>
+<span id="cb4-216"><a href="#cb4-216" aria-hidden="true" tabindex="-1"></a>            quickFilters <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb4-217"><a href="#cb4-217" aria-hidden="true" tabindex="-1"></a>                    <span class="at">@QuickFilter</span><span class="op">(</span></span>
+<span id="cb4-218"><a href="#cb4-218" aria-hidden="true" tabindex="-1"></a>                            id <span class="op">=</span> <span class="st">&quot;active-employees&quot;</span><span class="op">,</span></span>
+<span id="cb4-219"><a href="#cb4-219" aria-hidden="true" tabindex="-1"></a>                            label <span class="op">=</span> <span class="st">&quot;Ativos&quot;</span><span class="op">,</span></span>
+<span id="cb4-220"><a href="#cb4-220" aria-hidden="true" tabindex="-1"></a>                            icon <span class="op">=</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span></span>
+<span id="cb4-221"><a href="#cb4-221" aria-hidden="true" tabindex="-1"></a>                            tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span></span>
+<span id="cb4-222"><a href="#cb4-222" aria-hidden="true" tabindex="-1"></a>                            defaultActive <span class="op">=</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb4-223"><a href="#cb4-223" aria-hidden="true" tabindex="-1"></a>                            criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> values <span class="op">=</span> <span class="st">&quot;ACTIVE&quot;</span><span class="op">)</span></span>
+<span id="cb4-224"><a href="#cb4-224" aria-hidden="true" tabindex="-1"></a>                    <span class="op">),</span></span>
+<span id="cb4-225"><a href="#cb4-225" aria-hidden="true" tabindex="-1"></a>                    <span class="at">@QuickFilter</span><span class="op">(</span></span>
+<span id="cb4-226"><a href="#cb4-226" aria-hidden="true" tabindex="-1"></a>                            id <span class="op">=</span> <span class="st">&quot;veteran-employees&quot;</span><span class="op">,</span></span>
+<span id="cb4-227"><a href="#cb4-227" aria-hidden="true" tabindex="-1"></a>                            label <span class="op">=</span> <span class="st">&quot;Mais de 3 anos&quot;</span><span class="op">,</span></span>
+<span id="cb4-228"><a href="#cb4-228" aria-hidden="true" tabindex="-1"></a>                            icon <span class="op">=</span> <span class="st">&quot;timelapse&quot;</span><span class="op">,</span></span>
+<span id="cb4-229"><a href="#cb4-229" aria-hidden="true" tabindex="-1"></a>                            tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">INFO</span><span class="op">,</span></span>
+<span id="cb4-230"><a href="#cb4-230" aria-hidden="true" tabindex="-1"></a>                            criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;minTenureDays&quot;</span><span class="op">,</span> number <span class="op">=</span> <span class="dv">1095</span><span class="op">)</span></span>
+<span id="cb4-231"><a href="#cb4-231" aria-hidden="true" tabindex="-1"></a>                    <span class="op">)</span></span>
+<span id="cb4-232"><a href="#cb4-232" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb4-233"><a href="#cb4-233" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span></span>
+<span id="cb4-234"><a href="#cb4-234" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="kw">class</span> EmployeeProfileController <span class="op">{</span></span>
+<span id="cb4-235"><a href="#cb4-235" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-236"><a href="#cb4-236" aria-hidden="true" tabindex="-1"></a>        <span class="at">@GetMapping</span><span class="op">(</span><span class="st">&quot;/{id}&quot;</span><span class="op">)</span></span>
+<span id="cb4-237"><a href="#cb4-237" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb4-238"><a href="#cb4-238" aria-hidden="true" tabindex="-1"></a>                id <span class="op">=</span> <span class="st">&quot;detail&quot;</span><span class="op">,</span></span>
+<span id="cb4-239"><a href="#cb4-239" aria-hidden="true" tabindex="-1"></a>                kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">VIEW</span><span class="op">,</span></span>
+<span id="cb4-240"><a href="#cb4-240" aria-hidden="true" tabindex="-1"></a>                scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb4-241"><a href="#cb4-241" aria-hidden="true" tabindex="-1"></a>                title <span class="op">=</span> <span class="st">&quot;Ficha completa&quot;</span><span class="op">,</span></span>
+<span id="cb4-242"><a href="#cb4-242" aria-hidden="true" tabindex="-1"></a>                description <span class="op">=</span> <span class="st">&quot;Visão 360° completa do colaborador.&quot;</span></span>
+<span id="cb4-243"><a href="#cb4-243" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb4-244"><a href="#cb4-244" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> EmployeeProfileDTO <span class="fu">getById</span><span class="op">(</span><span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-245"><a href="#cb4-245" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb4-246"><a href="#cb4-246" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-247"><a href="#cb4-247" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-248"><a href="#cb4-248" aria-hidden="true" tabindex="-1"></a>        <span class="at">@GetMapping</span><span class="op">(</span><span class="st">&quot;/{id}/profile&quot;</span><span class="op">)</span></span>
+<span id="cb4-249"><a href="#cb4-249" aria-hidden="true" tabindex="-1"></a>        <span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb4-250"><a href="#cb4-250" aria-hidden="true" tabindex="-1"></a>                id <span class="op">=</span> <span class="st">&quot;hero-profile&quot;</span><span class="op">,</span></span>
+<span id="cb4-251"><a href="#cb4-251" aria-hidden="true" tabindex="-1"></a>                kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">READ_PROJECTION</span><span class="op">,</span></span>
+<span id="cb4-252"><a href="#cb4-252" aria-hidden="true" tabindex="-1"></a>                scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb4-253"><a href="#cb4-253" aria-hidden="true" tabindex="-1"></a>                title <span class="op">=</span> <span class="st">&quot;Resumo executivo&quot;</span><span class="op">,</span></span>
+<span id="cb4-254"><a href="#cb4-254" aria-hidden="true" tabindex="-1"></a>                description <span class="op">=</span> <span class="st">&quot;Projeção executiva do colaborador para Quick View.&quot;</span></span>
+<span id="cb4-255"><a href="#cb4-255" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb4-256"><a href="#cb4-256" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> EmployeeProfileDTO <span class="fu">getHeroProfile</span><span class="op">(</span><span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-257"><a href="#cb4-257" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb4-258"><a href="#cb4-258" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-259"><a href="#cb4-259" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-260"><a href="#cb4-260" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-261"><a href="#cb4-261" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="bu">Map</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">,</span> <span class="bu">Object</span><span class="op">&gt;</span> <span class="fu">projectCompactSummary</span><span class="op">(</span></span>
+<span id="cb4-262"><a href="#cb4-262" aria-hidden="true" tabindex="-1"></a>            EmployeeProfileDTO dto<span class="op">,</span></span>
+<span id="cb4-263"><a href="#cb4-263" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Set</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> principalAuthorities</span>
+<span id="cb4-264"><a href="#cb4-264" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-265"><a href="#cb4-265" aria-hidden="true" tabindex="-1"></a>        ContextualSurfaceSummaryProjector<span class="op">.</span><span class="fu">ProjectionPlan</span> plan <span class="op">=</span></span>
+<span id="cb4-266"><a href="#cb4-266" aria-hidden="true" tabindex="-1"></a>                ContextualSurfaceSummaryProjector<span class="op">.</span><span class="fu">planFor</span><span class="op">(</span></span>
+<span id="cb4-267"><a href="#cb4-267" aria-hidden="true" tabindex="-1"></a>                        EmployeeProfileController<span class="op">.</span><span class="fu">class</span><span class="op">,</span></span>
+<span id="cb4-268"><a href="#cb4-268" aria-hidden="true" tabindex="-1"></a>                        EmployeeProfileDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span></span>
+<span id="cb4-269"><a href="#cb4-269" aria-hidden="true" tabindex="-1"></a>                        <span class="st">&quot;id&quot;</span></span>
+<span id="cb4-270"><a href="#cb4-270" aria-hidden="true" tabindex="-1"></a>                <span class="op">);</span></span>
+<span id="cb4-271"><a href="#cb4-271" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> plan<span class="op">.</span><span class="fu">project</span><span class="op">(</span>dto<span class="op">,</span> principalAuthorities<span class="op">,</span> <span class="op">(</span>field<span class="op">,</span> rawValue<span class="op">,</span> authorities<span class="op">)</span> <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb4-272"><a href="#cb4-272" aria-hidden="true" tabindex="-1"></a>            <span class="cf">if</span> <span class="op">(</span><span class="st">&quot;taxId&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>field<span class="op">.</span><span class="fu">name</span><span class="op">())</span> <span class="op">&amp;&amp;</span> <span class="op">!</span>authorities<span class="op">.</span><span class="fu">contains</span><span class="op">(</span><span class="st">&quot;ROLE_HR_ADMIN&quot;</span><span class="op">))</span> <span class="op">{</span></span>
+<span id="cb4-273"><a href="#cb4-273" aria-hidden="true" tabindex="-1"></a>                <span class="cf">return</span> ContextualSurfaceSummaryProjector<span class="op">.</span><span class="fu">FieldDecision</span><span class="op">.</span><span class="fu">keep</span><span class="op">(</span><span class="st">&quot;•••.456.789-••&quot;</span><span class="op">);</span></span>
+<span id="cb4-274"><a href="#cb4-274" aria-hidden="true" tabindex="-1"></a>            <span class="op">}</span></span>
+<span id="cb4-275"><a href="#cb4-275" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> ContextualSurfaceSummaryProjector<span class="op">.</span><span class="fu">FieldDecision</span><span class="op">.</span><span class="fu">keep</span><span class="op">(</span>rawValue<span class="op">);</span></span>
+<span id="cb4-276"><a href="#cb4-276" aria-hidden="true" tabindex="-1"></a>        <span class="op">});</span></span>
+<span id="cb4-277"><a href="#cb4-277" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-278"><a href="#cb4-278" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <h3
-id="regra-1-proibição-absoluta-de-overlap-entre-identidade-e-corpo">Regra
-1 — Proibição Absoluta de Overlap entre Identidade e Corpo</h3>
+id="wire-json-real-emitido-por-get-idsurfacessurfaceidsummary">Wire-JSON
+real emitido por
+<code>GET /{id}/surfaces/{surfaceId}/summary</code></h3>
+<p>Quando o runtime consulta
+<code>GET /api/workforce/employees/1042/surfaces/hero-profile/summary</code>,
+o starter devolve <code>ContextualSurfaceRead</code> com
+<code>Cache-Control: no-store</code>:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;surfaceId&quot;</span><span class="fu">:</span> <span class="st">&quot;hero-profile&quot;</span><span class="fu">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;schemaPublication&quot;</span><span class="fu">:</span> <span class="st">&quot;42:sha256:9f86d081884c7d65&quot;</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="dv">1042</span><span class="fu">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;fullName&quot;</span><span class="fu">:</span> <span class="st">&quot;Helena Vasconcelos de Albuquerque&quot;</span><span class="fu">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;roleTitle&quot;</span><span class="fu">:</span> <span class="st">&quot;Analista de arquitetura de sistemas&quot;</span><span class="fu">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;taxId&quot;</span><span class="fu">:</span> <span class="st">&quot;•••.456.789-••&quot;</span><span class="fu">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;departmentName&quot;</span><span class="fu">:</span> <span class="st">&quot;Arquitetura de plataforma&quot;</span><span class="fu">,</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span><span class="fu">,</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;hireDate&quot;</span><span class="fu">:</span> <span class="st">&quot;2021-03-15&quot;</span><span class="fu">,</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;workEmail&quot;</span><span class="fu">:</span> <span class="st">&quot;helena.albuquerque@example.org&quot;</span><span class="fu">,</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;tenureDays&quot;</span><span class="fu">:</span> <span class="dv">1826</span><span class="fu">,</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;allocationPercent&quot;</span><span class="fu">:</span> <span class="dv">82</span><span class="fu">,</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;departmentId&quot;</span><span class="fu">:</span> <span class="dv">14</span><span class="fu">,</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;allocationTargetPercent&quot;</span><span class="fu">:</span> <span class="dv">100</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;destinations&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;resourceKey&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce.employees&quot;</span><span class="fu">,</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/employees&quot;</span><span class="fu">,</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;group&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce&quot;</span><span class="fu">,</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;resourceId&quot;</span><span class="fu">:</span> <span class="dv">1042</span><span class="fu">,</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;surfaces&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>      <span class="fu">{</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;hero-profile&quot;</span><span class="fu">,</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;resourceKey&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce.employees&quot;</span><span class="fu">,</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;kind&quot;</span><span class="fu">:</span> <span class="st">&quot;READ_PROJECTION&quot;</span><span class="fu">,</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;scope&quot;</span><span class="fu">:</span> <span class="st">&quot;ITEM&quot;</span><span class="fu">,</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Resumo executivo&quot;</span><span class="fu">,</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;description&quot;</span><span class="fu">:</span> <span class="st">&quot;Projeção executiva do colaborador para Quick View.&quot;</span><span class="fu">,</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;intent&quot;</span><span class="fu">:</span> <span class="st">&quot;read&quot;</span><span class="fu">,</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;badge&quot;</span><span class="fu">,</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;operationId&quot;</span><span class="fu">:</span> <span class="st">&quot;getHeroProfile&quot;</span><span class="fu">,</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;path&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/employees/{id}/profile&quot;</span><span class="fu">,</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;method&quot;</span><span class="fu">:</span> <span class="st">&quot;GET&quot;</span><span class="fu">,</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;schemaId&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce-employees-hero-profile-response&quot;</span><span class="fu">,</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;schemaUrl&quot;</span><span class="fu">:</span> <span class="st">&quot;/schemas/filtered?path=/api/workforce/employees/{id}/profile&amp;operation=get&amp;schemaType=response&quot;</span><span class="fu">,</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;responseCardinality&quot;</span><span class="fu">:</span> <span class="st">&quot;OBJECT&quot;</span><span class="fu">,</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;availability&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;allowed&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;reason&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;metadata&quot;</span><span class="fu">:</span> <span class="fu">{}</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>        <span class="fu">},</span></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;order&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;tags&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;workforce&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;relatedResource&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;contextualReadPath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/employees/{id}/surfaces/hero-profile/summary&quot;</span></span>
+<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a>      <span class="fu">{</span></span>
+<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;id&quot;</span><span class="fu">:</span> <span class="st">&quot;detail&quot;</span><span class="fu">,</span></span>
+<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;resourceKey&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce.employees&quot;</span><span class="fu">,</span></span>
+<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;kind&quot;</span><span class="fu">:</span> <span class="st">&quot;VIEW&quot;</span><span class="fu">,</span></span>
+<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;scope&quot;</span><span class="fu">:</span> <span class="st">&quot;ITEM&quot;</span><span class="fu">,</span></span>
+<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Ficha completa&quot;</span><span class="fu">,</span></span>
+<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;description&quot;</span><span class="fu">:</span> <span class="st">&quot;Visão 360° completa do colaborador.&quot;</span><span class="fu">,</span></span>
+<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;intent&quot;</span><span class="fu">:</span> <span class="st">&quot;read&quot;</span><span class="fu">,</span></span>
+<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;person&quot;</span><span class="fu">,</span></span>
+<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;operationId&quot;</span><span class="fu">:</span> <span class="st">&quot;getById&quot;</span><span class="fu">,</span></span>
+<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;path&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/employees/{id}&quot;</span><span class="fu">,</span></span>
+<span id="cb5-60"><a href="#cb5-60" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;method&quot;</span><span class="fu">:</span> <span class="st">&quot;GET&quot;</span><span class="fu">,</span></span>
+<span id="cb5-61"><a href="#cb5-61" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;schemaId&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce-employees-detail-response&quot;</span><span class="fu">,</span></span>
+<span id="cb5-62"><a href="#cb5-62" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;schemaUrl&quot;</span><span class="fu">:</span> <span class="st">&quot;/schemas/filtered?path=/api/workforce/employees/{id}&amp;operation=get&amp;schemaType=response&quot;</span><span class="fu">,</span></span>
+<span id="cb5-63"><a href="#cb5-63" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;responseCardinality&quot;</span><span class="fu">:</span> <span class="st">&quot;OBJECT&quot;</span><span class="fu">,</span></span>
+<span id="cb5-64"><a href="#cb5-64" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;availability&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-65"><a href="#cb5-65" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;allowed&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-66"><a href="#cb5-66" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;reason&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb5-67"><a href="#cb5-67" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;metadata&quot;</span><span class="fu">:</span> <span class="fu">{}</span></span>
+<span id="cb5-68"><a href="#cb5-68" aria-hidden="true" tabindex="-1"></a>        <span class="fu">},</span></span>
+<span id="cb5-69"><a href="#cb5-69" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;order&quot;</span><span class="fu">:</span> <span class="dv">2</span><span class="fu">,</span></span>
+<span id="cb5-70"><a href="#cb5-70" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;tags&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;workforce&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-71"><a href="#cb5-71" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;relatedResource&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb5-72"><a href="#cb5-72" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;contextualReadPath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/employees/{id}/surfaces/detail/summary&quot;</span></span>
+<span id="cb5-73"><a href="#cb5-73" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb5-74"><a href="#cb5-74" aria-hidden="true" tabindex="-1"></a>    <span class="ot">]</span></span>
+<span id="cb5-75"><a href="#cb5-75" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb5-76"><a href="#cb5-76" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;_fieldAccess&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-77"><a href="#cb5-77" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;taxId&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-78"><a href="#cb5-78" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;visible&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-79"><a href="#cb5-79" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;writable&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb5-80"><a href="#cb5-80" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;masked&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb5-81"><a href="#cb5-81" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;maskStrategy&quot;</span><span class="fu">:</span> <span class="st">&quot;MASK_PARTIAL&quot;</span><span class="fu">,</span></span>
+<span id="cb5-82"><a href="#cb5-82" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;revealable&quot;</span><span class="fu">:</span> <span class="kw">false</span><span class="fu">,</span></span>
+<span id="cb5-83"><a href="#cb5-83" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;reason&quot;</span><span class="fu">:</span> <span class="st">&quot;LGPD_PERSONAL_ID&quot;</span></span>
+<span id="cb5-84"><a href="#cb5-84" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-85"><a href="#cb5-85" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb5-86"><a href="#cb5-86" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Nota sobre <code>_fieldAccess</code>:</strong>
+<code>SurfaceCatalogService.readContextualSurface(...)</code> retorna
+<code>fieldAccess = null</code> por padrão (omitido na serialização por
+<code>@JsonInclude(NON_EMPTY)</code> em
+<code>ContextualSurfaceRead</code>). O bloco <code>_fieldAccess</code>
+acima ilustra um payload enriquecido pelo host ou pela camada
+<code>praxis-authz-*</code> via
+<code>ContextualSurfaceRead.withFieldAccess(...)</code>, com valores
+ilustrativos de <code>maskStrategy</code> e <code>reason</code>.</p>
+</blockquote>
+<p>Observe dois detalhes sutis produzidos automaticamente pelo
+<code>ContextualSurfaceSummaryProjector</code> sobre
+<code>EmployeeProfileDTO</code>:</p>
 <ul>
+<li><strong><code>departmentId</code> e
+<code>allocationTargetPercent</code></strong> estão marcados como
+<code>hidden = true</code>, mas <strong>entram automaticamente em
+<code>data</code></strong> com o papel
+<code>FieldRole.COMPANION_VALUE</code> porque são referenciados,
+respectivamente, por
+<code>@ResourceReference(valueField = "departmentId")</code> e por
+<code>@MicroVisualization(targetExpr = "allocationTargetPercent")</code>.</li>
+<li><strong><code>taxId</code></strong> declara
+<code>visibleForAuthorities = {"ROLE_HR_READ", "ROLE_HR_ADMIN"}</code>:
+um usuário sem essas authorities recebe o mapa <strong>sem a chave
+<code>taxId</code></strong> (<em>fail-closed</em>); um usuário com
+<code>ROLE_HR_READ</code> recebe o valor mascarado pelo
+<code>ContextualSurfaceFieldSanitizer</code> (e
+<code>_fieldAccess.taxId.masked = true</code> quando o host/camada
+<code>praxis-authz-*</code> anexa <code>_fieldAccess</code> via
+<code>withFieldAccess(...)</code>).</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (ficha improvisada)</th>
+<th>Depois (curadoria executiva canônica)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Identidade e corpo</strong></td>
+<td>Repete <code>id</code> e <code>fullName</code> no cabeçalho e no
+corpo</td>
+<td>Zero overlap verificado pelo
+<code>SemanticMetadataReviewer</code></td>
+</tr>
+<tr>
+<td><strong>Códigos de domínio</strong></td>
+<td>Exibe <code>"ACTIVE"</code> e <code>departmentId = 14</code></td>
+<td>Exibe badge <code>"Ativo"</code> (verde) e link
+<code>"Arquitetura de plataforma"</code></td>
+</tr>
+<tr>
+<td><strong>Formatação numérica</strong></td>
+<td><code>tenureDays</code> pode renderizar casas decimais</td>
+<td><code>NumericFormat.INTEGER</code> → <code>1.826</code></td>
+</tr>
+<tr>
+<td><strong>Governança LGPD</strong></td>
+<td>Risco de exibir/copiar CPF sem controle</td>
+<td><code>visibleForAuthorities</code> <em>fail-closed</em> +
+<code>_fieldAccess</code> + badge <code>LGPD</code> bloqueando
+cópia</td>
+</tr>
+<tr>
+<td><strong>Payload de rede</strong></td>
+<td>Carrega DTO inteiro + coleções agregadas no hover</td>
+<td><code>ContextualSurfaceRead</code> compacto com
+<code>Cache-Control: no-store</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="os-8-pilares-da-curadoria-executiva-quick-view-curation-gate">5.
+Os 8 Pilares da Curadoria Executiva
+(<code>Quick View Curation Gate</code>)</h2>
+<h3 id="pilar-1-identidade-única-e-proibição-absoluta-de-overlap">Pilar
+1 — Identidade única e proibição absoluta de overlap</h3>
+<ul>
+<li>Declare <code>@ResourceIdentity</code> como fonte única na classe
+<code>ResponseDTO</code> (opcional no Controller ou em
+<code>@ApiResource(identity = ...)</code>; se declarado em ambos, todos
+os atributos devem ser idênticos).</li>
+<li>Preencha <code>keyField</code>, <code>titleField</code> e
+<code>subtitleField</code> com propriedades reais do DTO (opcionalmente
+<code>avatarField</code> e <code>displayLabelField</code>).</li>
 <li><strong>Nunca</strong> repita <code>keyField</code>,
 <code>titleField</code>, <code>subtitleField</code> ou
-<code>avatarField</code> dentro de <code>metadataFields</code> (ex.:
-<code>keyField = "id"</code> com
-<code>metadataFields = {"id", ...}</code> é <strong>erro de
-auditoria</strong> em
-<code>audit-java-resource-completeness.py</code>).</li>
+<code>avatarField</code> em <code>metadataFields</code>.</li>
 <li><strong>Nunca</strong> marque um campo listado em
-<code>metadataFields</code> com
-<code>quickViewVisible = true</code>.</li>
-<li>Declare <code>@ResourceIdentity</code> como fonte única obrigatória
-na classe <code>ResponseDTO</code> (opcional em
-<code>@ApiResource(identity = ...)</code> ou na classe do
-<code>Controller</code>; caso declarado em ambos, os atributos devem ser
-<strong>idênticos</strong>).</li>
+<code>@ResourceIdentity</code> com
+<code>@UISchema(quickViewVisible = true)</code>.</li>
+<li>Evite atribuir <code>@DomainGovernance</code> restritivo
+(<code>LGPD_SENSITIVE_DATA</code>, <code>SECURITY_CREDENTIAL</code>,
+<code>CONFIDENTIAL_FINANCIAL</code>, <code>RESTRICTED</code> ou
+<code>CONFIDENTIAL</code>) ou <code>visibleForAuthorities</code> mais
+restrito que <code>keyField</code> no próprio <code>titleField</code> —
+caso contrário o <code>SemanticMetadataReviewer</code> emite o aviso
+<code>resource-identity-title-restricted</code>, pois usuários restritos
+veriam um cabeçalho sem título.</li>
 </ul>
 <h3
-id="regra-2-hierarquia-executiva-metadatafields-topo-quickvieworder-1..8-corpo">Regra
-2 — Hierarquia Executiva (<code>metadataFields</code> = Topo;
-<code>quickViewOrder = 1..8</code> = Corpo)</h3>
-<p>Como <code>metadataFields</code> ocupa as <strong>primeiras
-linhas</strong> do corpo do cartão Quick View, escolha seus campos com
-critério executivo: - <strong><code>metadataFields</code> (2 a 3 campos
-de enquadramento imediato):</strong> - <em>Pessoa / Colaborador:</em>
-<code>{"cpf", "idadeAnos"}</code> (identificação fiscal governada por
-LGPD + idade calculada); - <em>Vínculo Funcional:</em>
-<code>{"setorNome", "regimeJuridico", "categoria"}</code> (lotação +
-regime jurídico + categoria funcional); - <em>Cargo / Função:</em>
-<code>{"cargoFuncao", "cbo"}</code> (natureza cargo/função + código
-CBO); - <em>Órgão / Empresa:</em>
-<code>{"razao", "telefone", "email"}</code> (razão social + canais
-institucionais). - <strong><code>quickViewVisible = true</code> (4 a 8
-campos com <code>quickViewOrder = 1..N</code> sequencial):</strong>
-Ordene os campos pela pirâmide de decisão operacional: 1.
-<strong><code>quickViewOrder = 1</code> — Situação / Status
-Operacional:</strong> (<code>situacao</code>, <code>ativa</code>,
-<code>status</code> — com <code>UISchemaPreset.ENTERPRISE_STATUS</code>
-ou <code>tone</code> e <code>icon = "verified"</code>), permitindo ver
-imediatamente o badge colorido (<code>Ativo</code>,
-<code>Afastado</code>, <code>Cedido</code>, <code>Homologado</code>); 2.
-<strong><code>quickViewOrder = 2..3</code> — Papel, Cargo, Lotação ou
-Classificação Principal:</strong> (<code>cargoNome</code>,
-<code>tipoVinculo</code>, <code>estadoCivil</code>,
-<code>escolaridade</code> — sempre usando o campo de nome resolvido ou
-<code>SELECT</code> com <code>@UiOption</code>/<code>optionEnum</code>,
-nunca IDs brutos); 3. <strong><code>quickViewOrder = 4..5</code> —
-Marcos Temporais, Vigência ou Canais de Contato Direto:</strong>
-(<code>startDate</code>, <code>birthDate</code>,
+id="pilar-2-hierarquia-executiva-metadatafields-topo-quickvieworder-1..8-corpo">Pilar
+2 — Hierarquia executiva (<code>metadataFields</code> = topo;
+<code>quickViewOrder = 1..8</code> = corpo)</h3>
+<ul>
+<li><strong><code>metadataFields</code> (2 a 3 campos de enquadramento
+imediato; ou 1 a 3 quando o DTO possui apenas 1 escalar elegível além do
+cabeçalho):</strong>
+<ul>
+<li><em>Colaborador / Pessoa:</em>
+<code>{"taxId", "departmentName"}</code> ou
+<code>{"taxId", "ageYears"}</code>;</li>
+<li><em>Alocação / Vínculo:</em>
+<code>{"departmentName", "employmentRegime", "category"}</code>;</li>
+<li><em>Cargo / Função:</em>
+<code>{"positionType", "occupationCode"}</code>;</li>
+<li><em>Unidade / Organização:</em>
+<code>{"legalName", "phone", "email"}</code>.</li>
+</ul></li>
+<li><strong><code>quickViewVisible = true</code> (4 a 8 campos com
+<code>quickViewOrder = 1..N</code> sequencial):</strong>
+<ol type="1">
+<li><strong><code>quickViewOrder = 1</code> — Situação
+operacional:</strong> campo de status com
+<code>UISchemaPreset.ENTERPRISE_STATUS</code> + <code>tone</code>
+(também promovido ao cabeçalho);</li>
+<li><strong><code>quickViewOrder = 2..3</code> — Papel, classificação ou
+contexto estrutural:</strong> tipo de vínculo, cargo, categoria ou
+escolaridade resolvidos;</li>
+<li><strong><code>quickViewOrder = 4..5</code> — Marcos temporais,
+vigência ou contato direto:</strong> <code>hireDate</code>,
 <code>effectiveFrom</code>, <code>effectiveTo</code>,
-<code>workEmail</code>, <code>mobilePhone</code>); 4.
-<strong><code>quickViewOrder = 6..8</code> — Indicadores Quantitativos,
-Contadores Derivados ou Escopo Institucional:</strong>
-(<code>jornadaSemanal</code>, <code>orgaoNome</code>,
-<code>diasDesdeExercicio</code>, <code>diasReconhecidos</code>,
-<code>saldoVagasDisponiveis</code>, <code>lastReviewDate</code>). -
-<strong>O que é PROIBIDO colocar em <code>metadataFields</code> ou
-<code>quickViewVisible</code>:</strong> - Campos protocolares de
-baixíssimo valor decisório (ex.: <code>tratamento</code> =
-<code>"Sra."</code> no topo do cartão); - Campos quase sempre nulos ou
-constantes em 99% da base (ex.: <code>observacao</code> livre,
-<code>nacionalidade = 10</code> quando não é recorte internacional,
-<code>uf</code> solta sem município); - Chaves estrangeiras numéricas
-brutas (<code>companyId</code>, <code>titularAtualId</code>,
-<code>setorId</code>, <code>cargoId</code>) quando o DTO possui (ou deve
-possuir) o campo de exibição humano (<code>orgaoNome</code>,
-<code>titularAtualNome</code>, <code>setorNome</code>,
-<code>cargoNome</code>).</p>
-<h3
-id="regra-3-tradução-obrigatória-de-códigos-de-domínio-uioption-optionenum-vs.-optionsource">Regra
-3 — Tradução Obrigatória de Códigos de Domínio (<code>@UiOption</code> /
-<code>optionEnum</code> vs. <code>OptionSource</code>)</h3>
-<p>Nenhum campo exibido no Quick View, na tabela ou na gaveta 360° pode
-apresentar códigos técnicos crus do banco (<code>MESTRADO</code>,
-<code>CASADO</code>, <code>10</code>, <code>1</code>, <code>C</code>,
-<code>F</code>) sem tradução semântica: - <strong>Domínios fechados /
-tabelas de código estáveis:</strong> declare
-<code>controlType = FieldControlType.SELECT</code> e
-<code>optionItems = {@UiOption(value = "MESTRADO", label = "Mestrado", icon = "school", tone = QuickFilterTone.INFO), ...}</code>
-ou <code>optionEnum = Escolaridade.class</code> no
-<code>@UISchema</code> (mutuamente exclusivos, <code>label</code> curto
-<code>&lt;= 36</code> caracteres sem ponto final e <code>icon</code> em
-<code>snake_case</code> minúsculo; proibido <code>options = "..."</code>
-JSON/stringificado, <code>@Deprecated(since = "2.1.0")</code>). O
-<code>ResourceQuickViewService</code> resolve automaticamente
-<code>rawValue -&gt; option.label</code> tanto na exibição do cartão
-quanto no texto de <code>Copiar resumo</code>. - <strong>Entidades
-relacionais ou catálogos dinâmicos por tenant:</strong> exponha o campo
-de exibição resolvido (<code>cargoNome</code>, <code>setorNome</code>,
-<code>orgaoNome</code>) anotado com <code>@ResourceReference(...)</code>
-ou vincule o campo via <code>OptionSourceDescriptor</code>.</p>
-<h3
-id="regra-4-formatação-numérica-estrita-numericformat.integer-para-inteiros-e-contadores">Regra
-4 — Formatação Numérica Estrita (<code>NumericFormat.INTEGER</code> para
-Inteiros e Contadores)</h3>
-<p>Contadores de dias (<code>diasReconhecidos</code>,
-<code>diasDesdeExercicio</code>), quantidades de vagas
-(<code>vagasAutorizadas</code>, <code>saldoVagasDisponiveis</code>),
-cargas horárias (<code>jornadaSemanal</code>), anos e idades
-(<code>idadeAnos</code>) <strong>jamais</strong> podem ser exibidos com
-casas decimais artificiais (<code>1.826,00</code>). - Declare
-explicitamente <code>numericFormat = NumericFormat.INTEGER</code> no
-<code>@UISchema</code> de campos inteiros; - O runtime
-<code>@praxisui/core</code> também preserva <code>precision = 0</code>
-por padrão para qualquer propriedade cujo schema OpenAPI seja
-<code>integer</code> / <code>int32</code> / <code>int64</code>.</p>
-<h3
-id="regra-5-ícones-semânticos-em-todos-os-campos-do-quick-view">Regra 5
-— Ícones Semânticos em Todos os Campos do Quick View</h3>
-<p>Todo atributo listado em <code>metadataFields</code> ou com
-<code>quickViewVisible = true</code> deve declarar
-<code>icon = "..."</code> no <code>@UISchema</code> usando ícones
-Material semânticos (<code>verified</code>, <code>badge</code>,
-<code>work</code>, <code>event</code>, <code>cake</code>,
-<code>favorite</code>, <code>school</code>, <code>email</code>,
-<code>smartphone</code>, <code>location_city</code>,
-<code>apartment</code>, <code>timelapse</code>, <code>schedule</code>).
-Isso cria âncoras visuais imediatas em cada linha do
-<code>&lt;dl class="pdx-quick-view__summary-list"&gt;</code>.</p>
-<h3
-id="regra-6-navegação-cross-resource-em-1-clique-resourcereference-previewsurfaceid">Regra
-6 — Navegação Cross-Resource em 1 Clique
-(<code>@ResourceReference</code> + <code>previewSurfaceId</code>)</h3>
+<code>workEmail</code>, <code>mobilePhone</code>;</li>
+<li><strong><code>quickViewOrder = 6..8</code> — Indicadores
+quantitativos e microvisualizações:</strong> <code>tenureDays</code>,
+<code>weeklyHours</code>, <code>availableSlots</code>,
+<code>allocationPercent</code> com
+<code>@MicroVisualization</code>.</li>
+</ol></li>
+<li><strong>O que é proibido promover ao Quick View:</strong>
 <ul>
-<li><p>O campo <code>titleField</code> do próprio recurso
-<strong>e</strong> todos os campos de exibição de chaves estrangeiras
-(<code>pessoaNome</code>, <code>cargoNome</code>,
-<code>setorNome</code>, <code>orgaoNome</code>, etc.) no
-<code>ResponseDTO</code> devem declarar:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceReference</span><span class="op">(</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;administracao-pessoal.cargos&quot;</span><span class="op">,</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    valueField <span class="op">=</span> <span class="st">&quot;cargo&quot;</span><span class="op">,</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    surfaceId <span class="op">=</span> <span class="st">&quot;ficha-cargo&quot;</span><span class="op">,</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    previewSurfaceId <span class="op">=</span> <span class="st">&quot;ficha-cargo&quot;</span><span class="op">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    detailPresentation <span class="op">=</span> <span class="st">&quot;drawer&quot;</span><span class="op">)</span></span></code></pre></div></li>
-<li><p>O recurso de destino deve publicar a
-<code>@UiSurface(id = "ficha-cargo", kind = SurfaceKind.READ_PROJECTION, scope = SurfaceScope.ITEM, ...)</code>
-correspondente.</p></li>
-</ul>
-<h3
-id="regra-7-performance-da-gaveta-360-e-descoberta-sem-enrichresponses-duplicado">Regra
-7 — Performance da Gaveta 360° e Descoberta sem
-<code>enrichResponses</code> Duplicado</h3>
-<ul>
-<li>No <code>praxis-metadata-starter</code>, os endpoints de descoberta
-contextual de item (<code>GET /{id}/surfaces</code>,
-<code>GET /{id}/actions</code>, <code>GET /{id}/capabilities</code> e
-<code>filterRelatedChildResource(parentId, ...)</code>) invocavam
-historicamente <code>service.findById(id)</code>, disparando
-<code>toResourceRepresentation</code> + <code>enrichResponses</code>
-(queries agregadas de contagens/coleções) apenas para checar
-existência/autorização.</li>
-<li><strong>Padrão Canônico:</strong> o
-<code>AbstractResourceQueryController</code> utiliza
-<code>service.assertItemAccessible(id)</code>, que carrega apenas a
-entidade via <code>findEntityById(id)</code>, valida existência
-(<code>404</code>) e escopo/tenant (<code>403</code> via
-<code>assertEntityAccessAllowed</code>), e popula o
-<code>ResourceStateSnapshotScope</code> compartilhado sem executar
-<code>enrichResponses</code>.</li>
-<li><strong>Reuso de Payload (<code>sameAsItemEndpoint</code>):</strong>
-quando a superfície <code>READ_PROJECTION</code> / <code>VIEW</code> de
-um recurso retorna o próprio <code>ResponseDTO</code> sem projeção
-reduzida distinta, prefira vinculá-la ao <code>GET /{id}</code> canônico
-(ou usar um DTO de projeção leve dedicado sem
-<code>enrichResponses</code> pesado), permitindo que o
-<code>ResourceRecordOpenService</code> reutilize o payload de
-<code>GET /{id}</code> e hidratando a gaveta 360° na metade do
-tempo.</li>
-<li><strong>Deduplicação In-Flight no Frontend:</strong>
-<code>ResourceDiscoveryService.getCapabilitiesByUrl</code> e
-<code>loadActionCatalog</code> deduplicam requisições concorrentes em
-voo (<code>shareReplay(1)</code> + limpeza em <code>finalize</code>)
-para a mesma chave de contexto/URL, evitando chamadas HTTP duplicadas na
-abertura de tabelas e gavetas 360°.</li>
-</ul>
-<h3
-id="regra-8-validação-nativa-determinística-semanticmetadatareviewer">Regra
-8 — Validação Nativa Determinística
-(<code>SemanticMetadataReviewer</code>)</h3>
-<ul>
-<li>O <code>SemanticMetadataReviewer</code> no
-<code>praxis-metadata-starter</code> valida programaticamente em tempo
-de build JUnit (<code>review(responseDtoClass)</code> e
-<code>reviewResourceController(controllerClass, responseDtoClass, filterDtoClass)</code>)
-todo o contrato Quick View 360° e <code>@ResourceIdentity</code>,
-emitindo erros bloqueantes
-(<code>SemanticMetadataIssueSeverity.ERROR</code>) para:
-<ul>
-<li><code>resource-identity-missing</code>: ausência de
-<code>@ResourceIdentity</code> (ou
-<code>keyField</code>/<code>titleField</code> em branco) no
-<code>ResponseDTO</code> (ou no Controller quando não houver
-<code>ResponseDTO</code> tipado);</li>
-<li><code>resource-identity-controller-dto-mismatch</code>: divergência
-de atributos (<code>keyField</code>, <code>titleField</code>,
-<code>subtitleField</code>, <code>avatarField</code>,
-<code>displayLabelField</code>, <code>metadataFields</code>) entre o
-<code>@ResourceIdentity</code> do Controller e o do
-<code>ResponseDTO</code>;</li>
-<li><code>resource-identity-subtitle-missing</code>: ausência de
-<code>subtitleField</code> em <code>@ResourceIdentity</code>;</li>
-<li><code>resource-identity-metadata-duplicate</code> e
-<code>resource-identity-metadata-repeats-header-field</code>:
-duplicidade dentro de <code>metadataFields</code> ou repetição de campos
-do cabeçalho (<code>keyField</code>, <code>titleField</code>,
-<code>subtitleField</code>, <code>avatarField</code>);</li>
-<li><code>resource-identity-metadata-count-out-of-range</code>: contagem
-de <code>metadataFields</code> fora da faixa executiva canônica
-(<code>2..3</code>, ou <code>1..3</code> quando o DTO possui apenas 1
-atributo escalar elegível além do cabeçalho);</li>
-<li><code>quick-view-repeats-identity-field</code> e
-<code>quick-view-field-count-out-of-range</code>: repetição de campos de
-<code>@ResourceIdentity</code> em
-<code>@UISchema(quickViewVisible = true)</code> ou quantidade de campos
-<code>quickViewVisible = true</code> fora da faixa executiva
-(<code>4..8</code>);</li>
-<li><code>resource-reference-value-field-missing</code>,
-<code>resource-reference-preview-surface-missing</code>,
-<code>title-field-self-reference-missing</code> e
-<code>resource-reference-surface-unresolved</code>:
-<code>@ResourceReference</code> apontando para <code>valueField</code>
-inexistente, sem <code>previewSurfaceId</code> preenchido, campo
-<code>titleField</code> do próprio recurso sem auto-referência
-<code>@ResourceReference(resourceKey = "&lt;resourceKey do próprio recurso&gt;", ...)</code>
-ou <code>surfaceId</code>/<code>previewSurfaceId</code> não publicado
-como <code>@UiSurface</code>
-(<code>VIEW</code>/<code>READ_PROJECTION</code>) no Controller;</li>
-<li><code>quick-filter-target-field-not-filterable</code>,
-<code>quick-filter-criteria-and-filter-conflict</code>,
-<code>quick-filter-count-insufficient</code>,
-<code>quick-filter-label-sentence-like</code>,
-<code>quick-filter-icon-not-snake-case</code>: validações tipadas de
-<code>@QuickFilter</code>
-(<code>criteria = @FilterCriterion(...)</code>) e proteção contra uso de
-string JSON legada (<code>filter</code>);</li>
-<li><code>uischema-options-source-conflict</code>,
-<code>uischema-option-duplicate-value</code>,
-<code>uischema-option-label-blank</code>,
-<code>uischema-option-label-looks-like-sentence</code>,
-<code>uischema-option-icon-invalid</code>,
-<code>uischema-option-enum-invalid</code>: validações de opções fechadas
-tipadas (<code>@UiOption</code> / <code>optionEnum</code> /
-<code>PraxisUiOptionEnum</code>);</li>
-<li><code>bulk-protected-field-conflicts-with-bulk-editable</code>:
-integridade entre <code>protectedUpdateFields</code> e
-<code>@BulkEditable</code>;</li>
-<li>Além disso, expressões em <code>@CalculationMemory</code>
-(<code>steps = {@CalculationStep(...)}</code>),
-<code>@MicroVisualization</code> e <code>conditionalReadOnly</code> são
-validadas estaticamente em tempo de teste por
-<code>PraxisExpressionStaticValidator</code>.</li>
+<li>Campos protocolares de baixo valor decisório (ex.: pronome de
+tratamento <code>"Sra."</code> no topo);</li>
+<li>Campos majoritariamente nulos ou constantes em quase toda a base
+(ex.: <code>notes</code> livres, país padrão único, UF isolada sem
+município);</li>
+<li>Chaves estrangeiras numéricas brutas (<code>companyId</code>,
+<code>departmentId</code>, <code>managerId</code>) no lugar do campo
+humano resolvido (<code>companyName</code>, <code>departmentName</code>,
+<code>managerName</code>).</li>
 </ul></li>
 </ul>
 <h3
-id="regra-9-projeções-tabulares-estados-e-visões-especializadas-tableview-resourcestate-resourceprogression-resourcetimeline-resourceschedule">Regra
-9 — Projeções Tabulares, Estados e Visões Especializadas
-(<code>@TableView</code>, <code>@ResourceState</code>,
-<code>@ResourceProgression</code>, <code>@ResourceTimeline</code>,
-<code>@ResourceSchedule</code>)</h3>
+id="pilar-3-tradução-semântica-obrigatória-uioption-praxisuioptionenum-vs.-optionsource">Pilar
+3 — Tradução semântica obrigatória (<code>@UiOption</code> /
+<code>PraxisUiOptionEnum</code> vs. <code>OptionSource</code>)</h3>
+<p>Nenhum campo exibido no Quick View, tabela ou gaveta 360° deve
+apresentar códigos técnicos crus:</p>
 <ul>
-<li>Use
-<code>@TableView(columns = {...}, pinnedStart = {...}, pinnedEnd = {...})</code>
-no <code>ResponseDTO</code> para definir em um único ponto as 5 a 10
-colunas visíveis por padrão (<code>tableOrder</code> +
-<code>pinned</code>), ocultando automaticamente as demais
-(<code>tableHidden = true</code>).</li>
-<li>Use <code>@ResourceState</code> (ou <code>PraxisUiOptionEnum</code>)
-no campo de situação para alimentar
-<code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code>,
-<code>@DraftCleared</code> para limpar chaves únicas em
-<code>duplicate-draft</code> e <code>@ResourceProgression</code> /
-<code>@ResourceTimeline</code> / <code>@ResourceSchedule</code> para
-publicar contratos estruturais exclusivamente na variante
+<li><strong>Domínios fechados estáveis:</strong> declare
+<code>controlType = FieldControlType.SELECT</code> com
+<code>optionItems = {@UiOption(...)}</code> <strong>ou</strong>
+<code>optionEnum = MeuEnum.class</code> (mutuamente exclusivos; não use
+a string legada <code>options = "..."</code>). Redija <code>label</code>
+em <em>Sentence case</em> PT-BR preservando siglas (<code>CPF</code>,
+<code>CBO</code>, <code>LGPD</code>), curto (<code>&lt;= 36</code>
+caracteres, verificado automaticamente pelo
+<code>SemanticMetadataReviewer</code>), sem ponto final e com
+<code>icon</code> em <code>snake_case</code> minúsculo. O
+<code>ResourceQuickViewService</code> traduz
+<code>rawValue -&gt; option.label</code> tanto na tela quanto em
+<code>Copiar resumo</code>.</li>
+<li><strong>Catálogos dinâmicos ou entidades relacionadas:</strong>
+exponha o campo humano resolvido (<code>departmentName</code>) com
+<code>@ResourceReference(...)</code> e vincule o campo de edição/filtro
+via <code>OptionSourceDescriptor</code> (veja <a
+href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
+Sources</a>).</li>
+</ul>
+<h3 id="pilar-4-formatação-numérica-estrita-numericformat.integer">Pilar
+4 — Formatação numérica estrita
+(<code>NumericFormat.INTEGER</code>)</h3>
+<p>Contadores de dias, idades, jornadas inteiras, anos e quantidades de
+vagas nunca devem exibir casas decimais artificiais
+(<code>1.826,00</code>). Declare
+<code>numericFormat = NumericFormat.INTEGER</code> no
+<code>@UISchema</code> desses atributos. O runtime
+<code>@praxisui/core</code> também preserva <code>precision = 0</code>
+por padrão para propriedades OpenAPI <code>integer</code>
+(<code>int32</code>/<code>int64</code>).</p>
+<h3 id="pilar-5-ícones-semânticos-e-status-com-tone">Pilar 5 — Ícones
+semânticos e status com <code>tone</code></h3>
+<ul>
+<li>Declare <code>icon = "..."</code> em <code>snake_case</code>
+minúsculo (Material Icons: <code>verified</code>, <code>badge</code>,
+<code>work</code>, <code>event</code>, <code>email</code>,
+<code>smartphone</code>, <code>apartment</code>, <code>timelapse</code>,
+<code>schedule</code>) em todos os campos de <code>metadataFields</code>
+e <code>quickViewVisible = true</code> para criar âncoras visuais
+imediatas no
+<code>&lt;dl class="pdx-quick-view__summary-list"&gt;</code>.</li>
+<li>Todo campo com <code>UISchemaPreset.ENTERPRISE_STATUS</code> e
+<code>optionItems</code> / <code>PraxisUiOptionEnum</code> deve definir
+<code>tone</code> (<code>QuickFilterTone.SUCCESS</code>,
+<code>WARNING</code>, <code>DANGER</code>, <code>INFO</code>,
+<code>NEUTRAL</code>) nas opções; omitir <code>tone</code> em
+<code>optionItems</code> gera o aviso
+<code>quick-view-status-missing-tone</code>.</li>
+</ul>
+<h3
+id="pilar-6-navegação-cross-resource-e-auto-referência-em-1-clique-resourcereference">Pilar
+6 — Navegação cross-resource e auto-referência em 1 clique
+(<code>@ResourceReference</code>)</h3>
+<ul>
+<li>O <code>titleField</code> do próprio recurso deve declarar
+auto-referência
+<code>@ResourceReference(resourceKey = "&lt;resourceKey do próprio recurso&gt;", valueField = "&lt;keyField&gt;", surfaceId = "detail", previewSurfaceId = "&lt;surface de preview&gt;", detailPresentation = "drawer")</code>.</li>
+<li>Todo campo humano que representa outro recurso
+(<code>departmentName</code>, <code>managerName</code>,
+<code>positionName</code>) deve declarar <code>@ResourceReference</code>
+apontando para o <code>resourceKey</code>, <code>valueField</code>,
+<code>surfaceId</code> e <code>previewSurfaceId</code> do destino, com
+<code>detailPresentation</code> igual a <code>"drawer"</code> ou
+<code>"modal"</code>.</li>
+</ul>
+<h3
+id="pilar-7-projeções-tabulares-estados-e-visões-especializadas-schematyperesponse">Pilar
+7 — Projeções tabulares, estados e visões especializadas
+(<code>schemaType=response</code>)</h3>
+<ul>
+<li><strong><code>@TableView(columns = {...}, pinnedStart = {...}, pinnedEnd = {...})</code>:</strong>
+define em um único ponto as colunas visíveis por padrão
+(<code>x-ui.tableOrder</code> e <code>x-ui.pinned</code>), ocultando
+automaticamente as demais (<code>x-ui.tableHidden = true</code>).</li>
+<li><strong><code>@ResourceState</code>:</strong> marca o campo de ciclo
+de vida (<code>initialStates</code>, <code>putMutableStates</code>),
+integrando-se com
+<code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code>.</li>
+<li><strong><code>@DraftCleared</code>:</strong> marca chaves únicas e
+identificadores que devem ser limpos em <code>duplicate-draft</code>
+(<code>x-ui.draftCleared = true</code>).</li>
+<li><strong><code>@ResourceProgression</code>,
+<code>@ResourceTimeline</code>, <code>@ResourceTimelineLanes</code> e
+<code>@ResourceSchedule</code>:</strong> publicam contratos estruturais
+de visões especializadas (<code>x-ui.progression</code>,
+<code>x-ui.timeline</code>, <code>x-ui.timelineLanes</code>,
+<code>x-ui.schedule</code>) exclusivamente na variante
 <code>schemaType=response</code> de <code>/schemas/filtered</code>.</li>
 </ul>
+<h3
+id="pilar-8-validação-nativa-determinística-semanticmetadatareviewer-e-praxisexpressionstaticvalidator">Pilar
+8 — Validação nativa determinística
+(<code>SemanticMetadataReviewer</code> e
+<code>PraxisExpressionStaticValidator</code>)</h3>
+<p>Em tempo de teste JUnit,
+<code>SemanticMetadataReviewer.review(dtoClass)</code> e
+<code>reviewResourceController(controllerClass, responseDtoClass, filterDtoClass)</code>
+aplicam o gate completo antes mesmo de subir o servidor:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Código de issue</th>
+<th>Severidade</th>
+<th>O que detecta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resource-identity-missing</code> /
+<code>resource-identity-subtitle-missing</code></td>
+<td><code>ERROR</code></td>
+<td>Falta de <code>@ResourceIdentity</code>, <code>keyField</code>,
+<code>titleField</code> ou <code>subtitleField</code></td>
+</tr>
+<tr>
+<td><code>resource-identity-controller-dto-mismatch</code></td>
+<td><code>ERROR</code></td>
+<td>Divergência entre <code>@ResourceIdentity</code> no Controller e no
+<code>ResponseDTO</code></td>
+</tr>
+<tr>
+<td><code>resource-identity-field-missing</code></td>
+<td><code>ERROR</code></td>
+<td>Campo citado em <code>@ResourceIdentity</code> não existe no
+DTO</td>
+</tr>
+<tr>
+<td><code>resource-identity-metadata-duplicate</code> /
+<code>resource-identity-metadata-repeats-header-field</code></td>
+<td><code>ERROR</code></td>
+<td>Duplicidade em <code>metadataFields</code> ou repetição de campos do
+cabeçalho</td>
+</tr>
+<tr>
+<td><code>resource-identity-metadata-count-out-of-range</code></td>
+<td><code>ERROR</code></td>
+<td>Quantidade de <code>metadataFields</code> fora da faixa executiva
+(<code>2..3</code>, ou <code>1..3</code> quando há apenas 1 escalar
+elegível)</td>
+</tr>
+<tr>
+<td><code>quick-view-repeats-identity-field</code> /
+<code>quick-view-field-count-out-of-range</code></td>
+<td><code>ERROR</code></td>
+<td>Overlap entre <code>quickViewVisible = true</code> e
+<code>@ResourceIdentity</code>, ou contagem fora da faixa
+(<code>4..8</code>)</td>
+</tr>
+<tr>
+<td><code>resource-identity-title-restricted</code> /
+<code>quick-view-status-missing-tone</code></td>
+<td><code>WARNING</code></td>
+<td><code>titleField</code> com governança restrita ou campo
+<code>ENTERPRISE_STATUS</code> com <code>optionItems</code> sem
+<code>tone</code></td>
+</tr>
+<tr>
+<td><code>resource-reference-value-field-missing</code> /
+<code>resource-reference-preview-surface-missing</code> /
+<code>resource-reference-detail-presentation-invalid</code></td>
+<td><code>ERROR</code></td>
+<td><code>valueField</code> inexistente, <code>previewSurfaceId</code>
+em branco ou <code>detailPresentation</code> fora de
+<code>drawer</code>/<code>modal</code></td>
+</tr>
+<tr>
+<td><code>title-field-self-reference-missing</code> /
+<code>resource-reference-surface-unresolved</code></td>
+<td><code>ERROR</code></td>
+<td><code>titleField</code> sem auto-referência ou
+<code>surfaceId</code>/<code>previewSurfaceId</code> ausente das
+surfaces de leitura do Controller</td>
+</tr>
+<tr>
+<td><code>tableview-columns-empty</code> /
+<code>tableview-column-duplicate</code> /
+<code>tableview-column-unknown</code> /
+<code>tableview-pinned-conflict</code></td>
+<td><code>ERROR</code></td>
+<td>Inconsistências de colunas ou fixação em
+<code>@TableView</code></td>
+</tr>
+<tr>
+<td><code>uischema-options-source-conflict</code> /
+<code>uischema-option-duplicate-value</code> /
+<code>uischema-option-label-looks-like-sentence</code> /
+<code>uischema-option-icon-invalid</code></td>
+<td><code>ERROR</code></td>
+<td>Múltiplas fontes de opções estáticas, valores duplicados, rótulos
+inválidos ou ícones fora de <code>snake_case</code></td>
+</tr>
+</tbody>
+</table>
+<p>Expressões em <code>@CalculationMemory</code>,
+<code>@MicroVisualization</code> e <code>conditionalReadOnly</code> são
+validadas estaticamente em paralelo por
+<code>PraxisExpressionStaticValidator</code> (veja <a
+href="SEMANTIC-METADATA-AUTHORING.html">Autoria de Metadados
+Semânticos</a>).</p>
 <hr />
-<h2 id="exemplo-canônico-completo-responsedto-controller">3. Exemplo
-Canônico Completo (<code>ResponseDTO</code> +
-<code>Controller</code>)</h2>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// No Controller (@ResourceIdentity omitido aqui; fonte única no ResponseDTO):</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">PESSOAS</span><span class="op">,</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;administracao-pessoal.funcionarios&quot;</span><span class="op">,</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Pessoas servidoras&quot;</span><span class="op">,</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Cadastro civil único das pessoas titulares de vínculos funcionais com órgãos públicos.&quot;</span><span class="op">,</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;badge&quot;</span><span class="op">)</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">// No ResponseDTO (fonte única obrigatória):</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceIdentity</span><span class="op">(</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    titleField <span class="op">=</span> <span class="st">&quot;nome&quot;</span><span class="op">,</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    displayLabelField <span class="op">=</span> <span class="st">&quot;nome&quot;</span><span class="op">,</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    subtitleField <span class="op">=</span> <span class="st">&quot;nomeSocial&quot;</span><span class="op">,</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;cpf&quot;</span><span class="op">,</span> <span class="st">&quot;idadeAnos&quot;</span><span class="op">})</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeProfileResponseDTO <span class="kw">extends</span> EmployeeProfileData <span class="op">{</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">@Schema</span><span class="op">(</span>description <span class="op">=</span> <span class="st">&quot;Idade civil em anos completos na data atual.&quot;</span><span class="op">,</span> accessMode <span class="op">=</span> <span class="bu">Schema</span><span class="op">.</span><span class="fu">AccessMode</span><span class="op">.</span><span class="fu">READ_ONLY</span><span class="op">)</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Idade&quot;</span><span class="op">,</span> icon <span class="op">=</span> <span class="st">&quot;cake&quot;</span><span class="op">,</span> group <span class="op">=</span> <span class="st">&quot;Identificação civil&quot;</span><span class="op">,</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>      numericFormat <span class="op">=</span> NumericFormat<span class="op">.</span><span class="fu">INTEGER</span><span class="op">,</span> tableHidden <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> readOnly <span class="op">=</span> <span class="kw">true</span><span class="op">,</span> formHidden <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  <span class="kw">private</span> <span class="bu">Integer</span> idadeAnos<span class="op">;</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Em EmployeeProfileData:</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 1: birthDate (Nascimento, icon = &quot;event&quot;, DATE_PICKER)</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 2: maritalStatus (Estado civil, icon = &quot;favorite&quot;, SELECT com @UiOption / optionEnum)</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 3: escolaridade (Escolaridade, icon = &quot;school&quot;, SELECT com @UiOption / optionEnum)</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 4: workEmail (E-mail, icon = &quot;email&quot;, EMAIL_INPUT)</span></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 5: mobilePhone (Celular, icon = &quot;smartphone&quot;)</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 6: city (Município, icon = &quot;location_city&quot;)</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="co">// quickViewOrder = 7: lastReviewDate (Último recadastramento, icon = &quot;event&quot;, DATE_PICKER)</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h2 id="leitura-contextual-compacta">Leitura contextual compacta</h2>
-<p>Superfícies de item (<code>VIEW</code> ou
-<code>READ_PROJECTION</code>, cardinalidade <code>OBJECT</code>,
-retornando o <code>ResponseDTO</code> canônico do recurso) publicam
-automaticamente o <code>contextualReadPath</code> canônico
-<code>{resourcePath}/{id}/surfaces/{surfaceId}/summary</code> servido
-por
-<code>AbstractResourceQueryController.getContextualSurfaceSummary(...)</code>.
-O starter projeta os campos do cartão Quick View via
-<code>ContextualSurfaceSummaryProjector</code> a partir de
-<code>@ResourceIdentity</code>,
-<code>@UISchema(quickViewVisible)</code>,
-<code>@ResourceReference(valueField)</code> e expressões de
-<code>@MicroVisualization</code>, omitindo fail-closed campos bloqueados
-por <code>@UISchema(visibleForAuthorities)</code>. Hosts podem
-centralizar mascaramento, omissão LGPD ou sanitização por governança
-sobrescrevendo
-<code>BaseResourceQueryService.sanitizeContextualSurfaceSummary(...)</code>
-na classe base do domínio.
-<code>@UiSurface(contextualReadPath = ...)</code> explícito continua
-disponível apenas para projeções customizadas com tipo diferente do
-<code>ResponseDTO</code> do recurso.</p>
-<p>Quando a publicação local muda entre a admissão e a verificação
-final, a leitura retorna HTTP 503 com o código
-<code>GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE</code>. Cada verificação
-independente atesta o papel e o catálogo PostgreSQL e lê a publicação na
-mesma transação. O host pode fornecer um
-<code>DataSourceTransactionManager</code> para leituras independentes ao
-construir <code>BulkExecutionInfrastructure</code>. O gerenciador deve
-usar a mesma instância de datasource operacional, cuja sessão JDBC
-precisa atender à atestação. Chamadas em escopos transacionais do host
-usam seu gerenciador operacional, assim como hosts que não fornecem o
-vínculo JDBC.</p>
-<p>A resposta usa <code>Cache-Control: no-store</code> e inclui
-<code>surfaceId</code>, os valores em <code>data</code>, a
-disponibilidade dos destinos do item e a revisão de publicação do schema
-quando disponível. O catálogo compacto avalia a disponibilidade no
-contexto atual e deixa a projeção de capacidades dos recursos filhos
-para a abertura do destino. O Core reutiliza o schema somente para a
-revisão confirmada em <code>X-Praxis-Schema-Publication</code>. A
-abertura do detalhe consulta novamente as permissões aplicáveis.</p>
-<p>Quando a publicação OpenAPI é governada, a leitura compacta valida a
-geração e o digest antes de ler o item e volta a validá-los antes de
-responder. A autorização, a projeção dos campos e a disponibilidade dos
-destinos rodam fora do lock dos documentos. Uma mudança de publicação
-durante essa leitura invalida a resposta.</p>
-<h2 id="referências">Referências</h2>
+<h2
+id="leitura-contextual-compacta-segurança-lgpd-e-performance-da-gaveta-360">6.
+Leitura contextual compacta, segurança LGPD e performance da gaveta
+360°</h2>
+<h3 id="como-funciona-get-idsurfacessurfaceidsummary">Como funciona
+<code>GET /{id}/surfaces/{surfaceId}/summary</code></h3>
+<pre class="mermaid"><code>sequenceDiagram
+    participant UI as Angular&lt;br/&gt;QuickView
+    participant Ctrl as Query&lt;br/&gt;Controller
+    participant Cat as Surface&lt;br/&gt;Catalog
+    participant Fence as OpenAPI&lt;br/&gt;Fence
+    participant Svc as QueryService&lt;br/&gt;+ Projector
+
+    UI-&gt;&gt;Ctrl: GET /{id}/surfaces/{surfaceId}/summary
+    Ctrl-&gt;&gt;Cat: readContextualSurface(&lt;br/&gt;key, id, surfaceId, authorizedRead)
+    Cat-&gt;&gt;Fence: admitContextualReadPublication()
+    Note over Cat: Valida surface ITEM (contextualReadPath&lt;br/&gt;e requiredAuthorities) antes do banco
+    Cat-&gt;&gt;Ctrl: executa lambda authorizedRead
+    Ctrl-&gt;&gt;Svc: assertContextualSurfaceReadScope(surfaceId)&lt;br/&gt;(em memória, antes do JDBC)
+    Svc-&gt;&gt;Svc: findById + Projector&lt;br/&gt;+ visibleForAuthorities + sanitize
+    Cat-&gt;&gt;Cat: materializeItemSurfaces&lt;br/&gt;(só permitidas, sem filhos)
+    alt Superfície indisponível após materialização
+        Cat--&gt;&gt;UI: 403 Forbidden&lt;br/&gt;(Contextual read unavailable)
+    else Superfície disponível
+        Cat-&gt;&gt;Fence: fence.verify()
+        alt Publicação OpenAPI mudou
+            Fence--&gt;&gt;UI: 503 Service Unavailable&lt;br/&gt;GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE
+        else Publicação consistente
+            Ctrl--&gt;&gt;UI: 200 OK (Cache-Control: no-store)&lt;br/&gt;ContextualSurfaceRead (data + destinations,&lt;br/&gt;_fieldAccess opcional via withFieldAccess)
+        end
+    end</code></pre>
+<h3 id="quando-contextualreadpath-é-publicado-automaticamente">Quando
+<code>contextualReadPath</code> é publicado automaticamente</h3>
+<p>O <code>AnnotationDrivenSurfaceDefinitionRegistry</code> publica
+automaticamente
+<code>{resourcePath}/{id}/surfaces/{surfaceId}/summary</code> quando
+<strong>todas</strong> as condições abaixo são verdadeiras:</p>
+<ol type="1">
+<li>A <code>@UiSurface</code> não é uma superfície de recurso filho
+(<code>relatedResource == null</code>);</li>
+<li><code>scope == SurfaceScope.ITEM</code>, método HTTP
+<code>GET</code>, cardinalidade <code>OBJECT</code> e <code>kind</code>
+igual a <code>VIEW</code> ou <code>READ_PROJECTION</code>;</li>
+<li><code>surfaceId</code> casa com <code>[A-Za-z0-9_-]+</code>;</li>
+<li>O Controller estende <code>AbstractResourceQueryController</code> e
+herda o mapeamento <code>ITEM_SURFACE_SUMMARY_SUBPATH</code>;</li>
+<li>O tipo de retorno da operação (desembrulhando
+<code>ResponseEntity</code> e <code>RestApiResponse</code>) é exatamente
+o <code>ResponseDTO</code> canônico do Controller.</li>
+</ol>
+<p><code>@UiSurface(contextualReadPath = "...")</code> explícito fica
+reservado para projeções customizadas que retornam um DTO diferente do
+<code>ResponseDTO</code> canônico e expõem um endpoint <code>GET</code>
+próprio no mesmo Controller (validado em startup com
+<code>contextualSurfaceRead(...)</code>).</p>
+<h3 id="como-contextualsurfacesummaryprojector-seleciona-os-campos">Como
+<code>ContextualSurfaceSummaryProjector</code> seleciona os campos</h3>
+<p>O plano de projeção (<code>ProjectionPlan</code>, cacheado por
+<code>(controllerClass, dtoClass, fallbackIdField)</code>) seleciona e
+ordena as propriedades do DTO em cinco papéis
+(<code>FieldRole</code>):</p>
+<ol type="1">
+<li><code>IDENTITY_KEY</code>: <code>identity.keyField()</code> (ou
+<code>fallbackIdField</code> / <code>"id"</code>);</li>
+<li><code>IDENTITY_HEADER</code>: <code>titleField</code>,
+<code>displayLabelField</code>, <code>subtitleField</code>,
+<code>avatarField</code>;</li>
+<li><code>IDENTITY_METADATA</code>: campos listados em
+<code>identity.metadataFields()</code>;</li>
+<li><code>SUMMARY_ITEM</code>: campos com
+<code>@UISchema(quickViewVisible = true)</code> ordenados por
+<code>quickViewOrder</code>, <code>order</code> e ordem de declaração.
+Se <strong>nenhum</strong> campo tiver
+<code>quickViewVisible = true</code>, o projetor faz <em>fallback</em>
+para até <strong>8</strong> campos com
+<code>@UISchema(tableHidden = false)</code>;</li>
+<li><code>COMPANION_VALUE</code>: campos auxiliares referenciados por
+<code>@ResourceReference(valueField = ...)</code> e identificadores
+usados nas expressões de <code>@MicroVisualization</code> de qualquer
+campo já selecionado.</li>
+</ol>
+<p>Na execução de
+<code>plan.project(dto, principalAuthorities, sanitizer)</code>,
+propriedades <code>null</code> são omitidas,
+<code>@UISchema(visibleForAuthorities)</code> é aplicado
+<em>fail-closed</em> (se o usuário não possui nenhuma authority
+declarada, o campo é descartado) e o host pode centralizar mascaramento
+ou omissão LGPD sobrescrevendo
+<code>BaseResourceQueryService.sanitizeContextualSurfaceSummary(...)</code>.
+Quando o host ou a camada de autorização aplica mascaramento
+<em>row-level</em>, os metadados por campo são anexados via
+<code>ContextualSurfaceRead.withFieldAccess(...)</code> usando
+<code>FieldAccessProjection.masked(...)</code> (ou
+<code>.readOnly(...)</code> / <code>.hidden(...)</code>). Além disso,
+<code>assertContextualSurfaceReadScope(surfaceId)</code> executa em
+memória antes de abrir a transação JPA/JDBC, bloqueando chamadas fora de
+escopo ou cross-tenant antes de adquirir conexão do pool.</p>
+<h3
+id="governança-de-publicação-openapi-e-consistência-de-schema">Governança
+de publicação OpenAPI e consistência de schema</h3>
 <ul>
-<li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
-Authoring</a></li>
+<li>Quando a publicação OpenAPI do host é governada,
+<code>SurfaceCatalogService.readContextualSurface(...)</code> captura um
+<em>fence</em> (<code>admitContextualReadPublication()</code>) antes de
+ler o item e volta a validá-lo (<code>fence.verify()</code>) antes de
+responder. Autorização, projeção de campos e avaliação dos destinos
+rodam fora do lock dos documentos.</li>
+<li>Se a publicação local mudar entre a admissão e a verificação final,
+a leitura falha <em>fail-closed</em> com <strong>HTTP 503</strong> e
+código <code>GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE</code>.</li>
+<li>Cada verificação independente atesta o papel e o catálogo PostgreSQL
+e lê a publicação na mesma transação. O host pode fornecer um
+<code>DataSourceTransactionManager</code> para leituras independentes ao
+construir <code>BulkExecutionInfrastructure</code> (usando a mesma
+instância de <code>DataSource</code> operacional cuja sessão JDBC atende
+à atestação); chamadas dentro de escopos transacionais do host (ou hosts
+sem vínculo JDBC dedicado) usam o gerenciador operacional do host.</li>
+<li>A resposta inclui <code>Cache-Control: no-store</code> e o campo
+<code>schemaPublication</code>. No Angular, o
+<code>@praxisui/core</code> só reutiliza o schema em cache quando o
+cabeçalho <code>X-Praxis-Schema-Publication</code> de
+<code>/schemas/filtered</code> coincide com a revisão confirmada em
+<code>schemaPublication</code>. Ao clicar em <strong>Abrir
+detalhe</strong>, o runtime revalida novamente as permissões da
+superfície de destino.</li>
+</ul>
+<h3
+id="performance-da-gaveta-360-e-descoberta-sem-enrichresponses-duplicado">Performance
+da gaveta 360° e descoberta sem <code>enrichResponses</code>
+duplicado</h3>
+<ul>
+<li><strong><code>assertItemAccessible(id)</code> na descoberta de
+item:</strong> nos endpoints <code>GET /{id}/surfaces</code>,
+<code>GET /{id}/actions</code>, <code>GET /{id}/capabilities</code> e na
+consulta de recursos filhos relacionados,
+<code>AbstractResourceQueryController</code> delega a
+<code>service.assertItemAccessible(id)</code> quando o serviço estende
+<code>AbstractBaseQueryResourceService</code>. A implementação padrão
+carrega apenas a entidade via <code>findEntityById(id)</code> (validando
+<code>404</code> e <code>assertEntityAccessAllowed</code> para
+<code>403</code>) e semeia o <code>ResourceStateSnapshotScope</code>
+compartilhado <strong>sem</strong> executar
+<code>toResourceRepresentation</code> nem <code>enrichResponses</code>.
+<ul>
+<li><em>Atenção:</em> se o serviço do host sobrescrever
+<code>findById(ID)</code>,
+<code>AbstractBaseQueryResourceService.assertItemAccessible(id)</code>
+faz fallback seguro para <code>findById(id)</code> para não ignorar
+validações customizadas do host. Prefira estender
+<code>assertEntityAccessAllowed(E)</code> ou
+<code>enrichResponses(...)</code> em vez de sobrescrever
+<code>findById(ID)</code> sem necessidade.</li>
+</ul></li>
+<li><strong>Reuso de payload (<code>sameAsItemEndpoint</code>):</strong>
+no <code>ResourceRecordOpenService</code>, quando uma superfície
+<code>VIEW</code> / <code>READ_PROJECTION</code> aponta para o mesmo
+endpoint canônico <code>GET /{id}</code>, o payload já carregado é
+reutilizado sem segunda chamada HTTP.</li>
+<li><strong>Deduplicação in-flight no frontend:</strong>
+<code>ResourceDiscoveryService.getCapabilitiesByUrl</code> deduplica
+requisições concorrentes equivalentes
+(<code>shareReplay({ bufferSize: 1, refCount: true })</code> + limpeza
+em <code>finalize</code>), evitando rajadas de HTTP ao abrir tabelas e
+gavetas 360°.</li>
+</ul>
+<hr />
+<h2
+id="quando-usar-e-quando-não-usar-quick-view-360-e-leitura-contextual-compacta">7.
+Quando usar (e quando NÃO usar) Quick View 360° e leitura contextual
+compacta</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cenário</th>
+<th>Decisão recomendada</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Inspeção rápida de registro em tabela, lista, gráfico ou
+link cross-resource</strong></td>
+<td><strong>Usar</strong> Quick View com <code>@ResourceIdentity</code>
++ <code>4..8</code> campos <code>quickViewVisible = true</code></td>
+<td>Responde às 4 perguntas decisórias em &lt; 2s sem navegar para outra
+rota.</td>
+</tr>
+<tr>
+<td><strong>Projeção <code>VIEW</code>/<code>READ_PROJECTION</code>
+retornando o <code>ResponseDTO</code> canônico</strong></td>
+<td><strong>Usar</strong> a leitura contextual compacta automática
+(<code>/{id}/surfaces/{surfaceId}/summary</code>)</td>
+<td>Evita trafegar o DTO completo e garante projeção + LGPD
+<em>fail-closed</em> com <code>Cache-Control: no-store</code>.</td>
+</tr>
+<tr>
+<td><strong>Projeção reduzida com DTO próprio distinto do
+<code>ResponseDTO</code> principal</strong></td>
+<td><strong>Usar</strong>
+<code>@UiSurface(contextualReadPath = "...")</code> apontando para
+endpoint <code>GET</code> dedicado que delega a
+<code>contextualSurfaceRead(...)</code></td>
+<td>Mantém o mesmo <em>fence</em> de publicação,
+<code>Cache-Control: no-store</code> e catálogo de destinos.</td>
+</tr>
+<tr>
+<td><strong>Edição completa de formulário, anexos ou fluxos com
+múltiplas seções</strong></td>
+<td><strong>NÃO usar</strong> Quick View como substituto — abrir
+superfície <code>FORM</code> / <code>VIEW</code> em gaveta
+(<code>drawer</code>) ou <code>modal</code></td>
+<td>Quick View é ficha de leitura instantânea, não formulário de entrada
+de dados.</td>
+</tr>
+<tr>
+<td><strong>Ação de negócio mutável (aprovar, cancelar,
+estornar)</strong></td>
+<td><strong>NÃO colocar</strong> mutação na leitura contextual —
+publicar <code>@WorkflowAction</code> ou <code>@ResourceIntent</code>
+(<code>PARTIAL_FORM</code>)</td>
+<td>Leitura contextual é estritamente <code>GET</code> idempotente e sem
+efeitos colaterais.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="checklist-de-revisão-de-pr-e-fronteira-de-responsabilidades">8.
+Checklist de revisão de PR e fronteira de responsabilidades</h2>
+<h3 id="checklist-objetivo-para-revisão-de-pr">Checklist objetivo para
+revisão de PR</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" /><code>@ResourceIdentity</code> está
+declarado no <code>ResponseDTO</code> (sem divergência com o Controller)
+com <code>keyField</code>, <code>titleField</code>,
+<code>subtitleField</code> e <code>2..3</code>
+<code>metadataFields</code>?</label></li>
+<li><label><input type="checkbox" />Nenhum campo do cabeçalho
+(<code>keyField</code>, <code>titleField</code>,
+<code>subtitleField</code>, <code>avatarField</code>) se repete em
+<code>metadataFields</code> ou em
+<code>quickViewVisible = true</code>?</label></li>
+<li><label><input type="checkbox" />Existem <code>4..8</code> campos
+decisórios com <code>quickViewVisible = true</code> e
+<code>quickViewOrder</code> sequencial, sem campos protocolares, quase
+sempre nulos ou FKs numéricas brutas?</label></li>
+<li><label><input type="checkbox" />Todos os domínios fechados usam
+<code>@UiOption</code> ou <code>PraxisUiOptionEnum</code> (em
+<em>Sentence case</em> PT-BR, sem ponto final, ícones em
+<code>snake_case</code>, com <code>tone</code> nos status)?</label></li>
+<li><label><input type="checkbox" />Todos os contadores/inteiros
+declaram
+<code>numericFormat = NumericFormat.INTEGER</code>?</label></li>
+<li><label><input type="checkbox" /><code>titleField</code> declara
+auto-referência <code>@ResourceReference</code> e cada FK humana declara
+<code>@ResourceReference</code> com <code>valueField</code>,
+<code>surfaceId</code>, <code>previewSurfaceId</code> e
+<code>detailPresentation</code> (<code>drawer</code> ou
+<code>modal</code>)?</label></li>
+<li><label><input type="checkbox" />Dados pessoais/sensíveis expostos no
+Quick View possuem <code>@DomainGovernance</code>,
+<code>visibleForAuthorities</code> e sanitização em
+<code>sanitizeContextualSurfaceSummary(...)</code> quando
+aplicável?</label></li>
+<li><label><input type="checkbox" />Existe teste JUnit executando
+<code>SemanticMetadataReviewer.reviewResourceController(...)</code> e
+<code>PraxisExpressionStaticValidator</code> com <code>0</code>
+erros?</label></li>
+</ul>
+<h3
+id="o-que-o-starter-garante-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o starter garante automaticamente vs. o que depende de revisão
+humana</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Responsabilidade</th>
+<th>Starter (<code>praxis-metadata-starter</code> /
+<code>@praxisui/*</code>)</th>
+<th>Revisão humana (engenharia / produto)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Overlap de identidade, faixas de contagem e referências
+quebradas</strong></td>
+<td>Bloqueia em JUnit via <code>SemanticMetadataReviewer</code>
+(<code>ERROR</code>).</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Aplicação de <code>visibleForAuthorities</code> e remoção de
+<code>null</code> no summary</strong></td>
+<td>Garante <em>fail-closed</em> em
+<code>ContextualSurfaceSummaryProjector</code>.</td>
+<td>Definir quais authorities podem ver cada campo e qual máscara
+aplicar em <code>sanitizeContextualSurfaceSummary</code>.</td>
+</tr>
+<tr>
+<td><strong>Bloqueio de cópia e badge <code>LGPD</code> para campos
+mascarados</strong></td>
+<td>Garante automaticamente em <code>ResourceQuickViewService</code> +
+<code>PraxisQuickViewOverlayComponent</code>.</td>
+<td>Confirmar que nenhum dado sensível ficou sem
+<code>@DomainGovernance</code> / mascaramento.</td>
+</tr>
+<tr>
+<td><strong>Inclusão de <code>valueField</code> e variáveis de
+<code>@MicroVisualization</code></strong></td>
+<td>Inclui automaticamente como
+<code>FieldRole.COMPANION_VALUE</code>.</td>
+<td>Escolher microvisualizações que realmente agreguem sinal
+decisório.</td>
+</tr>
+<tr>
+<td><strong>Consistência de publicação OpenAPI (<code>503</code> se
+mudar durante a leitura)</strong></td>
+<td>Garante automaticamente via
+<code>admitContextualReadPublication()</code> e
+<code>fence.verify()</code>.</td>
+<td>Configurar <code>DataSourceTransactionManager</code> em
+<code>BulkExecutionInfrastructure</code> quando usar publicação
+governada.</td>
+</tr>
+<tr>
+<td><strong>Qualidade editorial (valor decisório, ausência de campos
+protocolares, <em>Sentence case</em> e ícones em todos os
+campos)</strong></td>
+<td>Valida formato técnico (<code>snake_case</code> em opções/filtros,
+<code>tone</code> em status).</td>
+<td><strong>Exige revisão humana:</strong> avaliar se os 2–3
+<code>metadataFields</code> e 4–8 itens de <code>quickViewVisible</code>
+respondem de fato às 4 perguntas do analista.</td>
+</tr>
+<tr>
+<td><strong>Evitar <code>enrichResponses</code> desnecessário na
+descoberta de item</strong></td>
+<td>Usa <code>assertItemAccessible(id)</code> automaticamente quando o
+serviço não sobrescreve <code>findById</code>.</td>
+<td><strong>Exige revisão humana:</strong> evitar sobrescrever
+<code>findById(ID)</code> sem necessidade; preferir
+<code>assertEntityAccessAllowed</code> e
+<code>enrichResponses</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">9. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição prática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Eyebrow</strong></td>
+<td>Linha superior compacta do cabeçalho do Quick View que agrupa ícone
+do contexto, nome da superfície/recurso, pílula da chave
+(<code>#id</code>) e badge de status.</td>
+</tr>
+<tr>
+<td><strong>Efeito “boneca russa”</strong></td>
+<td>Duplicação visual de metadados ou contêineres (ex.: repetir
+<code>metadataFields</code> como chips no cabeçalho e novamente como
+linhas no corpo do cartão).</td>
+</tr>
+<tr>
+<td><strong><code>ContextualSurfaceRead</code></strong></td>
+<td>Envelope enxuto retornado por
+<code>GET /{id}/surfaces/{surfaceId}/summary</code>, contendo
+<code>surfaceId</code>, <code>schemaPublication</code>,
+<code>data</code>, <code>destinations</code> e, opcionalmente,
+<code>_fieldAccess</code>.</td>
+</tr>
+<tr>
+<td><strong><code>FieldRole.COMPANION_VALUE</code></strong></td>
+<td>Papel interno do <code>ContextualSurfaceSummaryProjector</code>
+atribuído a campos auxiliares ocultos necessários para navegar
+(<code>@ResourceReference.valueField</code>) ou avaliar expressões de
+<code>@MicroVisualization</code>.</td>
+</tr>
+<tr>
+<td><strong>Fence de publicação OpenAPI</strong></td>
+<td>Verificação dupla (<code>admitContextualReadPublication()</code>
+antes da leitura e <code>fence.verify()</code> antes da resposta) que
+devolve <code>HTTP 503</code>
+(<code>GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE</code>) caso a
+publicação estrutural mude no meio da leitura contextual.</td>
+</tr>
+<tr>
+<td><strong><code>sameAsItemEndpoint</code></strong></td>
+<td>Otimização do <code>ResourceRecordOpenService</code> no Angular que
+reaproveita o payload já carregado de <code>GET /{id}</code> quando a
+superfície de detalhe aponta para o mesmo caminho.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
+<ul>
+<li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
+06 — Redação Semântica de Annotations para IA</a> — convenções de texto,
+<em>Sentence case</em> e <code>@UISchema</code> para humanos e
+LLMs;</li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de Metadados
+Semânticos</a> — <code>@UISchemaPreset</code>,
+<code>@MicroVisualization</code>, <code>@DomainGovernance</code> e
+<code>@DomainLineage</code>;</li>
+<li><a href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
+Sources</a> — <code>OptionSourceDescriptor</code>,
+<code>EntityLookupDescriptor.directoryBuilderFromDto(...)</code> e
+resolução de catálogos;</li>
+<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção de
+Disponibilidade Corporativa</a> — <code>@UiSurface</code>,
+<code>ResourceStateSnapshotScope</code> e regras contextuais de
+disponibilidade;</li>
+<li><a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção de
+Duplicate-Draft</a> — limpeza de chaves únicas com
+<code>@DraftCleared</code>;</li>
 <li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
-Semântico de Recursos</a></li>
+Semântico de Recursos</a> · <a href="../concepts/index.html">Hub de
+Conceitos Fundamentais</a>.</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos, HTTP e UI:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification 3.0
+(<code>x-ui.*</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>Cache-Control: no-store</code>, <code>403</code>,
+<code>503</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc8259">RFC 8259 —
+JSON</a></li>
+<li><strong>Privacidade e Acessibilidade:</strong> <a
+href="https://www.w3.org/TR/WCAG22/">W3C WCAG 2.2</a> (status com ícone
++ texto, confirmação acessível de cópia) · LGPD (Lei nº 13.709/2018 —
+minimização e <em>privacy by default</em>)</li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

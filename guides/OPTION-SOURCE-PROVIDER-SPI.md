@@ -24,7 +24,21 @@ O núcleo do Praxis não conhece SQL, datasource, package, function, *bind param
 
 ## 1. Arquitetura e pipeline de execução
 
-Um `OptionSourceProvider` é um mecanismo de **execução privada** por trás do contrato público de *option-sources* — ele nunca cria um endpoint paralelo nem altera o formato público de `x-ui.optionSource` ou `OptionDTO`.
+Seguindo o padrão **SPI (*Service Provider Interface*) / Arquitetura Hexagonal (*Ports & Adapters*)**, um `OptionSourceProvider` é um mecanismo de **execução privada** por trás do contrato público de *option-sources* ([OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3), [JSON Schema](https://json-schema.org/) e [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)) — ele nunca cria um endpoint paralelo nem altera o formato público de `x-ui.optionSource` ou `OptionDTO`, mantendo o isolamento de acesso no servidor ([OWASP API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) e [OWASP API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)).
+
+```mermaid
+flowchart LR
+    REQ["Controller / InProcessOptionSourceService"] --> EXEC["CompositeOptionSourceQueryExecutor"]
+    EXEC --> CTX["OptionSourceContextResolver (tenant, principal, row scope)"]
+    CTX --> NORM["OptionSourceExecutionRequest (normalização de search e strategy)"]
+    NORM --> VAL["OptionSourceRequestValidator (fail-closed)"]
+    VAL -->|"Payload/policy inválido"| E422["422 Unprocessable Entity (provider não é chamado)"]
+    VAL -->|"Capability desabilitada"| E501["501 Not Implemented"]
+    VAL -->|"Válido"| REG["DefaultOptionSourceProviderRegistry (Ordered / @Order)"]
+    REG -->|"suportado"| PROV["OptionSourceProvider do Host ou JpaOptionSourceProvider"]
+    REG -->|"PROVIDER_REQUIRED sem match"| E501
+    PROV --> OUT["Page ou List de OptionDTO (normalizado e ordenado)"]
+```
 
 Na auto-configuração padrão (`OpenApiUiSchemaAutoConfiguration`), toda requisição passa pelo seguinte pipeline determinístico:
 
@@ -345,5 +359,10 @@ Se a fonte não possuir versão estável própria, retorne `Optional.empty()`. I
 
 - [Options (id/label) e option-sources](OPTIONS-ENDPOINT.md)
 - [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md)
-- [Autoria de metadados semânticos](SEMANTIC-METADATA-AUTHORING.md)
+- [Autoria de metadados semânticos](SEMANTIC-METADATA-AUTHORING.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
 - [RFC `x-ui.optionSource`](../spec/x-ui-option-source-rfc.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, URI e HTTP:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 3986 — URI Path Segments](https://datatracker.ietf.org/doc/html/rfc3986) · [RFC 9110 — HTTP Semantics (`422`, `501`)](https://datatracker.ietf.org/doc/html/rfc9110)
+- **Segurança e Arquitetura:** [OWASP API Security Top 10 — API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) · [OWASP API3:2023 (BOPLA)](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/) · [DTO — PoEAA](https://martinfowler.com/eaaCatalog/dataTransferObject.html)

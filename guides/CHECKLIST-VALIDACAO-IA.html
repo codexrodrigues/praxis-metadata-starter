@@ -167,17 +167,17 @@
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   </style>
-  <meta name="description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...">
+  <meta name="description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02)...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Checklist de Validação — Código Gerado por IA">
-  <meta property="og:description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...">
+  <meta property="og:description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02)...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Checklist de Validação — Código Gerado por IA">
-  <meta name="twitter:description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Checklist de Validação — Código Gerado por IA", "description": "Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02) ou um...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:description" content="Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02)...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Checklist de Validação — Código Gerado por IA", "description": "Use este checklist após um agente de IA (ou desenvolvedor) gerar uma aplicação nova (Guia 01), um recurso metadata-driven no baseline atual (Guia 02)...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/CHECKLIST-VALIDACAO-IA.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -292,9 +292,26 @@ Validação — Código Gerado por IA</h1>
 <p>Use este checklist após um agente de IA (ou desenvolvedor) gerar uma
 aplicação nova (<a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia
 01</a>), um recurso metadata-driven no baseline atual (<a
-href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a>) ou um host
-Angular (<a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia
-03</a>).</p>
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02</a>), evoluir o
+contrato semântico (<a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05</a>) ou
+integrar um host Angular (<a
+href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03</a>).</p>
+<p><strong>Por que compilar e passar <code>mvn test</code> não
+basta?</strong> Em arquiteturas <em>metadata-driven</em> baseadas em
+<strong><a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI
+3.0</a></strong> e <strong><a href="https://json-schema.org/">JSON
+Schema</a></strong>, um recurso pode compilar perfeitamente e ainda
+assim degradar a UI, o Cockpit ou agentes de IA por omissões silenciosas
+em <code>x-ui</code>, ausência de <code>If-Match</code>, ordenação não
+<em>fail-closed</em> ou governança enfraquecida (veja <a
+href="../concepts/semantic-contract-verification.html">Verificação de
+Contrato Semântico</a>). Este checklist fecha a validação ponta a ponta
+em quatro estágios:</p>
+<pre class="mermaid"><code>flowchart LR
+    E1[&quot;Estágio 1: Build e Boot (Seções 1–2)&quot;] --&gt; E2[&quot;Estágio 2: Discovery, Options, Filtros e Stats (Seções 3–6)&quot;]
+    E2 --&gt; E3[&quot;Estágio 3: Schemas x-ui, Gates JUnit, Concorrência e Export (Seções 7–9, 11)&quot;]
+    E3 --&gt; E4[&quot;Estágio 4: Runtime Angular @praxisui/* (Seção 10)&quot;]</code></pre>
 <h2 id="como-usar-este-checklist">Como usar este checklist</h2>
 <table>
 <colgroup>
@@ -496,9 +513,16 @@ type="checkbox" /><code>GET /schemas/filtered?path=...</code> (ou
 <code>?resourcePath=...</code>) responde com <code>x-ui</code> completo
 para request e response.</label></li>
 <li><label><input type="checkbox" />Headers <code>ETag</code>,
-<code>X-Schema-Hash</code> e <code>X-Praxis-Schema-Publication</code>
-estão presentes (<code>If-None-Match</code> retorna
-<code>304 Not Modified</code> quando o schema não mudou).</label></li>
+<code>X-Schema-Hash</code>, <code>X-Praxis-Schema-Publication</code>,
+<code>Access-Control-Expose-Headers: ETag,X-Schema-Hash,X-Praxis-Schema-Publication</code>
+e <code>Cache-Control: max-age=0, must-revalidate</code>
+(<code>public</code> ou <code>private</code> com <code>Vary</code>
+quando houver enrichers dinâmicos por tenant/principal/data — <a
+href="https://datatracker.ietf.org/doc/html/rfc9111">RFC 9111</a>) estão
+presentes (<code>If-None-Match</code> retorna
+<code>304 Not Modified</code> conforme <a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-15.4.5">RFC
+9110 §15.4.5</a>).</label></li>
 <li><label><input type="checkbox" /><code>x-ui.resource.idField</code>
 está resolvido corretamente (<code>@ResourceIdentity</code> no
 <code>ResponseDTO</code> — e idêntico no <code>@ApiResource</code>
@@ -535,9 +559,18 @@ contrato explícito de autoridade (<code>authority</code>,
 <code>scope</code>, omitindo <code>resourceKey</code> redundante em
 controllers <code>@ApiResource</code> e no seu <code>&lt;R&gt;</code>
 <code>ResponseDTO</code>), validado por
-<code>SemanticMetadataReviewer.reviewResourceFacts(...)</code>, e
-<code>@DeterminationOutput("campo")</code> é usado quando
-<code>response</code> e <code>field</code> coincidem.</label></li>
+<code>SemanticMetadataReviewer.reviewResourceFacts(...)</code>.</label></li>
+<li><label><input type="checkbox" />Quando houver determinações reativas
+(<a href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08</a>):
+<code>x-ui.reactiveDeterminations</code> é publicado em
+<code>/schemas/filtered?...&amp;schemaType=request</code> com JSON
+Pointers (<a href="https://datatracker.ietf.org/doc/html/rfc6901">RFC
+6901</a>) válidos, <code>@DeterminationOutput("campo")</code> é usado
+quando <code>response</code> e <code>field</code> coincidem, o serviço
+avaliador executa com
+<code>@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)</code>,
+e outputs persistidos <code>@NotNull</code> <strong>não</strong>
+combinam <code>@UISchema(readOnly = true)</code>.</label></li>
 <li><label><input type="checkbox" />Os gates JUnit do host passam sem
 violações: <code>SemanticMetadataReviewer</code> (<code>review</code>,
 <code>reviewResourceController</code>, <code>reviewSortContract</code>,
@@ -566,12 +599,22 @@ recebe <code>entity</code> (com <code>@MappingTarget</code> no
 MapStruct) no 1º parâmetro e <code>dto</code> no 2º, sem nunca
 sobrescrever <code>id</code> nem chaves técnicas da rota.</label></li>
 <li><label><input type="checkbox" />Recursos com <code>@Version</code>
-implementam <code>VersionedCreateUpdateResourceService</code> +
+(<a href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence</a>) implementam
+<code>VersionedCreateUpdateResourceService</code> +
 <code>getEntityResourceVersion(entity)</code>, herdando
 <code>update(id, dto, precondition)</code> de
 <code>AbstractBaseResourceService</code> (em vez de reescrever
-manualmente) e exigindo <code>If-Match</code> no
-<code>PUT /{id}</code>.</label></li>
+manualmente): <code>PUT /{id}</code> sem <code>If-Match</code> retorna
+<code>428 Precondition Required</code> (<a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+§3</a>), <code>If-Match</code> obsoleto retorna
+<code>412 Precondition Failed</code> (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.13">RFC
+9110 §15.5.13</a>) e <code>200 OK</code> devolve novo <code>ETag</code>
+forte com <code>Cache-Control: no-transform</code> (<a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 §5.2.2.6</a>).</label></li>
 </ul>
 <h2 id="infraestrutura-e-organização">9. Infraestrutura e
 organização</h2>
@@ -623,13 +666,26 @@ recurso.</label></li>
 <li><label><input type="checkbox" /><code>POST /{resource}/export</code>
 respeita filtros, seleção, página atual e allowlist de campos
 exportáveis.</label></li>
-<li><label><input type="checkbox" />O limite efetivo do servidor é
-aplicado mesmo quando o cliente solicita <code>maxRows</code>
-maior.</label></li>
-<li><label><input type="checkbox" />Resultado truncado publica os
-headers <code>X-Export-Truncated</code>, <code>X-Export-Max-Rows</code>,
-<code>X-Export-Candidate-Row-Count</code> e
-<code>X-Export-Warnings</code>.</label></li>
+<li><label><input type="checkbox" />Solicitar <code>maxRows</code> menor
+que <code>1</code> ou acima do teto <code>maxExportRows(format)</code>
+do servidor é rejeitado <em>fail-closed</em> com
+<code>400 Bad Request</code> (sem <em>clamping</em> silencioso); quando
+<code>maxRows</code> é omitido ou válido e há mais linhas candidatas do
+que o limite efetivo (em <code>CURRENT_PAGE</code>, apenas quando
+<code>pagination.pageSize &gt; windowSize</code>), o resultado é
+truncado com segurança.</label></li>
+<li><label><input type="checkbox" />Em respostas <code>200 OK</code>
+inline truncadas do fluxo padrão com os 3 engines nativos, o controller
+publica <code>X-Export-Row-Count</code>,
+<code>X-Export-Truncated</code>, <code>X-Export-Max-Rows</code> e
+<code>X-Export-Warnings</code> (em engines customizados ou overrides,
+<code>X-Export-Row-Count</code>, <code>X-Export-Truncated</code> e
+<code>X-Export-Max-Rows</code> dependem de <code>rowCount</code> e
+<code>metadata</code> retornados no resultado;
+<code>X-Export-Candidate-Row-Count</code> é publicado apenas quando
+<code>candidateRows</code> está em <code>metadata</code>); em respostas
+JSON (<code>200 OK</code> link pronto ou <code>202 Accepted</code>
+<em>deferred</em>), esses dados vão no corpo JSON.</label></li>
 <li><label><input type="checkbox" />Solicitar qualquer campo não
 suportado/não exportável retorna <code>400 Bad Request</code>
 (<em>fail-closed</em>).</label></li>
@@ -637,6 +693,8 @@ suportado/não exportável retorna <code>400 Bad Request</code>
 valores contra <em>formula injection</em>.</label></li>
 </ul>
 <h2 id="referências-públicas">Referências públicas</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li>Guias principais: <a
 href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
@@ -645,24 +703,66 @@ href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Aplicação
 Nova</a>, <a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 —
 Recurso Metadata-Driven</a>, <a
 href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Frontend
-Angular</a>, <a
+Angular</a>, <a href="GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html">Guia 03 —
+Adoção do Consumidor Piloto</a>, <a
 href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
-04 — Resource, Surface, Action e Capability</a> e <a
+04 — Resource, Surface, Action e Capability</a>, <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do CRUD ao
+Contrato Semântico</a>, <a
 href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia 06 —
-Redação Semântica de Annotations para IA</a>.</li>
+Redação Semântica de Annotations para IA</a>, <a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita de Endpoints Herdados</a> e <a
+href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08 —
+Determinações Reativas e Fórmulas</a>.</li>
 <li>Conceitos fundamentais: <a href="../concepts/index.html">Hub de
-Conceitos Fundamentais</a>.</li>
-<li>Options e fontes derivadas: <a href="OPTIONS-ENDPOINT.html">Options
-e Option-Sources</a>.</li>
-<li>Views / somente leitura: <a href="READ-ONLY-VIEWS.html">Recursos
-Somente Leitura</a>.</li>
-<li>Exportação de coleções: <a href="COLLECTION-EXPORT.html">Exportação
-de Coleções</a>.</li>
+Conceitos Fundamentais</a> · <a
+href="../concepts/semantic-contract-verification.html">Verificação de
+Contrato Semântico</a> · <a
+href="../concepts/self-describing-apis.html">Self-describing
+APIs</a>.</li>
+<li>Guias técnicos relacionados: <a href="OPTIONS-ENDPOINT.html">Options
+e Option-Sources</a> · <a href="READ-ONLY-VIEWS.html">Recursos Somente
+Leitura</a> · <a href="COLLECTION-EXPORT.html">Exportação de
+Coleções</a>.</li>
 <li>Repositório Git do runtime Angular:
 https://github.com/codexrodrigues/praxis-ui-angular</li>
 <li>Pacotes npm relevantes: <code>@praxisui/core</code>,
 <code>@praxisui/table</code>, <code>@praxisui/dynamic-form</code>,
 <code>@praxisui/crud</code>, <code>@praxisui/list</code>.</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-verificados-neste-checklist">Padrões
+Abertos e Referências de Mercado Verificados neste Checklist</h3>
+<ul>
+<li><strong>Contratos, Schemas e Endereçamento:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6901">RFC 6901 — JSON
+Pointer</a></li>
+<li><strong>HTTP, Caching, Concorrência e PATCH:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>, <code>If-Match</code>,
+<code>If-None-Match</code>, <code>304</code>, <code>412</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 — HTTP Caching (<code>Cache-Control: no-transform</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 — HTTP
+<code>PATCH</code></a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code> HTTP Header</a></li>
+<li><strong>Java, Arquitetura e Segurança:</strong> <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence (<code>@Version</code>)</a> · <a
+href="https://jakarta.ee/specifications/bean-validation/">Jakarta Bean
+Validation</a> · <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a> · <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO —
+PoEAA</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

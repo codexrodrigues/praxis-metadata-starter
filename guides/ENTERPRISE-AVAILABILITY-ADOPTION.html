@@ -492,11 +492,25 @@ simulação.</li>
 id="o-que-muda-com-o-trilho-de-disponibilidade-do-praxis-metadata-starter">O
 que muda com o trilho de disponibilidade do
 <code>praxis-metadata-starter</code></h3>
-<p>O starter concentra a decisão contextual no servidor e a projeta de
-maneira uniforme em <strong><code>/capabilities</code></strong>,
+<p>O starter concentra a decisão contextual no servidor — materializando
+<strong>HATEOAS</strong> (Nível 3 do <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a>) sobre <strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a></strong> e
+<strong><a href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong> — e a projeta de maneira uniforme em
+<strong><code>/capabilities</code></strong>,
 <strong><code>/actions</code></strong>,
 <strong><code>/surfaces</code></strong> e
-<strong><code>_links</code></strong>:</p>
+<strong><code>_links</code></strong> (quando
+<code>praxis.hateoas.enabled=true</code>, padrão;
+<code>rel</code>+<code>href</code> complementados por OpenAPI e
+<code>/capabilities</code>), sempre apoiada pelo <em>enforcement</em>
+real contra <em>BOLA</em> (<a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API1:2023</a>) e <em>BFLA</em> (<a
+href="https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/">OWASP
+API5:2023</a>):</p>
 <ul>
 <li><strong>Sem boilerplate no caso comum:</strong> basta anotar
 <code>@ResourceState</code> ou sobrescrever
@@ -511,26 +525,18 @@ requisição de avaliação contextual.</li>
 e <code>blockedByRule</code> sem expor mecanismos privados.</li>
 <li><strong>Segurança HTTP compatível com Spring Security 6.5:</strong>
 <code>PraxisMetadataRequestMatchers</code> separa exatamente
-<code>POST</code> somente leitura de rotas mutantes e jobs
-assíncronos.</li>
+<code>POST</code> somente leitura de rotas mutantes e jobs assíncronos,
+preservando proteção <strong>CSRF</strong> (<a
+href="https://owasp.org/www-community/attacks/csrf">OWASP CSRF</a>) nas
+mutações.</li>
 </ul>
 <h3 id="de-onde-a-decisão-sai-e-para-onde-vai">De onde a decisão sai e
 para onde vai</h3>
-<pre class="text"><code>Entidade / Contexto autenticado / IAM / Regras externas
-   │
-   ▼
-ResourceStateSnapshotScope (1 leitura readOnly por requisição — evita N+1)
-   │
-   ├── toResourceStateSnapshot(E entity) → DefaultResourceAvailabilityService
-   ├── ResourceOperationAvailabilityProvider (operações canônicas: create, filter, delete, stats*, export)
-   └── ActionAvailabilityRule / SurfaceAvailabilityRule (regras transversais de @WorkflowAction / @UiSurface)
-   │
-   ▼
-GET /{resource}/capabilities · GET /{resource}/{id}/capabilities · /{id}/actions · /{id}/surfaces · _links
-   │
-   ▼
-Runtime Angular (@praxisui/crud), Cockpit e Assistentes de IA
-   (sempre apoiados por enforcement executável no SecurityFilterChain e na camada de serviço)</code></pre>
+<pre class="mermaid"><code>flowchart TB
+    IN[&quot;Entidade + Contexto autenticado\n(principal, tenant, ambiente, authorities)\n+ IAM + Regras externas&quot;] --&gt; SCOPE[&quot;ResourceStateSnapshotScope\n(1 leitura readOnly por requisição — evita N+1)&quot;]
+    SCOPE --&gt; EVAL[&quot;Avaliação Contextual no Servidor\n• toResourceStateSnapshot →\n  DefaultResourceAvailabilityService\n• ResourceOperationAvailabilityProvider\n  (create, filter, delete, stats*, export)\n• ActionAvailabilityRule / SurfaceAvailabilityRule\n  (@WorkflowAction / @UiSurface)&quot;]
+    EVAL --&gt; PUB[&quot;Contratos Publicados\n/capabilities · /{id}/capabilities\n/{id}/actions · /{id}/surfaces\n_links (quando HATEOAS ativo)&quot;]
+    PUB --&gt; CONS[&quot;@praxisui/crud, Cockpit e Assistentes de IA\n(sempre apoiados por enforcement executável\nno SecurityFilterChain e na camada de serviço)&quot;]</code></pre>
 <p>Por isso a regra central deste guia é:</p>
 <blockquote>
 <p><strong>Disponibilidade é publicada pelo servidor em um único
@@ -1397,6 +1403,8 @@ obrigatório não puder ser resolvido</td>
 </table>
 <hr />
 <h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><a
 href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
@@ -1414,7 +1422,26 @@ Operações em Lote</a></li>
 <li><a href="DUPLICATE-DRAFT-ADOPTION.html">Duplicação Assistida
 (<code>duplicate-draft</code>)</a></li>
 <li><a href="../concepts/semantic-resource-model.html">Conceito: Modelo
-Semântico de Recursos</a></li>
+Semântico de Recursos</a> · <a href="../concepts/index.html">Hub de
+Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Hipermídia, Contratos e HTTP:</strong> <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a> · <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110 — HTTP Semantics (<code>401</code>, <code>403</code>)</a></li>
+<li><strong>Segurança de APIs:</strong> <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API1:2023 — Broken Object Level Authorization (BOLA)</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/">OWASP
+API5:2023 — Broken Function Level Authorization (BFLA)</a> · <a
+href="https://owasp.org/www-community/attacks/csrf">OWASP — Cross-Site
+Request Forgery (CSRF)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -2,7 +2,10 @@
 
 > **Autoria de caminhos:** centralize todas as rotas reutilizadas em uma classe `final ApiPaths` do host e referencie apenas constantes de compilação em controllers, DTOs, `FilterDTO`s, comandos e registro de fontes de opções — nunca espalhe literais de URL. Consulte [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md).
 
-> **Blueprint Completo (20 Pilares em 3 Fases):** antes de gerar recursos corporativos de negócio, consulte obrigatoriamente o [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (também embarcado no `.jar` do starter em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`). Todo recurso corporativo deve contemplar os **20 Pilares** em **Fase 1** (100% das colunas da entidade nos DTOs, `@UISchema` editorial com labels ≤ 36 caracteres, `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` rico, Quick View 360° com `@ResourceReference`, `EntityLookupDescriptor` completo e `FilterDTO` exaustivo com omnibox e `@QuickFilter`), **Fase 2** (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction` com `If-Match`/`Idempotency-Key`, duplicação assistida não persistente, bulking governado nos 3 modos com `@BulkEditable`/`@BulkResourceOperation`/`@BulkOperation`, `@ResourceFact`, `@UiAnalytics` + `StatsFieldRegistry` e exportação de coleção via `CollectionExportExecutor`/`POST /export`) e **Fase 3** (invariantes transacionais `409`/`422`, `@ReactiveDetermination`, `praxis-rules-engine`, `/praxis/cockpit`, orçamento N+1 e Gate JUnit Nativo com `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `ResourceSortRegistry` e `OptionSourcePublicationInventory`).
+> **Blueprint Completo (20 Pilares em 3 Fases):** antes de gerar recursos corporativos de negócio, consulte obrigatoriamente o [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) (também embarcado no `.jar` do starter em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`) e o [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md). Todo recurso corporativo deve evoluir em **3 fases verticais completas**:
+> - **Fase 1 (Fundação e UX rica):** 100% das colunas de negócio nos DTOs, `@UISchema` editorial (`label` ≤ 36 caracteres), `@MicroVisualization`, `@DomainGovernance`/`fieldAccess`, `@ResourceIdentity` rico, Quick View 360° (`@ResourceReference`), `EntityLookupDescriptor` completo e `FilterDTO` exaustivo (`omnibox` + `@QuickFilter`).
+> - **Fase 2 (Fluxos, Lote, Fatos e Analytics):** `@UiSurface`, `@ResourceIntent`, `@WorkflowAction` com `If-Match`/`Idempotency-Key`, duplicação assistida (`duplicate-draft`), bulking governado nos 3 modos (`@BulkEditable`/`@BulkResourceOperations`/`@BulkOperation`), `@ResourceFact`, `@UiAnalytics` + `StatsFieldRegistry` e exportação (`POST /export`).
+> - **Fase 3 (Regras, Reatividade e Prova Estática):** invariantes transacionais `409`/`422`, `@ReactiveDetermination`, `praxis-rules-engine`, `/praxis/cockpit`, orçamento N+1 e Gate JUnit Nativo (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `ResourceSortRegistry` e `OptionSourcePublicationInventory`).
 
 Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre o baseline atual do `praxis-metadata-starter`, pronta para ser operada por interfaces tradicionais, UIs generativas, agentes de IA e integrações externas a partir de um único contrato semântico declarativo.
 
@@ -24,7 +27,26 @@ Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre
 
 ## Objetivo
 
-Na **Praxis Platform**, recursos, regras, ações, dados e políticas são descritos **uma única vez** no backend para que clientes Angular (`@praxisui/*`), UIs generativas e agentes de IA consumam a aplicação diretamente, dentro de limites determinísticos e *fail-closed* — sem construir uma camada paralela de IA fora do contrato real da API.
+Na **Praxis Platform**, recursos, regras, ações, dados e políticas são descritos **uma única vez** no backend sobre padrões abertos ([OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3) e [JSON Schema](https://json-schema.org/)) para que clientes Angular (`@praxisui/*`), UIs generativas e agentes de IA consumam a aplicação diretamente, dentro de limites determinísticos e ***fail-closed*** (ou seja: na dúvida, ausência de dado ou falha de política, o sistema bloqueia de forma segura em vez de liberar silenciosamente) — sem construir uma camada paralela de IA fora do contrato real da API.
+
+| Dimensão | Aplicação Spring Boot tradicional | Aplicação nova com `praxis-metadata-starter` |
+| --- | --- | --- |
+| **Fonte da verdade** | Backend expõe JSON básico; frontend reescreve labels, máscaras, validações e filtros | Backend publica **OpenAPI + `x-ui` + catálogos** como fonte única da verdade |
+| **Descoberta de UI e ações** | Telas e permissões ficam chumbadas (*hardcoded*) no cliente | `/schemas/filtered`, `/schemas/surfaces`, `/schemas/actions` e `/capabilities` guiam o runtime |
+| **Tratamento de erros e escrita** | Cada controller cria exceções e envelopes diferentes | `GlobalExceptionHandler` padroniza `400/403/404/409/412/422/428/500` em `RestApiResponse` |
+| **Prontidão para IA e Agentes** | IA precisa ler código-fonte ou adivinhar payloads | Agentes e `/praxis/cockpit` leem contratos autodescritivos desde o 1º recurso |
+
+```mermaid
+flowchart LR
+    A["pom.xml + application.yml"] --> B["AutoConfiguration.imports (Spring Boot)"]
+    B --> C["ApiPaths + Entidade + 4 DTOs + Mapper + Service + Controller"]
+    C --> D["OpenAPI 3.0 + x-ui + /schemas/* + /capabilities + /praxis/cockpit"]
+    D --> E["Frontend Angular (@praxisui/*)"]
+    D --> F["Agentes de IA e LLMs (MCP / A2UI)"]
+    D --> G["Integrações HTTP Corporativas"]
+```
+
+Para entender a filosofia arquitetural de ponta a ponta antes ou depois do bootstrap, consulte [Metadata-driven e Backend-agnostic](../concepts/metadata-driven-backend-agnostic.md) e [Self-describing APIs](../concepts/self-describing-apis.md).
 
 Toda aplicação nova nasce sobre a hierarquia canônica *resource-oriented*:
 
@@ -126,7 +148,7 @@ O `praxis-metadata-starter` já traz transitivamente o `springdoc-openapi-starte
 
     <properties>
         <java.version>21</java.version>
-        <praxis.core.version>8.0.0-rc.231</praxis.core.version>
+        <praxis.core.version>8.0.0-rc.233</praxis.core.version>
     </properties>
 
     <dependencies>
@@ -189,6 +211,11 @@ O `praxis-metadata-starter` já traz transitivamente o `springdoc-openapi-starte
 </project>
 ```
 
+> **Por que cada detalhe deste `pom.xml` importa?**
+> - **`<parameters>true</parameters>` (`javac -parameters` / [JEP 118](https://openjdk.org/jeps/118)):** obrigatório no Spring Framework 6 / Spring Boot 3.2+; sem essa flag, o bytecode descarta os nomes dos parâmetros de método e quebra a resolução automática de `@PathVariable` e `@RequestParam` sem nomes explícitos repetidos.
+> - **`<goal>build-info</goal>` no `spring-boot-maven-plugin`:** gera `META-INF/build-info.properties` durante o build, permitindo que o Spring Boot Actuator (`/actuator/info`) e ferramentas de diagnóstico exibam versão e timestamp exatos do artefato em execução.
+> - **`spring-boot-starter-validation` ([Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/)) e `spring-boot-starter-actuator`:** ativam validação declarativa de DTOs (`@Valid`) e endpoints padrão de saúde/observabilidade desde o primeiro deploy.
+>
 > **Dependências opcionais comuns em hosts reais:**
 > - **Segurança HTTP:** adicione `spring-boot-starter-security` quando o host expuser autenticação/autorização real (e configure o `SecurityFilterChain` conforme o perfil de acesso do projeto).
 > - **MapStruct e Lombok:** os exemplos deste guia usam getters/setters explícitos e mapper manual para compilar sem processadores extras. Se o seu host adotar MapStruct + Lombok, alinhe as versões com o starter (ou configure `<annotationProcessorPaths>` com `lombok`, `lombok-mapstruct-binding` e `mapstruct-processor`, nessa ordem, e exclua `lombok` no `spring-boot-maven-plugin`).
@@ -247,13 +274,16 @@ praxis:
       secret: ${PRAXIS_RESOURCE_VERSION_ETAG_SECRET:praxis-dev-etag-secret-change-in-production-32bytes}
 ```
 
-Pontos críticos desta configuração:
+Pontos críticos desta configuração (e o padrão de mercado por trás de cada chave):
 
-- **`springdoc.api-docs.version: OPENAPI_3_0` e `springdoc.api-docs.groups.enabled: true`:** obrigatórios no baseline atual. O Springdoc 2.8.x mudou o padrão para OpenAPI 3.1, enquanto a projeção `x-ui` e `/schemas/filtered` são homologados sobre **OpenAPI 3.0** com grupos dinâmicos habilitados.
-- **`server.forward-headers-strategy: framework`:** evita que links HATEOAS e referências de schema vazem `http://localhost` ou portas internas quando a aplicação roda atrás de reverse proxy ou ingress.
+- **`springdoc.api-docs.version: OPENAPI_3_0`, `groups.enabled: true` e `writer-with-order-by-keys: true`:** obrigatórios no baseline atual sobre [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3). O Springdoc 2.8.x mudou o padrão para OpenAPI 3.1, enquanto a projeção `x-ui` e `/schemas/filtered` são homologados sobre **OpenAPI 3.0** com grupos dinâmicos habilitados; ordenar chaves garante JSON determinístico para diffs limpos e estabilidade de `X-Schema-Hash`/`ETag`.
+- **`server.forward-headers-strategy: framework`:** implementa leitura dos cabeçalhos `X-Forwarded-*` e do padrão **[RFC 7239 (`Forwarded`)](https://datatracker.ietf.org/doc/html/rfc7239)** atrás de proxies reversos (Nginx, Ingress Kubernetes, Render), evitando que links HATEOAS e URLs de schema vazem `http://localhost` ou portas internas.
+- **`spring.jpa.open-in-view: false`:** desliga o anti-padrão **Open Session in View (OSIV)** (que mantém a sessão Hibernate e a conexão JDBC presas até o fim da serialização HTTP), evitando esgotamento do pool de conexões sob carga e expondo consultas N+1 silenciosas ainda no desenvolvimento.
+- **`spring.jpa.hibernate.ddl-auto: validate`:** padrão seguro de produção; o Hibernate apenas verifica se o schema do banco bate com as entidades JPA sem alterar tabelas silenciosamente (delegando evolução controlada para migrações SQL versionadas, como Flyway ou Liquibase).
+- **`hibernate.jdbc.time_zone: UTC`:** padroniza a persistência de timestamps em **UTC** ([RFC 3339](https://datatracker.ietf.org/doc/html/rfc3339)), eliminando bugs de horário de verão e divergências entre servidores em fusos distintos.
 - **Sem `hibernate.dialect` explícito:** no Hibernate 6 (Spring Boot 3.5), o dialeto PostgreSQL é detectado automaticamente; declarar `org.hibernate.dialect.PostgreSQLDialect` gera avisos de depreciação (`HHH90000025`).
 - **`praxis.stats.enabled: true`:** o padrão do starter é `false`; sem essa propriedade, os endpoints `/stats/*` permanecem inativos mesmo quando `StatsFieldRegistry` está configurado no service.
-- **`praxis.resource-version.etag.secret`:** ativa o `ResourceVersionEtagService` para emissão e validação de `ETag`/`If-Match` em recursos versionados. Em produção, injete um segredo forte via variável de ambiente.
+- **`praxis.resource-version.etag.secret`:** ativa o `ResourceVersionEtagService` para **concorrência otimista** (prevenção de atualizações perdidas / *Lost Updates* via `ETag` assinado com `HmacSHA256` e precondição `If-Match` conforme **[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)**, **[RFC 9111 §5.2.2.6](https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6)** e **[RFC 6585 §3](https://datatracker.ietf.org/doc/html/rfc6585#section-3)** — veja o fluxo completo no [Guia 02 — Item 8](GUIA-02-AI-BACKEND-CRUD-METADATA.md#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice)). Em produção, injete um segredo forte via variável de ambiente.
 
 ### 3. Classe Principal (`HrApplication.java`)
 
@@ -273,7 +303,7 @@ public class HrApplication {
 ```
 
 > **Por que NÃO adicionar `"org.praxisplatform.uischema"` em `scanBasePackages`?**
-> O `praxis-metadata-starter` registra suas auto-configurações oficialmente via `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, respeitando a ordem entre `PraxisMetadataAutoConfiguration`, `SpringDocConfiguration` e as condições `@ConditionalOnProperty` / `@ConditionalOnMissingBean`. Incluir `"org.praxisplatform.uischema"` no `@SpringBootApplication` do host varre estereótipos internos de pacotes propositalmente excluídos (como `OrderedOpenApiJsonResponse` e controladores administrativos condicionais), podendo burlar `@ConditionalOnProperty` e alterar a ordem de registro de beans no Spring Boot 3.5.
+> O `praxis-metadata-starter` registra suas auto-configurações pelo mecanismo oficial de [Spring Boot Auto-Configuration](https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html) (`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`), respeitando a ordem entre `PraxisMetadataAutoConfiguration`, `SpringDocConfiguration` e as condições `@ConditionalOnProperty` / `@ConditionalOnMissingBean`. Incluir `"org.praxisplatform.uischema"` no `@SpringBootApplication` do host varre estereótipos internos de pacotes propositalmente excluídos (como `OrderedOpenApiJsonResponse` e controladores administrativos condicionais), podendo burlar `@ConditionalOnProperty` e alterar a ordem de registro de beans no Spring Boot 3.5.
 
 **O que o starter liga automaticamente ao subir a aplicação** (sem você escrever nenhum controller ou configuração de infraestrutura):
 
@@ -314,7 +344,18 @@ src/main/java/{base-package}/
 
 ### Ordem segura para a LLM gerar os arquivos
 
-Quando a IA começa pelo controller, tende a inventar nomes de métodos e tipos incompatíveis com o restante das camadas. A ordem mais confiável é:
+Quando a IA começa pelo controller, tende a inventar nomes de métodos e tipos incompatíveis com o restante das camadas. Seguir o grafo natural de dependências abaixo (*Layered Architecture*) evita erros de compilação:
+
+```mermaid
+flowchart LR
+    A["1. ApiPaths"] --> B["2. Entidade JPA"]
+    B --> C["3. Repository"]
+    B --> D["4. DTOs (Response/Create/Update/Filter)"]
+    D --> E["5. ResourceMapper"]
+    E --> F["6. Service"]
+    F --> G["7. Controller"]
+    G --> H["8. @UiSurface / @ResourceIntent / @WorkflowAction"]
+```
 
 1. `ApiPaths.java`
 2. Entidade JPA (com `@GeneratedValue`, `@Column`, `@OptionLabel` e `@DefaultSortColumn`)
@@ -326,6 +367,8 @@ Quando a IA começa pelo controller, tende a inventar nomes de métodos e tipos 
 8. Superfícies e capacidades adicionais (`@UiSurface`, `@ResourceIntent`, `@WorkflowAction`, `CollectionExportExecutor` etc.)
 
 ### Como pensar `resourcePath` vs `resourceKey`
+
+Na arquitetura web ([RFC 3986 — URI](https://datatracker.ietf.org/doc/html/rfc3986)), separar o **endereço de transporte** da **identidade lógica** evita que uma simples padronização de URL quebre regras, permissões, preferências salvas de tela do usuário (`ui_user_config` no `praxis-config-starter`) e ferramentas de agentes de IA (por exemplo, ao evoluir `/api/v1/funcionarios` para `/api/human-resources/employees` mantendo `human-resources.employees`):
 
 | Conceito | Papel | Exemplo |
 |---|---|---|
@@ -459,7 +502,10 @@ public class Employee {
 }
 ```
 
-> **Atenção:** sempre declare `@GeneratedValue` (ou gere o identificador explicitamente no `Service`/`Mapper`) quando `CreateDTO` ignorar `id`. Uma entidade com `@Id` nu sem estratégia de geração falha em runtime com `IdentifierGenerationException` no primeiro `POST`.
+> **Notas essenciais desta entidade:**
+> - **Geração de ID (`@GeneratedValue`):** sempre declare `@GeneratedValue` (ou gere o identificador explicitamente no `Service`/`Mapper`) quando `CreateDTO` ignorar `id`. Uma entidade com `@Id` nu sem estratégia de geração falha em runtime com `IdentifierGenerationException` no primeiro `POST`.
+> - **Rótulo humano em lookups (`@OptionLabel`):** define automaticamente o texto amigável exibido por `/options/filter` e `/options/by-ids`, garantindo que selects e autocompletes mostrem `"Ana Beatriz Costa"` em vez de `"101"`.
+> - **Ordenação determinística (`@DefaultSortColumn`):** garante uma cláusula `ORDER BY` estável quando o cliente não envia `?sort=`, evitando paginação imprevisível no PostgreSQL.
 
 ### 3. Repository (`EmployeeRepository.java`)
 
@@ -478,9 +524,11 @@ public interface EmployeeRepository extends BaseResourceRepository<Employee, Lon
 
 ### 4. DTOs separados (`ResponseDTO`, `CreateDTO`, `UpdateDTO` e `FilterDTO`)
 
+**Por que separar 4 DTOs desde o primeiro recurso?** Seguindo o padrão [DTO (Martin Fowler, PoEAA)](https://martinfowler.com/eaaCatalog/dataTransferObject.html) e a separação comando/consulta ([CQRS](https://martinfowler.com/bliki/CQRS.html)), isolar leitura, criação, edição e filtro previne ataques de *Mass Assignment* / BOPLA ([OWASP API Security Top 10 — API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)), permite regras distintas de [Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/) em `POST` vs. `PUT` e protege a evolução da tabela JPA.
+
 #### `EmployeeResponseDTO.java`
 
-Observe cinco detalhes essenciais para aprovação no `SemanticMetadataReviewer` e renderização limpa no Angular:
+Observe cinco detalhes essenciais para aprovação no `SemanticMetadataReviewer` (auditor estático JUnit do starter que valida os metadados antes do deploy) e renderização limpa no Angular:
 
 1. **`@ResourceIdentity` no `ResponseDTO`:** obrigatório com `keyField`, `titleField` e entre **2 e 3** campos em `metadataFields` (quando houver ao menos 2 campos escalares elegíveis).
 2. **Sem duplicação no Quick View:** campos já listados em `@ResourceIdentity` (`keyField`, `titleField`, `subtitleField`, `avatarField`, `metadataFields`) **não** devem receber `quickViewVisible = true`; marque `quickViewVisible = true` apenas nos atributos complementares (aqui, `salary`).
@@ -573,8 +621,8 @@ public class EmployeeResponseDTO {
     @Schema(description = "Remuneração mensal base vigente do colaborador em moeda corrente.", example = "12500.00")
     @UISchema(
         preset = UISchemaPreset.MONETARY_AMOUNT,
-        label = "Salário Base",
-        group = "Vínculo e Remuneração",
+        label = "Salário base",
+        group = "Vínculo e remuneração",
         order = 30,
         quickViewVisible = true,
         quickViewOrder = 10,
@@ -584,12 +632,12 @@ public class EmployeeResponseDTO {
 
     @Schema(description = "Data de início efetivo do vínculo do colaborador na organização.", example = "2024-03-15")
     @UISchema(
-        label = "Data de Admissão",
+        label = "Data de admissão",
         type = FieldDataType.DATE,
         controlType = FieldControlType.DATE_PICKER,
         numericFormat = NumericFormat.DATE,
         mask = "dd/MM/yyyy",
-        group = "Vínculo e Remuneração",
+        group = "Vínculo e remuneração",
         order = 40,
         icon = "event_available",
         helpText = "Data oficial de admissão."
@@ -602,7 +650,7 @@ public class EmployeeResponseDTO {
         label = "Ativo",
         labelTrue = "Ativo",
         labelFalse = "Inativo",
-        group = "Situação Operacional",
+        group = "Situação operacional",
         order = 50,
         helpText = "Indica se o colaborador está em exercício ativo."
     )
@@ -667,16 +715,16 @@ public class CreateEmployeeDTO {
     @NotNull
     @DecimalMin("0.00")
     @Schema(description = "Salário mensal bruto inicial definido na contratação.", example = "12500.00")
-    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", required = true, min = "0.00", group = "Vínculo e Remuneração", order = 30, helpText = "Informe a remuneração base mensal.")
+    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário base", required = true, min = "0.00", group = "Vínculo e remuneração", order = 30, helpText = "Informe a remuneração base mensal.")
     private BigDecimal salary;
 
     @NotNull
     @Schema(description = "Data oficial de início do vínculo contratual do colaborador.", example = "2024-03-15")
-    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 40, icon = "event_available", helpText = "Selecione a data de admissão.")
+    @UISchema(label = "Data de admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e remuneração", order = 40, icon = "event_available", helpText = "Selecione a data de admissão.")
     private LocalDate hireDate;
 
     @Schema(description = "Define se o registro já nasce ativo para operações imediatas.", example = "true")
-    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação Operacional", order = 50, helpText = "Marque para ativar o colaborador imediatamente.")
+    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação operacional", order = 50, helpText = "Marque para ativar o colaborador imediatamente.")
     private Boolean active = Boolean.TRUE;
 
     public String getName() { return name; }
@@ -736,17 +784,17 @@ public class UpdateEmployeeDTO {
     @NotNull
     @DecimalMin("0.00")
     @Schema(description = "Salário mensal base vigente após revisão ou enquadramento.", example = "13200.00")
-    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário Base", required = true, min = "0.00", group = "Vínculo e Remuneração", order = 30, helpText = "Informe o salário base vigente.")
+    @UISchema(preset = UISchemaPreset.MONETARY_AMOUNT, label = "Salário base", required = true, min = "0.00", group = "Vínculo e remuneração", order = 30, helpText = "Informe o salário base vigente.")
     private BigDecimal salary;
 
     @NotNull
     @Schema(description = "Data oficial de admissão registrada no vínculo.", example = "2024-03-15")
-    @UISchema(label = "Data de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e Remuneração", order = 40, icon = "event_available", helpText = "Data de início do vínculo.")
+    @UISchema(label = "Data de admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_PICKER, numericFormat = NumericFormat.DATE, mask = "dd/MM/yyyy", required = true, group = "Vínculo e remuneração", order = 40, icon = "event_available", helpText = "Data de início do vínculo.")
     private LocalDate hireDate;
 
     @NotNull
     @Schema(description = "Indicador de vínculo ativo do colaborador no cadastro.", example = "true")
-    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação Operacional", order = 50, helpText = "Indica se o vínculo permanece ativo.")
+    @UISchema(preset = UISchemaPreset.BOOLEAN_FLAG, label = "Ativo", labelTrue = "Ativo", labelFalse = "Inativo", group = "Situação operacional", order = 50, helpText = "Indica se o vínculo permanece ativo.")
     private Boolean active;
 
     public String getName() { return name; }
@@ -788,7 +836,7 @@ import java.util.List;
 public class EmployeeFilterDTO implements GenericFilterDTO {
 
     @Schema(description = "Termo livre pesquisado simultaneamente no nome e no e-mail corporativo do colaborador.")
-    @UISchema(label = "Busca Rápida", controlType = FieldControlType.SEARCH_INPUT, order = 5, icon = "search", helpText = "Pesquise por nome ou e-mail.")
+    @UISchema(label = "Busca rápida", controlType = FieldControlType.SEARCH_INPUT, order = 5, icon = "search", helpText = "Pesquise por nome ou e-mail.")
     @Filterable(operation = Filterable.FilterOperation.LIKE, relations = {"name", "email"}, primarySearch = true)
     private String searchTerm;
 
@@ -803,12 +851,12 @@ public class EmployeeFilterDTO implements GenericFilterDTO {
     private Boolean active;
 
     @Schema(description = "Faixa de remuneração base mensal (mínimo e máximo) para recortes orçamentários.")
-    @UISchema(label = "Faixa Salarial", type = FieldDataType.NUMBER, controlType = FieldControlType.PRICE_RANGE, numericFormat = NumericFormat.CURRENCY, numericStep = "0.01", order = 30, icon = "payments", helpText = "Informe o salário mínimo e máximo.")
+    @UISchema(label = "Faixa salarial", type = FieldDataType.NUMBER, controlType = FieldControlType.PRICE_RANGE, numericFormat = NumericFormat.CURRENCY, numericStep = "0.01", order = 30, icon = "payments", helpText = "Informe o salário mínimo e máximo.")
     @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "salary")
     private List<BigDecimal> salaryBetween;
 
     @Schema(description = "Intervalo de datas de admissão para análise de coortes de contratação.")
-    @UISchema(label = "Período de Admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_RANGE, order = 40, icon = "event", helpText = "Selecione a data inicial e final de admissão.")
+    @UISchema(label = "Período de admissão", type = FieldDataType.DATE, controlType = FieldControlType.DATE_RANGE, order = 40, icon = "event", helpText = "Selecione a data inicial e final de admissão.")
     @Filterable(operation = Filterable.FilterOperation.BETWEEN, relation = "hireDate")
     private List<LocalDate> hireDateRange;
 
@@ -1080,7 +1128,7 @@ public class EmployeeController extends AbstractResourceController<
         id = "detail",
         kind = SurfaceKind.VIEW,
         scope = SurfaceScope.ITEM,
-        title = "Detalhes do Colaborador",
+        title = "Detalhes do colaborador",
         description = "Visualização completa dos dados cadastrais, remuneração e situação operacional do colaborador.",
         intent = "detail",
         icon = "badge",
@@ -1100,7 +1148,9 @@ public class EmployeeController extends AbstractResourceController<
 
 À primeira vista, o `EmployeeController` acima parece "vazio" para quem está acostumado com controllers Spring Boot tradicionais — ele só declara `getService()`, `getResponseId()` e um override curto de `getById` delegando para `super.getById(id)`.
 
-**Por que isso acontece?** Porque ao estender `AbstractResourceController` sob `@ApiResource(value = ApiPaths.HumanResources.EMPLOYEES, ...)`, **toda a API REST canônica do recurso já nasce publicada automaticamente** em `/api/human-resources/employees`, com validação `@Valid`, códigos HTTP padronizados, envelope `RestApiResponse<T>` com links HATEOAS (`_links`), cabeçalho `X-Data-Version` (quando `getDatasetVersion()` retorna valor), checagem de disponibilidade (`availability`) e documentação OpenAPI/`x-ui`.
+**Por que isso acontece?** Porque `AbstractResourceController` e `AbstractBaseResourceService` aplicam o clássico **Template Method Pattern** (GoF): ao estender `AbstractResourceController` sob `@ApiResource(value = ApiPaths.HumanResources.EMPLOYEES, ...)`, **toda a API REST canônica do recurso já nasce publicada automaticamente** em `/api/human-resources/employees`, com validação `@Valid`, códigos HTTP padronizados, envelope `RestApiResponse<T>` com links HATEOAS (`_links`, Nível 3 do [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html) sobre [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)), cabeçalho `X-Data-Version` (quando `getDatasetVersion()` retorna valor), checagem de disponibilidade (`availability`) e documentação OpenAPI/`x-ui`.
+
+> **Por que existem `POST /filter` e `POST /filter/cursor`?** Enviar filtros estruturados no corpo JSON via `POST` evita limites de tamanho de URL e impede vazamento de dados pessoais (LGPD) em logs de acesso HTTP (mesma motivação do [IETF HTTP `QUERY` Method Draft](https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/)), enquanto `/filter/cursor` implementa **paginação por cursor (*keyset pagination*)** ([Use The Index, Luke — No Offset](https://use-the-index-luke.com/no-offset)) para manter performance constante em páginas profundas sem pular ou duplicar registros.
 
 > **Por que sobrescrevemos apenas `getById`?** Não para reescrever a consulta (a implementação apenas delega para `super.getById(id)`), mas para anexar `@UiSurface(id = "detail", ...)` e `@Operation(...)` com título e descrição específicos do domínio — alimentando o Quick View 360° e atendendo à regra `item-detail-surface-missing` do `SemanticMetadataReviewer`. Todas as demais rotas abaixo continuam herdadas sem uma linha extra de código.
 
@@ -1214,7 +1264,7 @@ public class PayrollViewService extends AbstractReadOnlyResourceService<
 @ApiResource(
     value = ApiPaths.HumanResources.PAYROLL_VIEW,
     resourceKey = "human-resources.payroll-view",
-    title = "Espelho de Folha",
+    title = "Espelho de folha",
     description = "Consulta consolidada de proventos, descontos e líquido de folha por competência.",
     icon = "receipt_long",
     quickFilters = {
@@ -1228,7 +1278,7 @@ public class PayrollViewService extends AbstractReadOnlyResourceService<
         ),
         @QuickFilter(
             id = "open",
-            label = "Em Aberto",
+            label = "Em aberto",
             icon = "pending",
             tone = QuickFilterTone.WARNING,
             description = "Competências ainda em apuração.",
@@ -1265,7 +1315,7 @@ public class PayrollViewController extends AbstractReadOnlyResourceController<
         id = "detail",
         kind = SurfaceKind.VIEW,
         scope = SurfaceScope.ITEM,
-        title = "Detalhes do Espelho de Folha",
+        title = "Detalhes do espelho de folha",
         description = "Visualização consolidada da competência selecionada.",
         intent = "detail",
         icon = "receipt_long",
@@ -1292,6 +1342,10 @@ No baseline atual, um host novo expõe automaticamente a superfície completa de
 | `GET /schemas/actions?resource={resourceKey}` | Comandos explícitos via `@WorkflowAction` — retorna **`404`** quando o recurso não declara nenhuma ação de workflow |
 | `GET /{resource}/capabilities` e `GET /{resource}/{id}/capabilities` | Capacidades operacionais efetivas de coleção e item, sem virar uma segunda fonte de verdade do schema |
 | `GET /praxis/cockpit` | Cockpit técnico embutido para inspeção de recursos, schemas e discovery |
+
+> **Por que esses códigos de retorno em discovery?**
+> - `GET /schemas/actions?resource=...` devolve **`404`** (em vez de uma lista vazia `200 []`) quando não há nenhuma `@WorkflowAction` declarada: é uma escolha *fail-closed* para distinguir claramente "recurso não possui comandos de workflow declarados" de "o usuário não tem ações disponíveis agora".
+> - `GET /schemas/domain` exige `?resource=` ou `?group=` (`400` sem filtro) para evitar serializar toda a ontologia da aplicação sem recorte.
 
 ---
 
@@ -1395,7 +1449,7 @@ Este guia cobre apenas a **fundação mínima compilável** de uma aplicação n
 | **Duplicação assistida não persistente** ("copiar para novo rascunho" antes de salvar) | `AbstractDuplicateDraftResourceController` + `POST /{id}/duplicate-draft` | [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md) |
 | **Comandos de negócio com transição de estado e concorrência otimista** | `@WorkflowAction`, `@Version`, `If-Match` e `Idempotency-Key` | [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md), [Guia 05](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md) e [Core Resource Service](CORE-RESOURCE-SERVICE.md) |
 | **Disponibilidade contextual por estado, permissão ou política** | `ResourceOperationAvailabilityProvider`, `ActionAvailabilityRule` e `SurfaceAvailabilityRule` | [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md) |
-| **Regras de negócio governadas e validação de admissão de escrita** | `praxis-rules-engine` e `ResourceMutationAdmission` | [Ponte de Regras Governadas](GOVERNED-RULE-BRIDGE.md) e [Admissão de Mutações](RESOURCE-MUTATION-ADMISSION.md) |
+| **Regras de negócio governadas e validação de admissão de escrita** | `praxis-rules-engine`, `ResourceMutationContext` e hooks `validateCreate`/`validateUpdate`/`validateDelete` | [Ponte de Regras Governadas](GOVERNED-RULE-BRIDGE.md) e [Admissão de Mutações](RESOURCE-MUTATION-ADMISSION.md) |
 | **Quick View 360° e projeções executivas de leitura** | `@ResourceReference`, `previewSurfaceId` e `/{id}/surfaces/{surfaceId}/summary` | [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) |
 | **Opções, lookups ricos e catálogos externos não JPA** | `OptionSourceDescriptor`, `EntityLookupDescriptor` e `OptionSourceProvider` | [Endpoint de Opções](OPTIONS-ENDPOINT.md) e [OptionSourceProvider SPI](OPTION-SOURCE-PROVIDER-SPI.md) |
 | **Exportação governada de coleções (`CSV`, `JSON`, `Excel`)** | `POST /export` + `CollectionExportExecutor` | [Exportação de Coleções](COLLECTION-EXPORT.md) |
@@ -1406,8 +1460,10 @@ Este guia cobre apenas a **fundação mínima compilável** de uma aplicação n
 
 ## Referências
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 00 — Blueprint Completo de Recurso Praxis](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md)
-- [Guia 02 — IA Backend: CRUD Metadata](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
+- [Guia 02 — IA Backend: Recurso Semântico Metadata-Driven no Core Atual](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Guia 04 — Quando Usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 - [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
@@ -1415,4 +1471,11 @@ Este guia cobre apenas a **fundação mínima compilável** de uma aplicação n
 - [Checklist de Validação IA](CHECKLIST-VALIDACAO-IA.md)
 - [Caminhos de API e Fontes de Opções](API-PATHS-E-OPTION-SOURCES.md)
 - [Endpoint de Opções (`OPTIONS-ENDPOINT.md`)](OPTIONS-ENDPOINT.md)
+- [Hub de Conceitos Fundamentais](../concepts/index.md) · [Metadata-driven e Backend-agnostic](../concepts/metadata-driven-backend-agnostic.md) · [Self-describing APIs](../concepts/self-describing-apis.md) · [Data vs Domain vs UI Schema](../concepts/ui-schema-vs-data-schema.md)
 - [Visão Geral da Arquitetura](../architecture-overview.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/)
+- **HTTP, Caching, Concorrência e Tempo:** [RFC 9110 — HTTP Semantics (`ETag`, `If-Match`, `412`, `302`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 9111 — HTTP Caching (`Cache-Control: no-transform`)](https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6) · [RFC 6585 — `428 Precondition Required`](https://datatracker.ietf.org/doc/html/rfc6585#section-3) · [RFC 7239 — `Forwarded` HTTP Extension](https://datatracker.ietf.org/doc/html/rfc7239) · [RFC 3986 — URI](https://datatracker.ietf.org/doc/html/rfc3986) · [RFC 3339 — Date and Time (UTC)](https://datatracker.ietf.org/doc/html/rfc3339) · [IETF Draft — HTTP `QUERY` Method](https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/)
+- **Java, Spring, Segurança e Arquitetura:** [JEP 118 — Access to Parameter Names at Runtime](https://openjdk.org/jeps/118) · [Spring Boot Auto-Configuration](https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html) · [Spring Data JPA](https://docs.spring.io/spring-data/jpa/reference/) · [Jakarta Persistence](https://jakarta.ee/specifications/persistence/) · [Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/) · [OWASP API Security Top 10 — API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/) · [Richardson Maturity Model / HATEOAS](https://martinfowler.com/articles/richardsonMaturityModel.html) · [DTO — PoEAA](https://martinfowler.com/eaaCatalog/dataTransferObject.html) · [CQRS](https://martinfowler.com/bliki/CQRS.html) · [Keyset Pagination (Use The Index, Luke)](https://use-the-index-luke.com/no-offset)

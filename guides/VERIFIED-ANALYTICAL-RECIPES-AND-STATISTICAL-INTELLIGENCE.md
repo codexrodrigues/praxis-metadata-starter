@@ -4,6 +4,18 @@ Este guia descreve como declarar e operar **receitas analíticas verificadas** (
 
 > **Escopo:** Todos os exemplos deste guia usam recursos corporativos neutros (por exemplo `workforce.assignments` e `/api/workforce/assignments`) compatíveis com `StatsFieldRegistry`, `ResourceFilterAccessScope` e consumidores `@praxisui/charts` / `@praxisui/ai`. Para a visão completa de todos os 7 planos da plataforma, consulte [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md).
 
+### Como ler este guia
+
+| Se você precisa... | Vá direto para |
+| --- | --- |
+| Entender o fluxo JVM ↔ Python (`praxis.intelligence/v1`), zero PII e taxonomia epistêmica | [Arquitetura da Extensão Poliglota (`praxis.intelligence/v1`)](#arquitetura-da-extensão-poliglota-praxisintelligencev1) |
+| Declarar `@VerifiedAnalyticalRecipe` com critérios travados e parâmetros limitados | [1. Receitas Analíticas Verificadas (`@VerifiedAnalyticalRecipe`)](#1-receitas-analíticas-verificadas-verifiedanalyticalrecipe) |
+| Consultar descoberta e execução *fail-closed* em `/stats/recipes` | [2. Descoberta e Execução Fail-Closed (`/stats/recipes`)](#2-descoberta-e-execução-fail-closed-statsrecipes) |
+| Habilitar inferência estatística e varredura de anomalias | [3. Inferência Estatística e Varredura de Anomalias (`/stats/inference` e `/stats/anomalies`)](#3-inferência-estatística-e-varredura-de-anomalias-statsinference-e-statsanomalies) |
+| Operar simulação estocástica em duas camadas e busca contrafactual | [4. Simulação Estocástica em Duas Camadas e Busca Contrafactual (`/stats/simulation` e `/stats/counterfactual`)](#4-simulação-estocástica-em-duas-camadas-e-busca-contrafactual-statssimulation-e-statscounterfactual) |
+| Publicar agregações hierárquicas (`sunburst`/`treemap`) e de fluxo (`sankey`/`chord`) | [5. Agregações Hierárquicas e de Fluxo (`/stats/hierarchy` e `/stats/flow`)](#5-agregações-hierárquicas-e-de-fluxo-statshierarchy-e-statsflow) |
+| Consultar termos estatísticos/criptográficos e padrões abertos | [Glossário](#glossário) e [Referências](#referências) |
+
 ## Arquitetura da Extensão Poliglota (`praxis.intelligence/v1`)
 
 Os recursos expostos pelo **`praxis-metadata-starter`** integram três componentes dedicados quando a inteligência estatística *opt-in* é habilitada (`praxis.intelligence.enabled=true` e `StatsSupportMode.AUTO` / `ENABLED`):
@@ -31,7 +43,7 @@ A anotação `@VerifiedAnalyticalRecipe` (repetível via `@VerifiedAnalyticalRec
 | Atributo | Finalidade |
 | --- | --- |
 | `id` / `title` / `description` / `intent` | Identificador estável (`kebab-case`), título curto e intenção de negócio usada em catálogos e IA. |
-| `operation` | Família estatística: `AnalyticsOperation.GROUP_BY`, `TIMESERIES`, `DISTRIBUTION` ou `COMPARISON`. (`INFERENCE` e `ANOMALIES` não são executadas como receita via `/stats/recipes/{recipeId}`). |
+| `operation` | Família estatística suportada em receitas: `AnalyticsOperation.GROUP_BY`, `TIMESERIES`, `DISTRIBUTION` ou `COMPARISON`. As outras 6 operações do enum (`INFERENCE`, `ANOMALIES`, `SIMULATION`, `COUNTERFACTUAL`, `HIERARCHY` e `FLOW`) são rejeitadas em `/stats/recipes/{recipeId}` e possuem endpoints dedicados (Seções 3 a 5). |
 | `field` / `dimensions` / `metric` / `metricField` / `metricAlias` | Campos canônicos registrados no `StatsFieldRegistry` do recurso e operação de agregação (`COUNT`, `DISTINCT_COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, etc.). |
 | `lockedCriteria` | Critérios de filtro (`@FilterCriterion`) aplicados **incondicionalmente no servidor por último** durante a compilação da consulta; nem clientes HTTP nem agentes de IA podem removê-los ou ampliá-los. |
 | `adjustableParams` | Parâmetros limitados (`@AnalyticalRecipeParameter`) que o chamador pode enviar na execução (`parameters`), sujeitos à allowlist de `name`, `filterField`, `dataType`, `required`, `defaultValue`, `allowedValues`, `minValue` e `maxValue`. |
@@ -144,11 +156,29 @@ Para visualizações de decomposição estrutural (`sunburst`, `treemap`) e de t
 1. **Allowlist estrita no `StatsFieldRegistry` e `ResourceFilterAccessScope`:** todos os campos referenciados (`dimensions`, `idField`, `parentField`, `sourceField`, `targetField`, `stages` e métricas) são validados contra `StatsFieldRegistry` e executados sob o `ResourceFilterAccessScope` resolvido no servidor.
 2. **Projeção determinística de rótulos em `ADJACENCY`:** quando o campo hierárquico publica uma coluna associada de rótulo, o suporte JPA projeta `MAX(label)` agrupado por nó pai/filho, evitando chaves técnicas cruas nos anéis de `sunburst` e blocos de `treemap`.
 3. **Supressão *Statistical Disclosure Control* (SDC):**
-   - Em **`/stats/hierarchy`**, aplica supressão *bottom-up* por `minBucketCount` (evitando vazamento de folhas pequenas por subtração contra o nó pai) e sinaliza `privacySuppressed` / `suppressedNodeCount` no payload.
+   - Em **`/stats/hierarchy`**, aplica supressão *bottom-up* por `minBucketCount` (evitando vazamento de folhas pequenas por subtração contra o nó pai) e sinaliza `suppressed`, `suppressedBucketCount`, `minBucketCount` e `suppressedPoolCount` no payload de `HierarchyStatsResponse`.
    - Em **`/stats/flow`**, aplica supressão de arestas abaixo do piso de *k*-anonimato preservando conservação de fluxo e rejeitando ciclos quando `allowCycles = false` (padrão seguro para Sankey).
 4. **Projeção de schema e segurança HTTP:** `/schemas/filtered` e `/schemas/domain` projetam `POST /{resource}/stats/hierarchy` e `POST /{resource}/stats/flow`, e `PraxisMetadataRequestMatchers.readOnlyPostPatterns()` já inclui ambos os sufixos para isenção CSRF limpa de consultas read-only.
 
+## Glossário
+
+| Termo | Significado neste guia |
+| --- | --- |
+| **SDC (*Statistical Disclosure Control*) / *k*-anonimato** | Técnica de privacidade estatística que suprime células, folhas ou arestas com contagem abaixo de `minBucketCount` para impedir reidentificação de indivíduos (inclusive por subtração em hierarquias). |
+| **`EpistemicKind`** | Taxonomia fechada de 5 níveis (`DETERMINISTIC_LAW`, `CALIBRATED_PROBABILITY`, `STOCHASTIC_SIMULATION`, `CAUSAL_HYPOTHESIS`, `OPTIMIZATION_RESULT`) que distingue fatos determinísticos de estimativas estatísticas. |
+| **Busca contrafactual** | Exploração de alterações mínimas nos atributos de entrada para atingir um desfecho alvo — sujeita a validação determinística obrigatória no `praxis-rules-engine` antes de ser exibida (`VALIDATED_BY_RULES_ENGINE`). |
+| **Pseudonimização `HMAC-SHA256` efêmera** | Substituição determinística de identificadores por chave de 256 bits gerada por requisição ([RFC 2104](https://datatracker.ietf.org/doc/html/rfc2104)) e descartada no `finally`, garantindo zero PII no processo Python. |
+| **`ndjson+gzip`** | Fluxo de JSON delimitado por quebra de linha (*Newline-Delimited JSON*) comprimido com gzip ([RFC 1952](https://datatracker.ietf.org/doc/html/rfc1952)) para transferência tabular em memória constante. |
+
 ## Referências
 
-- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md)
+### Documentação Interna da Praxis Platform
+
+- [Conceito: Analytics, Explicabilidade e Inteligência Epistêmica](../concepts/analytics-explainability-and-epistemic-intelligence.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
 - [Ecossistema Praxis Platform — Arquitetura Completa e Extensão de Inteligência Estatística](../overview/PRAXIS-PLATFORM-ECOSYSTEM.md)
+- [Recursos Somente Leitura (Views JPA e `@Immutable`)](READ-ONLY-VIEWS.md) · [Adoção Corporativa de Disponibilidade](ENTERPRISE-AVAILABILITY-ADOPTION.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, Schemas e Streaming:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259) · [RFC 1952 — GZIP](https://datatracker.ietf.org/doc/html/rfc1952)
+- **HTTP, Integridade e Segurança:** [RFC 9110 — HTTP Semantics (`202`, `400`, `403`, `409`, `422`, `501`, `503`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 2104 — HMAC](https://datatracker.ietf.org/doc/html/rfc2104) · [OWASP API Security Top 10 — API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)

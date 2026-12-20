@@ -27,10 +27,15 @@ Em aplicações corporativas, é muito comum que o preenchimento de um campo do 
 
 Na Praxis Platform, esse comportamento é modelado como uma **Determinação Reativa** (*Reactive Determination*): uma operação **`POST` determinística, idempotente e não persistente** exposta pelo próprio backend, declarada via **`@ReactiveDetermination`** (ou `ReactiveDeterminationDefinitionProvider`), compilada pelo `praxis-metadata-starter` em `x-ui.reactiveDeterminations` e executada automaticamente pelo runtime Angular (`@praxisui/dynamic-form`, `@praxisui/crud` e `@praxisui/stepper`).
 
+A arquitetura apoia-se diretamente em padrões abertos da indústria:
+- **[RFC 6901 — JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901):** endereçamento exato de campos dentro dos DTOs de formulário e determinação (`"/cep"`, `"/grossSalary"`, `"/netSalary"`).
+- **[OpenAPI 3.0 (`operationId`)](https://spec.openapis.org/oas/v3.0.3) e [JSON Schema](https://json-schema.org/):** cada determinação vincula-se de forma estática e verificável às operações de criação/edição e ao endpoint avaliador via `operationId`, `requestSchemaUrl` e `responseSchemaUrl`.
+- **Isolamento SQL `REPEATABLE_READ` (ACID) e ordenação topológica em DAG (*Directed Acyclic Graph*):** leituras bancárias durante a simulação ocorrem em *snapshot* consistente somente leitura, e determinações encadeadas formam um grafo acíclico dirigido ordenado automaticamente sem ciclos.
+
 ### O que ela É
 
 - **Fórmula ou derivação autoritativa no servidor:** toda a lógica de cálculo, consulta a tabelas oficiais, aplicação de regras governadas e autorização de leitura permanece no backend Java.
-- **Prévia não persistente:** o endpoint avaliador **nunca grava no banco** (use `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)` quando consultar o banco) e não exige `If-Match`.
+- **Prévia não persistente:** o endpoint avaliador **nunca grava no banco** (use `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)` quando consultar o banco) e não exige `If-Match` ([RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)).
 - **Contrato fechado e verificável:** inputs, outputs, `operationId`, `href`, `requestSchemaUrl` e `responseSchemaUrl` são validados em tempo de compilação de metadados contra o OpenAPI real.
 - **Substituto oficial do legado `formEffects`:** o compilador remove qualquer `x-ui.formEffects` ou `x-ui.reactiveDeterminations` escrito à mão em anotações ou schemas.
 
@@ -67,6 +72,22 @@ O fluxo canônico tem cinco etapas — e **nenhuma URL, header ou expressão é 
         ▼
 5. @praxisui/dynamic-form (ReactiveDeterminationRuntimeService)
    observa os inputs, dispara POST automaticamente com debounce e grava os outputs no formulário
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant USR as "Usuário (Formulário Angular)"
+    participant RT as "ReactiveDeterminationRuntimeService"
+    participant API as "Backend (@PostMapping /determinations/...)"
+
+    Note over RT: No connect(), claimTargets() já trava os outputs (disable) para evitar edição concorrente
+    USR->>RT: Digita ou altera campo gatilho (ex.: /postalCode)
+    Note over RT: Aguarda debounce (300 ms), aguarda upstreams e valida sourcePaths
+    RT->>API: POST /determinations/... (sem If-Match, com X-Correlation-Id)
+    Note over API: @Transactional(readOnly = true, REPEATABLE_READ) — nunca grava no banco
+    API-->>RT: 200 OK | DTO plano JSON
+    RT-->>USR: commit() preenche atomicamente os outputs (que seguem travados até o submit)
 ```
 
 ### Exemplo real do JSON publicado em `/schemas/filtered?...&schemaType=request`
@@ -580,6 +601,15 @@ Observe como as duas determinações se encadeiam **sem qualquer configuração 
 - O `ReactiveDeterminationMetadataCompiler` detecta a dependência `A -> B`, publica **A sempre antes de B** em `x-ui.reactiveDeterminations` e o runtime Angular só dispara B quando A estiver satisfeita e comprometida!
 - Já a **Determinação C (`human-resources.payroll.compensation-patch-preview`)** demonstra `scopes = { @DeterminationScope(schemaOperationId = "patchPayrollCompensation", formMode = ReactiveDeterminationFormMode.EDIT) }` vinculada a um endpoint `PATCH /{id}/compensation` com `@ResourceIntent` + `@UiSurface(kind = SurfaceKind.PARTIAL_FORM)`, passando `/id` apenas como contexto (`triggerSource = false`) e usando um `PatchPayrollCompensationDTO` enxuto com os campos canônicos `{ id, grossSalary, baseDeductions, totalDeductions, netSalary }`.
 
+```mermaid
+flowchart LR
+    IN1["/grossSalary + /baseDeductions"] --> DA["Determinação A (net-salary)"]
+    DA --> OUTA["/totalDeductions, /netSalary, /effectiveTaxRate"]
+    OUTA -->|"/netSalary"| DB["Determinação B (payment-date)"]
+    IN2["/referenceYear + /referenceMonth"] --> DB
+    DB --> OUTB["/estimatedPaymentDate"]
+```
+
 ```java
     @PostMapping("/determinations/net-salary")
     @Operation(
@@ -905,6 +935,8 @@ Regras obrigatórias:
 
 ## Referências
 
+### Documentação Interna da Praxis Platform
+
 - [Especificação Canônica de Reactive Determinations](../spec/reactive-determinations.md)
 - [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
 - [Guia 02 — Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
@@ -913,3 +945,9 @@ Regras obrigatórias:
 - [Options e Option-Sources](OPTIONS-ENDPOINT.md)
 - [Annotations Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Ponte de Regras Governadas (`decisionKind = BUSINESS`)](GOVERNED-RULE-BRIDGE.md)
+- [Conceito: Motores de Regras, Especificações e Determinações](../concepts/rules-engines-and-specifications.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, Schemas e Endereçamento:** [OpenAPI Specification 3.0 (`operationId`)](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 6901 — JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901)
+- **HTTP e Rastreabilidade:** [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [W3C Trace Context](https://www.w3.org/TR/trace-context/) (rastreabilidade distribuída; header `X-Correlation-Id`) · [Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/)

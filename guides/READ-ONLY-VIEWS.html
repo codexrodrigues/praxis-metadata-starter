@@ -497,45 +497,51 @@ o frontend a construir telas manuais desconectadas de
 id="o-que-muda-com-abstractreadonlyresourcecontroller-abstractreadonlyresourceservice">O
 que muda com <code>AbstractReadOnlyResourceController</code> +
 <code>AbstractReadOnlyResourceService</code></h3>
-<p>O <code>praxis-metadata-starter</code> resolve esse dilema separando
-<strong>leitura</strong> e <strong>escrita</strong> na própria
-hierarquia de classes:</p>
+<p>O <code>praxis-metadata-starter</code> resolve esse dilema aplicando
+<strong><a href="https://martinfowler.com/bliki/CQRS.html">CQRS (Martin
+Fowler)</a></strong> na própria hierarquia de classes — separando
+modelos de <strong>leitura</strong> e <strong>escrita</strong> desde o
+contrato <strong><a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI
+3.0</a></strong> / <strong><a href="https://json-schema.org/">JSON
+Schema</a></strong> e a semântica HTTP (<strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong>):</p>
 <ul>
 <li><strong>Segurança por construção:</strong>
 <code>AbstractReadOnlyResourceController</code> herda diretamente de
 <code>AbstractResourceQueryController</code> e define
 <code>isReadOnlyResource() = true</code>. Nenhuma rota de mutação
 (<code>POST /</code>, <code>PUT /{id}</code>, <code>DELETE /{id}</code>,
-<code>DELETE /batch</code>) sequer é mapeada no Spring MVC.</li>
+<code>DELETE /batch</code>) sequer é mapeada no Spring MVC, evitando
+bloqueios tardios (<code>405</code>).</li>
 <li><strong>Contrato coerente em toda a pilha:</strong> os links
 <code>schema</code> já saem com <code>readOnly=true</code>, o
-<code>/capabilities</code> informa com honestidade que o recurso não
-suporta mutação, e o <code>@praxisui/crud</code> remove automaticamente
-os botões de escrita mantendo filtros, ordenação, exportação e ficha
-360° ativos.</li>
-<li><strong>Consulta e analytics completos de graça:</strong> com poucas
-linhas declarativas, a view ganha paginação <em>offset</em>/cursor,
-busca por IDs, <em>options</em>, exportação CSV/JSON/XLSX e endpoints
-<code>/stats/*</code> prontos para dashboards e IA.</li>
+<code>/capabilities</code> (HATEOAS — <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a>) informa com honestidade que o recurso não suporta
+mutação, e o <code>@praxisui/crud</code> remove automaticamente os
+botões de escrita mantendo filtros, ordenação, exportação e ficha 360°
+ativos.</li>
+<li><strong>Consulta, segurança e analytics completos de graça:</strong>
+sobre <strong><a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence</a></strong> + <code>@Immutable</code>, a view ganha
+paginação <em>offset</em>/cursor, busca por IDs, <em>options</em>,
+<em>Row-Level Security</em> (<a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API1:2023</a>), exportação CSV/JSON/XLSX e <code>/stats/*</code> com
+<em>k-anonymity</em> opcional.</li>
 </ul>
 <h3 id="de-onde-o-dado-sai-e-para-onde-vai">De onde o dado sai e para
 onde vai</h3>
-<pre class="text"><code>View SQL / Entidade @Immutable (vw_vendas_resumo)
-   │
-   ▼
-BaseResourceRepository&lt;E, ID&gt;
-   │
-   ▼
-AbstractReadOnlyResourceService&lt;E, ResponseDTO, ID, FilterDTO&gt;
-   ├── GenericSpecificationsBuilder (@Filterable) + resolveResourceFilterAccessScope() (RLS)
-   ├── StatsFieldRegistry + StatsSupportConfig (/stats/* com k-anonymity opcional)
-   └── CollectionExportExecutor (/export CSV, JSON e XLSX)
-   │
-   ▼
-AbstractReadOnlyResourceController&lt;ResponseDTO, ID, FilterDTO&gt;  (isReadOnlyResource() = true)
-   ├── Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)
-   ├── Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas?readOnly=true)
-   └── Runtime Angular (@praxisui/crud, @praxisui/charts), Cockpit e Assistentes de IA</code></pre>
+<pre class="mermaid"><code>flowchart LR
+    VIEW[&quot;View SQL / Entidade @Immutable (vw_vendas_resumo)&quot;] --&gt; REPO[&quot;BaseResourceRepository&quot;]
+    REPO --&gt; SVC[&quot;AbstractReadOnlyResourceService (RLS + @Filterable + Stats/k-anonymity + Export)&quot;]
+    SVC --&gt; CTRL[&quot;AbstractReadOnlyResourceController (isReadOnlyResource = true)&quot;]
+    CTRL --&gt; QRY[&quot;Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)&quot;]
+    CTRL --&gt; DISC[&quot;Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas → /schemas/filtered?...&amp;readOnly=true)&quot;]
+    QRY --&gt; CONS[&quot;@praxisui/crud (interactive), @praxisui/charts, Cockpit e IA&quot;]
+    DISC --&gt; CONS</code></pre>
 <p>Por isso a regra central deste guia é:</p>
 <blockquote>
 <p><strong>Somente leitura é fronteira de contrato HTTP desde a origem —
@@ -1492,6 +1498,8 @@ alimentado por <code>@ResourceIdentity</code>,
 </table>
 <hr />
 <h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
 Aplicação Nova</a></li>
@@ -1511,7 +1519,26 @@ Analíticas Verificadas e Inteligência Estatística</a></li>
 <code>k-anonymity</code> em Recursos Somente Leitura</a></li>
 <li><a
 href="../concepts/analytics-explainability-and-epistemic-intelligence.html">Conceito:
-Analytics, Explicabilidade e Inteligência Epistêmica</a></li>
+Analytics, Explicabilidade e Inteligência Epistêmica</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Arquitetura e Persistência:</strong> <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS (Martin Fowler)</a>
+· <a href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence</a> · <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a></li>
+<li><strong>Contratos, HTTP e Segurança:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API Security Top 10 — API1:2023 (BOLA)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

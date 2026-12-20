@@ -59,12 +59,12 @@ flowchart LR
 
 ## Camada 1 — `resource` é a fonte estrutural da verdade
 
-Todo recurso nasce sobre `AbstractResourceController` (ou `AbstractReadOnlyResourceController` e variantes) com `@ApiResource(value = ..., resourceKey = ...)` e `@ApiGroup(...)`. Essa camada define:
+Todo recurso nasce sobre `AbstractResourceController` (ou `AbstractReadOnlyResourceController` e variantes) com `@ApiResource(value = ..., resourceKey = ...)` e `@ApiGroup(...)`, apoiado na interface uniforme HTTP ([RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)), **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)**, **[JSON Schema](https://json-schema.org/)** e no padrão **[DTO (Martin Fowler, PoEAA)](https://martinfowler.com/eaaCatalog/dataTransferObject.html)**. Essa camada define:
 
 - rotas HTTP reais (`GET /{resource}/all`, `GET /{resource}/{id}`, `POST /{resource}/filter`, `POST /{resource}`, `PUT /{resource}/{id}`, `DELETE /{resource}/{id}`, `/options/*`, `/stats/*`, `/export`);
-- DTOs separados por propósito (`ResponseDTO`, `CreateDTO`, `UpdateDTO`, `FilterDTO`) com `@Schema`, `@UISchema`, `@ResourceIdentity` e `@DomainGovernance`;
+- DTOs separados por propósito (`ResponseDTO`, `CreateDTO`, `UpdateDTO`, `FilterDTO`) com `@Schema`, `@UISchema`, `@ResourceIdentity` e `@DomainGovernance` (protegendo a API contra *Mass Assignment* / BOPLA — [OWASP API Security Top 10 API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/));
 - schemas estruturais resolvidos exclusivamente via `GET /schemas/filtered?path={path}&operation={method}&schemaType={request|response}`;
-- identidade estável (`resourceKey`) indexada em `/schemas/catalog` e `/schemas/domain`, além dos links HATEOAS e snapshots de `/capabilities`.
+- identidade estável (`resourceKey`, separação entre identidade lógica e URL da [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986)) indexada em `/schemas/catalog` e `/schemas/domain`, além dos links **HATEOAS** (Nível 3 do [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)) e snapshots de `/capabilities`.
 
 Nenhuma camada posterior (`@ResourceIntent`, `@UiSurface`, `@WorkflowAction` ou `capabilities`) cria um segundo schema de payload: todas apenas **referenciam** operações HTTP reais e seus schemas canônicos.
 
@@ -72,7 +72,7 @@ Nenhuma camada posterior (`@ResourceIntent`, `@UiSurface`, `@WorkflowAction` ou 
 
 ## Camada 2 — Escrita parcial (`PATCH`) com `@ResourceIntent` e `@UiSurface`
 
-Nem todo `PATCH` especializado representa um comando de workflow. Quando o usuário precisa editar apenas um subconjunto coerente de campos do mesmo recurso (como dados de contato/perfil de um colaborador ou dados bancários), a operação **permanece no eixo `resource`**:
+Nem todo `PATCH` ([RFC 5789](https://datatracker.ietf.org/doc/html/rfc5789), distinto da substituição completa via `PUT` na [RFC 9110 §9.3.4](https://datatracker.ietf.org/doc/html/rfc9110#section-9.3.4)) representa um comando de workflow. Quando o usuário precisa editar apenas um subconjunto coerente de campos do mesmo recurso (como dados de contato/perfil de um colaborador ou dados bancários, sem reenviar nem expor salário/status), a operação **permanece no eixo `resource`**:
 
 ```mermaid
 flowchart TD
@@ -85,7 +85,7 @@ flowchart TD
 
 - **`@ResourceIntent(id, title, description, order)`** marca explicitamente no código que o endpoint `PATCH` é uma manutenção parcial orientada a recurso (e não uma transição de estado de workflow). Hoje ela atua como anotação marcadora declarativa — não existe um endpoint `/schemas/intents` separado.
 - **`@UiSurface(kind = SurfaceKind.PARTIAL_FORM, scope = SurfaceScope.ITEM, intent = "...")`** publica essa operação em `/schemas/surfaces`, `GET /{resource}/{id}/surfaces` e `GET /{resource}/{id}/capabilities`, permitindo que `@praxisui/crud`, o Quick View 360° e o Dossiê abram automaticamente o formulário parcial em *drawer* ou modal com `schemaType=request` resolvido pelo starter.
-- **Controle de versão otimista (`If-Match`) sem boilerplate:** em recursos versionados (`@Version` + `VersionedCreateUpdateResourceService`), use o helper nativo **`executeVersionedItemPatch(...)`** herdado de `AbstractResourceQueryController` no controller junto com **`executeVersionedMutation(...)`** herdado de `AbstractBaseResourceService` no service. Ele valida o `If-Match`, aplica lock pessimista/otimista na transação, avalia availability e devolve o novo `ETag` forte automaticamente.
+- **Controle de versão otimista (`If-Match`) sem boilerplate:** em recursos versionados (`@Version` + `VersionedCreateUpdateResourceService`), use o helper nativo **`executeVersionedItemPatch(...)`** herdado de `AbstractResourceQueryController` no controller junto com **`executeVersionedMutation(...)`** herdado de `AbstractBaseResourceService` no service. Seguindo os padrões **[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)** (`ETag`/`If-Match`/`412`), **[RFC 9111 §5.2.2.6](https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6)** (`Cache-Control: no-transform`), **[RFC 6585 §3](https://datatracker.ietf.org/doc/html/rfc6585#section-3)** (`428 Precondition Required`) e **[Optimistic Offline Lock (PoEAA)](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html)**, ele valida o `If-Match` (concorrência otimista entre tela e servidor), adquire um lock curto `PESSIMISTIC_WRITE` durante os milissegundos da transação SQL de gravação, avalia availability e devolve o novo `ETag` forte automaticamente (veja o fluxo completo no [Guia 02 — Item 8](GUIA-02-AI-BACKEND-CRUD-METADATA.md#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice)).
 
 ### Exemplo compilável: DTO parcial + endpoint `PATCH /{id}/profile`
 
@@ -184,7 +184,7 @@ public class UpdateEmployeeProfileDTO {
 
 ## Camada 3 — `@UiSurface`: experiências, 360° e coleções filhas
 
-`@UiSurface` não define payload; ela publica metadados semânticos em `/schemas/surfaces` apontando para uma operação HTTP real e para o `schemaId`/`schemaUrl` resolvido por `/schemas/filtered`:
+**Por que existe esta camada?** Em aplicações sem `@UiSurface`, o backend publica rotas como `GET /{id}/hero-profile` ou `GET /{id}/dependents`, mas cada tela Angular ou agente de IA precisa descobrir no código qual rota serve para ficha 360°, tabela filha (*Master-Detail*), formulário parcial ou gráfico. `@UiSurface` não define payload; ela publica metadados semânticos em `/schemas/surfaces` apontando para uma operação HTTP real e para o `schemaId`/`schemaUrl` resolvido por `/schemas/filtered`:
 
 ```mermaid
 sequenceDiagram
@@ -193,10 +193,10 @@ sequenceDiagram
     participant Op as "Operação real"
     participant Schema as "/schemas/filtered"
 
-    UX->>Catalog: "Descobrir surfaces do recurso"
-    Catalog-->>UX: "Metadados semânticos da surface"
-    UX->>Schema: "Resolver schema estrutural canônico"
-    UX->>Op: "Executar a operação HTTP associada"
+    UX->>Catalog: Descobrir surfaces do recurso
+    Catalog-->>UX: Metadados semânticos da surface
+    UX->>Schema: Resolver schema estrutural canônico
+    UX->>Op: Executar a operação HTTP associada
 ```
 
 ### Os 6 valores canônicos de `SurfaceKind` (e `SurfaceScope`)
@@ -298,7 +298,7 @@ Já para **coleções filhas relacionadas** (mestre-detalhe), declare o **trio o
 
 ## Camada 4 — `@WorkflowAction`: comandos explícitos de negócio
 
-`@WorkflowAction` modela transições de estado, aprovações, homologações e atos coletivos que vão além da persistência cadastral comum (`approve`, `reject`, `resubmit`, `bulk-approve`).
+Seguindo o padrão de **Task-Based UI / [CQRS](https://martinfowler.com/bliki/CQRS.html)**, `@WorkflowAction` modela transições de estado, aprovações, homologações e atos coletivos que vão além da persistência cadastral comum (`approve`, `reject`, `resubmit`, `bulk-approve`) — exigindo estado elegível, confirmação explícita, proteção contra clique duplo (**[IETF Draft `Idempotency-Key`](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)**) e rastreabilidade (`X-Correlation-ID`, alinhado ao [W3C Trace Context](https://www.w3.org/TR/trace-context/)).
 
 ```mermaid
 flowchart TD
@@ -311,6 +311,8 @@ flowchart TD
 Cada `@WorkflowAction` descoberta por `AnnotationDrivenActionDefinitionRegistry` publica em `/schemas/actions`, `GET /{resource}/actions`, `GET /{resource}/{id}/actions` e `/capabilities` tanto os links de schema quanto o **`ActionExecutionContract`** (`interaction`, `preconditions`, `selection`, `outcome`, `refresh`), além de metadados de UX (`icon`, `tone`, `modifiedFields`, `disallowedStateReason`, `legalPurpose`, `legalBasisRef`).
 
 ### Exemplo compilável: comando de item (`If-Match` + `Idempotency-Key`) e comando de coleção (`SELECTION_MAP`)
+
+> **Como funcionam `If-Match` e `SELECTION_MAP` na prática?** Em comandos sobre **um único item** (`scope = ActionScope.ITEM`), o cliente envia a versão esperada no header `If-Match` (conforme RFC 9110). Já em comandos sobre **múltiplos itens selecionados** (`scope = ActionScope.COLLECTION`), não há um único header por registro — por isso `ActionResourceVersionTransport.SELECTION_MAP` transporta um mapa `{ id -> ETag }` no corpo JSON para validar simultaneamente a versão otimista de cada registro selecionado.
 
 ```java
     @PostMapping("/{id}/actions/approve")
@@ -413,13 +415,13 @@ Cada `@WorkflowAction` descoberta por `AnnotationDrivenActionDefinitionRegistry`
     }
 ```
 
-> **Requisito importante de `executeVersionedItemCommand(...)` com `Idempotency-Key`:** quando `idempotencyKey` é informado (não nulo/em branco), `AbstractResourceQueryController` delega a gravação e o replay durável para um bean **`ResourceCommandIdempotencyStore`** configurado no host (retornando `503 Service Unavailable` se o bean não existir). Em ações sem idempotência obrigatória, passe `null` ou implemente/registre o store durável do host. Assim como em `executeVersionedItemPatch`, declare `@ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = ...)))` quando o método retornar `ResponseEntity<?>` (ou use `executeVersionedItemCommandDirect(...)` retornando `ResponseEntity<EmployeeResponseDTO>` tipado).
+> **Requisito importante de `executeVersionedItemCommand(...)` com `Idempotency-Key`:** quando `idempotencyKey` é informado (não nulo/em branco), `AbstractResourceQueryController` delega a gravação e o **replay idempotente** (devolver o resultado já consolidado quando o cliente reenvia a mesma chave após queda de rede, sem reexecutar a transição de estado) para um bean **`ResourceCommandIdempotencyStore`** configurado no host (retornando `503 Service Unavailable` se o bean não existir). Em ações sem idempotência obrigatória, passe `null` ou implemente/registre o store durável do host. Assim como em `executeVersionedItemPatch`, declare `@ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = ...)))` quando o método retornar `ResponseEntity<?>` (ou use `executeVersionedItemCommandDirect(...)` retornando `ResponseEntity<EmployeeResponseDTO>` tipado).
 
 ---
 
 ## Camada 5 — `CapabilitySnapshot` (`/capabilities`) e consumo no Angular
 
-`GET /{resource}/capabilities` (coleção) e `GET /{resource}/{id}/capabilities` (item) agregam em uma única resposta o que está estruturalmente suportado e contextualmente permitido para o estado e principal atuais, montados por `DefaultCapabilityService`:
+Materializando **HATEOAS** (Nível 3 do [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)), `GET /{resource}/capabilities` (coleção) e `GET /{resource}/{id}/capabilities` (item) agregam em uma única resposta o que está estruturalmente suportado e contextualmente permitido para o estado e principal atuais — evitando que o frontend ou agentes de IA precisem duplicar regras `if (status === ... && hasRole(...))` —, montados por `DefaultCapabilityService`:
 
 ```mermaid
 sequenceDiagram
@@ -429,11 +431,11 @@ sequenceDiagram
     participant Surfaces as "SurfaceCatalogService"
     participant Actions as "ActionCatalogService"
 
-    Client->>Capability: "GET /{resource}/{id}/capabilities"
-    Capability->>Ops: "Resolver operações canônicas e availability"
-    Capability->>Surfaces: "Resolver surfaces contextuais"
-    Capability->>Actions: "Resolver actions contextuais"
-    Capability-->>Client: "CapabilitySnapshot agregado"
+    Client->>Capability: GET /{resource}/{id}/capabilities
+    Capability->>Ops: Resolver operações canônicas e availability
+    Capability->>Surfaces: Resolver surfaces contextuais
+    Capability->>Actions: Resolver actions contextuais
+    Capability-->>Client: CapabilitySnapshot agregado
 ```
 
 ### Exemplo real do JSON publicado por `GET /{resource}/{id}/capabilities`
@@ -675,12 +677,21 @@ Evolua o recurso Praxis existente do CRUD básico para o contrato semântico com
 
 ## Onde isso aparece no starter e referências
 
+### Documentação Interna da Praxis Platform
+
 - **Decisão semântica (`resource` vs `surface` vs `action` vs `capability`):** [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
+- **Recurso CRUD completo e concorrência otimista (`@Version` / `ETag`):** [Guia 02 — IA Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - **Sobrescrita segura de endpoints herdados:** [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
 - **Determinações reativas e fórmulas em formulários (`CREATE`/`EDIT`/`PATCH`):** [Guia 08 — Determinações Reativas, Fórmulas e Preenchimento Automático](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md)
 - **Disponibilidade contextual corporativa:** [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)
 - **Quick View 360° e Curadoria Executiva:** [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
 - **Operações em lote governadas:** [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
 - **Exportação de coleções:** [Exportação de Coleções](COLLECTION-EXPORT.md)
-- **Conceitos e arquitetura:** [Modelo Semântico de Recursos](../concepts/semantic-resource-model.md), [Hub de Conceitos Fundamentais](../concepts/index.md) e [Visão Arquitetural](../architecture-overview.md)
+- **Conceitos e arquitetura:** [Modelo Semântico de Recursos](../concepts/semantic-resource-model.md), [Self-describing APIs](../concepts/self-describing-apis.md), [Hub de Conceitos Fundamentais](../concepts/index.md) e [Visão Arquitetural](../architecture-overview.md)
 - **Classes canônicas no starter:** `AnnotationDrivenSurfaceDefinitionRegistry`, `AnnotationDrivenActionDefinitionRegistry`, `DefaultCapabilityService`, `CapabilitySnapshot`, `AbstractResourceQueryController` (`executeVersionedItemPatch`, `executeVersionedItemCommand`, `filterRelatedChildResource`) e `AbstractBaseResourceService` (`executeVersionedMutation`)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 3986 — URI](https://datatracker.ietf.org/doc/html/rfc3986)
+- **HTTP, PATCH, Concorrência e Idempotência:** [RFC 9110 — HTTP Semantics (`ETag`, `If-Match`, `PUT`, `412`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 9111 — HTTP Caching (`Cache-Control: no-transform`)](https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6) · [RFC 6585 — `428 Precondition Required`](https://datatracker.ietf.org/doc/html/rfc6585#section-3) · [RFC 5789 — HTTP `PATCH`](https://datatracker.ietf.org/doc/html/rfc5789) · [IETF Draft — `Idempotency-Key` HTTP Header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) · [W3C Trace Context](https://www.w3.org/TR/trace-context/)
+- **Arquitetura e Segurança:** [Richardson Maturity Model / HATEOAS](https://martinfowler.com/articles/richardsonMaturityModel.html) · [DTO — PoEAA](https://martinfowler.com/eaaCatalog/dataTransferObject.html) · [Optimistic Offline Lock — PoEAA](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html) · [CQRS](https://martinfowler.com/bliki/CQRS.html) · [OWASP API Security Top 10 — API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)

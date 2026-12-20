@@ -518,23 +518,30 @@ qualquer tentativa de enfraquecer a classificação da origem
 <li><strong>O trio de gates estáticos</strong>
 (<code>SemanticMetadataReviewer</code>,
 <code>PraxisExpressionStaticValidator</code> e
-<code>XUiFieldSchemaRegistry</code>) audita qualidade editorial,
-governança, expressões e aderência ao JSON Schema canônico no build —
-<strong>sem nunca inventar texto de negócio</strong>.</li>
+<code>XUiFieldSchemaRegistry</code>) audita qualidade editorial
+(alinhada à <strong>Linguagem Ubíqua / DDD</strong> — <a
+href="https://martinfowler.com/bliki/UbiquitousLanguage.html">Martin
+Fowler</a>), governança LGPD/LAI e proteção contra exposição indevida de
+propriedades (<a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API3:2023</a>), expressões (<a href="https://jsonlogic.com/">JSON
+Logic</a>) e aderência ao <strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a></strong> /
+<strong><a href="https://json-schema.org/">JSON Schema</a></strong> no
+build — <strong>sem nunca inventar texto de negócio</strong>,
+alimentando o runtime Angular e agentes <strong><a
+href="https://modelcontextprotocol.io/">MCP</a></strong>.</li>
 </ul>
 <h3 id="de-onde-os-metadados-saem-e-como-são-validados">De onde os
 metadados saem e como são validados</h3>
-<pre class="text"><code>Entidade JPA (@DomainGovernance) + DTO (@Schema + @UISchema + @DomainGovernance + @DomainLineage + @MicroVisualization)
-   │
-   ├── CustomOpenApiResolver ────────► x-ui + x-domain-governance (/schemas/filtered e /schemas/domain)
-   │
-   └── Trio de Gates Estáticos (JUnit / Build)
-         ├── SemanticMetadataReviewer       (editorial, LGPD, linhagem, P50, @UiWhen, QuickFilter, Controller)
-         ├── PraxisExpressionStaticValidator (sintaxe e propriedades em *Expr, @CalculationTrail e JSON Logic)
-         └── XUiFieldSchemaRegistry         (todas as chaves de topo contra x-ui-field.schema.json)
-   │
-   ▼
-Runtime Angular (@praxisui/table, @praxisui/dynamic-form) + Cockpit + Assistentes de IA</code></pre>
+<pre class="mermaid"><code>flowchart LR
+    SRC[&quot;Entidade JPA (@DomainGovernance) + DTO (@Schema, @UISchema, @DomainGovernance, @DomainLineage, @MicroVisualization)&quot;] --&gt; RES[&quot;CustomOpenApiResolver&quot;]
+    RES --&gt; PUB[&quot;x-ui + x-domain-governance (/schemas/filtered e /schemas/domain)&quot;]
+    SRC --&gt; GATES[&quot;Trio de Gates Estáticos (JUnit / Build)&quot;]
+    GATES --&gt; G1[&quot;SemanticMetadataReviewer (editorial, LGPD, linhagem, P50, @UiWhen)&quot;]
+    GATES --&gt; G2[&quot;PraxisExpressionStaticValidator (*Expr, @CalculationTrail, JSON Logic)&quot;]
+    GATES --&gt; G3[&quot;XUiFieldSchemaRegistry (x-ui-field.schema.json)&quot;]
+    PUB --&gt; CONS[&quot;Runtime Angular (@praxisui/*), Cockpit e Assistentes de IA (MCP)&quot;]</code></pre>
 <p>Por isso a regra central deste guia é:</p>
 <blockquote>
 <p><strong>Presets e revisão automatizada eliminam repetição e pegam
@@ -1744,6 +1751,8 @@ oficial</td>
 </table>
 <hr />
 <h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
 06 — Redação Semântica de Anotações para IA</a></li>
@@ -1757,6 +1766,26 @@ e Curadoria Executiva</a></li>
 Sources</a></li>
 <li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
 (<em>Collection Export</em>)</a></li>
+<li><a
+href="../concepts/domain-governance-lineage-and-authz.html">Governança
+de Domínio, Linhagem e Autorização</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos, Schemas e Expressões:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://jsonlogic.com/">JSON Logic</a></li>
+<li><strong>Linguagem de Domínio, Segurança e IA:</strong> <a
+href="https://martinfowler.com/bliki/UbiquitousLanguage.html">Ubiquitous
+Language (Martin Fowler / DDD)</a> · <a
+href="https://modelcontextprotocol.io/">Model Context Protocol (MCP)</a>
+· <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

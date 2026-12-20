@@ -38,31 +38,21 @@ Sem um trilho canônico de disponibilidade no servidor, quatro problemas aparece
 
 ### O que muda com o trilho de disponibilidade do `praxis-metadata-starter`
 
-O starter concentra a decisão contextual no servidor e a projeta de maneira uniforme em **`/capabilities`**, **`/actions`**, **`/surfaces`** e **`_links`**:
+O starter concentra a decisão contextual no servidor — materializando **HATEOAS** (Nível 3 do [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)) sobre **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)** e **[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)** — e a projeta de maneira uniforme em **`/capabilities`**, **`/actions`**, **`/surfaces`** e **`_links`** (quando `praxis.hateoas.enabled=true`, padrão; `rel`+`href` complementados por OpenAPI e `/capabilities`), sempre apoiada pelo *enforcement* real contra *BOLA* ([OWASP API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)) e *BFLA* ([OWASP API5:2023](https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/)):
 
 - **Sem boilerplate no caso comum:** basta anotar `@ResourceState` ou sobrescrever `toResourceStateSnapshot(E entity)` no Service do recurso.
 - **Zero N+1:** `ResourceStateSnapshotScope` garante uma única carga `readOnly = true` da entidade por requisição de avaliação contextual.
 - **Explicabilidade segura:** `AvailabilityDecision.metadata` carrega `publicReason`, `policy`, `legalBasis` e `blockedByRule` sem expor mecanismos privados.
-- **Segurança HTTP compatível com Spring Security 6.5:** `PraxisMetadataRequestMatchers` separa exatamente `POST` somente leitura de rotas mutantes e jobs assíncronos.
+- **Segurança HTTP compatível com Spring Security 6.5:** `PraxisMetadataRequestMatchers` separa exatamente `POST` somente leitura de rotas mutantes e jobs assíncronos, preservando proteção **CSRF** ([OWASP CSRF](https://owasp.org/www-community/attacks/csrf)) nas mutações.
 
 ### De onde a decisão sai e para onde vai
 
-```text
-Entidade / Contexto autenticado / IAM / Regras externas
-   │
-   ▼
-ResourceStateSnapshotScope (1 leitura readOnly por requisição — evita N+1)
-   │
-   ├── toResourceStateSnapshot(E entity) → DefaultResourceAvailabilityService
-   ├── ResourceOperationAvailabilityProvider (operações canônicas: create, filter, delete, stats*, export)
-   └── ActionAvailabilityRule / SurfaceAvailabilityRule (regras transversais de @WorkflowAction / @UiSurface)
-   │
-   ▼
-GET /{resource}/capabilities · GET /{resource}/{id}/capabilities · /{id}/actions · /{id}/surfaces · _links
-   │
-   ▼
-Runtime Angular (@praxisui/crud), Cockpit e Assistentes de IA
-   (sempre apoiados por enforcement executável no SecurityFilterChain e na camada de serviço)
+```mermaid
+flowchart TB
+    IN["Entidade + Contexto autenticado\n(principal, tenant, ambiente, authorities)\n+ IAM + Regras externas"] --> SCOPE["ResourceStateSnapshotScope\n(1 leitura readOnly por requisição — evita N+1)"]
+    SCOPE --> EVAL["Avaliação Contextual no Servidor\n• toResourceStateSnapshot →\n  DefaultResourceAvailabilityService\n• ResourceOperationAvailabilityProvider\n  (create, filter, delete, stats*, export)\n• ActionAvailabilityRule / SurfaceAvailabilityRule\n  (@WorkflowAction / @UiSurface)"]
+    EVAL --> PUB["Contratos Publicados\n/capabilities · /{id}/capabilities\n/{id}/actions · /{id}/surfaces\n_links (quando HATEOAS ativo)"]
+    PUB --> CONS["@praxisui/crud, Cockpit e Assistentes de IA\n(sempre apoiados por enforcement executável\nno SecurityFilterChain e na camada de serviço)"]
 ```
 
 Por isso a regra central deste guia é:
@@ -466,10 +456,17 @@ Antes de declarar um recurso pronto para consumo por UI, Cockpit ou agentes de I
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
 - [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 - [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
 - [Exportação de Coleções (*Collection Export*)](COLLECTION-EXPORT.md)
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
 - [Duplicação Assistida (`duplicate-draft`)](DUPLICATE-DRAFT-ADOPTION.md)
-- [Conceito: Modelo Semântico de Recursos](../concepts/semantic-resource-model.md)
+- [Conceito: Modelo Semântico de Recursos](../concepts/semantic-resource-model.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Hipermídia, Contratos e HTTP:** [Richardson Maturity Model / HATEOAS](https://martinfowler.com/articles/richardsonMaturityModel.html) · [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [RFC 9110 — HTTP Semantics (`401`, `403`)](https://datatracker.ietf.org/doc/html/rfc9110)
+- **Segurança de APIs:** [OWASP API1:2023 — Broken Object Level Authorization (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) · [OWASP API5:2023 — Broken Function Level Authorization (BFLA)](https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/) · [OWASP — Cross-Site Request Forgery (CSRF)](https://owasp.org/www-community/attacks/csrf)

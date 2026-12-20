@@ -562,8 +562,8 @@ Execution Lifecycle State Machine
 <pre class="mermaid"><code>stateDiagram-v2
     [*] --&gt; SUBMITTING: &quot;Tx1 (single writable READ COMMITTED tx): If-Match CAS + fenceEpoch++ + clear old jobId&quot;
     SUBMITTING --&gt; SUCCEEDED: &quot;Sync fast-path commits inside Tx1&quot;
-    SUBMITTING --&gt; RUNNING: &quot;External submit ok -&gt; Tx2a binds externalJobId &amp; executionTtl&quot;
-    SUBMITTING --&gt; FAILED_DISPATCH: &quot;External submit failed -&gt; Tx2b compensation releases lock&quot;
+    SUBMITTING --&gt; RUNNING: &quot;External submit ok → Tx2a binds externalJobId &amp; executionTtl&quot;
+    SUBMITTING --&gt; FAILED_DISPATCH: &quot;External submit failed → Tx2b compensation releases lock&quot;
     SUBMITTING --&gt; RECONCILIATION_REQUIRED: &quot;claimLeaseTtl expired before Tx2a/Tx2b commit&quot;
     RUNNING --&gt; SUCCEEDED: &quot;Tx3 fenced reconcile (epoch + jobId match)&quot;
     RUNNING --&gt; FAILED_DISPATCH: &quot;External terminal failure&quot;

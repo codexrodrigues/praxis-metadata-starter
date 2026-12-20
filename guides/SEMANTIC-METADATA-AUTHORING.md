@@ -45,22 +45,19 @@ O starter separa o que é **padrão reutilizável** do que exige **decisão huma
 - **Presets (`UISchemaPreset` e `DomainGovernancePreset`) e meta-anotações compostas** eliminam o boilerplate visual e de LGPD, mantendo 100% da semântica publicada em `x-ui` e `x-domain-governance`.
 - **`@DomainLineage`** vincula o campo do DTO à propriedade autoritativa da entidade, bloqueando automaticamente qualquer tentativa de enfraquecer a classificação da origem (`lineage-governance-weakened`).
 - **`PraxisUiOptionEnum`** unifica `value`, `label`, `icon`, `tone` e elegibilidade de lookup em um único enum Java.
-- **O trio de gates estáticos** (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator` e `XUiFieldSchemaRegistry`) audita qualidade editorial, governança, expressões e aderência ao JSON Schema canônico no build — **sem nunca inventar texto de negócio**.
+- **O trio de gates estáticos** (`SemanticMetadataReviewer`, `PraxisExpressionStaticValidator` e `XUiFieldSchemaRegistry`) audita qualidade editorial (alinhada à **Linguagem Ubíqua / DDD** — [Martin Fowler](https://martinfowler.com/bliki/UbiquitousLanguage.html)), governança LGPD/LAI e proteção contra exposição indevida de propriedades ([OWASP API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)), expressões ([JSON Logic](https://jsonlogic.com/)) e aderência ao **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)** / **[JSON Schema](https://json-schema.org/)** no build — **sem nunca inventar texto de negócio**, alimentando o runtime Angular e agentes **[MCP](https://modelcontextprotocol.io/)**.
 
 ### De onde os metadados saem e como são validados
 
-```text
-Entidade JPA (@DomainGovernance) + DTO (@Schema + @UISchema + @DomainGovernance + @DomainLineage + @MicroVisualization)
-   │
-   ├── CustomOpenApiResolver ────────► x-ui + x-domain-governance (/schemas/filtered e /schemas/domain)
-   │
-   └── Trio de Gates Estáticos (JUnit / Build)
-         ├── SemanticMetadataReviewer       (editorial, LGPD, linhagem, P50, @UiWhen, QuickFilter, Controller)
-         ├── PraxisExpressionStaticValidator (sintaxe e propriedades em *Expr, @CalculationTrail e JSON Logic)
-         └── XUiFieldSchemaRegistry         (todas as chaves de topo contra x-ui-field.schema.json)
-   │
-   ▼
-Runtime Angular (@praxisui/table, @praxisui/dynamic-form) + Cockpit + Assistentes de IA
+```mermaid
+flowchart LR
+    SRC["Entidade JPA (@DomainGovernance) + DTO (@Schema, @UISchema, @DomainGovernance, @DomainLineage, @MicroVisualization)"] --> RES["CustomOpenApiResolver"]
+    RES --> PUB["x-ui + x-domain-governance (/schemas/filtered e /schemas/domain)"]
+    SRC --> GATES["Trio de Gates Estáticos (JUnit / Build)"]
+    GATES --> G1["SemanticMetadataReviewer (editorial, LGPD, linhagem, P50, @UiWhen)"]
+    GATES --> G2["PraxisExpressionStaticValidator (*Expr, @CalculationTrail, JSON Logic)"]
+    GATES --> G3["XUiFieldSchemaRegistry (x-ui-field.schema.json)"]
+    PUB --> CONS["Runtime Angular (@praxisui/*), Cockpit e Assistentes de IA (MCP)"]
 ```
 
 Por isso a regra central deste guia é:
@@ -539,9 +536,17 @@ Antes de aprovar um PR que cria ou altera DTOs de recurso:
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 06 — Redação Semântica de Anotações para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md)
 - [Guia de Annotations Tipadas `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [Ontologia do Catálogo de Domínio (`/schemas/domain`)](DOMAIN-CATALOG-ONTOLOGY.md)
 - [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
 - [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.md)
 - [Exportação de Coleções (*Collection Export*)](COLLECTION-EXPORT.md)
+- [Governança de Domínio, Linhagem e Autorização](../concepts/domain-governance-lineage-and-authz.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, Schemas e Expressões:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [JSON Logic](https://jsonlogic.com/)
+- **Linguagem de Domínio, Segurança e IA:** [Ubiquitous Language (Martin Fowler / DDD)](https://martinfowler.com/bliki/UbiquitousLanguage.html) · [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) · [OWASP API Security Top 10 — API3:2023](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)

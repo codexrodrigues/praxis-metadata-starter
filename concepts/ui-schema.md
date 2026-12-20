@@ -94,7 +94,7 @@ flowchart LR
     E1["1. Defaults @UISchema\n(applyUISchemaDefaults)"] --> E2["2. Detecção OpenAPI + @Filterable\n+ Heurística por Nome"]
     E2 --> E25["2.5. Presets (UISchemaPreset)\n+ @MicroVisualization"]
     E25 --> E3["3. Atributos Explícitos @UISchema\n(controlType != AUTO, label, order, mask)"]
-    E3 --> E4["4. Bean Validation & Tipadas\n(Jakarta -> 4.2 @UiFormat/Range/\nPresentation/DateRange/InlineOverlay/UiWhen)"]
+    E3 --> E4["4. Bean Validation & Tipadas\n(Jakarta → 4.2 @UiFormat/Range/\nPresentation/DateRange/InlineOverlay/UiWhen)"]
     E4 --> E5["5. extraProperties\n(precedência máxima; proibido duplicar tipadas)"]
 ```
 

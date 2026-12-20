@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Este guia explica como o praxis-metadata-starter define a ordenação padrão determinística nas listagens e como valida e traduz ordenações recebidas via...">
+  <meta name="description" content="Este guia explica como o praxis-metadata-starter define uma ordenação padrão determinística nas listagens (@DefaultSortColumn) e como valida, traduz e...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/ORDEM-PADRAO.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Ordenação Padrão (`@DefaultSortColumn`) e Ordenação *Fail-Closed* (`ResourceSortRegistry`)">
-  <meta property="og:description" content="Este guia explica como o praxis-metadata-starter define a ordenação padrão determinística nas listagens e como valida e traduz ordenações recebidas via...">
+  <meta property="og:description" content="Este guia explica como o praxis-metadata-starter define uma ordenação padrão determinística nas listagens (@DefaultSortColumn) e como valida, traduz e...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/ORDEM-PADRAO.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Ordenação Padrão (`@DefaultSortColumn`) e Ordenação *Fail-Closed* (`ResourceSortRegistry`)">
-  <meta name="twitter:description" content="Este guia explica como o praxis-metadata-starter define a ordenação padrão determinística nas listagens e como valida e traduz ordenações recebidas via...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Ordenação Padrão (`@DefaultSortColumn`) e Ordenação *Fail-Closed* (`ResourceSortRegistry`)", "description": "Este guia explica como o praxis-metadata-starter define a ordenação padrão determinística nas listagens e como valida e traduz ordenações recebidas via...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/ORDEM-PADRAO.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:description" content="Este guia explica como o praxis-metadata-starter define uma ordenação padrão determinística nas listagens (@DefaultSortColumn) e como valida, traduz e...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Ordenação Padrão (`@DefaultSortColumn`) e Ordenação *Fail-Closed* (`ResourceSortRegistry`)", "description": "Este guia explica como o praxis-metadata-starter define uma ordenação padrão determinística nas listagens (@DefaultSortColumn) e como valida, traduz e...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/ORDEM-PADRAO.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -358,118 +358,741 @@ id="ordenação-padrão-defaultsortcolumn-e-ordenação-fail-closed-resourcesort
 Padrão (<code>@DefaultSortColumn</code>) e Ordenação
 <em>Fail-Closed</em> (<code>ResourceSortRegistry</code>)</h1>
 <p>Este guia explica como o <code>praxis-metadata-starter</code> define
-a ordenação padrão determinística nas listagens e como valida e traduz
-ordenações recebidas via <code>?sort=...</code> de forma
+uma ordenação padrão determinística nas listagens
+(<code>@DefaultSortColumn</code>) e como valida, traduz e publica a
+ordenabilidade de cada coluna em modo
 <strong><em>fail-closed</em></strong> por meio do
 <code>ResourceSortRegistry</code>.</p>
+<p>Ele trabalha em conjunto com os seguintes recursos e guias
+complementares:</p>
 <ul>
 <li>Javadoc: <a
-href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/annotation/DefaultSortColumn.html"><code>@DefaultSortColumn</code></a></li>
-<li>Javadoc: <a
-href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/BaseResourceQueryService.html"><code>BaseResourceQueryService</code></a></li>
-<li>Guia relacionado: <a href="FILTROS-E-PAGINACAO.html">Filtros e
-Paginação</a></li>
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/annotation/DefaultSortColumn.html"><code>@DefaultSortColumn</code></a>
+e <a
+href="https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/BaseResourceQueryService.html"><code>BaseResourceQueryService</code></a>;</li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> —
+contrato HTTP de <code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code> e <code>@Filterable</code>;</li>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service,
+Exportação e Comandos Versionados</a> — cursor keyset,
+<code>getIdentityPaths()</code> e <code>resolveExportSort</code>;</li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a> —
+validação de ordenação aplicada ao <code>POST /export</code>;</li>
+<li><a href="ERROS-E-RESPOSTAS.html">Erros e Respostas</a> — envelope de
+falha <code>HTTP 400</code> (<code>INVALID_SORT_FIELD</code>).</li>
 </ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Perfil / Objetivo</th>
+<th>Por onde começar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Entendendo por que o sort padrão do Spring Data falha em
+tabelas corporativas</strong></td>
+<td>Leia as <a
+href="#1-o-problema-real-por-que-sort-livre-quebra-tabelas-e-esconde-registros">Seções
+1 e 2</a>.</td>
+</tr>
+<tr>
+<td><strong>Configurando <code>@DefaultSortColumn</code>,
+<code>sortPath</code> e
+<code>@UISchema(sortable = false)</code></strong></td>
+<td>Vá direto à <a
+href="#3-antes-vs-depois-ordenação-frágil-vs-contrato-fail-closed">Seção
+3 (Antes vs. Depois compilável)</a>.</td>
+</tr>
+<tr>
+<td><strong>Entendendo a ordem de precedência, <code>LEFT JOIN</code>
+sort e <code>CollectionInvalidSortPolicy</code></strong></td>
+<td>Consulte as <a
+href="#4-ordenação-padrão-com-defaultsortcolumn-e-fallback-de-identidade">Seções
+4 e 5</a>.</td>
+</tr>
+<tr>
+<td><strong>Decidindo qual mecanismo usar ou revisando um
+PR</strong></td>
+<td>Use as <a href="#6-quando-usar-cada-mecanismo-de-ordenação">Seções 6
+e 7</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>Se encontrar termos como <em>implicit inner join</em>, <em>sortPath
+server-side</em>, <em>LEFT JOIN sort</em> ou
+<em>CollectionInvalidSortPolicy</em>, consulte o <a
+href="#8-glossário">Glossário</a> ao final.</p>
 <hr />
-<h2 id="ordenação-padrão-com-defaultsortcolumn">1. Ordenação Padrão com
-<code>@DefaultSortColumn</code></h2>
-<p>Anote atributos, getters ou componentes de <code>record</code> na
-entidade JPA com <code>@DefaultSortColumn</code> para definir a ordem
-aplicada automaticamente quando o cliente não envia
-<code>sort</code>:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Entity</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Funcionario <span class="op">{</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> departamento<span class="op">;</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">2</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<ul>
-<li><code>GET /api/human-resources/funcionarios/all</code> →
-<code>ORDER BY departamento ASC, nomeCompleto ASC</code></li>
-<li><code>POST /api/human-resources/funcionarios/filter</code> → aplica
-a mesma ordem padrão quando <code>sort</code> é omitido.</li>
-<li><code>POST /api/human-resources/funcionarios/filter/cursor</code> →
-usa a ordenação padrão (acrescida da identidade como desempate
-determinístico) para keyset pagination estável.</li>
-</ul>
-<hr />
-<h2 id="ordenação-fail-closed-em-runtime-com-resourcesortregistry">2.
-Ordenação <em>Fail-Closed</em> em Runtime com
-<code>ResourceSortRegistry</code></h2>
-<p>Quando o cliente envia <code>?sort=propriedade,asc|desc</code>, o
-<code>ResourceSortRegistry</code> atua como <strong>fonte única da
-verdade</strong> compartilhada entre: - execução de queries
+<h2
+id="o-problema-real-por-que-sort-livre-quebra-tabelas-e-esconde-registros">1.
+O problema real: por que <code>sort</code> livre quebra tabelas e
+esconde registros</h2>
+<p>Imagine uma tabela corporativa de colaboradores exibindo 12 colunas:
+algumas mapeiam diretamente colunas do banco (<code>fullName</code>,
+<code>hireDate</code>), outras projetam campos de associações opcionais
+(<code>departmentName</code> vindo de <code>department.name</code>) e
+outras são puramente calculadas em memória no <code>ResponseDTO</code>
+(<code>tenureLabel</code>, <code>riskBadge</code>).</p>
+<p>Sem um registro canônico de ordenação no backend, quatro falhas
+aparecem rapidamente em produção:</p>
+<ol type="1">
+<li><strong>Listagens não determinísticas:</strong> quando o cliente não
+envia <code>?sort=...</code>, o banco devolve linhas em ordem arbitrária
+— a página 1 muda de ordem após um <code>UPDATE</code> e a paginação
+perde consistência.</li>
+<li><strong>HTTP 500 ao clicar em coluna derivada:</strong> a UI exibe
+todas as colunas como clicáveis; o usuário clica em
+<code>tenureLabel</code>, o Spring Data tenta traduzir para a entidade
+JPA e lança <code>PropertyReferenceException</code> ou
+<code>InvalidDataAccessApiUsageException</code>.</li>
+<li><strong>Registros somem silenciosamente ao ordenar por associação
+opcional:</strong> ao ordenar por <code>department.name</code> com
+navegação JPQL/Criteria padrão, o JPA gera um <em>implicit inner
+join</em> — colaboradores sem departamento
+(<code>department == null</code>) desaparecem da tabela ordenada!</li>
+<li><strong>Vazamento do modelo interno de tabelas:</strong> para
+contornar o mapeamento, o frontend passa a enviar caminhos internos da
+entidade JPA na URL, acoplando clientes à estrutura de banco.</li>
+</ol>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Fontes[&quot;Metadados Estruturais do Recurso&quot;]
+        E[&quot;Entidade JPA\n@DefaultSortColumn\n@Id / @EmbeddedId&quot;]
+        D[&quot;ResponseDTO\n@UISchema(sortable, sortPath)\n@DomainLineage / @ResourceReference&quot;]
+        F[&quot;FilterDTO\n@Filterable(relation)&quot;]
+        S[&quot;Service\ngetSortPropertyAliases()&quot;]
+    end
+
+    E --&gt; R[&quot;ResourceSortRegistry\nFonte Única da Verdade\n(Fail-Closed)&quot;]
+    D --&gt; R
+    F --&gt; R
+    S --&gt; R
+
+    R --&gt; UI[&quot;/schemas/filtered (response)\nResourceSortabilitySchemaEnricher\nPublica x-ui.sortable = true/false\n(Cache-Control: max-age=0, must-revalidate, public + ETag)&quot;]
+    R --&gt; Q[&quot;Execução Runtime\n/filter, /filter/cursor, /locate, /export\nLEFT JOIN sort para associações opcionais\nInválido → 400 INVALID_SORT_FIELD&quot;]</code></pre>
+<blockquote>
+<p>[!IMPORTANT] <strong>Regra central:</strong> o
+<code>ResourceSortRegistry</code> é a <strong>fonte única da
+verdade</strong> compartilhada entre o schema publicado para a UI
+(<code>x-ui.sortable</code>) e a execução SQL em runtime
 (<code>/filter</code>, <code>/filter/cursor</code>,
-<code>/locate</code>, <code>/export</code>), e - publicação estrutural
-de <code>x-ui.sortable</code> em <code>/schemas/filtered</code>.</p>
+<code>/locate</code>, <code>/export</code>). Nenhuma coluna clicável na
+tabela pode falhar com <code>500</code> em runtime, e nenhum caminho
+interno <code>sortPath</code> vaza para o OpenAPI.</p>
+</blockquote>
+<hr />
+<h2 id="as-4-regras-essenciais-do-modelo-mental">2. As 4 regras
+essenciais do modelo mental</h2>
+<ol type="1">
+<li><strong>Toda listagem tem ordem padrão determinística:</strong>
+anote a entidade com
+<code>@DefaultSortColumn(priority = ..., ascending = ...)</code>; quando
+ausente, o starter aplica fallback automático para
+<code>identityPaths</code> em ordem ascendente (garantindo consistência
+em <code>/all</code>, <code>/filter</code> e
+<code>/filter/cursor</code>).</li>
+<li><strong>Ordenabilidade é <em>fail-closed</em> por padrão:</strong>
+qualquer propriedade do <code>ResponseDTO</code> que não resolva para um
+caminho escalar válido na entidade (via identidade, alias do serviço,
+<code>@UISchema(sortPath)</code>, <code>DtoEntityPathResolver</code> ou
+<code>@Filterable(relation)</code>) nasce bloqueada
+(<code>x-ui.sortable = false</code>), rejeitada com
+<code>HTTP 400</code> (<code>INVALID_SORT_FIELD</code>) sob a política
+padrão <code>REJECT</code>.</li>
+<li><strong><code>@UISchema(sortPath = "...")</code> é estritamente
+<em>server-side</em>:</strong> permite que o cliente ordene pelo nome
+público do DTO (<code>?sort=departmentName,asc</code>) enquanto o
+servidor traduz para <code>"department.name"</code> sem jamais expor
+<code>"department.name"</code> no OpenAPI ou em <code>x-ui</code>.</li>
+<li><strong>Associações opcionais preservam linhas nulas com
+<code>LEFT JOIN</code>:</strong> quando o caminho resolvido atravessa
+<code>@ManyToOne</code> ou <code>@OneToOne</code> opcionais
+(<code>SortTarget.requiresLeftJoin == true</code>), o executor aplica
+<strong><code>LEFT JOIN</code></strong> em vez de <em>implicit inner
+join</em>, preservando registros sem associação.</li>
+</ol>
+<hr />
+<h2 id="antes-vs.-depois-ordenação-frágil-vs.-contrato-fail-closed">3.
+Antes vs. Depois: ordenação frágil vs. contrato
+<em>fail-closed</em></h2>
+<h3 id="antes-anti-pattern">Antes (anti-pattern)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// ANTI-PATTERN: sem @DefaultSortColumn, sem @UISchema(sortPath) e sem bloquear campo calculado</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Entity</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> BadEmployee <span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> fullName<span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">@ManyToOne</span><span class="op">(</span>optional <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> Department department<span class="op">;</span> <span class="co">// ordenar por &quot;department.name&quot; via inner join some com linhas sem unidade</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">record</span> <span class="fu">BadEmployeeDTO</span><span class="op">(</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> fullName<span class="op">,</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> departmentName<span class="op">,</span> <span class="co">// sem sortPath -&gt; cliente precisa adivinhar &quot;department.name&quot; ou falha</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> tenureLabel     <span class="co">// calculado em memória, mas sem sortable = false</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="op">)</span> <span class="op">{}</span></span></code></pre></div>
+<h3 id="depois-exemplo-canônico-compilável-java-21">Depois (exemplo
+canônico compilável Java 21)</h3>
+<p>O exemplo abaixo compila com Java 21 e constrói um
+<code>ResourceSortRegistry</code> real sobre entidades JPA,
+<code>ResponseDTO</code> e <code>@DefaultSortColumn</code>,
+demonstrando: - ordenação composta por <code>@DefaultSortColumn</code>
+(<code>priority = 1</code> → <code>priority = 2</code>); - tradução
+<em>server-side</em> de <code>departmentName</code> via
+<code>@UISchema(sortPath = "department.name")</code> com
+<code>requiresLeftJoin = true</code>; - bloqueio incondicional via
+<code>@UISchema(sortable = false)</code> em <code>tenureLabel</code>; -
+bloqueio <em>fail-closed</em> automático em <code>computedBadge</code>
+(campo derivado sem caminho JPA).</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">workforce</span><span class="op">.</span><span class="im">sorting</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">Entity</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">Id</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">jakarta</span><span class="op">.</span><span class="im">persistence</span><span class="op">.</span><span class="im">ManyToOne</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">extension</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">UISchema</span><span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceSortRegistry</span><span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">annotation</span><span class="op">.</span><span class="im">DefaultSortColumn</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Map</span><span class="op">;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> DefaultSortAndRegistryExample <span class="op">{</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="fu">DefaultSortAndRegistryExample</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Entity</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="kw">class</span> DepartmentEntity <span class="op">{</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Id</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> name<span class="op">;</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">getId</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> id<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getName</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> name<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Entity</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> <span class="kw">class</span> EmployeeEntity <span class="op">{</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Id</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">1</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> departmentCode<span class="op">;</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DefaultSortColumn</span><span class="op">(</span>priority <span class="op">=</span> <span class="dv">2</span><span class="op">,</span> ascending <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> <span class="bu">String</span> fullName<span class="op">;</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>        <span class="at">@ManyToOne</span><span class="op">(</span>optional <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>        <span class="kw">private</span> DepartmentEntity department<span class="op">;</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">getId</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> id<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getDepartmentCode</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> departmentCode<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> <span class="bu">String</span> <span class="fu">getFullName</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> fullName<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>        <span class="kw">public</span> DepartmentEntity <span class="fu">getDepartment</span><span class="op">()</span> <span class="op">{</span> <span class="cf">return</span> department<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">EmployeeSummaryDTO</span><span class="op">(</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código&quot;</span><span class="op">)</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Código da unidade&quot;</span><span class="op">)</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> departmentCode<span class="op">,</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Nome completo&quot;</span><span class="op">)</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> fullName<span class="op">,</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Unidade&quot;</span><span class="op">,</span> sortPath <span class="op">=</span> <span class="st">&quot;department.name&quot;</span><span class="op">)</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> departmentName<span class="op">,</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Tempo de casa&quot;</span><span class="op">,</span> sortable <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> tenureLabel<span class="op">,</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>            <span class="at">@UISchema</span><span class="op">(</span>label <span class="op">=</span> <span class="st">&quot;Selo calculado&quot;</span><span class="op">)</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> computedBadge</span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> ResourceSortRegistry <span class="fu">buildEmployeeSortRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ResourceSortRegistry<span class="op">.</span><span class="fu">build</span><span class="op">(</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>                EmployeeEntity<span class="op">.</span><span class="fu">class</span><span class="op">,</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>                EmployeeSummaryDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>                <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;workforce.employees&quot;</span><span class="op">,</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>                <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;id&quot;</span><span class="op">),</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a>                <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(),</span></span>
+<span id="cb3-78"><a href="#cb3-78" aria-hidden="true" tabindex="-1"></a>                <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;departmentCode&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">)</span></span>
+<span id="cb3-79"><a href="#cb3-79" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb3-80"><a href="#cb3-80" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-81"><a href="#cb3-81" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="wire-json-real-emitido-para-propriedade-não-ordenável-http-400-bad-request">Wire-JSON
+real emitido para propriedade não ordenável
+(<code>HTTP 400 Bad Request</code>)</h3>
+<p>Quando um consumidor solicita <code>?sort=computedBadge,asc</code>
+sob a política padrão <code>CollectionInvalidSortPolicy.REJECT</code>, o
+<code>GlobalExceptionHandler</code> devolve
+<code>HTTP 400 Bad Request</code> com
+<code>code = "INVALID_SORT_FIELD"</code> e <code>target</code>
+sanitizado:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Sort property &#39;computedBadge&#39; is not supported for this resource.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;errors&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Sort property &#39;computedBadge&#39; is not supported for this resource.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.com/probs/validation-error&quot;</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Invalid sort parameter&quot;</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="dv">400</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;instance&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/employees/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;VALIDATION&quot;</span><span class="fu">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;INVALID_SORT_FIELD&quot;</span><span class="fu">,</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="st">&quot;computedBadge&quot;</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-12-19T14:30:00&quot;</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (sort livre)</th>
+<th>Depois (<code>@DefaultSortColumn</code> +
+<code>ResourceSortRegistry</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ordem sem <code>?sort</code></strong></td>
+<td>Arbitrária no banco</td>
+<td><code>ORDER BY departmentCode ASC, fullName ASC</code>
+(determinística)</td>
+</tr>
+<tr>
+<td><strong>Coluna de associação opcional</strong></td>
+<td><em>Implicit inner join</em> elimina registros com FK nula</td>
+<td><code>LEFT JOIN</code> preserva registros com
+<code>department == null</code></td>
+</tr>
+<tr>
+<td><strong>Caminho JPA na API</strong></td>
+<td>Cliente precisa conhecer <code>department.name</code></td>
+<td>Cliente usa <code>departmentName</code>; <code>sortPath</code> fica
+restrito ao servidor</td>
+</tr>
+<tr>
+<td><strong>Coluna derivada clicada</strong></td>
+<td>HTTP <code>500</code> (<code>PropertyReferenceException</code>)</td>
+<td><code>x-ui.sortable = false</code> na UI e HTTP <code>400</code>
+(<code>INVALID_SORT_FIELD</code>) em chamadas diretas</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2
+id="ordenação-padrão-com-defaultsortcolumn-e-fallback-de-identidade">4.
+Ordenação padrão com <code>@DefaultSortColumn</code> e fallback de
+identidade</h2>
+<p>A anotação <code>@DefaultSortColumn</code> aceita <code>FIELD</code>,
+<code>METHOD</code> (getter não estático, não sintético/bridge) e
+<code>RECORD_COMPONENT</code> na hierarquia da entidade JPA:</p>
+<ul>
+<li><strong><code>priority</code> (padrão <code>0</code>):</strong>
+define a precedência na ordenação composta — <strong>menor valor
+vence</strong> (<code>priority = 1</code> antes de
+<code>priority = 2</code>). Use prioridades únicas para evitar
+ambiguidades.</li>
+<li><strong><code>ascending</code> (padrão <code>true</code>):</strong>
+<code>true</code> → <code>ASC</code>, <code>false</code> →
+<code>DESC</code>.</li>
+<li><strong>Onde é aplicada automaticamente
+(<code>BaseResourceQueryService.getDefaultSort()</code>):</strong>
+<ul>
+<li><code>GET /{resource}/all</code> →
+<code>ORDER BY departmentCode ASC, fullName ASC</code>;</li>
+<li><code>POST /{resource}/filter</code> e
+<code>POST /{resource}/export</code> → aplica a ordem padrão quando
+<code>sort</code> é omitido (um <code>sort</code> explícito válido da
+requisição sempre tem precedência);</li>
+<li><code>POST /{resource}/filter/cursor</code> → aplica a ordem padrão
+acrescida dos componentes de identidade
+(<code>getIdentityPaths()</code>) como desempate determinístico;</li>
+<li><code>filterRelatedChildResource(...)</code> → usa
+<code>childService.getDefaultSort()</code>.</li>
+</ul></li>
+<li><strong>Fallback quando não há
+<code>@DefaultSortColumn</code>:</strong>
+<code>AbstractBaseQueryResourceService.getDefaultSort()</code> ordena
+automaticamente pelos caminhos configurados de identidade
+(<code>configuredIdentityPaths</code>) em ordem ascendente (expandindo
+chaves compostas via
+<code>JpaCriteriaPathSupport.expandCompositeSort</code>), ou retorna
+<code>Sort.unsorted()</code> se não houver identidade configurada.</li>
+<li><strong>Índices recomendados:</strong> o
+<code>FilterableIndexAdvisor</code> inspeciona todos os campos, getters
+e record components anotados com <code>@DefaultSortColumn</code> para
+sugerir índices compostos no banco.</li>
+</ul>
+<hr />
+<h2
+id="resolução-fail-closed-no-resourcesortregistry-e-left-join-sort">5.
+Resolução <em>fail-closed</em> no <code>ResourceSortRegistry</code> e
+<code>LEFT JOIN</code> sort</h2>
 <h3
 id="prioridade-de-resolução-por-propriedade-p-do-responsedto">Prioridade
-de Resolução por Propriedade <code>P</code> do
+de resolução por propriedade <code>P</code> do
 <code>ResponseDTO</code></h3>
+<p>O <code>ResourceSortRegistry.build(...)</code> avalia cada
+propriedade pública (incluindo aliases de serialização
+<code>@JsonProperty</code>) nesta ordem estrita:</p>
 <ol type="1">
 <li><strong><code>@UISchema(sortable = false)</code> explícito:</strong>
-vence incondicionalmente (a propriedade não é ordenável).</li>
-<li><strong>Identidade canônica (<code>"id"</code> ou
-<code>idFieldName</code>):</strong> mapeia para
-<code>identityPaths</code> (incluindo componentes expandidos de
-<code>CompositeResourceId</code>).</li>
-<li><strong>Aliases explícitos declarados no service
-(<code>getSortPropertyAliases()</code>):</strong> mapeamentos explícitos
-definidos no serviço do recurso.</li>
+vence incondicionalmente — a propriedade (e seus aliases Jackson) nunca
+é ordenável, mesmo que exista na entidade ou nos aliases do
+serviço.</li>
+<li><strong>Identidade canônica (<code>"id"</code>,
+<code>idFieldName</code> e componentes de
+<code>identityPaths</code>):</strong> mapeia para
+<code>identityPaths</code> (incluindo expansão de chaves compostas
+<code>CompositeResourceId</code>), salvo se desabilitada explicitamente
+por <code>sortable = false</code>.</li>
+<li><strong>Aliases explícitos declarados no serviço
+(<code>getSortPropertyAliases()</code>):</strong> mapeamentos
+<code>publicProperty -&gt; jpaPath</code> declarados no serviço
+(verificando primeiro o nome Java e depois aliases
+<code>@JsonProperty</code>). Aliases apontando para caminhos JPA
+inválidos são ignorados com log de aviso.</li>
 <li><strong><code>@UISchema(sortPath = "...")</code> na propriedade do
 <code>ResponseDTO</code>:</strong> caminho JPA interno (ex.:
-<code>"departamento.nome"</code>), mantido <strong>exclusivamente no
-servidor</strong> e nunca publicado no OpenAPI nem em
+<code>"department.name"</code>), mantido <strong>exclusivamente no
+servidor</strong> e jamais publicado no OpenAPI ou em
 <code>x-ui</code>.</li>
 <li><strong><code>DtoEntityPathResolver</code>:</strong> atributo
 escalar direto da entidade, <code>@DomainLineage</code>
 (<code>DIRECT</code> ou <code>ALIAS</code>) ou FK singular resolvível
 via <code>@ResourceReference</code>, validado por
-<code>JpaCriteriaPathSupport.analyzeSortableEntityPath</code>.</li>
+<code>JpaCriteriaPathSupport.analyzeSortableEntityPath</code>.
+Transformações não projetáveis (<code>DERIVED</code>,
+<code>FORMATTED</code>, <code>AGGREGATED</code>,
+<code>EXTERNAL_PROJECTION</code> e <code>FILTER_PREDICATE</code>)
+<strong>nunca</strong> são promovidas automaticamente.</li>
 <li><strong>Campo correspondente no <code>FilterDTO</code>:</strong>
-campo homônimo com um único <code>@Filterable(relation = "...")</code>
-validado como caminho ordenável na entidade.</li>
-<li><strong>Qualquer outra propriedade:</strong> falha fechado como não
-ordenável (campos derivados em memória, coleções plurais sem caminho
-singular ou atributos desconhecidos são bloqueados).</li>
+campo com um único <code>@Filterable(relation = "...")</code> validado
+como caminho ordenável na entidade.</li>
+<li><strong>Caminhos declarados em <code>defaultSortPaths</code>
+(<code>@DefaultSortColumn</code>):</strong> também são honrados quando
+não desabilitados explicitamente. <strong>Qualquer outra propriedade
+falha fechado como não ordenável</strong> (campos derivados em memória,
+coleções <code>1:N</code>, campos dinâmicos <code>@CustomFields</code>
+ou nomes desconhecidos).</li>
 </ol>
-<h3 id="suporte-a-left-join-sort">Suporte a <code>LEFT JOIN</code>
-Sort</h3>
-<p>Quando um caminho resolvido atravessa associações
-<code>@ManyToOne</code> / <code>@OneToOne</code> opcionais ou explícitas
-(<code>SortTarget.requiresLeftJoin</code>), o executor aplica
-<strong><code>LEFT JOIN</code></strong> em vez de <em>implicit inner
-join</em>, preservando registros com associação nula na listagem
-ordenada sem suprimi-los silenciosamente.</p>
-<hr />
-<h2 id="recomendações-práticas">3. Recomendações Práticas</h2>
+<h3
+id="alinhamento-estrutural-de-x-ui.sortable-e-segurança-de-cache">Alinhamento
+estrutural de <code>x-ui.sortable</code> e segurança de cache</h3>
 <ul>
-<li>Use prioridades únicas em <code>@DefaultSortColumn</code> para ordem
-determinística (especialmente com <code>/filter/cursor</code>).</li>
-<li>Em campos projetados de associações no <code>ResponseDTO</code>
-(ex.: <code>departamentoNome</code>), declare
-<code>@UISchema(sortPath = "departamento.nome")</code> ou
-<code>@DomainLineage</code> para habilitar ordenação clicável segura na
-tabela.</li>
-<li>Mantenha índices nos caminhos mais ordenados
-(<code>FilterableIndexAdvisor</code>) e marque campos puramente
-computados com <code>@UISchema(sortable = false)</code>.</li>
+<li>O <code>ResourceSortabilitySchemaEnricher</code> sincroniza
+<code>x-ui.sortable</code> em
+<code>/schemas/filtered?schemaType=response</code> com o
+<code>ResourceSortRegistry</code> usando exclusivamente metadados
+estruturais estáticos (<code>Entity</code> + <code>ResponseDTO</code> +
+<code>FilterDTO</code> + aliases do serviço). Isso preserva
+<code>Cache-Control: max-age=0, must-revalidate, public</code> e
+<code>ETag</code> forte nos schemas filtrados.</li>
+<li>Campos dinâmicos marcados com <code>x-ui.customField = true</code>
+recebem explicitamente <code>x-ui.sortable = false</code>, alinhando o
+schema ao runtime.</li>
+<li>Restrições dinâmicas de ordenação por usuário/authority pertencem ao
+<code>FilteredSchemaAuthorizationEnricher</code> (que alterna para
+<code>Cache-Control: private</code>) e à checagem em runtime.</li>
+</ul>
+<h3 id="suporte-a-left-join-sort-e-collectioninvalidsortpolicy">Suporte
+a <code>LEFT JOIN</code> sort e
+<code>CollectionInvalidSortPolicy</code></h3>
+<ul>
+<li><strong><code>LEFT JOIN</code> sort
+(<code>SortTarget.requiresLeftJoin</code>):</strong> quando um caminho
+resolvido atravessa associações <code>@ManyToOne</code> ou
+<code>@OneToOne</code> opcionais ou explícitas, o executor aplica
+<strong><code>LEFT JOIN</code></strong> em vez de <em>implicit inner
+join</em>, preservando registros cuja associação é <code>null</code> na
+listagem ordenada.</li>
+<li><strong><code>CollectionInvalidSortPolicy</code>
+(<code>praxis.query.sort.invalid-policy</code>):</strong>
+<ul>
+<li><strong><code>REJECT</code> (padrão):</strong> rejeita qualquer
+propriedade não registrada no <code>ResourceSortRegistry</code> com
+<code>InvalidSortParameterException</code> →
+<code>HTTP 400 Bad Request</code> (<code>INVALID_SORT_FIELD</code>) e
+<code>target</code> sanitizado;</li>
+<li><strong><code>IGNORE</code>:</strong> registra aviso estruturado,
+descarta a cláusula de sort não suportada e recorre a
+<code>getDefaultSort()</code> caso não reste nenhuma cláusula
+válida.</li>
+</ul></li>
+<li>Serviços altamente especializados com delegação customizada podem
+sobrescrever <code>isStrictSortValidationEnabled()</code> (padrão
+<code>true</code>), mas recursos JPA canônicos devem manter a validação
+estrita ativa.</li>
 </ul>
 <hr />
-<h2 id="referências">Referências</h2>
+<h2 id="quando-usar-cada-mecanismo-de-ordenação">6. Quando usar cada
+mecanismo de ordenação</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cenário</th>
+<th>Mecanismo recomendado</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ordem padrão da tela quando o cliente não envia
+<code>?sort</code></strong></td>
+<td><strong><code>@DefaultSortColumn(priority = ..., ascending = ...)</code></strong>
+na entidade JPA</td>
+<td>Garante ordem determinística em <code>/all</code>,
+<code>/filter</code>, <code>/filter/cursor</code> e
+<code>/export</code>, além de orientar o
+<code>FilterableIndexAdvisor</code>.</td>
+</tr>
+<tr>
+<td><strong>Coluna do <code>ResponseDTO</code> vem de uma associação
+(<code>departmentName</code> →
+<code>department.name</code>)</strong></td>
+<td><strong><code>@UISchema(sortPath = "department.name")</code></strong>
+(ou <code>@DomainLineage</code> <code>ALIAS</code>)</td>
+<td>Habilita clique na coluna com <code>LEFT JOIN</code> sort sem expor
+o caminho JPA no OpenAPI.</td>
+</tr>
+<tr>
+<td><strong>Mapeamento de alias de sort não vinculado a um único campo
+anotado no DTO</strong></td>
+<td>Sobrescrever <strong><code>getSortPropertyAliases()</code></strong>
+no serviço</td>
+<td>Centraliza o mapeamento explícito validado contra a entidade no
+<code>ResourceSortRegistry</code>.</td>
+</tr>
+<tr>
+<td><strong>Campo calculado em memória, badge formatado ou coluna que
+não deve ser ordenável</strong></td>
+<td><strong><code>@UISchema(sortable = false)</code></strong></td>
+<td>Bloqueia incondicionalmente na UI
+(<code>x-ui.sortable = false</code>) e em runtime
+(<code>400 INVALID_SORT_FIELD</code>).</td>
+</tr>
+<tr>
+<td><strong>Migração gradual de cliente legado que ainda envia chaves
+antigas em <code>?sort</code></strong></td>
+<td>Configurar
+<strong><code>praxis.query.sort.invalid-policy=IGNORE</code></strong>
+temporariamente (preferindo <code>REJECT</code>)</td>
+<td>Evita quebra abrupta enquanto os clientes migram, mantendo log
+estruturado das cláusulas descartadas.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="checklist-de-revisão-de-pr-e-fronteira-de-responsabilidades">7.
+Checklist de revisão de PR e fronteira de responsabilidades</h2>
+<h3 id="checklist-objetivo-para-revisão-de-pr">Checklist objetivo para
+revisão de PR</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />A entidade JPA declara
+<code>@DefaultSortColumn</code> com prioridades únicas em campos
+indexados (ou o fallback pela chave primária é explicitamente
+aceitável)?</label></li>
+<li><label><input type="checkbox" />Todos os campos projetados de
+associações no <code>ResponseDTO</code> que devem ser ordenáveis
+declaram <code>@UISchema(sortPath = "...")</code>,
+<code>@DomainLineage</code> ou alias em
+<code>getSortPropertyAliases()</code>?</label></li>
+<li><label><input type="checkbox" />Campos calculados em memória ou sem
+caminho escalar JPA estão marcados com
+<code>@UISchema(sortable = false)</code> (ou confirmados como
+<code>x-ui.sortable = false</code> no schema)?</label></li>
+<li><label><input type="checkbox" />Nenhuma coleção plural
+(<code>1:N</code> / <code>N:N</code>) foi configurada como
+<code>sortPath</code>?</label></li>
+<li><label><input
+type="checkbox" /><code>praxis.query.sort.invalid-policy</code>
+permanece em <code>REJECT</code> (ou há justificativa documentada para
+<code>IGNORE</code>)?</label></li>
+<li><label><input type="checkbox" />Existem índices de banco cobrindo as
+colunas de <code>@DefaultSortColumn</code> e os principais
+<code>sortPath</code>s (verificados com
+<code>FilterableIndexAdvisor</code>)?</label></li>
+</ul>
+<h3
+id="o-que-o-starter-garante-automaticamente-vs.-o-que-depende-do-host">O
+que o starter garante automaticamente vs. o que depende do host</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Responsabilidade</th>
+<th>Starter (<code>praxis-metadata-starter</code>)</th>
+<th>Host (aplicação corporativa)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Alinhamento entre <code>x-ui.sortable</code> no schema e
+validação em runtime</strong></td>
+<td>Garante automaticamente via <code>ResourceSortRegistry</code> +
+<code>ResourceSortabilitySchemaEnricher</code>.</td>
+<td>Declarar <code>@UISchema(sortPath / sortable)</code> e
+<code>getSortPropertyAliases()</code> corretamente.</td>
+</tr>
+<tr>
+<td><strong>Ocultação de <code>sortPath</code> no OpenAPI e bloqueio de
+campos dinâmicos (<code>customField</code>)</strong></td>
+<td>Garante automaticamente sem vazar caminhos JPA e preservando
+<code>Cache-Control: public</code>.</td>
+<td>Não expor caminhos JPA internos manualmente em descrições ou
+contratos públicos.</td>
+</tr>
+<tr>
+<td><strong>Preservação de linhas com FK nula (<code>LEFT JOIN</code>
+sort)</strong></td>
+<td>Detecta <code>requiresLeftJoin</code> em
+<code>JpaCriteriaPathSupport</code> e aplica
+<code>LEFT JOIN</code>.</td>
+<td>Declarar corretamente <code>optional = true</code> nas associações
+JPA quando nulas forem válidas.</td>
+</tr>
+<tr>
+<td><strong>Rejeição sanitizada
+<code>HTTP 400 INVALID_SORT_FIELD</code></strong></td>
+<td>Garante em <code>GlobalExceptionHandler</code> +
+<code>InvalidSortParameterException.sanitizePropertyName</code>.</td>
+<td>Manter <code>CollectionInvalidSortPolicy.REJECT</code> e
+<code>isStrictSortValidationEnabled() == true</code>.</td>
+</tr>
+<tr>
+<td><strong>Índices de banco e escolha das colunas padrão de
+negócio</strong></td>
+<td>Sugere índices em <code>FilterableIndexAdvisor</code>.</td>
+<td><strong>Obrigatório no host:</strong> criar os índices DDL no banco
+e escolher colunas de negócio adequadas em
+<code>@DefaultSortColumn</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">8. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição prática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>@DefaultSortColumn</code></strong></td>
+<td>Anotação colocada em campos, getters ou record components da
+entidade JPA para definir a ordenação padrão composta (por
+<code>priority</code> crescente) quando o cliente omite
+<code>sort</code>.</td>
+</tr>
+<tr>
+<td><strong><code>ResourceSortRegistry</code></strong></td>
+<td>Registro estático <em>fail-closed</em> construído a partir de
+Entidade, <code>ResponseDTO</code>, <code>FilterDTO</code> e aliases do
+serviço; atua como fonte única entre <code>x-ui.sortable</code> e
+execução JPA.</td>
+</tr>
+<tr>
+<td><strong><code>sortPath</code> <em>server-side</em></strong></td>
+<td>Atributo de <code>@UISchema(sortPath = "...")</code> que mapeia uma
+propriedade pública do DTO para um caminho JPA interno sem jamais
+publicar esse caminho no OpenAPI ou em <code>x-ui</code>.</td>
+</tr>
+<tr>
+<td><strong><code>LEFT JOIN</code> sort
+(<code>requiresLeftJoin</code>)</strong></td>
+<td>Estratégia do executor de queries que substitui <em>implicit inner
+join</em> por <code>LEFT JOIN</code> ao ordenar por associações
+opcionais, evitando ocultar linhas com relacionamento
+<code>null</code>.</td>
+</tr>
+<tr>
+<td><strong><code>CollectionInvalidSortPolicy</code></strong></td>
+<td>Enum (<code>REJECT</code> ou <code>IGNORE</code>, configurado via
+<code>praxis.query.sort.invalid-policy</code>) que define se um
+parâmetro <code>?sort</code> não registrado falha com
+<code>HTTP 400 INVALID_SORT_FIELD</code> ou é descartado com aviso.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
-<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> —
+contrato completo de <code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code> e <code>@Filterable</code>;</li>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service,
+Exportação e Comandos Versionados</a> — keyset cursor, tie-breaker por
+identidade e <code>resolveExportSort</code>;</li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a> — uso de
+ordenação validada em <code>POST /export</code>;</li>
+<li><a href="ERROS-E-RESPOSTAS.html">Erros e Respostas</a> — estrutura
+canônica de erros de validação (<code>400</code>);</li>
 <li><a href="../examples/FILTER-CHEATSHEET.html">Cheat Sheet de Filtros,
-Cursor e Sort</a></li>
+Cursor e Sort</a> — referência rápida de consultas e ordenação;</li>
 <li><a
 href="../concepts/rules-engines-and-specifications.html">Conceito:
-Regras, Especificações JPA e Determinações</a></li>
+Regras, Especificações JPA e Determinações</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a>.</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos, Cache e HTTP:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>400</code>, <code>ETag</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111">RFC 9111 — HTTP
+Caching (<code>Cache-Control: public/private</code>)</a></li>
+<li><strong>Persistência e Segurança:</strong> <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence Criteria API (<code>LEFT JOIN</code> /
+<code>Order</code>)</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023 (BOPLA)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Admissão contextual de mutações</title>
+  <title>Admissão Contextual de Mutações de Recurso</title>
   <style>
     html {
       color: #1a1a1a;
@@ -166,18 +166,83 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="AbstractBaseResourceService fornece validateCreate, validateUpdate e validateDelete para decisões de domínio que precisam conhecer a origem da mutação. O...">
+  <meta name="description" content="Este guia explica como usar os hooks de admissão contextual (validateCreate, validateUpdate e validateDelete) de AbstractBaseResourceService junto ao...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/RESOURCE-MUTATION-ADMISSION.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Admissão contextual de mutações">
-  <meta property="og:description" content="AbstractBaseResourceService fornece validateCreate, validateUpdate e validateDelete para decisões de domínio que precisam conhecer a origem da mutação. O...">
+  <meta property="og:title" content="Admissão Contextual de Mutações de Recurso">
+  <meta property="og:description" content="Este guia explica como usar os hooks de admissão contextual (validateCreate, validateUpdate e validateDelete) de AbstractBaseResourceService junto ao...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/RESOURCE-MUTATION-ADMISSION.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Admissão contextual de mutações">
-  <meta name="twitter:description" content="AbstractBaseResourceService fornece validateCreate, validateUpdate e validateDelete para decisões de domínio que precisam conhecer a origem da mutação. O...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Admissão contextual de mutações", "description": "AbstractBaseResourceService fornece validateCreate, validateUpdate e validateDelete para decisões de domínio que precisam conhecer a origem da mutação. O...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/RESOURCE-MUTATION-ADMISSION.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Admissão Contextual de Mutações de Recurso">
+  <meta name="twitter:description" content="Este guia explica como usar os hooks de admissão contextual (validateCreate, validateUpdate e validateDelete) de AbstractBaseResourceService junto ao...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Admissão Contextual de Mutações de Recurso", "description": "Este guia explica como usar os hooks de admissão contextual (validateCreate, validateUpdate e validateDelete) de AbstractBaseResourceService junto ao...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/RESOURCE-MUTATION-ADMISSION.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,26 +350,36 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Admissão contextual de mutações</h1>
+<h1 class="title">Admissão Contextual de Mutações de Recurso</h1>
 </header>
-<h1 id="admissão-contextual-de-mutações">Admissão contextual de
-mutações</h1>
-<p><code>AbstractBaseResourceService</code> fornece
-<code>validateCreate</code>, <code>validateUpdate</code> e
-<code>validateDelete</code> para decisões de domínio que precisam
-conhecer a origem da mutação. O <code>ResourceMutationContext</code> é
-produzido pelo lifecycle do starter. Não o desserialize de headers ou
-payloads para selecionar políticas.</p>
-<p>Os hooks <code>beforeCreate</code>/<code>beforeUpdate</code>
-continuam preparando e hidratando o candidato e conferindo referências e
-escopo. A admissão contextual ocorre depois dessa preparação e antes de
-persistir. <code>validateUpdate</code> recebe o estado atual e o DTO; o
-domínio deve construir NEW e OLD independentes, aplicar ao rascunho a
-mesma hidratação/mapeamento da escrita e avaliar suas regras uma única
-vez por admissão. Hooks de avaliação não podem escrever nem alterar a
-entidade gerenciada. O motor de regras governa as decisões de operações
-que possuem RuleSet; guardas estruturais não devem repetir esses
-predicados.</p>
+<h1 id="admissão-contextual-de-mutações-de-recurso">Admissão Contextual
+de Mutações de Recurso</h1>
+<p>Este guia explica como usar os hooks de admissão contextual
+(<code>validateCreate</code>, <code>validateUpdate</code> e
+<code>validateDelete</code>) de <code>AbstractBaseResourceService</code>
+junto ao <code>ResourceMutationContext</code> gerado pelo ciclo de vida
+do <code>praxis-metadata-starter</code>, cobrindo escritas diretas
+(<code>POST</code>/<code>PUT</code>/<code>DELETE</code>), exclusões em
+lote e lotes declarativos de atualização de campos
+(<code>BulkDomainResourceAdapter</code>).</p>
+<p>Ele trabalha em conjunto com os seguintes guias complementares:</p>
+<ul>
+<li><a href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas e
+Campos Dinâmicos</a> — <code>PraxisRuleViolationException</code>,
+envelopes <code>409</code>/<code>422</code> e integração com
+<code>praxis-rules-engine</code>;</li>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service,
+Exportação e Comandos Versionados</a> — ciclo transacional completo de
+<code>AbstractBaseResourceService</code>, locks e versionamento;</li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a> — propostas duráveis, <code>UNIFORM_UPDATE</code>,
+<code>PER_ITEM_UPDATE</code> e diagnósticos públicos;</li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend
+para Aplicação Nova</a> e <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — CRUD e
+Metadados</a> — criação e evolução de recursos canônicos.</li>
+</ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -312,85 +387,733 @@ predicados.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Origem</th>
-<th>Contexto</th>
+<th>Perfil / Objetivo</th>
+<th>Por onde começar</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>POST</td>
-<td>CREATE / DIRECT</td>
+<td><strong>Entendendo por que a admissão contextual existe e quando ela
+roda</strong></td>
+<td>Leia as <a
+href="#1-o-problema-real-por-que-validações-cegas-à-origem-da-escrita-quebram-em-lote">Seções
+1 e 2</a>.</td>
 </tr>
 <tr>
-<td>PUT versionado</td>
-<td>UPDATE / DIRECT, após lock e If-Match</td>
+<td><strong>Implementando <code>validateCreate</code>,
+<code>validateUpdate</code> e <code>validateDelete</code> em um
+serviço</strong></td>
+<td>Vá direto à <a
+href="#3-antes-vs-depois-guarda-cega-vs-admissão-contextual-canônica">Seção
+3 (Antes vs. Depois compilável)</a> e à <a
+href="#4-matriz-de-origens-invariantes-do-contexto-e-exclusão-em-lote">Seção
+4</a>.</td>
 </tr>
 <tr>
-<td>DELETE de item</td>
-<td>DELETE / DIRECT / collection=false</td>
+<td><strong>Integrando lotes de campos e evidência protegida
+(<code>Candidate.facts</code>)</strong></td>
+<td>Consulte a <a
+href="#5-lotes-de-campos-relógio-de-execução-e-evidência-protegida">Seção
+5</a>.</td>
 </tr>
 <tr>
-<td>DELETE em lote</td>
-<td>DELETE / DIRECT / collection=true, por alvo</td>
-</tr>
-<tr>
-<td>Avaliação de lote de campos</td>
-<td>UPDATE / EVALUATION / modo real</td>
-</tr>
-<tr>
-<td>Revalidação e escrita de confirmação</td>
-<td>UPDATE / CONFIRMATION / modo real</td>
+<td><strong>Migrando adaptadores bulk ou revisando um PR</strong></td>
+<td>Consulte as <a
+href="#6-migração-dos-consumidores-e-provas-exigidas">Seções 6 a
+8</a>.</td>
 </tr>
 </tbody>
 </table>
-<p>A exclusão em lote adquire os locks na ordem canônica e admite
-<strong>todos</strong> os alvos antes da primeira remoção ou de
-<code>afterDelete</code>. Uma rejeição reverte a transação. Isso não
-substitui FKs, locks de dependências ou efeitos de domínio. Essa ordem
-também se aplica a todos os <code>beforeDelete</code>: consumidores que
-dependiam de intercalar a preparação do próximo alvo com o efeito do
-anterior devem reorganizar o comportamento em guardas anteriores à
-escrita e efeitos posteriores, usando os hooks de coleção quando houver
-uma decisão conjunta. O contexto da coleção captura um único instante
-após a preparação do lote e o compartilha entre todos os alvos,
-inclusive se a validação atravessar a mudança de data civil no fuso de
-negócio.</p>
-<h2 id="lotes-de-campos">Lotes de campos</h2>
-<p><code>BulkDomainResourceAdapter.evaluate</code> e <code>update</code>
-recebem o contexto explícito. <code>UNIFORM_UPDATE</code> e
-<code>PER_ITEM_UPDATE</code> conservam modo e etapa da intenção
-congelada. Não inferir esses dados da presença de OLD.
-<code>DOMAIN_COMMAND</code> mantém sua porta tipada própria e não é
-admitido como lote de campos por esse contexto.</p>
-<p>A avaliação usa o instante de criação da proposta. Cada chamada de
-confirmação ou avanço captura um instante fresco único, compartilhado
-pela revalidação e pela escrita dos alvos naquela chamada. O domínio
-deriva sua data civil desse instante e de um fuso explícito. Uma nova
-chamada/retomada pode ter outro instante; não existe promessa de relógio
-fixo por toda a vida de uma execução assíncrona.</p>
-<p><code>validateUpdate</code> pode retornar um <code>JsonNode</code> de
-evidência protegida da decisão, como digests do conjunto de políticas e
-dos fatos dependentes. O adapter guarda esse resultado junto da
-fotografia do recurso em <code>Candidate.facts</code>; a confirmação
-reavalia e compara essa evidência no protocolo nativo antes de escrever.
-Sem evidência adicional, preserva-se a fotografia ordinária do recurso.
-Nunca incluir segredos ou projetar esses fatos diretamente na resposta
-pública. O domínio continua responsável pela completude das populações,
-autorização e locks que impedem mudanças concorrentes relevantes entre a
-avaliação bloqueada e a escrita.</p>
-<h2 id="migração-dos-consumidores">Migração dos consumidores</h2>
-<p>Este ajuste Java é incompatível na fonte: implementações/decoradores
-do adapter devem aceitar e encaminhar o quarto argumento de
-<code>update</code> e o contexto no lugar do modo em
-<code>evaluate</code>. Atualizar starter, decoradores e testes no mesmo
-corte. Não criar overload antigo, alias ou seleção de política por
-estado global. O contrato HTTP de lote e o payload do cliente permanecem
-os canônicos.</p>
-<p><code>ResourceMutationContextTest</code> e
-<code>ResourceMutationBulkContextTest</code> cobrem ordem, combinações
-inválidas, os dois modos/etapas, versão e evidência. A aceitação de um
-host requer também provas transacionais das regras, FKs, efeitos,
-rollback, HTTP/idempotência e do seu modelo de concorrência.</p>
+<p>Se encontrar termos como <em>admissão contextual</em>, <em>instante
+de referência</em>, <em>evidência protegida
+(<code>Candidate.facts</code>)</em> ou <em>entidade gerenciada</em>,
+consulte o <a href="#9-glossário">Glossário</a> ao final.</p>
+<hr />
+<h2
+id="o-problema-real-por-que-validações-cegas-à-origem-da-escrita-quebram-em-lote">1.
+O problema real: por que validações cegas à origem da escrita quebram em
+lote</h2>
+<p>Em recursos corporativos maduros, uma alteração de estado raramente
+entra por um único caminho. O mesmo recurso pode ser alterado por um
+<code>POST</code> direto, por um <code>PUT</code> versionado, por uma
+exclusão em lote (<code>DELETE /batch</code>) ou por uma atualização
+declarativa em lote (<code>UNIFORM_UPDATE</code> /
+<code>PER_ITEM_UPDATE</code>) dividida em duas fases: <strong>avaliação
+de proposta</strong> (<em>preview</em>) e <strong>confirmação sob
+lock</strong>.</p>
+<p>Sem um contexto de admissão produzido pelo próprio servidor, quatro
+defeitos surgem rapidamente:</p>
+<ol type="1">
+<li><strong>Seleção insegura de política via cliente:</strong> o serviço
+tenta ler headers ou flags no payload HTTP para saber se está em lote ou
+em confirmação — abrindo brecha para um cliente forjar o modo de
+execução.</li>
+<li><strong>Efeitos colaterais durante a prévia de lote:</strong> uma
+validação escrita dentro de <code>beforeUpdate</code> acaba alterando a
+entidade gerenciada pelo JPA ou disparando escritas secundárias durante
+a etapa de <code>EVALUATION</code>, corrompendo o contexto de
+persistência antes da confirmação.</li>
+<li><strong>Inconsistência de data civil no meio de um lote:</strong> um
+lote de exclusão ou confirmação iniciado às <code>23:59:59</code> cruza
+a meia-noite no fuso de negócio; metade dos itens é avaliada com a data
+de ontem e a outra metade com a data de hoje.</li>
+<li><strong>Regra aprovada na prévia que ficou obsoleta na
+confirmação:</strong> um fato externo ou o conjunto de políticas mudou
+entre a criação da proposta de lote e sua confirmação, mas a fotografia
+do registro não incluía a evidência da decisão avaliada.</li>
+</ol>
+<h4 id="fluxo-1-admissão-em-direct-e-bulk-evaluation">Fluxo 1 — Admissão
+em <code>DIRECT</code> e <code>Bulk EVALUATION</code></h4>
+<pre class="mermaid"><code>flowchart TB
+    Start[&quot;Entrada: DIRECT (POST / PUT / DELETE)\nou Bulk EVALUATION\n(UNIFORM_UPDATE / PER_ITEM_UPDATE)&quot;] --&gt; Prep[&quot;1. Preparação\nbeforeCreate / beforeUpdate / beforeDelete\nHidrata candidato, valida referências e escopo&quot;]
+    Prep --&gt; Admit[&quot;2. Admissão Contextual (somente leitura)\nvalidateCreate / validateUpdate / validateDelete\nRecebe ResourceMutationContext do servidor&quot;]
+    Admit --&gt; Decision{&quot;Admissão aprovada?&quot;}
+    Decision -- &quot;Não&quot; --&gt; Rej[&quot;DIRECT: reverte transação (sem efeito)\nBulk EVALUATION: marca alvo BLOCKED\n+ discardEvaluationState()\n(não aborta demais alvos)&quot;]
+    Decision -- &quot;Sim&quot; --&gt; Ok[&quot;DIRECT: persiste + after* hooks + commit\nBulk EVALUATION: salva Candidate.facts\ne plan + discardEvaluationState()&quot;]</code></pre>
+<h4
+id="fluxo-2-reavaliação-e-integridade-em-bulk-confirmation-uniform_update-per_item_update">Fluxo
+2 — Reavaliação e integridade em <code>Bulk CONFIRMATION</code>
+(<code>UNIFORM_UPDATE</code> / <code>PER_ITEM_UPDATE</code>)</h4>
+<pre class="mermaid"><code>flowchart TB
+    Gov[&quot;1. Governança comum (JpaResourceBulkEngine)\nDivergiu → STOP\n(COMMON_GOVERNANCE_CHANGED)&quot;] --&gt; Lock[&quot;2. Lock + fail-fast de versão (adaptador JPA)\nAdquire PESSIMISTIC_WRITE e checa\nobserved == expected\nDivergiu → TARGET_VERSION_CONFLICT\nantes de beforeUpdate / validateUpdate&quot;]
+    Lock --&gt; Reeval[&quot;3. Reavaliação no adapter\n(no adaptador JPA: snapshot candidate sob lock\ncom beforeUpdate + validateUpdate)\nRejeitado → CONFLICT / DENIED / INVALID\nsem persistir domínio&quot;]
+    Reeval --&gt; Check{&quot;4. Rechecagem no motor\n(todos os adapters)\nobservedVersion, facts e plan íntegros?&quot;}
+    Check -- &quot;Divergiu&quot; --&gt; Conflict[&quot;Rejeita alvo sem persistir domínio\nversão → TARGET_VERSION_CONFLICT\nfacts/plan → TARGET_DEPENDENCY_CHANGED&quot;]
+    Check -- &quot;Íntegro&quot; --&gt; Persist[&quot;5. Persistência via domain.update()\n(no adaptador JPA: sob lock com beforeUpdate /\nvalidateUpdate / save / afterUpdate) + commit&quot;]</code></pre>
+<blockquote>
+<p>[!IMPORTANT] <strong>Regra central:</strong>
+<code>ResourceMutationContext</code> é produzido <strong>exclusivamente
+pelo ciclo de vida do starter</strong> no servidor. Nunca desserialize
+origem, modo ou etapa de headers ou payloads HTTP, nunca escreva ou
+altere a entidade gerenciada dentro de <code>validate*</code>, e nunca
+duplique em guardas estruturais os predicados já governados por um
+<code>RuleSet</code>.</p>
+</blockquote>
+<hr />
+<h2 id="as-4-regras-essenciais-do-modelo-mental">2. As 4 regras
+essenciais do modelo mental</h2>
+<ol type="1">
+<li><strong>Preparar, admitir e persistir são três fases
+distintas:</strong> <code>beforeCreate</code>/<code>beforeUpdate</code>
+preparam e hidratam o candidato e conferem referências e escopo;
+<code>validateCreate</code>/<code>validateUpdate</code>/<code>validateDelete</code>
+avaliam a admissão <strong>depois</strong> da preparação e
+<strong>antes</strong> da persistência, sem escrever nem alterar a
+entidade gerenciada; <code>after*</code> executam efeitos somente após a
+admissão aprovada.</li>
+<li><strong>Construa <code>NEW</code> e <code>OLD</code> independentes e
+avalie uma única vez:</strong> em
+<code>validateUpdate(context, id, current, dto)</code>, o domínio
+constrói <code>NEW</code> e <code>OLD</code> independentes, aplica ao
+rascunho a mesma hidratação/mapeamento da escrita e avalia suas regras
+<strong>uma única vez por admissão</strong>.</li>
+<li><strong>O contexto carrega origem, etapa, modo e relógio
+explícitos:</strong> não tente adivinhar se a operação é lote ou
+confirmação pela presença de <code>OLD</code> nem dependa de
+<code>LocalDate.now()</code> solto em operações de lote; derive a data
+civil a partir de <code>context.referenceInstant()</code> e de um
+<code>ZoneId</code> explícito do domínio.</li>
+<li><strong>Onde há <code>RuleSet</code>, o motor de regras governa a
+decisão:</strong> guardas estruturais não devem repetir predicados que
+já pertencem ao <code>RuleSet</code> avaliado pela ponte governada
+(<code>GOVERNED-RULE-BRIDGE.md</code>).</li>
+</ol>
+<hr />
+<h2
+id="antes-vs.-depois-guarda-cega-vs.-admissão-contextual-canônica">3.
+Antes vs. Depois: guarda cega vs. admissão contextual canônica</h2>
+<h3 id="antes-anti-pattern">Antes (anti-pattern)</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">// ANTI-PATTERN: confia em header HTTP, muta entidade gerenciada na validação e usa relógio solto</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span> <span class="dt">void</span> <span class="fu">beforeUpdate</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">,</span> AllocationEntity existing<span class="op">,</span> AllocationUpdateDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 1. NUNCA selecione política lendo header HTTP do cliente</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">boolean</span> isBulkPreview <span class="op">=</span> <span class="st">&quot;true&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>currentHttpRequest<span class="op">.</span><span class="fu">getHeader</span><span class="op">(</span><span class="st">&quot;X-Bulk-Preview&quot;</span><span class="op">));</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">// 2. NUNCA altere a entidade gerenciada durante uma avaliação read-only</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    existing<span class="op">.</span><span class="fu">setLastValidatedAt</span><span class="op">(</span>LocalDate<span class="op">.</span><span class="fu">now</span><span class="op">());</span> <span class="co">// fuso implícito + suja o EntityManager!</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(!</span>isBulkPreview <span class="op">&amp;&amp;</span> existing<span class="op">.</span><span class="fu">getEndDate</span><span class="op">().</span><span class="fu">isBefore</span><span class="op">(</span>LocalDate<span class="op">.</span><span class="fu">now</span><span class="op">()))</span> <span class="op">{</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">IllegalStateException</span><span class="op">(</span><span class="st">&quot;Período encerrado.&quot;</span><span class="op">);</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="depois-exemplo-canônico-compilável-java-21">Depois (exemplo
+canônico compilável Java 21)</h3>
+<p>O exemplo abaixo compila com Java 21 e demonstra o uso correto de
+<code>ResourceMutationContext</code>: derivação determinística da data
+civil a partir de <code>referenceInstant()</code> com
+<code>ZoneId</code> explícito, construção de evidência protegida
+<code>JsonNode</code> (somente digests de política e fatos — zero
+segredos) para comparação na confirmação de lote, e validação das
+combinações permitidas:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">workforce</span><span class="op">.</span><span class="im">admission</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">fasterxml</span><span class="op">.</span><span class="im">jackson</span><span class="op">.</span><span class="im">databind</span><span class="op">.</span><span class="im">JsonNode</span><span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">fasterxml</span><span class="op">.</span><span class="im">jackson</span><span class="op">.</span><span class="im">databind</span><span class="op">.</span><span class="im">ObjectMapper</span><span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">com</span><span class="op">.</span><span class="im">fasterxml</span><span class="op">.</span><span class="im">jackson</span><span class="op">.</span><span class="im">databind</span><span class="op">.</span><span class="im">node</span><span class="op">.</span><span class="im">ObjectNode</span><span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">bulk</span><span class="op">.</span><span class="im">BulkMode</span><span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">service</span><span class="op">.</span><span class="im">base</span><span class="op">.</span><span class="im">ResourceMutationContext</span><span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">Instant</span><span class="op">;</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">LocalDate</span><span class="op">;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">time</span><span class="op">.</span><span class="im">ZoneId</span><span class="op">;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Objects</span><span class="op">;</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> ResourceMutationAdmissionExample <span class="op">{</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> ZoneId BUSINESS_ZONE <span class="op">=</span> ZoneId<span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;America/Sao_Paulo&quot;</span><span class="op">);</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="fu">ResourceMutationAdmissionExample</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">AllocationState</span><span class="op">(</span><span class="bu">Long</span> id<span class="op">,</span> LocalDate effectiveUntil<span class="op">,</span> <span class="bu">String</span> status<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">AllocationUpdateCommand</span><span class="op">(</span>LocalDate effectiveUntil<span class="op">,</span> <span class="bu">String</span> reason<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="co">/**</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> Simula a l<span class="co">ó</span>gica can<span class="co">ô</span>nica de <span class="an">{@code AbstractBaseResourceService.validateUpdate(context, id, current, dto)}</span><span class="co">:</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> <span class="co">-</span> Nunca altera a entidade gerenciada<span class="co">;</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> <span class="co">-</span> Deriva a data civil a partir de <span class="an">{@code context.referenceInstant()}</span> quando em lote<span class="co">/</span>cole<span class="co">çã</span>o<span class="co">;</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>     <span class="co">*</span> <span class="co">-</span> Retorna evid<span class="co">ê</span>ncia protegida <span class="co">(</span>apenas digests<span class="co">)</span> quando executa em lote de campos<span class="co">.</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>     <span class="co">*/</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> JsonNode <span class="fu">admitUpdate</span><span class="op">(</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>            ResourceMutationContext context<span class="op">,</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>            AllocationState current<span class="op">,</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>            AllocationUpdateCommand dto<span class="op">,</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> policyDigest<span class="op">,</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>            <span class="bu">String</span> dependentFactsDigest<span class="op">,</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>            ObjectMapper objectMapper</span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>        Objects<span class="op">.</span><span class="fu">requireNonNull</span><span class="op">(</span>context<span class="op">,</span> <span class="st">&quot;context&quot;</span><span class="op">);</span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>        Instant reference <span class="op">=</span> context<span class="op">.</span><span class="fu">referenceInstant</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span> <span class="op">?</span> context<span class="op">.</span><span class="fu">referenceInstant</span><span class="op">()</span> <span class="op">:</span> Instant<span class="op">.</span><span class="fu">now</span><span class="op">();</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        LocalDate businessDate <span class="op">=</span> LocalDate<span class="op">.</span><span class="fu">ofInstant</span><span class="op">(</span>reference<span class="op">,</span> BUSINESS_ZONE<span class="op">);</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Constrói NEW independente de OLD (current) sem mutar current</span></span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a>        AllocationState candidateNew <span class="op">=</span> <span class="kw">new</span> <span class="fu">AllocationState</span><span class="op">(</span></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a>                current<span class="op">.</span><span class="fu">id</span><span class="op">(),</span></span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a>                dto<span class="op">.</span><span class="fu">effectiveUntil</span><span class="op">(),</span></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a>                current<span class="op">.</span><span class="fu">status</span><span class="op">()</span></span>
+<span id="cb4-50"><a href="#cb4-50" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb4-51"><a href="#cb4-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-52"><a href="#cb4-52" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>candidateNew<span class="op">.</span><span class="fu">effectiveUntil</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> candidateNew<span class="op">.</span><span class="fu">effectiveUntil</span><span class="op">().</span><span class="fu">isBefore</span><span class="op">(</span>businessDate<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb4-53"><a href="#cb4-53" aria-hidden="true" tabindex="-1"></a>            <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">IllegalStateException</span><span class="op">(</span><span class="st">&quot;A data final não pode ser anterior à data civil de referência.&quot;</span><span class="op">);</span></span>
+<span id="cb4-54"><a href="#cb4-54" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-55"><a href="#cb4-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-56"><a href="#cb4-56" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Em lote de campos (EVALUATION / CONFIRMATION), devolve evidência protegida sem segredos</span></span>
+<span id="cb4-57"><a href="#cb4-57" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>context<span class="op">.</span><span class="fu">bulkMode</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-58"><a href="#cb4-58" aria-hidden="true" tabindex="-1"></a>            context<span class="op">.</span><span class="fu">requireBulk</span><span class="op">();</span></span>
+<span id="cb4-59"><a href="#cb4-59" aria-hidden="true" tabindex="-1"></a>            ObjectNode evidence <span class="op">=</span> objectMapper<span class="op">.</span><span class="fu">createObjectNode</span><span class="op">();</span></span>
+<span id="cb4-60"><a href="#cb4-60" aria-hidden="true" tabindex="-1"></a>            evidence<span class="op">.</span><span class="fu">put</span><span class="op">(</span><span class="st">&quot;policyDigest&quot;</span><span class="op">,</span> policyDigest<span class="op">);</span></span>
+<span id="cb4-61"><a href="#cb4-61" aria-hidden="true" tabindex="-1"></a>            evidence<span class="op">.</span><span class="fu">put</span><span class="op">(</span><span class="st">&quot;dependentFactsDigest&quot;</span><span class="op">,</span> dependentFactsDigest<span class="op">);</span></span>
+<span id="cb4-62"><a href="#cb4-62" aria-hidden="true" tabindex="-1"></a>            evidence<span class="op">.</span><span class="fu">put</span><span class="op">(</span><span class="st">&quot;businessDate&quot;</span><span class="op">,</span> businessDate<span class="op">.</span><span class="fu">toString</span><span class="op">());</span></span>
+<span id="cb4-63"><a href="#cb4-63" aria-hidden="true" tabindex="-1"></a>            evidence<span class="op">.</span><span class="fu">put</span><span class="op">(</span><span class="st">&quot;bulkMode&quot;</span><span class="op">,</span> context<span class="op">.</span><span class="fu">bulkMode</span><span class="op">().</span><span class="fu">name</span><span class="op">());</span></span>
+<span id="cb4-64"><a href="#cb4-64" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> evidence<span class="op">;</span></span>
+<span id="cb4-65"><a href="#cb4-65" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb4-66"><a href="#cb4-66" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">null</span><span class="op">;</span></span>
+<span id="cb4-67"><a href="#cb4-67" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-68"><a href="#cb4-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-69"><a href="#cb4-69" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> ResourceMutationContext <span class="fu">createBulkEvaluationContext</span><span class="op">(</span>Instant proposalInstant<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-70"><a href="#cb4-70" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ResourceMutationContext<span class="op">.</span><span class="fu">bulkEvaluation</span><span class="op">(</span>BulkMode<span class="op">.</span><span class="fu">UNIFORM_UPDATE</span><span class="op">,</span> proposalInstant<span class="op">);</span></span>
+<span id="cb4-71"><a href="#cb4-71" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-72"><a href="#cb4-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-73"><a href="#cb4-73" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">static</span> ResourceMutationContext <span class="fu">createBulkConfirmationContext</span><span class="op">(</span>Instant confirmationInstant<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-74"><a href="#cb4-74" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> ResourceMutationContext<span class="op">.</span><span class="fu">bulkConfirmation</span><span class="op">(</span>BulkMode<span class="op">.</span><span class="fu">UNIFORM_UPDATE</span><span class="op">,</span> confirmationInstant<span class="op">);</span></span>
+<span id="cb4-75"><a href="#cb4-75" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb4-76"><a href="#cb4-76" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (guarda cega)</th>
+<th>Depois (<code>ResourceMutationContext</code> +
+<code>validate*</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Origem da mutação</strong></td>
+<td>Inferida de header HTTP ou de <code>OLD != null</code></td>
+<td>Fornecida pelo servidor via <code>ResourceMutationContext</code>
+(<em>fail-closed</em>)</td>
+</tr>
+<tr>
+<td><strong>Data civil em lote</strong></td>
+<td><code>LocalDate.now()</code> pode mudar no meio do lote</td>
+<td>Derivada de <code>context.referenceInstant()</code> único +
+<code>ZoneId</code> explícito</td>
+</tr>
+<tr>
+<td><strong>Consistência prévia → confirmação</strong></td>
+<td>Regras podem divergir sem detecção</td>
+<td>Evidência <code>JsonNode</code> salva em
+<code>Candidate.facts</code> e comparada sob lock</td>
+</tr>
+<tr>
+<td><strong>Integridade da entidade gerenciada</strong></td>
+<td>Avaliação pode sujar o <code>EntityManager</code></td>
+<td><code>validate*</code> é somente leitura +
+<code>discardEvaluationState()</code> limpa estado</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="matriz-de-origens-invariantes-do-contexto-e-exclusão-em-lote">4.
+Matriz de origens, invariantes do contexto e exclusão em lote</h2>
+<h3
+id="origens-suportadas-e-valores-exatos-de-resourcemutationcontext">Origens
+suportadas e valores exatos de <code>ResourceMutationContext</code></h3>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr>
+<th>Origem</th>
+<th>Factory canônica</th>
+<th><code>kind</code></th>
+<th><code>stage</code></th>
+<th><code>bulkMode</code></th>
+<th><code>collection</code></th>
+<th><code>referenceInstant</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>POST</code> (criação direta)</strong></td>
+<td><code>create()</code></td>
+<td><code>CREATE</code></td>
+<td><code>DIRECT</code></td>
+<td><code>null</code></td>
+<td><code>false</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><strong><code>PUT</code> versionado (após lock e
+<code>If-Match</code>)</strong></td>
+<td><code>update()</code></td>
+<td><code>UPDATE</code></td>
+<td><code>DIRECT</code></td>
+<td><code>null</code></td>
+<td><code>false</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><strong><code>DELETE</code> de item</strong></td>
+<td><code>delete()</code></td>
+<td><code>DELETE</code></td>
+<td><code>DIRECT</code></td>
+<td><code>null</code></td>
+<td><code>false</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><strong><code>DELETE</code> em lote
+(<code>deleteAllById</code>)</strong></td>
+<td><code>deleteBatch()</code></td>
+<td><code>DELETE</code></td>
+<td><code>DIRECT</code></td>
+<td><code>null</code></td>
+<td><code>true</code></td>
+<td>Instante único da coleção</td>
+</tr>
+<tr>
+<td><strong>Avaliação de lote de campos</strong></td>
+<td><code>bulkEvaluation(mode, instant)</code></td>
+<td><code>UPDATE</code></td>
+<td><code>EVALUATION</code></td>
+<td><code>UNIFORM_UPDATE</code> ou <code>PER_ITEM_UPDATE</code></td>
+<td><code>false</code></td>
+<td>Instante de criação da proposta</td>
+</tr>
+<tr>
+<td><strong>Revalidação e confirmação de lote</strong></td>
+<td><code>bulkConfirmation(mode, instant)</code></td>
+<td><code>UPDATE</code></td>
+<td><code>CONFIRMATION</code></td>
+<td><code>UNIFORM_UPDATE</code> ou <code>PER_ITEM_UPDATE</code></td>
+<td><code>false</code></td>
+<td>Instante fresco da chamada</td>
+</tr>
+</tbody>
+</table>
+<h3
+id="combinações-inválidas-bloqueadas-fail-closed-no-construtor">Combinações
+inválidas bloqueadas <em>fail-closed</em> no construtor</h3>
+<p>O construtor compacto de <code>ResourceMutationContext</code> rejeita
+com
+<code>IllegalArgumentException("Invalid native mutation context")</code>
+antes de qualquer callback de domínio ser invocado:</p>
+<ul>
+<li><code>stage != DIRECT</code> sem <code>bulkMode</code>
+preenchido;</li>
+<li><code>bulkMode != null</code> combinado com
+<code>stage == DIRECT</code>, <code>kind != UPDATE</code> ou
+<code>collection == true</code>;</li>
+<li><code>bulkMode == BulkMode.DOMAIN_COMMAND</code> (comandos de
+domínio usam sua própria porta tipada e não passam como lote de
+campos);</li>
+<li><code>collection == true</code> com
+<code>kind != DELETE</code>;</li>
+<li><code>stage != DIRECT</code> com
+<code>referenceInstant == null</code>.</li>
+</ul>
+<h3 id="ordem-transacional-da-exclusão-em-lote-deleteallbyid">Ordem
+transacional da exclusão em lote (<code>deleteAllById</code>)</h3>
+<ol type="1">
+<li>A exclusão em lote adquire locks nos alvos na <strong>ordem
+canônica</strong> (prevenindo deadlocks);</li>
+<li>Executa <strong>todos</strong> os <code>beforeDelete</code> e admite
+<strong>todos</strong> os alvos via <code>validateDelete</code>
+<strong>antes</strong> da primeira remoção física ou da primeira chamada
+a <code>afterDelete</code>;</li>
+<li>Qualquer rejeição reverte toda a transação (isso não substitui FKs
+no banco, locks de dependências ou efeitos de domínio);</li>
+<li>Consumidores que antes dependiam de intercalar a preparação do
+próximo alvo com o efeito do anterior devem reorganizar o comportamento
+separando <strong>guardas anteriores à escrita</strong> e
+<strong>efeitos posteriores</strong>, usando os hooks de coleção
+(<code>beforeDeleteAllById</code> / <code>afterDeleteAllById</code>)
+quando houver decisão conjunta;</li>
+<li>O contexto da coleção (<code>deleteBatch()</code>) captura um
+<strong>único <code>referenceInstant</code></strong> após a preparação
+do lote e o compartilha entre todos os alvos — garantindo consistência
+mesmo se a validação atravessar a mudança de data civil no fuso de
+negócio.</li>
+</ol>
+<hr />
+<h2 id="lotes-de-campos-relógio-de-execução-e-evidência-protegida">5.
+Lotes de campos, relógio de execução e evidência protegida</h2>
+<h3 id="contrato-explícito-em-bulkdomainresourceadapter">Contrato
+explícito em <code>BulkDomainResourceAdapter</code></h3>
+<ul>
+<li><code>evaluate(ID id, String expectedVersion, List&lt;BulkFieldChange&gt; changes, ResourceMutationContext context, BulkEditableFields fields)</code>
+e
+<code>update(ID id, String expectedVersion, JsonNode candidate, ResourceMutationContext context)</code>
+recebem o contexto explícito gerado pelo motor.</li>
+<li><code>UNIFORM_UPDATE</code> e <code>PER_ITEM_UPDATE</code> conservam
+o <strong>modo real</strong> e a <strong>etapa</strong>
+(<code>EVALUATION</code> ou <code>CONFIRMATION</code>) da intenção
+congelada — nunca infira esses dados pela presença de
+<code>OLD</code>.</li>
+<li><code>DOMAIN_COMMAND</code> mantém sua porta tipada própria e não é
+admitido como lote de campos por este contexto.</li>
+<li>Adaptadores com persistência gerenciada implementam
+<code>discardEvaluationState()</code> para descartar alterações
+acidentais de avaliação sem disparar <em>flush</em> antes do próximo
+alvo.</li>
+</ul>
+<h3 id="semântica-do-relógio-de-referência-referenceinstant">Semântica
+do relógio de referência (<code>referenceInstant</code>)</h3>
+<ul>
+<li><strong>Avaliação de proposta (<code>EVALUATION</code>):</strong>
+usa o instante de criação da proposta.</li>
+<li><strong>Confirmação ou avanço (<code>CONFIRMATION</code>):</strong>
+cada chamada captura um <strong>instante fresco único</strong>,
+compartilhado pela revalidação e pela escrita de todos os alvos daquela
+chamada.</li>
+<li>O domínio deriva sua data civil a partir desse instante e de um
+<code>ZoneId</code> explícito. Uma nova chamada ou retomada assíncrona
+pode receber um instante diferente — não existe promessa de relógio
+congelado por toda a vida útil de uma execução assíncrona.</li>
+</ul>
+<h3
+id="evidência-protegida-da-decisão-jsonnode-em-candidate.facts">Evidência
+protegida da decisão (<code>JsonNode</code> em
+<code>Candidate.facts</code>)</h3>
+<ul>
+<li><code>validateUpdate(context, id, current, dto)</code> pode retornar
+um <code>JsonNode</code> com <strong>evidência protegida da
+decisão</strong> — por exemplo, digests do conjunto de políticas e dos
+fatos dependentes usados na avaliação.</li>
+<li>O adaptador armazena essa evidência junto à fotografia do recurso em
+<code>BulkDomainResourceAdapter.Candidate.facts</code>. Na confirmação,
+o protocolo nativo reavalia e compara essa evidência antes de gravar; se
+não houver evidência adicional (<code>null</code>), preserva-se a
+fotografia ordinária do recurso.</li>
+<li><strong>Sigilo obrigatório:</strong> nunca inclua segredos,
+credenciais ou PII bruta na evidência nem projete
+<code>Candidate.facts</code> diretamente na resposta HTTP pública. O
+domínio continua responsável pela completude das populações, pela
+autorização e pelos locks que impedem mudanças concorrentes relevantes
+entre a avaliação bloqueada e a escrita.</li>
+</ul>
+<hr />
+<h2 id="migração-dos-consumidores-e-provas-exigidas">6. Migração dos
+consumidores e provas exigidas</h2>
+<h3 id="migração-de-código-java-incompatível-na-fonte">Migração de
+código Java (incompatível na fonte)</h3>
+<ul>
+<li>Implementações e decoradores de
+<code>BulkDomainResourceAdapter</code> devem aceitar e encaminhar:
+<ul>
+<li>o <strong>4º argumento</strong>
+(<code>ResourceMutationContext</code>) em
+<code>update(id, expectedVersion, candidate, context)</code>;</li>
+<li>o <strong><code>ResourceMutationContext</code></strong> (no lugar do
+antigo parâmetro <code>BulkMode</code>) em
+<code>evaluate(id, expectedVersion, changes, context, fields)</code>.</li>
+</ul></li>
+<li>Atualize starter, decoradores e testes <strong>no mesmo
+corte</strong>; não crie overloads legados, aliases nem seleção de
+política por estado global (<code>ThreadLocal</code> ad hoc).</li>
+<li>O contrato HTTP de lote e o payload enviado pelo cliente permanecem
+os canônicos (sem quebra de API externa).</li>
+</ul>
+<h3 id="provas-de-regressão-e-aceite-do-host">Provas de regressão e
+aceite do host</h3>
+<ul>
+<li>No starter, <code>ResourceMutationContextTest</code> e
+<code>ResourceMutationBulkContextTest</code> cobrem ordem de execução,
+combinações inválidas, os dois modos/etapas de lote, controle de versão
+e evidência protegida.</li>
+<li>A aceitação de um host corporativo exige, além disso, <strong>provas
+transacionais</strong> cobrindo regras de negócio reais, FKs no banco,
+efeitos colaterais, <em>rollback</em> em rejeição, camada
+HTTP/idempotência e o modelo de concorrência do recurso.</li>
+</ul>
+<hr />
+<h2 id="quando-usar-validate-vs.-before-vs.-ruleset">7. Quando usar
+<code>validate*</code> vs. <code>before*</code>
+vs. <code>RuleSet</code></h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Necessidade</th>
+<th>Mecanismo canônico</th>
+<th>O que evitar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hidratar campos, normalizar strings ou resolver referências
+JPA antes de salvar</strong></td>
+<td><code>beforeCreate</code> / <code>beforeUpdate</code> /
+<code>beforeDelete</code></td>
+<td>Misturar avaliação de regras de negócio sensíveis ao modo de lote na
+preparação</td>
+</tr>
+<tr>
+<td><strong>Decisão de admissão que depende da origem
+(<code>POST</code>/<code>PUT</code>/<code>DELETE</code>/lote), da etapa
+ou do instante de referência, ou que produz evidência
+<code>JsonNode</code></strong></td>
+<td><code>validateCreate</code> / <code>validateUpdate</code> /
+<code>validateDelete</code> com
+<code>ResourceMutationContext</code></td>
+<td>Ler headers HTTP, mutar entidade gerenciada ou usar
+<code>LocalDate.now()</code> solto</td>
+</tr>
+<tr>
+<td><strong>Política declarativa governada com versionamento, 5 estágios
+e explicabilidade</strong></td>
+<td><code>RuleSet</code> (<code>praxis-rules-engine</code>) integrado
+via <code>validate*</code></td>
+<td>Duplicar os mesmos predicados em guardas imperativas no serviço</td>
+</tr>
+<tr>
+<td><strong>Ação de negócio em lote que executa transição transacional
+dedicada</strong></td>
+<td><code>BulkMode.DOMAIN_COMMAND</code> (porta tipada própria)</td>
+<td>Tentar modelar comando de domínio como lote de atualização de
+campos</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="checklist-de-revisão-de-pr-e-fronteira-de-responsabilidades">8.
+Checklist de revisão de PR e fronteira de responsabilidades</h2>
+<h3 id="checklist-objetivo-para-revisão-de-pr">Checklist objetivo para
+revisão de PR</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />Nenhuma política de escrita lê
+headers HTTP ou flags de payload para inferir modo, etapa ou
+lote?</label></li>
+<li><label><input type="checkbox" /><code>validateCreate</code>,
+<code>validateUpdate</code> e <code>validateDelete</code> são
+estritamente somente leitura (não persistem nem alteram entidades
+gerenciadas)?</label></li>
+<li><label><input type="checkbox" />Em <code>validateUpdate</code>,
+<code>NEW</code> e <code>OLD</code> são construídos de forma
+independente com a mesma hidratação da escrita e avaliados uma única vez
+por admissão?</label></li>
+<li><label><input type="checkbox" />Em exclusão em lote e lotes de
+campos, a data civil é derivada de
+<code>context.referenceInstant()</code> com <code>ZoneId</code>
+explícito?</label></li>
+<li><label><input type="checkbox" />A evidência <code>JsonNode</code>
+retornada por <code>validateUpdate</code> contém apenas
+digests/metadados protegidos (zero segredos) e nunca é exposta
+diretamente na resposta pública?</label></li>
+<li><label><input type="checkbox" />Implementações e decoradores de
+<code>BulkDomainResourceAdapter</code> encaminham
+<code>ResourceMutationContext</code> sem overloads legados nem estado
+global?</label></li>
+<li><label><input type="checkbox" />Existem testes transacionais no host
+comprovando regras, FKs, rollback em rejeição e
+concorrência?</label></li>
+</ul>
+<h3
+id="o-que-o-starter-garante-automaticamente-vs.-o-que-depende-do-host">O
+que o starter garante automaticamente vs. o que depende do host</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Responsabilidade</th>
+<th>Starter (<code>praxis-metadata-starter</code>)</th>
+<th>Host (aplicação corporativa)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Geração <em>server-owned</em> de
+<code>ResourceMutationContext</code> e bloqueio de combinações
+impossíveis</strong></td>
+<td>Garante no construtor compacto e no lifecycle de
+<code>AbstractBaseResourceService</code> / motor bulk.</td>
+<td>Nunca substituir o contexto por dados vindos do cliente.</td>
+</tr>
+<tr>
+<td><strong>Ordem <code>before*</code> → <code>validate*</code> →
+escrita (e admissão de todos os alvos antes da 1ª remoção em
+<code>deleteAllById</code>)</strong></td>
+<td>Garante automaticamente em
+<code>AbstractBaseResourceService</code>.</td>
+<td>Separar guardas anteriores à escrita de efeitos posteriores
+(<code>after*</code> / hooks de coleção).</td>
+</tr>
+<tr>
+<td><strong>Captura do instante único de coleção/proposta/confirmação e
+comparação de <code>Candidate.facts</code></strong></td>
+<td>Garante em <code>ResourceMutationContext</code> e no protocolo
+nativo do motor bulk.</td>
+<td>Derivar data civil com <code>ZoneId</code> explícito e gerar
+evidência <code>JsonNode</code> limpa (sem segredos).</td>
+</tr>
+<tr>
+<td><strong>Completude de fatos, autorização, FKs, locks de dependências
+e provas transacionais</strong></td>
+<td>Reverte a transação quando <code>validate*</code> lança
+exceção.</td>
+<td><strong>Obrigatório no host:</strong> manter FKs, autorização, locks
+de dependências e suíte transacional de aceite.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">9. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição prática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>ResourceMutationContext</code></strong></td>
+<td>Registro imutável produzido pelo servidor com
+<code>(kind, stage, bulkMode, collection, referenceInstant)</code> que
+identifica a origem confiável de uma admissão nativa.</td>
+</tr>
+<tr>
+<td><strong>Admissão contextual (<code>validate*</code>)</strong></td>
+<td>Fase somente leitura executada após <code>before*</code> e antes da
+persistência para aprovar ou rejeitar a escrita (e opcionalmente emitir
+evidência <code>JsonNode</code> em <code>validateUpdate</code>).</td>
+</tr>
+<tr>
+<td><strong>Instante de referência
+(<code>referenceInstant</code>)</strong></td>
+<td><code>Instant</code> único capturado pelo servidor para um lote de
+exclusão, criação de proposta ou chamada de confirmação, garantindo data
+civil consistente para todos os alvos daquela chamada.</td>
+</tr>
+<tr>
+<td><strong>Evidência protegida
+(<code>Candidate.facts</code>)</strong></td>
+<td>Objeto <code>JsonNode</code> opcional retornado por
+<code>validateUpdate</code> (ex.: digests de políticas e fatos
+dependentes) guardado junto à fotografia do recurso e revalidado sob
+lock antes da escrita em lote.</td>
+</tr>
+<tr>
+<td><strong>Entidade gerenciada</strong></td>
+<td>Instância anexada ao contexto de persistência JPA
+(<code>EntityManager</code>) cujas alterações podem ser sincronizadas
+(<em>flush</em>) ao banco — nunca deve ser mutada dentro de hooks
+<code>validate*</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
+<ul>
+<li><a href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas e
+Campos Dinâmicos</a> — integração com <code>praxis-rules-engine</code> e
+envelopes <code>409</code>/<code>422</code>;</li>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service,
+Exportação e Comandos Versionados</a> —
+<code>AbstractBaseResourceService</code>, locks e comandos
+versionados;</li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a> — propostas duráveis, modos de lote e diagnósticos
+públicos;</li>
+<li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend
+para Aplicação Nova</a> e <a
+href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — CRUD e
+Metadados</a> — criação e evolução de recursos canônicos;</li>
+<li><a
+href="../technical/BULK-AND-RELEASE-CANDIDATES-STATUS.html">Status de
+Lote e Release Candidates</a> · <a href="../concepts/index.html">Hub de
+Conceitos Fundamentais</a>.</li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Persistência, Tempo e JSON:</strong> <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence (<code>EntityManager</code> /
+<code>PESSIMISTIC_WRITE</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc3339">ISO 8601 / RFC 3339
+(<code>Instant</code>)</a> + <a
+href="https://datatracker.ietf.org/doc/html/rfc9557">IANA TZDB / RFC
+9557 (<code>ZoneId</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc8259">RFC 8259 —
+JSON</a></li>
+<li><strong>HTTP e Segurança:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>409</code>, <code>412</code>, <code>422</code>)</a> ·
+<a href="https://owasp.org/API-Security/">OWASP API Security Top
+10</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

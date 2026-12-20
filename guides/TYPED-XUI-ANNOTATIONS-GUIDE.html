@@ -532,25 +532,33 @@ preenchimento automático (<em>autocomplete</em>) na IDE, suporte a
 <p>E o ponto mais importante para a arquitetura: <strong>nada muda no
 contrato JSON consumido pelo frontend ou pelos agentes de IA</strong>. O
 starter compila as anotações tipadas exatamente para as mesmas chaves
-oficiais de <code>x-ui</code> documentadas em <a
-href="../spec/x-ui-field.schema.json"><code>x-ui-field.schema.json</code></a>.</p>
+oficiais de extensão <code>x-ui</code> sobre <strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0
+(<code>Specification Extensions</code>)</a></strong> e <strong><a
+href="https://json-schema.org/">JSON Schema</a></strong> documentadas em
+<a
+href="../spec/x-ui-field.schema.json"><code>x-ui-field.schema.json</code></a>
+— adotando padrões internacionais para moedas (<strong><a
+href="https://www.iso.org/iso-4217-currency-codes.html">ISO
+4217</a></strong>), datas (<strong><a
+href="https://www.iso.org/iso-8601-date-and-time-format.html">ISO
+8601</a></strong>), locales (<strong><a
+href="https://datatracker.ietf.org/doc/html/rfc5646">IETF BCP 47 / RFC
+5646</a></strong>), expressões condicionais (<strong><a
+href="https://jsonlogic.com/">JSON Logic</a></strong>) e cache
+condicional de schemas (<strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong> / <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9111">RFC
+9111</a></strong>).</p>
 <h3 id="de-onde-o-metadado-sai-e-para-onde-vai">De onde o metadado sai e
 para onde vai</h3>
-<pre class="text"><code>DTO Java (@UISchema + @UiFormat / @UiRange / @UiPresentation / @UiDateRange / @UiInlineOverlay / @UiWhen)
-   │
-   ├──(compilação)─────────────────────▶ javac
-   │                                     (valida tipos, nomes de atributos e constantes de enum)
-   │
-   ├──(testes / auditoria estática)────▶ SemanticMetadataReviewer + UiWhenStaticReviewer
-   │                                     (bloqueia controles incompatíveis, ciclos, enums inexistentes, conflitos)
-   │
-   ├──(startup / geração OpenAPI)──────▶ CustomOpenApiResolver + PraxisExpressionStaticValidator
-   │                                     (compila para x-ui canônico + valida árvores JSON Logic)
-   │
-   └──(por requisição HTTP)────────────▶ GET /schemas/filtered
-                                            ├── FilterFieldMetadataInheritanceSupport (herança para FilterDTO)
-                                            ├── DateRangeShortcutSchemaEnricher (atalhos dinâmicos + ETag/Vary)
-                                            └── Runtime Angular (@praxisui/*), Cockpit e Assistentes de IA</code></pre>
+<pre class="mermaid"><code>flowchart LR
+    DTO[&quot;DTO Java (@UISchema + @UiFormat / @UiRange / @UiPresentation / @UiDateRange / @UiInlineOverlay / @UiWhen)&quot;] --&gt; JAVAC[&quot;Compilação: javac (tipos e enums)&quot;]
+    DTO --&gt; REV[&quot;Testes: SemanticMetadataReviewer + UiWhenStaticReviewer&quot;]
+    DTO --&gt; OAPI[&quot;Startup OpenAPI: CustomOpenApiResolver + PraxisExpressionStaticValidator (JSON Logic)&quot;]
+    OAPI --&gt; FILT[&quot;GET /schemas/filtered (Herança FilterDTO + DateRangeShortcutSchemaEnricher + ETag/Vary)&quot;]
+    FILT --&gt; CONS[&quot;Runtime Angular (@praxisui/*), Cockpit e Assistentes de IA&quot;]</code></pre>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -2200,9 +2208,12 @@ dinâmicos injetados, usado para cache condicional seguro em
 <hr />
 <h2 id="relação-com-os-demais-guias-e-especificações">Relação com os
 demais guias e especificações</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><a href="../concepts/ui-schema.html">Conceito: UI Schema
-(<code>x-ui</code>)</a></li>
+(<code>x-ui</code>)</a> · <a href="../concepts/index.html">Hub de
+Conceitos Fundamentais</a></li>
 <li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
 06 — Redação Semântica de Annotations para IA</a></li>
 <li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
@@ -2219,6 +2230,27 @@ Typed Conditional UI Annotations (<code>@UiWhen</code> /
 <code>@UiCondition</code>)</a></li>
 <li><a href="../spec/x-ui-field.schema.json">JSON Schema oficial
 <code>x-ui-field.schema.json</code></a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos, Schemas e Expressões:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification 3.0
+(<code>Specification Extensions</code>)</a> · <a
+href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://jsonlogic.com/">JSON Logic</a></li>
+<li><strong>Formatação Internacional e Cache HTTP:</strong> <a
+href="https://www.iso.org/iso-4217-currency-codes.html">ISO 4217
+(Códigos de Moeda)</a> · <a
+href="https://www.iso.org/iso-8601-date-and-time-format.html">ISO 8601
+(Datas e Intervalos)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5646">IETF BCP 47 / RFC
+5646 (Tags de Locale)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111">RFC 9111 — HTTP
+Caching (<code>Vary</code>, <code>Cache-Control</code>)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

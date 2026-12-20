@@ -292,6 +292,15 @@
 <code>praxis-metadata-starter</code> para uso por pessoas e por
 LLMs.</p>
 <h2 id="trilha-principal-para-llm">Trilha principal para LLM</h2>
+<pre class="mermaid"><code>flowchart LR
+    G0[&quot;Guia 00: Blueprint (20 Pilares)&quot;] --&gt; G1[&quot;Guia 01: App Nova&quot;]
+    G1 --&gt; G2[&quot;Guia 02: Recurso CRUD + ETag&quot;]
+    G2 --&gt; G4[&quot;Guia 04–05: Surfaces, Actions e Capabilities&quot;]
+    G4 --&gt; G6[&quot;Guia 06–07: Textos IA e Sobrescritas&quot;]
+    G6 --&gt; G8[&quot;Guia 08: Determinações Reativas&quot;]
+    G8 --&gt; AV[&quot;Enterprise Availability&quot;]
+    AV --&gt; G3[&quot;Guia 03: Frontend Angular&quot;]
+    G3 --&gt; CHK[&quot;Checklist de Validação IA&quot;]</code></pre>
 <p>Use os guias nesta ordem:</p>
 <ol start="0" type="1">
 <li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
@@ -382,52 +391,54 @@ integrar o host Angular canônico (<code>@praxisui/*</code>).</p>
 <h3 id="checklist">Checklist</h3>
 <p>Use após a implementação para validar build, endpoints, schemas,
 exportação e consumo ponta a ponta.</p>
-<h2 id="guias-complementares">Guias complementares</h2>
+<h2 id="guias-complementares-por-tema">Guias complementares por
+tema</h2>
+<h3 id="contratos-metadados-x-ui-erros-e-governança">Contratos,
+Metadados <code>x-ui</code>, Erros e Governança</h3>
+<ul>
+<li><a href="ERROS-E-RESPOSTAS.html">Erros e Envelope de
+Respostas</a></li>
+<li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Annotations Tipadas de
+Metadados <code>x-ui</code></a></li>
+<li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
+Authoring</a></li>
+<li><a href="DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e Catálogo
+Semântico de Domínio</a></li>
+<li><a href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas
+(<code>decisionKind = BUSINESS</code>)</a></li>
+<li><a href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
+Recurso</a></li>
+</ul>
+<h3 id="consultas-filtros-lookups-e-analytics">Consultas, Filtros,
+Lookups e Analytics</h3>
 <ul>
 <li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a></li>
 <li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
 <code>ResourceSortRegistry</code></a></li>
+<li><a href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
+Sources</a></li>
 <li><a href="OPTIONS-ENDPOINT.html">Options e Option-Sources</a></li>
 <li><a href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
 OptionSourceProvider externo</a></li>
-<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a></li>
-<li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
-Availability Adoption</a></li>
 <li><a href="READ-ONLY-VIEWS.html">Views / Somente Leitura</a></li>
 <li><a
 href="VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.html">Receitas
 Analíticas Verificadas e Inteligência Estatística</a></li>
-<li><a href="ERROS-E-RESPOSTAS.html">Erros e Respostas</a></li>
-<li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Do Cadastro
-Básico ao Contrato Semântico</a></li>
-<li><a
-href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Redação
-Semântica de Annotations para IA</a></li>
-<li><a
-href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Sobrescrita
-e Enriquecimento de Endpoints Herdados no Controller</a></li>
-<li><a
-href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Determinações
-Reativas, Fórmulas e Preenchimento Automático no Formulário</a></li>
-<li><a href="SEMANTIC-METADATA-AUTHORING.html">Semantic Metadata
-Authoring</a></li>
-<li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Annotations Tipadas de
-Metadados <code>x-ui</code></a></li>
+</ul>
+<h3 id="experiências-serviços-e-operações-avançadas">Experiências,
+Serviços e Operações Avançadas</h3>
+<ul>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a></li>
 <li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
 e Curadoria Executiva Inteligente</a></li>
-<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a></li>
-<li><a href="API-PATHS-E-OPTION-SOURCES.html">ApiPaths e Option
-Sources</a></li>
-<li><a href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
-Recurso</a></li>
 <li><a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção de
 Duplicate-Draft</a></li>
 <li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
 Operações em Lote</a></li>
-<li><a href="GOVERNED-RULE-BRIDGE.html">Ponte de Regras Governadas
-(<code>decisionKind = BUSINESS</code>)</a></li>
-<li><a href="DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e Catálogo
-Semântico de Domínio</a></li>
+<li><a href="COLLECTION-EXPORT.html">Exportação de Coleções</a></li>
+</ul>
+<h3 id="piloto-e-prova-operacional">Piloto e Prova Operacional</h3>
+<ul>
 <li><a href="GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html">Guia 03 — Adoção do
 Consumidor Piloto</a></li>
 <li><a href="ai-proof/README.html">Prova Operacional dos Guias de
@@ -444,6 +455,42 @@ da plataforma e a extensão poliglota
 <code>praxis.intelligence/v1</code>.</li>
 <li><a href="../README.html"><code>docs/README.md</code></a> é o hub
 geral da documentação.</li>
+</ul>
+<h2 id="padrões-abertos-sobre-os-quais-esta-trilha-se-apoia">Padrões
+abertos sobre os quais esta trilha se apoia</h2>
+<p>A Praxis Platform automatiza e compõe padrões abertos consolidados da
+indústria em vez de criar protocolos proprietários:</p>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6901">RFC 6901 — JSON
+Pointer</a></li>
+<li><strong>HTTP, Erros, Caching e Concorrência:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111">RFC 9111 — HTTP
+Caching</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9457">RFC 9457 — Problem
+Details for HTTP APIs</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 —
+<code>PATCH</code></a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code></a></li>
+<li><strong>Java, Regras, Segurança e IA:</strong> <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence</a> · <a
+href="https://jakarta.ee/specifications/bean-validation/">Jakarta Bean
+Validation</a> · <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a> · <a href="https://jsonlogic.com/">JSON
+Logic</a> · <a href="https://www.w3.org/TR/shacl/">W3C SHACL</a> · <a
+href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a> · <a
+href="https://modelcontextprotocol.io/">Model Context Protocol (MCP)</a>
+· <a href="https://owasp.org/API-Security/">OWASP API Security Top
+10</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

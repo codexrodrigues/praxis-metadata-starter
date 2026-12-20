@@ -446,11 +446,31 @@ Checklist de validação e leituras relacionadas</a></td>
 <hr />
 <h2 id="arquitetura-e-pipeline-de-execução">1. Arquitetura e pipeline de
 execução</h2>
-<p>Um <code>OptionSourceProvider</code> é um mecanismo de
-<strong>execução privada</strong> por trás do contrato público de
-<em>option-sources</em> — ele nunca cria um endpoint paralelo nem altera
-o formato público de <code>x-ui.optionSource</code> ou
-<code>OptionDTO</code>.</p>
+<p>Seguindo o padrão <strong>SPI (<em>Service Provider Interface</em>) /
+Arquitetura Hexagonal (<em>Ports &amp; Adapters</em>)</strong>, um
+<code>OptionSourceProvider</code> é um mecanismo de <strong>execução
+privada</strong> por trás do contrato público de <em>option-sources</em>
+(<a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a>, <a
+href="https://json-schema.org/">JSON Schema</a> e <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>) — ele
+nunca cria um endpoint paralelo nem altera o formato público de
+<code>x-ui.optionSource</code> ou <code>OptionDTO</code>, mantendo o
+isolamento de acesso no servidor (<a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API1:2023</a> e <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API3:2023</a>).</p>
+<pre class="mermaid"><code>flowchart LR
+    REQ[&quot;Controller / InProcessOptionSourceService&quot;] --&gt; EXEC[&quot;CompositeOptionSourceQueryExecutor&quot;]
+    EXEC --&gt; CTX[&quot;OptionSourceContextResolver (tenant, principal, row scope)&quot;]
+    CTX --&gt; NORM[&quot;OptionSourceExecutionRequest (normalização de search e strategy)&quot;]
+    NORM --&gt; VAL[&quot;OptionSourceRequestValidator (fail-closed)&quot;]
+    VAL --&gt;|&quot;Payload/policy inválido&quot;| E422[&quot;422 Unprocessable Entity (provider não é chamado)&quot;]
+    VAL --&gt;|&quot;Capability desabilitada&quot;| E501[&quot;501 Not Implemented&quot;]
+    VAL --&gt;|&quot;Válido&quot;| REG[&quot;DefaultOptionSourceProviderRegistry (Ordered / @Order)&quot;]
+    REG --&gt;|&quot;suportado&quot;| PROV[&quot;OptionSourceProvider do Host ou JpaOptionSourceProvider&quot;]
+    REG --&gt;|&quot;PROVIDER_REQUIRED sem match&quot;| E501
+    PROV --&gt; OUT[&quot;Page ou List de OptionDTO (normalizado e ordenado)&quot;]</code></pre>
 <p>Na auto-configuração padrão
 (<code>OpenApiUiSchemaAutoConfiguration</code>), toda requisição passa
 pelo seguinte pipeline determinístico:</p>
@@ -496,19 +516,19 @@ como fallback padrão.</p>
 <p>Use <code>OptionSourceExecutionMode.PROVIDER_REQUIRED</code> sempre
 que a fonte <strong>não puder</strong> ser executada pelo fallback JPA
 padrão do starter.</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">new</span> <span class="fu">OptionSourceDescriptor</span><span class="op">(</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;externalLookup&quot;</span><span class="op">,</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    OptionSourceType<span class="op">.</span><span class="fu">LIGHT_LOOKUP</span><span class="op">,</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    ApiPaths<span class="op">.</span><span class="fu">Catalog</span><span class="op">.</span><span class="fu">EXTERNAL_ITEMS</span><span class="op">,</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">null</span><span class="op">,</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">null</span><span class="op">,</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;label&quot;</span><span class="op">,</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;companyId&quot;</span><span class="op">),</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;companyId&quot;</span><span class="op">,</span> <span class="st">&quot;companyId&quot;</span><span class="op">),</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="fu">OptionSourcePolicy</span><span class="op">(</span><span class="kw">false</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;contains&quot;</span><span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="st">&quot;label&quot;</span><span class="op">)</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="op">).</span><span class="fu">withExecutionMode</span><span class="op">(</span>OptionSourceExecutionMode<span class="op">.</span><span class="fu">PROVIDER_REQUIRED</span><span class="op">);</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">new</span> <span class="fu">OptionSourceDescriptor</span><span class="op">(</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;externalLookup&quot;</span><span class="op">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    OptionSourceType<span class="op">.</span><span class="fu">LIGHT_LOOKUP</span><span class="op">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    ApiPaths<span class="op">.</span><span class="fu">Catalog</span><span class="op">.</span><span class="fu">EXTERNAL_ITEMS</span><span class="op">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;label&quot;</span><span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;companyId&quot;</span><span class="op">),</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;companyId&quot;</span><span class="op">,</span> <span class="st">&quot;companyId&quot;</span><span class="op">),</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">new</span> <span class="fu">OptionSourcePolicy</span><span class="op">(</span><span class="kw">false</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;contains&quot;</span><span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="st">&quot;label&quot;</span><span class="op">)</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="op">).</span><span class="fu">withExecutionMode</span><span class="op">(</span>OptionSourceExecutionMode<span class="op">.</span><span class="fu">PROVIDER_REQUIRED</span><span class="op">);</span></span></code></pre></div>
 <p>Regras importantes ao declarar o descritor:</p>
 <ul>
 <li><strong><code>sourceKey</code> segura para URL:</strong> use apenas
@@ -538,59 +558,59 @@ Implementando <code>supports</code>, <code>filter</code>,
 Spring e declare precedência explícita com <code>Ordered</code> ou
 <code>@Order</code> para preceder o <code>JpaOptionSourceProvider</code>
 (que opera com <code>Ordered.LOWEST_PRECEDENCE</code>).</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Component</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> ExternalLookupOptionSourceProvider <span class="kw">implements</span> OptionSourceProvider<span class="op">,</span> Ordered <span class="op">{</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">supports</span><span class="op">(</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>            OptionSourceDescriptor descriptor<span class="op">,</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>            OptionSourceExecutionContext context<span class="op">,</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>            OptionSourceOperation operation</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> descriptor <span class="op">!=</span> <span class="kw">null</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> <span class="st">&quot;externalLookup&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>descriptor<span class="op">.</span><span class="fu">key</span><span class="op">())</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> ApiPaths<span class="op">.</span><span class="fu">Catalog</span><span class="op">.</span><span class="fu">EXTERNAL_ITEMS</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>descriptor<span class="op">.</span><span class="fu">resourcePath</span><span class="op">())</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> <span class="op">(</span>operation <span class="op">==</span> OptionSourceOperation<span class="op">.</span><span class="fu">FILTER</span> <span class="op">||</span> operation <span class="op">==</span> OptionSourceOperation<span class="op">.</span><span class="fu">BY_IDS</span><span class="op">);</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> <span class="fu">filter</span><span class="op">(</span>OptionSourceExecutionRequest<span class="op">&lt;?&gt;</span> request<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> tenantId <span class="op">=</span> request<span class="op">.</span><span class="fu">context</span><span class="op">().</span><span class="fu">tenant</span><span class="op">().</span><span class="fu">orElseThrow</span><span class="op">();</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Object</span> companyId <span class="op">=</span> <span class="fu">extractFilterValue</span><span class="op">(</span>request<span class="op">.</span><span class="fu">filterPayload</span><span class="op">(),</span> <span class="st">&quot;companyId&quot;</span><span class="op">);</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> search <span class="op">=</span> request<span class="op">.</span><span class="fu">search</span><span class="op">();</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> sortKey <span class="op">=</span> request<span class="op">.</span><span class="fu">sortKey</span><span class="op">();</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Pageable</span> pageable <span class="op">=</span> request<span class="op">.</span><span class="fu">pageable</span><span class="op">();</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Execute aqui a consulta tipada no backend do host aplicando tenantId e companyId.</span></span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Page<span class="op">.</span><span class="fu">empty</span><span class="op">(</span>pageable<span class="op">);</span></span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">List</span><span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> <span class="fu">byIds</span><span class="op">(</span>OptionSourceExecutionRequest<span class="op">&lt;?&gt;</span> request<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> tenantId <span class="op">=</span> request<span class="op">.</span><span class="fu">context</span><span class="op">().</span><span class="fu">tenant</span><span class="op">().</span><span class="fu">orElseThrow</span><span class="op">();</span></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>request<span class="op">.</span><span class="fu">ids</span><span class="op">().</span><span class="fu">isEmpty</span><span class="op">())</span> <span class="op">{</span></span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">();</span></span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Reidrate somente os IDs autorizados para tenantId (e filterPayload/filters quando contextual).</span></span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> request<span class="op">.</span><span class="fu">ids</span><span class="op">().</span><span class="fu">stream</span><span class="op">()</span></span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">map</span><span class="op">(</span><span class="bu">String</span><span class="op">::</span>valueOf<span class="op">)</span></span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">map</span><span class="op">(</span>id <span class="op">-&gt;</span> <span class="kw">new</span> OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;(</span>id<span class="op">,</span> <span class="st">&quot;Label &quot;</span> <span class="op">+</span> id<span class="op">,</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">()))</span></span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">toList</span><span class="op">();</span></span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="fu">getOrder</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Ordered<span class="op">.</span><span class="fu">HIGHEST_PRECEDENCE</span><span class="op">;</span></span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Object</span> <span class="fu">extractFilterValue</span><span class="op">(</span><span class="bu">Object</span> filterPayload<span class="op">,</span> <span class="bu">String</span> field<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>filterPayload <span class="kw">instanceof</span> <span class="bu">Map</span><span class="op">&lt;?,</span> <span class="op">?&gt;</span> map<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> map<span class="op">.</span><span class="fu">get</span><span class="op">(</span>field<span class="op">);</span></span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> EntityLookupOptionMapper<span class="op">.</span><span class="fu">readPropertyPath</span><span class="op">(</span>filterPayload<span class="op">,</span> field<span class="op">);</span></span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Component</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> ExternalLookupOptionSourceProvider <span class="kw">implements</span> OptionSourceProvider<span class="op">,</span> Ordered <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">boolean</span> <span class="fu">supports</span><span class="op">(</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>            OptionSourceDescriptor descriptor<span class="op">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>            OptionSourceExecutionContext context<span class="op">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>            OptionSourceOperation operation</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> descriptor <span class="op">!=</span> <span class="kw">null</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> <span class="st">&quot;externalLookup&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>descriptor<span class="op">.</span><span class="fu">key</span><span class="op">())</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> ApiPaths<span class="op">.</span><span class="fu">Catalog</span><span class="op">.</span><span class="fu">EXTERNAL_ITEMS</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>descriptor<span class="op">.</span><span class="fu">resourcePath</span><span class="op">())</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>                <span class="op">&amp;&amp;</span> <span class="op">(</span>operation <span class="op">==</span> OptionSourceOperation<span class="op">.</span><span class="fu">FILTER</span> <span class="op">||</span> operation <span class="op">==</span> OptionSourceOperation<span class="op">.</span><span class="fu">BY_IDS</span><span class="op">);</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> <span class="fu">filter</span><span class="op">(</span>OptionSourceExecutionRequest<span class="op">&lt;?&gt;</span> request<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> tenantId <span class="op">=</span> request<span class="op">.</span><span class="fu">context</span><span class="op">().</span><span class="fu">tenant</span><span class="op">().</span><span class="fu">orElseThrow</span><span class="op">();</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Object</span> companyId <span class="op">=</span> <span class="fu">extractFilterValue</span><span class="op">(</span>request<span class="op">.</span><span class="fu">filterPayload</span><span class="op">(),</span> <span class="st">&quot;companyId&quot;</span><span class="op">);</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> search <span class="op">=</span> request<span class="op">.</span><span class="fu">search</span><span class="op">();</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> sortKey <span class="op">=</span> request<span class="op">.</span><span class="fu">sortKey</span><span class="op">();</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Pageable</span> pageable <span class="op">=</span> request<span class="op">.</span><span class="fu">pageable</span><span class="op">();</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Execute aqui a consulta tipada no backend do host aplicando tenantId e companyId.</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Page<span class="op">.</span><span class="fu">empty</span><span class="op">(</span>pageable<span class="op">);</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">List</span><span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> <span class="fu">byIds</span><span class="op">(</span>OptionSourceExecutionRequest<span class="op">&lt;?&gt;</span> request<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>        <span class="bu">String</span> tenantId <span class="op">=</span> request<span class="op">.</span><span class="fu">context</span><span class="op">().</span><span class="fu">tenant</span><span class="op">().</span><span class="fu">orElseThrow</span><span class="op">();</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>request<span class="op">.</span><span class="fu">ids</span><span class="op">().</span><span class="fu">isEmpty</span><span class="op">())</span> <span class="op">{</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">();</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Reidrate somente os IDs autorizados para tenantId (e filterPayload/filters quando contextual).</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> request<span class="op">.</span><span class="fu">ids</span><span class="op">().</span><span class="fu">stream</span><span class="op">()</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">map</span><span class="op">(</span><span class="bu">String</span><span class="op">::</span>valueOf<span class="op">)</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">map</span><span class="op">(</span>id <span class="op">-&gt;</span> <span class="kw">new</span> OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;(</span>id<span class="op">,</span> <span class="st">&quot;Label &quot;</span> <span class="op">+</span> id<span class="op">,</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">()))</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">toList</span><span class="op">();</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">int</span> <span class="fu">getOrder</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Ordered<span class="op">.</span><span class="fu">HIGHEST_PRECEDENCE</span><span class="op">;</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Object</span> <span class="fu">extractFilterValue</span><span class="op">(</span><span class="bu">Object</span> filterPayload<span class="op">,</span> <span class="bu">String</span> field<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>filterPayload <span class="kw">instanceof</span> <span class="bu">Map</span><span class="op">&lt;?,</span> <span class="op">?&gt;</span> map<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> map<span class="op">.</span><span class="fu">get</span><span class="op">(</span>field<span class="op">);</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> EntityLookupOptionMapper<span class="op">.</span><span class="fu">readPropertyPath</span><span class="op">(</span>filterPayload<span class="op">,</span> field<span class="op">);</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <h3 id="resolução-de-conflitos-entre-providers">Resolução de conflitos
 entre providers</h3>
 <ul>
@@ -639,18 +659,18 @@ canônico e campos recebidos em
 <code>OptionSourceExecutionRequest</code></h3>
 <p>Envelope público enviado em
 <code>POST /{resource}/option-sources/{sourceKey}/options/filter</code>:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="st">&quot;10&quot;</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;net&quot;</span><span class="fu">,</span></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;searchStrategy&quot;</span><span class="fu">:</span> <span class="st">&quot;name&quot;</span><span class="fu">,</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;label&quot;</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="st">&quot;10&quot;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;net&quot;</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;searchStrategy&quot;</span><span class="fu">:</span> <span class="st">&quot;name&quot;</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;label&quot;</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <p>O provider recebe um
 <code>OptionSourceExecutionRequest&lt;?&gt;</code> já validado e
 normalizado:</p>
@@ -751,20 +771,20 @@ de <code>request.context()</code>.</p>
 injetar atributos privados resolvidos no servidor (por exemplo, a partir
 do <code>SecurityContextHolder</code> e de um provedor de escopo do
 host):</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Bean</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>OptionSourceContextResolver <span class="fu">optionSourceContextResolver</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">(</span>descriptor<span class="op">,</span> operation<span class="op">)</span> <span class="op">-&gt;</span> <span class="kw">new</span> <span class="fu">OptionSourceExecutionContext</span><span class="op">(</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>            descriptor<span class="op">.</span><span class="fu">key</span><span class="op">(),</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>            descriptor<span class="op">.</span><span class="fu">type</span><span class="op">(),</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>            descriptor<span class="op">.</span><span class="fu">resourcePath</span><span class="op">(),</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>            operation<span class="op">,</span></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>                    OptionSourceExecutionContext<span class="op">.</span><span class="fu">ATTR_TENANT</span><span class="op">,</span> <span class="fu">currentTenant</span><span class="op">(),</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                    OptionSourceExecutionContext<span class="op">.</span><span class="fu">ATTR_PRINCIPAL_NAME</span><span class="op">,</span> <span class="fu">currentUser</span><span class="op">()</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">);</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Bean</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>OptionSourceContextResolver <span class="fu">optionSourceContextResolver</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="op">(</span>descriptor<span class="op">,</span> operation<span class="op">)</span> <span class="op">-&gt;</span> <span class="kw">new</span> <span class="fu">OptionSourceExecutionContext</span><span class="op">(</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>            descriptor<span class="op">.</span><span class="fu">key</span><span class="op">(),</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            descriptor<span class="op">.</span><span class="fu">type</span><span class="op">(),</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            descriptor<span class="op">.</span><span class="fu">resourcePath</span><span class="op">(),</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            operation<span class="op">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>            <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>                    OptionSourceExecutionContext<span class="op">.</span><span class="fu">ATTR_TENANT</span><span class="op">,</span> <span class="fu">currentTenant</span><span class="op">(),</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>                    OptionSourceExecutionContext<span class="op">.</span><span class="fu">ATTR_PRINCIPAL_NAME</span><span class="op">,</span> <span class="fu">currentUser</span><span class="op">()</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">);</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>O <code>OptionSourceExecutionContext</code> oferece chaves
 padronizadas (<code>ATTR_TENANT</code>, <code>ATTR_LOCALE</code>,
 <code>ATTR_PRINCIPAL</code>, <code>ATTR_PRINCIPAL_NAME</code>,
@@ -827,11 +847,11 @@ lookup <code>RESOURCE_ENTITY</code> com <code>display.fields[]</code>,
 sensíveis (<code>@DomainGovernance</code>), use o utilitário público
 <code>EntityLookupOptionMapper</code> em vez de montar
 <code>OptionDTO.extra</code> manualmente:</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;</span> option <span class="op">=</span> EntityLookupOptionMapper<span class="op">.</span><span class="fu">toOption</span><span class="op">(</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>        request<span class="op">.</span><span class="fu">descriptor</span><span class="op">(),</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        employeeEntity</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="op">);</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;</span> option <span class="op">=</span> EntityLookupOptionMapper<span class="op">.</span><span class="fu">toOption</span><span class="op">(</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>        request<span class="op">.</span><span class="fu">descriptor</span><span class="op">(),</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        employeeEntity</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="op">);</span></span></code></pre></div>
 <p>Para projeções parciais, mapas ou resultados externos sem entidade
 JPA direta, utilize
 <code>EntityLookupOptionMapper.mapFromValues(...)</code> ou
@@ -893,17 +913,17 @@ de publicação (<code>OptionSourcePublicationInventory</code>)</h3>
 <code>sourceKey</code> configuradas fora do código do recurso, publique
 um inventário sanitizado para testes ou diagnósticos de
 inicialização:</p>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Bean</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>OptionSourcePublicationInventory <span class="fu">workforceOptionSourceInventory</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> OptionSourcePublicationInventory<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>            OptionSourcePublicationCandidate<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;workforce.employees.directory&quot;</span><span class="op">,</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>                    ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">EMPLOYEES</span><span class="op">,</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;workforce-directory-catalog&quot;</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">);</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Bean</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>OptionSourcePublicationInventory <span class="fu">workforceOptionSourceInventory</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> OptionSourcePublicationInventory<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>            OptionSourcePublicationCandidate<span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;workforce.employees.directory&quot;</span><span class="op">,</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>                    ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">EMPLOYEES</span><span class="op">,</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>                    <span class="st">&quot;workforce-directory-catalog&quot;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>            <span class="op">)</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">);</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>O bean auto-configurado
 <code>OptionSourcePublicationDiagnostics</code> compara esse inventário
 com o <code>OptionSourceRegistry</code> público e classifica cada
@@ -954,14 +974,14 @@ consultando o repositório JPA do recurso hospedeiro (ex.: contagem ou
 <code>max(updatedAt)</code>). Para fontes externas que
 <strong>não</strong> dependem da tabela JPA do recurso base, sobrescreva
 <code>getOptionSourceDatasetVersion(sourceKey)</code> no serviço:</p>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> Optional<span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> <span class="fu">getOptionSourceDatasetVersion</span><span class="op">(</span><span class="bu">String</span> sourceKey<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span><span class="st">&quot;externalLookup&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>sourceKey<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Optional<span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;externalLookup:v1&quot;</span><span class="op">);</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">getOptionSourceDatasetVersion</span><span class="op">(</span>sourceKey<span class="op">);</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> Optional<span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> <span class="fu">getOptionSourceDatasetVersion</span><span class="op">(</span><span class="bu">String</span> sourceKey<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span><span class="st">&quot;externalLookup&quot;</span><span class="op">.</span><span class="fu">equals</span><span class="op">(</span>sourceKey<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Optional<span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;externalLookup:v1&quot;</span><span class="op">);</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="kw">super</span><span class="op">.</span><span class="fu">getOptionSourceDatasetVersion</span><span class="op">(</span>sourceKey<span class="op">);</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Se a fonte não possuir versão estável própria, retorne
 <code>Optional.empty()</code>. Isso garante que os endpoints de
 <em>option-source</em> não consultem nem dependam da tabela JPA do
@@ -1023,9 +1043,29 @@ option-sources</a></li>
 <li><a href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes
 de opções</a></li>
 <li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de metadados
-semânticos</a></li>
+semânticos</a> · <a href="../concepts/index.html">Hub de Conceitos
+Fundamentais</a></li>
 <li><a href="../spec/x-ui-option-source-rfc.html">RFC
 <code>x-ui.optionSource</code></a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos, URI e HTTP:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 — URI Path
+Segments</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>422</code>, <code>501</code>)</a></li>
+<li><strong>Segurança e Arquitetura:</strong> <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API Security Top 10 — API1:2023 (BOLA)</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API3:2023 (BOPLA)</a> · <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO —
+PoEAA</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

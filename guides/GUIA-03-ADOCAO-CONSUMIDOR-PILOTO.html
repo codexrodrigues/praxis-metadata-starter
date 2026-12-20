@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Guia 03 - Adocao do Consumidor Piloto</title>
+  <title>Guia 03 — Adoção do Consumidor Piloto</title>
   <style>
     html {
       color: #1a1a1a;
@@ -167,17 +167,17 @@
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   </style>
-  <meta name="description" content="Este guia descreve como adotar o baseline canonico do praxis-metadata-starter no primeiro consumidor externo real.">
+  <meta name="description" content="Este guia descreve como adotar o baseline canônico do praxis-metadata-starter no primeiro consumidor externo real.">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Guia 03 - Adocao do Consumidor Piloto">
-  <meta property="og:description" content="Este guia descreve como adotar o baseline canonico do praxis-metadata-starter no primeiro consumidor externo real.">
+  <meta property="og:title" content="Guia 03 — Adoção do Consumidor Piloto">
+  <meta property="og:description" content="Este guia descreve como adotar o baseline canônico do praxis-metadata-starter no primeiro consumidor externo real.">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Guia 03 - Adocao do Consumidor Piloto">
-  <meta name="twitter:description" content="Este guia descreve como adotar o baseline canonico do praxis-metadata-starter no primeiro consumidor externo real.">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guia 03 - Adocao do Consumidor Piloto", "description": "Este guia descreve como adotar o baseline canonico do praxis-metadata-starter no primeiro consumidor externo real.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Guia 03 — Adoção do Consumidor Piloto">
+  <meta name="twitter:description" content="Este guia descreve como adotar o baseline canônico do praxis-metadata-starter no primeiro consumidor externo real.">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Guia 03 — Adoção do Consumidor Piloto", "description": "Este guia descreve como adotar o baseline canônico do praxis-metadata-starter no primeiro consumidor externo real.", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GUIA-03-ADOCAO-CONSUMIDOR-PILOTO.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -285,109 +285,178 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Guia 03 - Adocao do Consumidor Piloto</h1>
+<h1 class="title">Guia 03 — Adoção do Consumidor Piloto</h1>
 </header>
-<h1 id="guia-03---adocao-do-consumidor-piloto">Guia 03 - Adocao do
+<h1 id="guia-03-adoção-do-consumidor-piloto">Guia 03 — Adoção do
 Consumidor Piloto</h1>
 <h2 id="objetivo">Objetivo</h2>
-<p>Este guia descreve como adotar o baseline canonico do
+<p>Este guia descreve como adotar o baseline canônico do
 <code>praxis-metadata-starter</code> no primeiro consumidor externo
 real.</p>
-<p>O objetivo e publicar um recurso pequeno, observavel e representativo
-usando:</p>
+<p><strong>Por que começar por um único recurso piloto
+controlado?</strong> Em vez de reescrever um sistema inteiro de uma só
+vez (<em>Big-Bang</em>) ou manter APIs paralelas
+<code>v1</code>/<code>v2</code>, a adoção incremental — inspirada no
+padrão <strong><a
+href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler
+Fig Application (Martin Fowler)</a></strong> — permite provar em
+produção, com risco mínimo, o ciclo completo de geração de metadados,
+segurança, validação automática, observabilidade e rollback antes de
+escalar para os demais módulos.</p>
+<p>O objetivo é publicar um recurso pequeno, observável e representativo
+apoiado em padrões abertos (<strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a></strong>,
+<strong><a href="https://json-schema.org/">JSON Schema</a></strong>,
+<strong><a href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong> e <strong>HATEOAS</strong> do <strong><a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a></strong>), cobrindo os quatro eixos da
+plataforma:</p>
 <ul>
-<li><code>resource-oriented</code></li>
-<li><code>surfaces</code></li>
-<li><code>actions</code></li>
-<li><code>capabilities</code></li>
+<li><code>resource-oriented</code> (CRUD, paginação, filtros e ordenação
+<em>fail-closed</em>)</li>
+<li><code>surfaces</code> (<code>@UiSurface</code> para projeções de
+leitura, formulários parciais e detalhe)</li>
+<li><code>actions</code> (<code>@WorkflowAction</code> para transições
+explícitas de negócio)</li>
+<li><code>capabilities</code> (<code>/capabilities</code> agregando o
+que é permitido no contexto atual)</li>
 </ul>
-<h2 id="pre-requisitos-minimos">Pre-requisitos minimos</h2>
+<hr />
+<h2 id="pré-requisitos-mínimos">Pré-requisitos mínimos</h2>
 <p>Antes de tocar o consumidor:</p>
 <ul>
-<li>piloto interno em <code>src/test</code> do starter verde</li>
-<li>fixture E2E H2 do starter verde</li>
-<li>QA independente recente concluido</li>
-<li>guias e checklist do piloto publicados</li>
-<li>se o host ficar atras de proxy/gateway,
-<code>app.openapi.internal-base-url</code> decidido e validado</li>
+<li>piloto interno em <code>src/test</code> do starter verde;</li>
+<li>fixture E2E H2 do starter verde;</li>
+<li>QA independente recente concluído;</li>
+<li>guias e checklist do piloto publicados;</li>
+<li>se o host ficar atrás de proxy/gateway,
+<code>app.openapi.internal-base-url</code> decidido e validado.</li>
 </ul>
 <p>Referências obrigatórias:</p>
 <ul>
 <li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
-<li><a href="../concepts/index.html">Hub de Conceitos
-Fundamentais</a></li>
+<li><a href="../concepts/index.html">Hub de Conceitos Fundamentais</a> ·
+<a href="../concepts/semantic-resource-model.html">Modelo Semântico de
+Recursos</a></li>
 <li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
 Blueprint Completo (20 Pilares)</a></li>
 <li><a href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Aplicação
 Nova</a></li>
 <li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Recurso
 Metadata-Driven</a></li>
+<li><a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Frontend
+Angular</a></li>
+<li><a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Resource, Surface, Action e Capability</a> · <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do CRUD ao
+Contrato Semântico</a></li>
+<li><a href="GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.html">Guia
+06 — Redação Semântica de Annotations</a> · <a
+href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
+07 — Sobrescrita de Endpoints Herdados</a> · <a
+href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08 —
+Determinações Reativas</a></li>
+<li><a href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação —
+Código Gerado por IA</a></li>
 <li><a href="../technical/PILOT-READINESS-CHECKLIST.html">Checklist de
 Prontidão do Piloto</a></li>
 <li><a
 href="../technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.html">Rollback e
 Observabilidade do Piloto</a></li>
 </ul>
+<hr />
 <h2 id="como-escolher-o-recurso-piloto">Como escolher o recurso
 piloto</h2>
+<p>Começar por um recurso delimitado e de baixo acoplamento maximiza a
+clareza do feedback no primeiro rollout, evitando que exceções
+históricas mascarem problemas reais de infraestrutura ou descoberta.</p>
 <p>Escolha um recurso que seja:</p>
 <ul>
-<li>pequeno e isolado</li>
-<li>importante o suficiente para provar o baseline</li>
-<li>com no maximo um patch por intencao e um workflow real</li>
-<li>sem dependencia de integracao pesada para o primeiro corte</li>
+<li>pequeno e isolado;</li>
+<li>importante o suficiente para provar o baseline ponta a ponta;</li>
+<li>com no máximo um patch por intenção e um workflow real;</li>
+<li>sem dependência de integração pesada para o primeiro corte.</li>
 </ul>
 <p>Evite no primeiro piloto:</p>
 <ul>
-<li>modulo com muitas relacoes acopladas</li>
-<li>recurso com regras de workflow altamente excepcionais</li>
-<li>recurso que exija contratos paralelos</li>
+<li>módulo com muitas relações acopladas;</li>
+<li>recurso com regras de workflow altamente excepcionais;</li>
+<li>recurso que exija contratos paralelos.</li>
 </ul>
-<h2 id="modelagem-canonica-do-recurso">Modelagem canonica do
+<hr />
+<h2 id="modelagem-canônica-do-recurso">Modelagem canônica do
 recurso</h2>
-<p>Use DTOs separados:</p>
+<p>Seguindo o padrão <strong><a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO
+(Martin Fowler, PoEAA)</a></strong> para proteger a API contra <em>Mass
+Assignment</em> / BOPLA (<strong><a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023</a></strong>), use quatro DTOs separados
+por propósito:</p>
 <ul>
 <li><code>ResponseDTO</code></li>
 <li><code>CreateDTO</code></li>
 <li><code>UpdateDTO</code></li>
 <li><code>FilterDTO</code></li>
 </ul>
-<p>Use a hierarquia resource-oriented:</p>
+<p>Use a hierarquia <em>resource-oriented</em>:</p>
 <ul>
-<li><code>AbstractResourceController</code> para recurso mutavel</li>
+<li><code>AbstractResourceController</code> para recurso mutável;</li>
 <li><code>AbstractReadOnlyResourceController</code> para recurso somente
-leitura</li>
+leitura;</li>
 <li><code>AbstractBaseResourceService</code> ou
-<code>AbstractReadOnlyResourceService</code> no service</li>
-<li><code>ResourceMapper</code> para separar response, create e
-update</li>
+<code>AbstractReadOnlyResourceService</code> no service;</li>
+<li><code>ResourceMapper</code> para separar <code>ResponseDTO</code>,
+<code>CreateDTO</code> e <code>UpdateDTO</code>.</li>
 </ul>
-<p>Modele intencoes explicitamente:</p>
+<p>Modele intenções e comportamentos declarativos explicitamente no
+backend:</p>
 <ul>
-<li>continua sendo manutencao do recurso -&gt;
-<code>@ResourceIntent</code> e opcionalmente
-<code>@UiSurface</code></li>
-<li>vira comando de negocio -&gt; <code>@WorkflowAction</code></li>
-<li>mudanca de campo que apenas recarrega opcoes -&gt;
-<code>x-ui.optionSource.dependsOn</code> e
-<code>dependencyFilterMap</code>, quando a chave de filtro diferir do
-campo observado</li>
+<li><strong>continua sendo manutenção parcial do recurso</strong> →
+<code>@ResourceIntent</code> (<a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 —
+<code>PATCH</code></a>) e, quando aplicável,
+<code>@UiSurface</code>;</li>
+<li><strong>vira transição explícita ou comando de negócio</strong> →
+<code>@WorkflowAction</code>;</li>
+<li><strong>mudança de campo que apenas recarrega opções de outro
+select</strong> → <code>x-ui.optionSource.dependsOn</code> e
+<code>dependencyFilterMap</code> (quando a chave de filtro diferir do
+campo observado);</li>
+<li><strong>preenchimento automático ou cálculo derivado em formulários
+(<code>CREATE</code>/<code>EDIT</code>/<code>PATCH</code>)</strong> →
+<code>@ReactiveDetermination</code> (<a
+href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08</a>).</li>
 </ul>
-<p>Nao crie eventos genericos de frontend para decidir intencao. O
-runtime pode observar campos dependentes para executar cascatas
-declaradas, mas a decisao de negocio continua vindo de contratos
-canonicos: option source para recarga de opcoes, workflow action para
-comando real.</p>
-<h2 id="sequencia-recomendada-de-adocao">Sequencia recomendada de
-adocao</h2>
+<p>Não crie eventos genéricos nem callbacks <code>onChange</code> ad hoc
+no frontend para decidir intenção ou recalcular regras de negócio. O
+runtime Angular pode observar campos dependentes para executar cascatas
+declaradas, mas a decisão autoritativa continua vindo de contratos
+canônicos publicados pelo backend: <code>optionSource</code> para
+recarga de opções, <code>@ReactiveDetermination</code> para derivações
+de formulário e <code>@WorkflowAction</code> para comando real.</p>
+<hr />
+<h2 id="sequência-recomendada-de-adoção">Sequência recomendada de
+adoção</h2>
+<pre class="mermaid"><code>flowchart LR
+    S1[&quot;1. Congelar escopo do recurso piloto&quot;] --&gt; S2[&quot;2. Separar DTOs e criar ResourceMapper&quot;]
+    S2 --&gt; S3[&quot;3. Implementar Service e Controller canônicos&quot;]
+    S3 --&gt; S4[&quot;4. Declarar @ResourceIntent, @UiSurface e @WorkflowAction&quot;]
+    S4 --&gt; S5[&quot;5. Validar /schemas/*, /capabilities e /praxis/cockpit&quot;]
+    S5 --&gt; S6[&quot;6. Rodar Gate JUnit e Checklist de Prontidão&quot;]
+    S6 --&gt; G{&quot;Piloto aprovado?&quot;}
+    G --&gt;|&quot;Sim&quot;| OK[&quot;Merge e rollout controlado no host&quot;]
+    G --&gt;|&quot;Não&quot;| RB[&quot;Rollback operacional limpo (sem v2)&quot;]</code></pre>
 <ol type="1">
 <li>Congelar o escopo do recurso piloto.</li>
 <li>Mapear os endpoints reais que pertencem ao recurso.</li>
-<li>Separar DTOs e criar <code>ResourceMapper</code>.</li>
-<li>Implementar service e controller na hierarquia
-resource-oriented.</li>
+<li>Separar os DTOs e criar o <code>ResourceMapper</code>.</li>
+<li>Implementar <code>Service</code> e <code>Controller</code> na
+hierarquia <em>resource-oriented</em>.</li>
 <li>Adicionar <code>@ResourceIntent</code>, <code>@UiSurface</code> e
-<code>@WorkflowAction</code> so onde houver operacao real
+<code>@WorkflowAction</code> somente onde houver operação real
 correspondente.</li>
 <li>Validar discovery, governança e contrato estático:
 <ul>
@@ -401,73 +470,163 @@ correspondente.</li>
 <li><code>GET /{resource}/{id}/capabilities</code></li>
 <li><code>GET /praxis/cockpit</code></li>
 </ul></li>
-<li>Rodar a suite focal do host (incluindo
+<li>Rodar a suíte focal do host (incluindo
 <code>ResourceSortRegistry</code> <em>fail-closed</em> e o gate estático
 JUnit com <code>SemanticMetadataReviewer</code>,
 <code>PraxisExpressionStaticValidator</code>,
 <code>XUiFieldSchemaRegistry</code> e
-<code>FilterableIndexAdvisor</code>) e o checklist de prontidão.</li>
+<code>FilterableIndexAdvisor</code>), o <a
+href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação — Código
+Gerado por IA</a> e o <a
+href="../technical/PILOT-READINESS-CHECKLIST.html">Checklist de
+Prontidão do Piloto</a>.</li>
 </ol>
-<h2 id="semantica-contextual-de-availability">Semantica contextual de
-availability</h2>
-<p>Ao publicar o primeiro consumidor, nao trate os catalogos semanticos
-como se todos tivessem a mesma semantica:</p>
+<hr />
+<h2 id="semântica-contextual-de-availability">Semântica contextual de
+<code>availability</code></h2>
+<p>Ao publicar o primeiro consumidor, não trate os catálogos estruturais
+(<code>/schemas/surfaces</code>, <code>/schemas/actions</code>) e o
+agregador contextual (<code>/capabilities</code>) como se tivessem a
+mesma semântica. Os catálogos dedicados são <em>fail-closed</em> para
+descoberta estática sem <code>resourceId</code> concreto, enquanto
+<code>/capabilities</code> entrega um retrato pronto para a UI decidir
+exibição de botões:</p>
 <ul>
 <li>em <code>/schemas/surfaces</code> e <code>/schemas/actions</code>,
-entradas <code>ITEM</code> sao discovery-only sem
-<code>resourceId</code> concreto e podem sair com
-<code>availability.allowed=false</code></li>
-<li>authorities, tenant e estado do recurso so fazem sentido nos
-endpoints contextuais como <code>GET /{resource}/{id}/surfaces</code>,
+entradas de escopo <code>ITEM</code> são <em>discovery-only</em> (sem
+<code>resourceId</code> concreto) e podem sair com
+<code>availability.allowed=false</code>;</li>
+<li><code>authorities</code>, tenant e estado do registro só são
+avaliados de fato nos endpoints contextuais, como
+<code>GET /{resource}/{id}/surfaces</code>,
 <code>GET /{resource}/{id}/actions</code> e
-<code>GET /{resource}/{id}/capabilities</code></li>
-<li>ausencia de workflow explicito nao gera lista vazia em
-<code>/schemas/actions</code>; o comportamento esperado e
-<code>404</code></li>
-<li><code>capabilities</code> agrega ausencia de <code>surfaces</code>
-ou <code>actions</code> como listas vazias, sem redefinir o contrato dos
-catalogos dedicados</li>
+<code>GET /{resource}/{id}/capabilities</code>;</li>
+<li>ausência de workflow explícito no recurso <strong>não</strong> gera
+lista vazia em <code>/schemas/actions</code>; o comportamento esperado é
+<code>404 Not Found</code>;</li>
+<li><code>capabilities</code> representa ausência de
+<code>surfaces</code> ou <code>actions</code> como listas vazias
+<code>[]</code> no snapshot, sem redefinir o contrato dos catálogos
+dedicados.</li>
 </ul>
+<hr />
 <h2 id="o-que-deve-existir-no-host-ao-final">O que deve existir no host
 ao final</h2>
 <p>Para o recurso piloto escolhido:</p>
 <ul>
-<li>contrato canonico do recurso</li>
-<li>read-only correto, se aplicavel</li>
-<li>patch por intencao, se existir</li>
-<li>workflow tipado real, se existir</li>
-<li>discovery estrutural</li>
-<li>discovery semantico</li>
-<li>snapshot de capabilities</li>
+<li>contrato canônico do recurso;</li>
+<li>modo <em>read-only</em> correto, se aplicável;</li>
+<li>patch por intenção (<code>@ResourceIntent</code>), se existir;</li>
+<li>workflow tipado real (<code>@WorkflowAction</code>), se
+existir;</li>
+<li>discovery estrutural (<code>/schemas/filtered</code>);</li>
+<li>discovery semântico (<code>/schemas/catalog</code>,
+<code>/schemas/domain</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>);</li>
+<li>snapshot contextual de capabilities
+(<code>/{resource}/capabilities</code> e
+<code>/{resource}/{id}/capabilities</code>).</li>
 </ul>
-<h2 id="o-que-nao-fazer">O que nao fazer</h2>
+<hr />
+<h2 id="o-que-não-fazer-e-por-quê">O que não fazer (e por quê)</h2>
 <ul>
-<li>nao criar <code>v2</code></li>
-<li>nao manter DTO unico por conveniencia</li>
-<li>nao criar endpoints espelho so para a UI</li>
-<li>nao criar dispatcher generico para workflows</li>
-<li>nao criar callback <code>onChange</code> local como fonte primaria
-de evento de campo</li>
-<li>nao usar o consumidor como fonte canonica da semantica</li>
-<li>nao criar contratos paralelos permanentes</li>
+<li><strong>Não criar <code>v2</code> paralela:</strong> evita
+bifurcação permanente de manutenção e inconsistência entre telas novas e
+legadas.</li>
+<li><strong>Não manter DTO único por conveniência:</strong> expõe campos
+internos e abre brecha para <em>Mass Assignment</em> (OWASP
+API3:2023).</li>
+<li><strong>Não criar endpoints espelho só para a UI:</strong> quebra a
+fonte única de verdade em <code>/schemas/filtered</code> e impede
+governança centralizada.</li>
+<li><strong>Não criar dispatcher genérico para workflows:</strong>
+destrói tipagem OpenAPI, autorização granular por comando e discovery
+semântico em <code>/schemas/actions</code>.</li>
+<li><strong>Não criar callback <code>onChange</code> local como fonte
+primária de evento de campo:</strong> duplica regra de negócio no
+cliente em vez de usar <code>optionSource</code>,
+<code>@ReactiveDetermination</code> ou
+<code>@WorkflowAction</code>.</li>
+<li><strong>Não usar o consumidor como fonte canônica da
+semântica:</strong> cria divergência entre frontend Angular, agentes de
+IA e contrato Java.</li>
+<li><strong>Não criar contratos paralelos permanentes:</strong>
+inviabiliza a convergência do host para o baseline único da
+plataforma.</li>
 </ul>
-<h2 id="validacao-minima-antes-do-merge-do-piloto">Validacao minima
+<hr />
+<h2 id="validação-mínima-antes-do-merge-do-piloto">Validação mínima
 antes do merge do piloto</h2>
 <ul>
-<li>suite focal do host verde</li>
-<li>verificacao manual dos endpoints de discovery</li>
-<li>QA independente</li>
-<li>rollback definido</li>
-<li>observabilidade minima definida</li>
+<li>Suíte focal do host e gate JUnit nativo verdes;</li>
+<li>Verificação dos endpoints de discovery (<a
+href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação — Código
+Gerado por IA</a>) e do <a
+href="../technical/PILOT-READINESS-CHECKLIST.html">Checklist de
+Prontidão do Piloto</a>;</li>
+<li>QA independente (funcional e visual na UI Angular);</li>
+<li>Estratégia de rollback definida e testada;</li>
+<li>Observabilidade mínima definida (<code>X-Correlation-ID</code>, logs
+estruturados e métricas HTTP).</li>
 </ul>
-<h2 id="estrategia-de-rollback">Estrategia de rollback</h2>
+<hr />
+<h2 id="estratégia-de-rollback">Estratégia de rollback</h2>
 <p>Se o piloto falhar:</p>
 <ul>
-<li>antes do merge: reverta a branch</li>
-<li>depois do merge/desdobramento: reverta a entrega do host</li>
+<li><strong>antes do merge:</strong> reverta a branch;</li>
+<li><strong>depois do merge/desdobramento:</strong> reverta a entrega do
+host seguindo o guia <a
+href="../technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.html">Rollback e
+Observabilidade do Piloto</a>.</li>
 </ul>
-<p>O rollback deve ser reversao operacional da mudanca, sem contratos
-paralelos permanentes.</p>
+<p>O rollback deve ser reversão operacional limpa da mudança, sem
+introduzir contratos paralelos permanentes.</p>
+<hr />
+<h2 id="referências-e-padrões-abertos">Referências e Padrões
+Abertos</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
+<ul>
+<li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
+Blueprint Completo (20 Pilares)</a> · <a
+href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Aplicação
+Nova</a> · <a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 —
+Recurso Metadata-Driven</a></li>
+<li><a href="GUIA-03-AI-FRONTEND-CRUD-ANGULAR.html">Guia 03 — Frontend
+Angular</a> · <a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Resource, Surface, Action e Capability</a> · <a
+href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do CRUD ao
+Contrato Semântico</a></li>
+<li><a href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação —
+Código Gerado por IA</a> · <a
+href="../technical/PILOT-READINESS-CHECKLIST.html">Checklist de
+Prontidão do Piloto</a> · <a
+href="../technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.html">Rollback e
+Observabilidade do Piloto</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a></li>
+<li><strong>HTTP, PATCH e Hipermídia:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 — HTTP
+<code>PATCH</code></a> · <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a></li>
+<li><strong>Evolução Incremental, Arquitetura e Segurança:</strong> <a
+href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler
+Fig Application (Martin Fowler)</a> · <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO —
+PoEAA</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

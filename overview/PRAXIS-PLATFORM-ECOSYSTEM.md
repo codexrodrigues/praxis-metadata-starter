@@ -37,7 +37,7 @@ flowchart TB
     meta -->|"Streaming tabular allowlist + HMAC-SHA256"| intelJava["Plano 2 (JVM): praxis-intelligence-contracts & praxis-intelligence-starter\nPseudonimização Efêmera, SHA-256, BigDecimal Camada 2, K-Anonimato"]
     intelJava <-->|"HTTP interno + 11 JSON Schemas (praxis.intelligence/v1)"| intelPy["Plano 2 (Python): praxis-intelligence-python\nSidecar Stateless: Polars, NumPy, SciPy, Statsmodels, QMC Sobol"]
     intelJava -->|"Validação fail-closed de candidatos contrafactuais"| rules
-    intelJava -->|"Evidência verificada -> proposta 4-olhos"| cfg
+    intelJava -->|"Evidência verificada → proposta 4-olhos"| cfg
 ```
 
 | Plano Arquitetural | Projeto(s) Canônico(s) | Responsabilidade Principal na Plataforma |

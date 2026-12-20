@@ -17,9 +17,19 @@
 
 ## Por que sobrescrever endpoints herdados
 
-No **Dia 1** (bootstrap de uma aplicação nova ou protótipo), estender `AbstractResourceController` ou `AbstractReadOnlyResourceController` com um controller quase vazio é uma enorme vantagem: você ganha mais de 20 endpoints REST prontos, validação, paginação, opções, analytics, exportação e discovery sem escrever boilerplate.
+No **Dia 1** (bootstrap de uma aplicação nova ou protótipo), estender `AbstractResourceController` ou `AbstractReadOnlyResourceController` aplica o clássico **Template Method Pattern** (GoF): com um controller quase vazio, você herda mais de 20 endpoints REST sobre a interface uniforme HTTP ([RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)), validação, paginação, opções, analytics, exportação e discovery sem escrever boilerplate.
 
-Porém, em **recursos corporativos reais operados por humanos, UIs generativas e agentes de IA**, manter todos os métodos herdados sem sobrescrita gera quatro degradações concretas — mesmo quando o recurso compila e funciona perfeitamente em HTTP:
+Porém, em **recursos corporativos reais operados por humanos, UIs generativas e agentes de IA**, manter todos os métodos herdados sem sobrescrita gera quatro degradações concretas nos metadados publicados em **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)**, **[JSON Schema](https://json-schema.org/)** e busca vetorial (**RAG** — *Retrieval-Augmented Generation*) — mesmo quando o recurso compila e funciona perfeitamente em HTTP (veja também [Self-describing APIs](../concepts/self-describing-apis.md)):
+
+```mermaid
+flowchart LR
+    BASE["AbstractResourceController (@RequestMapping, @ApiResponses, @BulkResourceOperation)"] --> MERGE["Spring MVC + Springdoc OpenAPI 3.0 (AnnotatedElementUtils)"]
+    SUB["Controller do Recurso (@Override + @Operation + @UiSurface)"] --> MERGE
+    MERGE --> DOC["/v3/api-docs/{grupo}"]
+    DOC --> CAT["/schemas/filtered, /schemas/catalog e /schemas/domain"]
+    MERGE --> SURF["/schemas/surfaces e /capabilities"]
+    DOC --> SURF
+```
 
 | Superfície da plataforma | O que acontece sem sobrescrita | O que muda com sobrescrita de domínio |
 |---|---|---|
@@ -391,17 +401,17 @@ public class EmployeeController extends AbstractResourceController<
 Estas seis armadilhas foram observadas diretamente na prática ao evoluir hosts corporativos sobre o starter — evite todas elas:
 
 ### 1. Esquecer anotações de parâmetro (`@Valid`, `@RequestBody`, `@PathVariable`, `@RequestParam`)
-Em Java, anotações em **parâmetros de método** **não são herdadas** quando uma subclasse sobrescreve o método:
-- Esquecer **`@Valid`** em `create` ou `update` desliga o Bean Validation silenciosamente (payloads inválidos deixam de retornar `400`).
-- Esquecer **`@RequestBody`** faz o Spring tratar o DTO como `@ModelAttribute` (binding de query/form, recebendo todos os campos nulos!).
-- Esquecer **`@PathVariable`** em `id` ou **`@RequestParam`** em `page`, `size`, `ids`, `includeIds` e `queryParams` quebra o binding da requisição.
+Na especificação da linguagem Java, anotações em **parâmetros de método** **não são herdadas** quando uma subclasse sobrescreve o método:
+- Esquecer **`@Valid`** em `create` ou `update` desliga o **[Jakarta Bean Validation](https://jakarta.ee/specifications/bean-validation/)** silenciosamente (payloads inválidos deixam de retornar `400`).
+- Esquecer **`@RequestBody`** faz o Spring MVC tratar o DTO como `@ModelAttribute` (binding de query/form, recebendo todos os campos nulos!).
+- Esquecer **`@PathVariable`** em `id` ou **`@RequestParam`** em `page`, `size`, `ids`, `includeIds` e `queryParams` quebra o binding da requisição (além da flag `-parameters` / [JEP 118](https://openjdk.org/jeps/118) no `maven-compiler-plugin` para preservar nomes de parâmetros no bytecode).
 - **Regra:** copie sempre a assinatura completa de parâmetros com todas as anotações da classe-base e marque o método com `@Override`.
 
 ### 2. Trocar `@DeleteMapping("/{id:^(?!batch$).+}")` por `@DeleteMapping("/{id}")`
-Na classe-base `AbstractUnitDeleteResourceController`, o `delete` usa a regex `/{id:^(?!batch$).+}` para impedir qualquer ambiguidade com `DELETE /batch` (`AbstractResourceController`) — especialmente quando o `ID` é `String` ou chave composta. Ao sobrescrever `delete`, **mantenha exatamente `@DeleteMapping("/{id:^(?!batch$).+}")`**.
+Na classe-base `AbstractUnitDeleteResourceController`, o `delete` usa a expressão regular com *negative lookahead* `/{id:^(?!batch$).+}` sobre o segmento de caminho da URI ([RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986)) para impedir qualquer ambiguidade com `DELETE /batch` (`AbstractResourceController`) — especialmente quando o `ID` é `String` ou chave composta. Ao sobrescrever `delete`, **mantenha exatamente `@DeleteMapping("/{id:^(?!batch$).+}")`**.
 
 ### 3. Degradar `@ApiResponses` ou perder respostas embutidas em `@Operation`
-No Springdoc 2.8.x, existem dois comportamentos distintos que pegam muitos desenvolvedores de surpresa:
+No Springdoc 2.8.x sobre **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)** (`Responses Object`), existem dois comportamentos distintos que pegam muitos desenvolvedores de surpresa:
 - **`@ApiResponses` é mesclado por `responseCode`:** quando você sobrescreve `delete` ou `deleteBatch` declarando **apenas `@Operation(...)`** (sem `@ApiResponses`), o Springdoc herda automaticamente todas as `@ApiResponses` da classe-base (incluindo `RestApiErrorResponse`). Porém, se você redeclarar um código específico (ex.: `400` ou `409`) **sem** `content = @Content(schema = @Schema(implementation = RestApiErrorResponse.class))`, esse código perde o schema de erro estruturado.
 - **`@Operation` substitui integralmente o `@Operation` da classe-base:** nos endpoints `/stats/group-by`, `/stats/timeseries` e `/stats/distribution`, a classe-base declara `requestBody` (exemplos) e `responses` (`200`, `400`, `501`) **dentro de `@Operation(...)`**. Se você sobrescrever `groupByStats` com um `@Operation` simples, perde essas respostas se não redeclarar `@ApiResponses` (como feito no exemplo acima). Quando só precisar publicar `@UiAnalytics`, prefira anotá-lo **em nível de classe no controller**.
 
@@ -472,6 +482,8 @@ Regras obrigatórias:
 
 ## Referências
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 01 — IA Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
 - [Guia 02 — IA Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Guia 04 — Quando Usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
@@ -480,3 +492,9 @@ Regras obrigatórias:
 - [Quick View 360° e Curadoria Executiva Inteligente](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md)
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
 - [Erros e Respostas](ERROS-E-RESPOSTAS.md)
+- [Hub de Conceitos Fundamentais](../concepts/index.md) · [Self-describing APIs](../concepts/self-describing-apis.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0 (`Operation` & `Responses`)](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/)
+- **HTTP, URI e Java:** [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 3986 — URI Path Segments](https://datatracker.ietf.org/doc/html/rfc3986) · [Jakarta Bean Validation (`@Valid`)](https://jakarta.ee/specifications/bean-validation/) · [JEP 118 — Parameter Names at Runtime](https://openjdk.org/jeps/118)

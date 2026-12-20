@@ -33,7 +33,7 @@ A **Praxis Authorization Decision Platform** (`praxis-authz-contracts` → `prax
 ```mermaid
 flowchart TB
     req["Requisição Autenticada"] --> s1["Passos 1-3: Ponto de decisão e prontidão (1), extração de admissão/WriteIntent (2)\ne guarda FIELD_USE em FILTER/SORT/GROUP/JOIN (3)"]
-    s1 --> s4["Passos 4-7: Avaliação SEARCH/admissão (4), normalização DENY > ALLOW (5),\nobrigações BEFORE_EXECUTION (6) e DataScopePlan Kleene 3VL + hardScope (7)"]
+    s1 --> s4["Passos 4-7: Avaliação SEARCH/admissão (4), normalização DENY sobre ALLOW (5),\nobrigações BEFORE_EXECUTION (6) e DataScopePlan Kleene 3VL + hardScope (7)"]
     s4 --> s8["Passos 8-11: Entidade no escopo (8), ContextSnapshot EXTRACT/ENRICH/DERIVE (9),\navaliação TARGET (10) e pré-mutação ACCESS, FIELD_WRITE e DualScope (11)"]
     s8 --> s12["Passo 12: Hidratação no host + PraxisRulesEngine (decisionKind = BUSINESS)\nExecutado SEMPRE sobre dados reais NÃO mascarados"]
     s12 --> s13["Passos 13-15: Persistência e hooks de domínio (13), BEFORE_COMMIT_OUTBOX (14)\ne DetachedDtoMaskingProcessor (7 estratégias LGPD) + DecisionEvidence (15)"]

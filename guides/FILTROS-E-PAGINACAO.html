@@ -499,48 +499,50 @@ que muda com <code>GenericFilterDTO</code> + <code>@Filterable</code> +
 <code>ResourceFilterAccessScope</code></h3>
 <p>No <code>praxis-metadata-starter</code>, você declara os critérios
 <strong>uma única vez</strong> no <code>GenericFilterDTO</code> com
-<code>@Filterable</code>, e o motor central cuida do resto:</p>
+<code>@Filterable</code> — aplicando o clássico <strong><a
+href="https://martinfowler.com/apsupp/spec.pdf">Specification Pattern
+(DDD / Martin Fowler)</a></strong> sobre a <strong><a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence Criteria API</a></strong> e publicando o contrato em
+<strong><a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI
+3.0</a></strong> / <strong><a href="https://json-schema.org/">JSON
+Schema</a></strong> —, e o motor central cuida do resto:</p>
 <ul>
 <li>O <strong><code>RangePayloadNormalizer</code></strong> e o
 <strong><code>RelativePeriodPayloadNormalizer</code></strong> normalizam
 intervalos e presets relativos antes da desserialização, rejeitando
 formatos inválidos com <code>400</code>
-(<code>FILTER_PAYLOAD_INVALID</code>).</li>
+(<code>FILTER_PAYLOAD_INVALID</code>, conforme <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>).</li>
 <li>O <strong><code>GenericSpecificationsBuilder</code></strong> gera
 <code>Specification</code> JPA <em>lazy</em>, reutiliza
 <code>LEFT JOIN</code>s, compila coleções em subqueries
 <code>EXISTS</code> (sem multiplicar linhas) e preserva
 <em>SARGability</em> temporal.</li>
 <li>O <strong><code>resolveResourceFilterAccessScope()</code></strong>
-injeta o isolamento por tenant/unidade diretamente no SQL em
-<strong>todas</strong> as superfícies (<code>/filter</code>,
-<code>/filter/cursor</code>, <code>/locate</code>, <code>/all</code>,
-<code>/export</code>, <code>/options/filter</code> e
-<code>/stats/*</code>).</li>
+aplica <em>Row-Level Security</em> (defesa contra <em>Broken Object
+Level Authorization</em> — <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API Security Top 10 API1:2023</a>) injetando o isolamento por
+tenant/unidade diretamente no SQL em <strong>todas</strong> as
+superfícies (<code>/filter</code>, <code>/filter/cursor</code>,
+<code>/locate</code>, <code>/all</code>, <code>/export</code>,
+<code>/options/filter</code> e <code>/stats/*</code>).</li>
 <li>O <strong><code>FilterableIndexAdvisor</code></strong> audita seus
 filtros contra a entidade JPA e gera o DDL de índices B-Tree e GIN
-(<code>pg_trgm</code>) pronto para migração.</li>
+(<strong><a
+href="https://www.postgresql.org/docs/current/pgtrgm.html">PostgreSQL
+<code>pg_trgm</code></a></strong>) pronto para migração.</li>
 </ul>
 <h3 id="de-onde-o-filtro-sai-e-para-onde-vai">De onde o filtro sai e
 para onde vai</h3>
-<pre class="text"><code>JSON da requisição HTTP (POST /filter, /filter/cursor, /locate, /export, /options/filter, /stats/*)
-   │
-   ▼
-RangePayloadNormalizer + RelativePeriodPayloadNormalizer
-   ├── Canonicaliza [min, max], objetos {startDate, endDate}, &quot;2025-Q1&quot; e presets (last7, thisMonth...)
-   └── Rejeita payload inválido com 400 FILTER_PAYLOAD_INVALID
-   │
-   ▼
-GenericFilterDTO (@Filterable + herança via FilterFieldIntrospector)
-   │
-   ▼
-GenericSpecificationsBuilder + resolveResourceFilterAccessScope() + ResourceSortRegistry
-   ├── SQL lazy, reuso de LEFT JOIN, EXISTS para @OneToMany e comparações temporais SARGable
-   ├── Escopo obrigatório de acesso (tenant/unidade) aplicado no banco
-   └── Ordenação fail-closed + paginação offset (teto max-size=200) ou cursor determinístico
-   │
-   ▼
-Resposta paginada / CursorPage / Excel / Stats + Schema /schemas/filtered alinhado ao Angular e à IA</code></pre>
+<pre class="mermaid"><code>flowchart LR
+    REQ[&quot;Requisição HTTP (/filter, /filter/cursor, /locate, /export, /options/filter, /stats/*)&quot;] --&gt; NORM[&quot;RangePayloadNormalizer + RelativePeriodPayloadNormalizer&quot;]
+    NORM --&gt;|&quot;Inválido&quot;| ERR[&quot;400 FILTER_PAYLOAD_INVALID&quot;]
+    NORM --&gt;|&quot;Canônico&quot;| DTO[&quot;GenericFilterDTO (@Filterable + FilterFieldIntrospector)&quot;]
+    DTO --&gt; SPEC[&quot;GenericSpecificationsBuilder + ResourceFilterAccessScope (RLS) + ResourceSortRegistry&quot;]
+    SPEC --&gt; SQL[&quot;SQL SARGable + EXISTS (@OneToMany) + Offset (teto 200) ou Cursor&quot;]
+    SQL --&gt; OUT[&quot;Page / CursorPage / Export / Stats + /schemas/filtered&quot;]</code></pre>
 <p>Por isso a regra central deste guia é:</p>
 <blockquote>
 <p><strong>Declare os critérios de busca uma única vez no
@@ -1681,7 +1683,11 @@ de <code>LEFT JOIN</code> sort de um recurso</td>
 </table>
 <hr />
 <h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Recurso
+Semântico Metadata-Driven</a></li>
 <li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
 <code>ResourceSortRegistry</code></a></li>
 <li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia Prático — Anotações
@@ -1690,11 +1696,32 @@ Tipadas de Metadados <code>x-ui</code></a></li>
 Sources</a></li>
 <li><a href="OPTIONS-ENDPOINT.html">Endpoint de Options
 (<code>/options/filter</code> e <code>/options/by-ids</code>)</a></li>
+<li><a href="READ-ONLY-VIEWS.html">Views Somente Leitura</a></li>
 <li><a href="COLLECTION-EXPORT.html">Exportação de Coleções
 (<em>Collection Export</em>)</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
 de Disponibilidade (<em>Enterprise Availability</em>)</a></li>
-<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a></li>
+<li><a href="CORE-RESOURCE-SERVICE.html">Core Resource Service</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Consulta, Persistência e Índices:</strong> <a
+href="https://martinfowler.com/apsupp/spec.pdf">Specification Pattern
+(Martin Fowler / DDD)</a> · <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence Criteria API</a> · <a
+href="https://www.postgresql.org/docs/current/pgtrgm.html">PostgreSQL
+Trigram Indexes (<code>pg_trgm</code>)</a></li>
+<li><strong>Contratos, HTTP e Segurança:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API Security Top 10 — API1:2023 (BOLA)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

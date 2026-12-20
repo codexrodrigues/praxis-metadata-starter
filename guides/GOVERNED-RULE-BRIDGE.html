@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
-  <title>Regras governadas e campos customizados (`decisionKind = BUSINESS`)</title>
+  <title>Ponte de Regras Governadas e Campos Customizados (`decisionKind = BUSINESS`)</title>
   <style>
     html {
       color: #1a1a1a;
@@ -232,17 +232,17 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <meta name="description" content="Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de negócio...">
+  <meta name="description" content="Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs. decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de...">
   <link rel="canonical" href="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GOVERNED-RULE-BRIDGE.html">
   <meta property="og:site_name" content="Praxis Metadata Starter">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="Regras governadas e campos customizados (`decisionKind = BUSINESS`)">
-  <meta property="og:description" content="Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de negócio...">
+  <meta property="og:title" content="Ponte de Regras Governadas e Campos Customizados (`decisionKind = BUSINESS`)">
+  <meta property="og:description" content="Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs. decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de...">
   <meta property="og:url" content="https://codexrodrigues.github.io/praxis-metadata-starter/guides/GOVERNED-RULE-BRIDGE.html">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Regras governadas e campos customizados (`decisionKind = BUSINESS`)">
-  <meta name="twitter:description" content="Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de negócio...">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Regras governadas e campos customizados (`decisionKind = BUSINESS`)", "description": "Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de negócio...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GOVERNED-RULE-BRIDGE.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
+  <meta name="twitter:title" content="Ponte de Regras Governadas e Campos Customizados (`decisionKind = BUSINESS`)">
+  <meta name="twitter:description" content="Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs. decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de...">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Ponte de Regras Governadas e Campos Customizados (`decisionKind = BUSINESS`)", "description": "Fronteira na Praxis Decision Platform (decisionKind = BUSINESS vs. decisionKind = AUTHORIZATION): Este guia descreve a ponte de execução de regras de...", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/guides/GOVERNED-RULE-BRIDGE.html", "isPartOf": {"@type": "WebSite", "name": "Praxis Metadata Starter Docs", "url": "https://codexrodrigues.github.io/praxis-metadata-starter/"}, "author": {"@type": "Organization", "name": "Praxis Platform", "url": "https://github.com/codexrodrigues/praxis-metadata-starter"}}</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -350,101 +350,65 @@
   <a href="https://github.com/codexrodrigues/praxis-metadata-starter" target="_blank" rel="noopener">GitHub</a>
 </nav>
 <header id="title-block-header">
-<h1 class="title">Regras governadas e campos customizados (`decisionKind
-= BUSINESS`)</h1>
+<h1 class="title">Ponte de Regras Governadas e Campos Customizados
+(`decisionKind = BUSINESS`)</h1>
 </header>
 <h1
-id="regras-governadas-e-campos-customizados-decisionkind-business">Regras
-governadas e campos customizados
+id="ponte-de-regras-governadas-e-campos-customizados-decisionkind-business">Ponte
+de Regras Governadas e Campos Customizados
 (<code>decisionKind = BUSINESS</code>)</h1>
 <blockquote>
 <p><strong>Fronteira na Praxis Decision Platform
-(<code>decisionKind = BUSINESS</code> vs
-<code>decisionKind = AUTHORIZATION</code>):</strong> Este guia descreve
-a ponte de execução de <strong>regras de negócio determinísticas
-(<code>decisionKind = BUSINESS</code>)</strong> avaliadas pelo
-<code>praxis-rules-engine</code> (<code>RuleSet</code>,
-<code>DecisionBinding</code>, <code>GovernedRuleEngineTemplate</code>) e
-traduzidas em <code>409 Conflict</code> /
-<code>422 Unprocessable Entity</code>
-(<code>RestApiErrorResponse</code>). Políticas de autorização, controle
-de acesso contextual (ABAC), escopo relacional multi-organização/setor
-(<code>DataScopePlan</code>) e mascaramento pós-leitura
-(<code>FieldMaskingPlan</code>) pertencem à trilha
+(<code>decisionKind = BUSINESS</code>
+vs. <code>decisionKind = AUTHORIZATION</code>):</strong> Este guia
+descreve a ponte de execução de <strong>regras de negócio
+determinísticas (<code>decisionKind = BUSINESS</code>)</strong>
+avaliadas pelo <code>praxis-rules-engine</code>
+(<code>RuleSetDefinition</code>, <code>DecisionBinding</code>,
+<code>GovernedRuleEngineTemplate</code>) e traduzidas em
+<code>409 Conflict</code> / <code>422 Unprocessable Entity</code>
+(<code>RestApiResponse.failure</code> com
+<code>CustomProblemDetail</code>), além da validação governada de
+<strong><code>CustomFieldDescriptor.validationRules</code>
+(<code>jsonLogic</code>)</strong> em HTTP <code>400</code>. Políticas de
+autorização, controle de acesso contextual (ABAC), escopo relacional
+multi-organização (<code>DataScopePlan</code>) e mascaramento
+pós-leitura (<code>FieldMaskingPlan</code>) pertencem à trilha
 <strong><code>decisionKind = AUTHORIZATION</code></strong>
 (<code>praxis-authz-contracts</code>,
 <code>praxis-authz-enforcement-core</code>,
-<code>praxis-authz-opa</code>, <code>praxis-authz-starter</code>),
-vinculada por <code>RuntimeEnforcementBinding</code>.</p>
+<code>praxis-authz-opa</code>, <code>praxis-authz-starter</code>).</p>
 </blockquote>
-<p>A ponte governada de regras conecta os contratos públicos do
-<code>praxis-metadata-starter</code> ao catálogo de regras e ao snapshot
-publicado.</p>
-<p>O <code>praxis-rules-engine</code> é a fonte canônica do runtime Java
-puro. O metadata starter depende desse runtime e traduz
-<code>PraxisRuleViolationException</code> sem acoplar o engine ao
-Spring. A ponte não cria RuleSets, snapshots ou decisões locais de
-fallback. O host mantém autorização, fatos, transação e efeitos.</p>
-<p><code>GovernedResourceCommandExecutor</code> preserva a exceção
-tipada ao atravessar o provider do host, permitindo ao handler publicar
-o mesmo contrato em comandos governados. Outras exceções inesperadas
-continuam sanitizadas pelo executor.</p>
-<h2 id="violação-de-regra">Violação de regra</h2>
-<p>Lance a exceção pelo <code>GovernedRuleEngineTemplate.enforce</code>
-ou construa-a com
-<code>(RuleDecisionPlan, RuleEvaluationResult, RuleErrorCatalog)</code>.
-O catálogo contém somente textos e lineage publicáveis. Uma rejeição
-direta de slot também pode ser representada por
-<code>SlotViolationDetail</code>.</p>
-<p>O <code>GlobalExceptionHandler</code> responde HTTP 409 quando todas
-as violações têm <code>category=CONFLICT</code> (case-insensitive), e
-422 nos demais casos, com o envelope <code>RestApiErrorResponse</code>
-canônico, status <code>failure</code> e <code>errors[]</code> de
-<code>CustomProblemDetail</code> (RFC 7807). Cada erro tem código
-atômico e <code>target</code> quando o catálogo declarar um campo. O
-primeiro erro publica as extensões agregadas planas
-<code>decision</code>, <code>reasonCodes</code>, <code>slotKeys</code>,
-<code>decisionSources</code> e <code>violations</code>, uma vez para
-evitar expansão quadrática. Cada erro publica sua decisão, código,
-target e <code>targetField</code>, quando existente. Cada entrada de
-<code>violations</code> preserva binding, source, stage, decisão,
-lineage e categoria (default <code>BUSINESS_LOGIC</code>). A mensagem
-principal é a primeira mensagem resolvida no catálogo, com fallback
-público genérico. Não há wrapper <code>properties</code> nem exposição
-de facts/outputs/causas.</p>
-<p><code>reasonCodes</code> preserva as razões consolidadas de
-<code>RuleEvaluationResult</code>. Somente os bindings causais dessa
-decisão são projetados como violações/campos de correção. Um ramo
-NOT_APPLICABLE ou INCONCLUSIVE anterior ao DENY de outro ramo não
-acrescenta um erro de campo. No resultado NOT_APPLICABLE consolidado, a
-projeção conserva os motivos dos bindings terminais. Razões de
-dependências bloqueadas que o evaluator não consolidou também não viram
-erros de campo.</p>
-<p><code>TECHNICAL_ERROR</code> e <code>INCONCLUSIVE</code> permanecem
-decisões distintas em <code>decision</code>. A categoria HTTP é
-<code>CONFLICT</code> para 409 e <code>BUSINESS_LOGIC</code> para 422.
-Todos impedem a continuação via <code>enforce</code>. O status dessa
-ponte não autoriza retry nem significa que toda falha seja corrigível
-pelo usuário. Exceções inesperadas continuam no tratamento sanitizado de
-HTTP 500.</p>
-<h2 id="validationrules.jsonlogic">validationRules.jsonLogic</h2>
-<p><code>CustomFieldDescriptor.validationRules</code> aceita uma
-expressão canônica e mensagem opcional. O construtor sem regras continua
-sendo uma conveniência para definições que não possuam essa restrição
-adicional.</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;jsonLogic&quot;</span><span class="fu">:</span> <span class="fu">{</span><span class="dt">&quot;&lt;=&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span><span class="dt">&quot;var&quot;</span><span class="fu">:</span> <span class="st">&quot;value&quot;</span><span class="fu">}</span><span class="ot">,</span> <span class="fu">{</span><span class="dt">&quot;var&quot;</span><span class="fu">:</span> <span class="st">&quot;draft.limit&quot;</span><span class="fu">}</span><span class="ot">]</span><span class="fu">},</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;O valor solicitado ultrapassa o limite.&quot;</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>O schema público sinaliza a regra com
-<code>x-ui.validationMode: json-logic</code>. A árvore e a mensagem da
-definição ficam no servidor; a mensagem de rejeição é retornada no erro
-de campo quando a regra falha. O fingerprint continua sensível à
-definição. A projeção de filtro omite o marcador de validação de
-escrita. O cliente usa os metadados de apresentação e exibe o erro do
-servidor.</p>
-<p>Roots explícitas, sem resolução implícita:</p>
+<p>Este guia ensina como o <code>praxis-metadata-starter</code> conecta
+o motor Java puro <strong><code>praxis-rules-engine</code></strong> ao
+ciclo de vida HTTP/Spring do host — sem acoplar o motor ao Spring, sem
+criar decisões locais de fallback e garantindo que violações de regras e
+de campos customizados cheguem ao Angular e à IA com erro estruturado,
+campo-alvo exato e proveniência auditável.</p>
+<p>O foco aqui é <strong>a execução determinística de regras
+<code>BUSINESS</code>, a tradução HTTP
+(<code>409</code>/<code>422</code>/<code>400</code>) e o ciclo de
+validação <code>validationRules.jsonLogic</code> em campos
+customizados</strong>. Para assuntos complementares, use os guias
+irmãos:</p>
+<ul>
+<li><a href="DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e Catálogo
+Semântico de Domínio (<code>/schemas/domain</code>)</a> — como
+<code>RuleSetDefinition</code>, <code>ConceptRootBinding</code>,
+documentação didática e fatos são projetados na ontologia, na Gaveta
+“Regras de Negócio”, na IA e no Policy Studio;</li>
+<li><a href="ERROS-E-RESPOSTAS.html">Erros e Respostas Canônicas</a> —
+anatomia completa de <code>RestApiResponse</code> e
+<code>CustomProblemDetail</code> (RFC 7807);</li>
+<li><a href="../spec/custom-fields-and-resource-facts.html">Campos
+Customizados por Tenant e Fatos de Domínio</a> — especificação
+estrutural de <code>@CustomFields</code>, JSONB e
+<code>@ResourceFact</code>;</li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a> — como operações em lote reutilizam a mesma ponte
+de regras e validação de campos customizados.</li>
+</ul>
+<h3 id="como-ler-este-guia">Como ler este guia</h3>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -452,157 +416,986 @@ servidor.</p>
 </colgroup>
 <thead>
 <tr>
-<th>Root</th>
-<th>Origem</th>
+<th>Se você quer…</th>
+<th>Vá direto para</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>value</code></td>
-<td>Valor do campo; null explícito tanto para omissão quanto para chave
-enviada com null</td>
+<td>Entender por que validar regras com <code>if</code> solto ou acoplar
+o motor ao Spring quebra a UX e a auditoria</td>
+<td><a
+href="#1-o-problema-exceções-opacas-duplicação-de-regras-e-validação-frágil-de-campos-customizados">1.
+O problema: exceções opacas, duplicação de regras e validação frágil de
+campos customizados</a></td>
 </tr>
 <tr>
-<td><code>customFields</code></td>
-<td>Container completo enviado</td>
+<td>Guardar os princípios antes de integrar o motor ou
+<code>validationRules.jsonLogic</code></td>
+<td><a href="#2-as-quatro-regras-essenciais">2. As quatro regras
+essenciais</a></td>
 </tr>
 <tr>
-<td><code>draft</code></td>
-<td>DTO enviado; no overload de mapas, objeto contendo
-<code>customFields</code></td>
+<td>Ver o contraste entre um <code>RuntimeException</code> genérico e o
+envelope real <code>422</code>/<code>409</code>/<code>400</code></td>
+<td><a
+href="#3-antes-e-depois-exceção-genérica-vs-ponte-governada-com-422409400">3.
+Antes e depois: exceção genérica vs. ponte governada com
+<code>422</code>/<code>409</code>/<code>400</code></a></td>
 </tr>
 <tr>
-<td><code>entity</code></td>
-<td>Estado previamente carregado e autorizado no update; null explícito
-no create</td>
+<td>Entender <code>PraxisRuleViolationException</code>, <code>409</code>
+vs. <code>422</code>, bindings causais e
+<code>GovernedResourceCommandExecutor</code></td>
+<td><a
+href="#4-violação-de-regra-praxisruleviolationexception-e-globalexceptionhandler">4.
+Violação de regra (<code>PraxisRuleViolationException</code> e
+<code>GlobalExceptionHandler</code>)</a></td>
+</tr>
+<tr>
+<td>Dominar <code>validationRules.jsonLogic</code>, as 4 raízes
+explícitas, <code>CREATE</code>/<code>UPDATE</code>, comandos
+versionados e admissão</td>
+<td><a
+href="#5-validação-json-logic-em-campos-customizados-validationrulesjsonlogic">5.
+Validação JSON Logic em campos customizados
+(<code>validationRules.jsonLogic</code>)</a></td>
+</tr>
+<tr>
+<td>Integrar corretamente o Angular sobre <code>decision</code>,
+<code>errors[].target</code> e mensagens localizadas</td>
+<td><a href="#6-experiência-de-consumo-no-frontend-angular">6.
+Experiência de consumo no frontend Angular</a></td>
+</tr>
+<tr>
+<td>Decidir entre <code>RuleSetDefinition</code>,
+<code>validationRules.jsonLogic</code>, Bean Validation ou trilha
+<code>AUTHORIZATION</code></td>
+<td><a href="#7-quando-usar-vs-quando-não-usar">7. Quando usar
+vs. quando não usar</a></td>
+</tr>
+<tr>
+<td>Revisar um PR que integra regras governadas ou campos
+customizados</td>
+<td><a href="#8-lista-de-verificação-para-revisão">8. Lista de
+verificação para revisão</a></td>
 </tr>
 </tbody>
 </table>
-<p>As bases resource-oriented usam
-<code>prepareCustomFields(dto, schemaType)</code> para capturar um único
-snapshot de definições por recurso/tenant/operação e validar tipos e
-restrições básicas antes da carga. A preparação guarda uma cópia dos
-fatos do request e as atribuições read-only para compará-las com o
-registro autorizado no update e rejeitá-las no create.</p>
-<p>No update, a base carrega e autoriza a entidade; no update versionado
-também confere a precondição sob o protocolo de lock existente. Somente
-então chama <code>PreparedValidation.validateForUpdate(existing)</code>,
-antes de hooks de negócio, mapping da escrita ou save. Snapshots
-read-only idênticos ao persistido são aceitos; alterações e limpezas
-explícitas são rejeitadas. A mesma preparação devolve as chaves
-read-only para preservá-las durante o mapping. Não há segunda consulta
-ao provider de definições. Regras restritas a <code>value</code>,
-<code>customFields</code> ou <code>draft</code> não percorrem a
-entidade. Quando a expressão observa <code>entity</code> ou o contexto
-completo, o estado deve estar pré-carregado. A ponte projeta escalares,
-coleções escalares e valores embedded sem invocar getters de associações
-JPA. O container JSON <code>customFields</code> é preservado
-explicitamente. Relações não fazem parte dessa projeção; fatos que
-dependem delas exigem uma projeção JSON confiável preparada pelo
-domínio.</p>
-<p>No create, <code>validateForCreate()</code> fornece
-<code>entity = null</code> explicitamente. As guardas primitivas
-continuam antes do mapping e dos hooks. Quando uma regra observa
-<code>draft</code>, a base pode construir um candidato não persistido e
-executar <code>prepareCreateValidationDraft(dto, candidate)</code> antes
-de avaliar JSON Logic. O default conserva o DTO de entrada. O host pode
-hidratar o candidato com fatos autorizados do pai e devolver uma
-projeção DTO explícita; não deve devolver um grafo JPA nem persistir
-nesse hook.</p>
-<p>No update,
-<code>prepareUpdateValidationDraft(id, candidate, dto)</code> recebe uma
-cópia destacada após as guardas de acesso/versão. O default aplica
-<code>applyUpdate(candidate,dto)</code> e retorna
-<code>toResponse(candidate)</code> (ou o DTO se a projeção for nula),
-combinando os novos valores com o estado hidratado. O
-<code>entity</code> da regra continua sendo o estado persistido
-autorizado, não essa cópia. <code>draft</code> recebe a projeção
-preparada, com fatos derivados, antes de <code>beforeUpdate</code> e do
-mapper da escrita. Avaliação bulk usa o mesmo preparo. Os hooks são
-chamados somente quando a expressão observa <code>draft</code>,
-inclusive por <code>var</code> do contexto completo ou defaults
-aninhados. Definições, valores submetidos e chaves protegidas são
-capturados uma vez. Regras compartilhadas entre create/update podem
-tratar essa ausência declarada. Nenhum estado é copiado de um campo do
-cliente para a raiz de servidor.</p>
-<p>Os overloads públicos sem entidade fazem validação standalone:
-<code>entity</code> fica fora das roots disponíveis, e uma referência
-direta a ela falha como configuração incompatível com esse contexto.
-Eles não presumem que a chamada seja um create. Um chamador que conhece
-a operação de criação pode usar:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> prepared <span class="op">=</span> validator<span class="op">.</span><span class="fu">prepare</span><span class="op">(</span>dto<span class="op">,</span> resourceKey<span class="op">,</span> tenantId<span class="op">,</span> <span class="st">&quot;request&quot;</span><span class="op">);</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>prepared<span class="op">.</span><span class="fu">validateForCreate</span><span class="op">();</span> <span class="co">// ou validateForCreate(trustedEffectiveDraft), após hidratação explícita</span></span></code></pre></div>
-<p>Overloads que recebem uma entidade não nula usam
-<code>validateForUpdate(entity)</code>. Extensões do ciclo padrão devem
-decorar <code>prepareCustomFields</code> e preservar a preparação
-retornada por <code>super</code>. O helper
-<code>validateCustomFields</code> continua sendo uma validação
-standalone, sem fornecer estado persistido.</p>
-<p>A admissão de authoring deve chamar
-<code>CustomFieldValidationRules.validate(validationRules)</code> antes
-de gravar/ativar uma definição. O descriptor usa exatamente essa entrada
-canônica e copia a definição na construção. Operador, root, shape ou
-limite inválido rejeitam a definição. O adapter não tem relógio/timezone
-implícito: operadores com <code>purity = contextual</code> no catálogo
-canônico, como <code>now</code> e <code>daysSince</code>, são recusados
-na construção, inclusive em defaults e ramos não selecionados. O dialeto
-global mantém esses operadores; o template governado os executa com
-contexto temporal explícito. Valores de datas em fatos e operadores
-puros continuam disponíveis neste adapter. Erro de execução é técnico e
-permanece HTTP 500 sanitizado; resultado falso usa
-<code>CustomFieldValidationException</code> e o HTTP 400 existente com
-<code>errors[].target = customFields.&lt;key&gt;</code>. A mensagem não
-inclui valores submetidos. Omitir um campo opcional dispensa somente
-restrições locais ao seu <code>value</code>. Regras que observam
-<code>draft</code>, <code>entity</code>, <code>customFields</code> ou o
-contexto completo continuam sendo avaliadas e podem tornar o campo
-condicionalmente obrigatório. Essa dependência é decidida pelo
-parser/validador do dialeto, não por texto ou substrings. O mesmo
-tratamento vale para <code>null</code> explícito. Regras cross-field
-recebem <code>value=null</code>: resultado falso mantém a rejeição
-condicional, enquanto somente incompatibilidade causada por esse valor
-nulo pode ser não-aplicável. O código
-<code>RULE_ARGUMENT_TYPE_INVALID</code>, isoladamente, também identifica
-erros em outros operandos e não autoriza ignorá-los. O starter dispensa
-a avaliação somente quando <code>getNullOperandPaths()</code> comprova
-que todos os operandos nulos responsáveis vieram da root
-<code>value</code>. Erros em <code>draft</code>, divisões por zero e
-origens locais de iteradores continuam técnicos. Origem não comprovada
-não autoriza suprimir a falha. Zero é um valor presente e continua sendo
-validado. <code>var</code> vazio em predicados de iteradores refere-se
-ao item local e não exige a root <code>entity</code>. Campos
-obrigatórios e read-only continuam recusando entradas inválidas. Antes
-de executar as expressões, o validator verifica todos os tipos, campos
-obrigatórios e restrições básicas do snapshot. Assim, um operando
-obrigatório ausente ou mal tipado não é confundido com uma falha técnica
-da expressão de outro campo.</p>
-<h2 id="experiência-de-consumo">Experiência de consumo</h2>
-<p>O Angular consome <code>errors[].target</code>, mensagens do catálogo
-e <code>decision</code>. <code>DENY</code> permite materializar a
-rejeição no campo; decisões técnicas, inconclusivas ou não aplicáveis
-permanecem no resumo, sem invalidar o controle. Erros legados sem
-<code>decision</code> preservam a materialização pelo target. Uma
-decisão desconhecida preserva a mensagem segura e não cria erro de
-campo. Os testes focais do normalizador e do formulário são distintos de
-um fluxo integrado HTTP/browser. Para fechar o contrato de UX no
-host:</p>
+<p>Os termos técnicos usados neste guia estão explicados no <a
+href="#9-glossário">Glossário</a>.</p>
+<hr />
+<h2
+id="o-problema-exceções-opacas-duplicação-de-regras-e-validação-frágil-de-campos-customizados">1.
+O problema: exceções opacas, duplicação de regras e validação frágil de
+campos customizados</h2>
+<p>Imagine uma tela de solicitação de diária ou designação de chefia com
+duas exigências ao mesmo tempo: (a) regras corporativas versionadas no
+<code>praxis-rules-engine</code> (que podem bloquear a operação por
+regra de negócio ou por conflito de vigência), e (b) um campo
+customizado por tenant (<code>customFields.valorAdiantamento</code>) que
+não pode ultrapassar <code>draft.limit</code>.</p>
+<p>Quando um host integra isso de forma improvisada, quatro problemas
+aparecem imediatamente:</p>
+<ol type="1">
+<li><strong>Exceções opacas sem campo-alvo nem proveniência:</strong> o
+serviço lança um <code>IllegalStateException("Regra violada")</code> que
+vira <code>500</code> ou um <code>400</code> genérico — o Angular não
+sabe em qual campo destacar o erro, nem se a falha é corrigível pelo
+usuário (<code>DENY</code>) ou técnica (<code>TECHNICAL_ERROR</code>), e
+a Gaveta “Regras de Negócio” não consegue fazer o Raio-X da
+violação.</li>
+<li><strong>Explosão quadrática ou vazamento de fatos no HTTP:</strong>
+se um handler repetir o resumo completo de todas as violações dentro de
+cada item de <code>errors[]</code>, um erro com 20 violações explode
+para 400 objetos; pior ainda, serializar <code>facts</code>,
+<code>outputs</code> ou o valor submetido pelo cliente vaza dados
+sensíveis na resposta HTTP.</li>
+<li><strong>Relógio implícito ou travessia acidental de JPA em campos
+customizados:</strong> uma expressão em
+<code>validationRules.jsonLogic</code> que chama <code>now()</code> sem
+contexto temporal explícito ou navega associações <em>lazy</em> de uma
+entidade JPA dispara <code>LazyInitializationException</code> ou
+resultados não determinísticos entre ambientes.</li>
+<li><strong>Sobrescrita indevida de campos <code>readOnly</code> em
+<code>PUT</code>:</strong> sem capturar um snapshot único de definições
+e chaves <code>readOnly</code>, um <code>PUT</code> pode limpar ou
+alterar um campo customizado protegido pelo servidor.</li>
+</ol>
+<h3 id="o-que-muda-com-a-ponte-governada-do-praxis-metadata-starter">O
+que muda com a ponte governada do
+<code>praxis-metadata-starter</code></h3>
+<p>O <code>praxis-rules-engine</code> continua 100% Java puro (sem
+dependência de Spring), e o <code>praxis-metadata-starter</code> fornece
+a ponte determinística:</p>
 <ul>
-<li>publicar como erros de campo somente causas de rejeição que o
-usuário possa corrigir;</li>
-<li>preservar decision/category no consumo e tratar falhas SYSTEM sem
-exigir uma edição inútil;</li>
-<li>oferecer resumo localizado, mantendo os detalhes pt-BR e a
-correlação técnica;</li>
-<li>provar os casos mistos de decisão, os campos customizados aninhados
-e a limpeza dos erros depois da correção, usando o runtime oficial.</li>
+<li><strong>Tradução HTTP canônica de
+<code>PraxisRuleViolationException</code>:</strong> o
+<code>GlobalExceptionHandler</code> lê <code>ex.getHttpStatus()</code>
+de <code>PraxisRuleViolationException</code> (cuja derivação
+<strong><code>409 Conflict</code></strong>
+vs. <strong><code>422 Unprocessable Entity</code></strong> reside em
+<code>praxis-rules-engine</code>: <code>409</code> quando todas as
+violações têm <code>category = CONFLICT</code>, <code>422</code> nos
+demais casos), preservando a decisão de 5 estados (<code>ALLOW</code>,
+<code>DENY</code>, <code>NOT_APPLICABLE</code>,
+<code>INCONCLUSIVE</code>, <code>TECHNICAL_ERROR</code>),
+<code>reasonCodes</code>, <code>slotKeys</code>,
+<code>decisionSources</code>, <code>violations</code> (uma única vez no
+primeiro item de <code>errors[]</code>) e
+<code>target</code>/<code>targetField</code> por campo — <strong>sem
+nunca expor <code>facts</code>, <code>outputs</code> ou
+<code>cause</code></strong>.</li>
+<li><strong>Comandos e lotes
+(<code>GovernedResourceCommandExecutor</code>
+vs. <code>JpaResourceBulkEngine</code>):</strong>
+<code>GovernedResourceCommandExecutor</code> relança
+<code>PraxisRuleViolationException</code>,
+<code>CustomFieldValidationException</code> e
+<code>ResourceVersionPreconditionException</code> intactas até o
+<code>GlobalExceptionHandler</code>; já
+<code>JpaResourceBulkEngine</code> traduz <code>RuleDecision.DENY</code>
+(até 16 diagnósticos por alvo na avaliação;
+<code>TARGET_STATE_CONFLICT</code>/<code>TARGET_INVALID</code> na
+confirmação), <code>CustomFieldValidationException</code>
+(<code>TARGET_INVALID</code>) e <code>412</code>
+(<code>TARGET_VERSION_CONFLICT</code>) em rejeições por item do lote,
+relançando apenas desfechos não-<code>DENY</code>
+(<code>TECHNICAL_ERROR</code>, <code>INCONCLUSIVE</code>,
+<code>NOT_APPLICABLE</code>) e pré-condições não-<code>412</code>.</li>
+<li><strong>Ciclo seguro de <code>validationRules.jsonLogic</code> em
+campos customizados:</strong> raízes fechadas (<code>value</code>,
+<code>customFields</code>, <code>draft</code>, <code>entity</code>),
+recusa de operadores contextuais na admissão
+(<code>CustomFieldValidationRules.validate(...)</code>), snapshot único
+por requisição em <code>prepareCustomFields(dto, schemaType)</code>,
+proteção de chaves <code>readOnly</code> e erros estruturados
+<code>400 Bad Request</code> em
+<code>errors[].target = customFields.&lt;key&gt;</code> sem ecoar o
+valor enviado.</li>
 </ul>
-<h2 id="desenvolvimento-local">Desenvolvimento local</h2>
-<p>Em aplicações consumidoras, mantenha o alinhamento entre a versão
-publicada de <code>praxis-rules-engine</code> e
-<code>praxis-metadata-starter</code> definida no <code>pom.xml</code>,
-sem introduzir código específico de produto nos pacotes canônicos da
+<h3 id="como-o-fluxo-percorre-a-ponte-governada">Como o fluxo percorre a
+ponte governada</h3>
+<pre class="mermaid"><code>flowchart TB
+    REQ[&quot;Request HTTP\n(CREATE / UPDATE / Command / Bulk)&quot;] --&gt; CF[&quot;1. CustomFieldValidator\nprepareCustomFields → snapshot único\nGuardas primitivas + readOnly\n+ validationRules.jsonLogic&quot;]
+    CF -- &quot;falha&quot; --&gt; E400[&quot;HTTP 400 Bad Request\nCustomFieldValidationException\ntarget = customFields.{key}&quot;]
+    CF -- &quot;ok&quot; --&gt; ENG[&quot;2. GovernedRuleEngineTemplate.enforce\n(praxis-rules-engine · 5 estados)\nFatos preparados pelo host&quot;]
+    ENG -- &quot;ALLOW&quot; --&gt; SAVE[&quot;3. Persistência no host\n(restaura readOnly em customFields)&quot;]
+    ENG -- &quot;violação&quot; --&gt; ROUTE{&quot;Origem da execução&quot;}
+    ROUTE -- &quot;Command ou Bulk\n(não-DENY / ≠ 412)&quot; --&gt; GEH[&quot;GlobalExceptionHandler\nlê ex.getHttpStatus()\n→ 409 Conflict ou 422\nCustomProblemDetail (RFC 9457 / 7807)&quot;]
+    ROUTE -- &quot;Bulk (JpaResourceBulkEngine)\nDENY / CustomField / 412&quot; --&gt; BULK[&quot;Rejeição por alvo no lote\n(até 16 diagnósticos na avaliação;\nTARGET_STATE_CONFLICT /\nINVALID / VERSION)&quot;]</code></pre>
+<p>Por isso a regra central deste guia é:</p>
+<blockquote>
+<p><strong>A ponte governada traduz decisões determinísticas do
+<code>praxis-rules-engine</code> e de
+<code>validationRules.jsonLogic</code> em envelopes HTTP seguros e
+explicáveis — sem acoplar o motor ao Spring, sem criar fallbacks locais
+e sem vazar fatos internos.</strong></p>
+</blockquote>
+<hr />
+<h2 id="as-quatro-regras-essenciais">2. As quatro regras essenciais</h2>
+<p>Antes de ligar regras governadas ou
+<code>validationRules.jsonLogic</code> no seu serviço, guarde estes
+quatro princípios:</p>
+<h3
+id="regra-1-mantenha-o-praxis-rules-engine-puro-e-o-host-como-dono-de-fatos-transação-e-efeitos">Regra
+1: mantenha o <code>praxis-rules-engine</code> puro e o host como dono
+de fatos, transação e efeitos</h3>
+<p>A ponte no <code>praxis-metadata-starter</code> <strong>não</strong>
+cria RuleSets, snapshots ou decisões locais de fallback. O host continua
+dono da autorização, da hidratação de fatos autorizados, da transação e
+dos efeitos de persistência — e mantém <code>praxis-rules-engine</code>
+e <code>praxis-metadata-starter</code> alinhados no <code>pom.xml</code>
+sem introduzir código específico de produto nos pacotes da
 plataforma.</p>
+<h3
+id="regra-2-só-projete-erros-de-campo-para-bindings-causais-corrigíveis-pelo-usuário">Regra
+2: só projete erros de campo para bindings causais corrigíveis pelo
+usuário</h3>
+<p>No <code>GlobalExceptionHandler</code>, somente os bindings causais
+da decisão consolidada viram violações/alvos de campo
+(<code>errors[].target</code>). Em <code>TECHNICAL_ERROR</code>,
+<code>INCONCLUSIVE</code> ou <code>NOT_APPLICABLE</code>, o fluxo é
+interrompido pelo <code>enforce</code>, mas o Angular mantém a mensagem
+no resumo geral sem marcar controles como inválidos à toa.</p>
+<h3
+id="regra-3-valide-validationrules-na-admissão-customfieldvalidationrules.validate-e-sem-relógio-implícito">Regra
+3: valide <code>validationRules</code> na admissão
+(<code>CustomFieldValidationRules.validate</code>) e sem relógio
+implícito</h3>
+<p>Todo serviço de autoria deve chamar
+<code>CustomFieldValidationRules.validate(validationRules)</code>
+<strong>antes</strong> de persistir ou ativar uma definição. Operadores
+com <code>purity = contextual</code> (como <code>now</code> e
+<code>daysSince</code>) são recusados na admissão porque o adapter de
+campos customizados não possui relógio/timezone implícito — use o
+template governado de regras quando precisar de contexto temporal
+explícito.</p>
+<h3
+id="regra-4-capture-um-único-snapshot-de-definições-preparecustomfields-e-nunca-confie-em-entity-vindo-do-cliente">Regra
+4: capture um único snapshot de definições
+(<code>prepareCustomFields</code>) e nunca confie em <code>entity</code>
+vindo do cliente</h3>
+<p>A raiz <code>entity</code> só pode ser fornecida por código confiável
+do servidor após carregar e autorizar o registro persistido. Em criação
+(<code>validateForCreate()</code>), <code>entity</code> é
+<code>null</code> explícito; em validação standalone
+(<code>validateWithoutEntity()</code>), <code>entity</code> fica fora
+das raízes disponíveis e qualquer referência a ela falha fechado.</p>
+<hr />
+<h2
+id="antes-e-depois-exceção-genérica-vs.-ponte-governada-com-422409400">3.
+Antes e depois: exceção genérica vs. ponte governada com
+<code>422</code>/<code>409</code>/<code>400</code></h2>
+<p>Compare um bloqueio artesanal no serviço com a ponte governada
+traduzida pelo <code>GlobalExceptionHandler</code> e a
+admissão/validação de <code>validationRules.jsonLogic</code>.</p>
+<h3
+id="antes-anti-padrão-exceção-genérica-perde-status-campo-alvo-decisão-e-linhagem">Antes
+(anti-padrão — exceção genérica perde status, campo-alvo, decisão e
+linhagem)</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Anti-padrão ilustrativo — vira 500 opaco ou 400 sem decisão de 5 estados, sem targetField e sem auditoria</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>draft<span class="op">.</span><span class="fu">getRequestedAmount</span><span class="op">().</span><span class="fu">compareTo</span><span class="op">(</span>draft<span class="op">.</span><span class="fu">getLimit</span><span class="op">())</span> <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">throw</span> <span class="kw">new</span> <span class="bu">IllegalStateException</span><span class="op">(</span><span class="st">&quot;Valor &quot;</span> <span class="op">+</span> draft<span class="op">.</span><span class="fu">getRequestedAmount</span><span class="op">()</span> <span class="op">+</span> <span class="st">&quot; excede o limite &quot;</span> <span class="op">+</span> draft<span class="op">.</span><span class="fu">getLimit</span><span class="op">());</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="depois-compilável-exceção-tipada-de-regra-admissão-e-validação-de-validationrules.jsonlogic">Depois
+(compilável — exceção tipada de regra + admissão e validação de
+<code>validationRules.jsonLogic</code>)</h3>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">package</span><span class="im"> com</span><span class="op">.</span><span class="im">example</span><span class="op">.</span><span class="im">workforce</span><span class="op">.</span><span class="im">bridge</span><span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">rules</span><span class="op">.</span><span class="im">contract</span><span class="op">.</span><span class="im">DecisionSource</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">rules</span><span class="op">.</span><span class="im">contract</span><span class="op">.</span><span class="im">DecisionStage</span><span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">rules</span><span class="op">.</span><span class="im">contract</span><span class="op">.</span><span class="im">RuleDecision</span><span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">rules</span><span class="op">.</span><span class="im">violation</span><span class="op">.</span><span class="im">PraxisRuleViolationException</span><span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">rules</span><span class="op">.</span><span class="im">violation</span><span class="op">.</span><span class="im">SlotViolationDetail</span><span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">FieldControlType</span><span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">customfields</span><span class="op">.</span><span class="im">CustomFieldDataType</span><span class="op">;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">customfields</span><span class="op">.</span><span class="im">CustomFieldDescriptor</span><span class="op">;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">customfields</span><span class="op">.</span><span class="im">CustomFieldValidationRules</span><span class="op">;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">customfields</span><span class="op">.</span><span class="im">CustomFieldValidator</span><span class="op">;</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">org</span><span class="op">.</span><span class="im">praxisplatform</span><span class="op">.</span><span class="im">uischema</span><span class="op">.</span><span class="im">customfields</span><span class="op">.</span><span class="im">CustomFields</span><span class="op">;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">math</span><span class="op">.</span><span class="im">BigDecimal</span><span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">List</span><span class="op">;</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="kw">import</span> <span class="im">java</span><span class="op">.</span><span class="im">util</span><span class="op">.</span><span class="im">Map</span><span class="op">;</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="dt">final</span> <span class="kw">class</span> GovernedRuleBridgeExample <span class="op">{</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="kw">record</span> <span class="fu">AllowanceDraft</span><span class="op">(</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>            <span class="bu">BigDecimal</span> limit<span class="op">,</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>            <span class="at">@CustomFields</span><span class="op">(</span>resourceKey <span class="op">=</span> <span class="st">&quot;workforce.allowances&quot;</span><span class="op">)</span> <span class="bu">Map</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">,</span> <span class="bu">Object</span><span class="op">&gt;</span> customFields</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">)</span> <span class="op">{}</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> PraxisRuleViolationException <span class="fu">buildOverlapConflictViolation</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a>        SlotViolationDetail detail <span class="op">=</span> <span class="kw">new</span> <span class="fu">SlotViolationDetail</span><span class="op">(</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;WF-01151&quot;</span><span class="op">,</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;assignment-guard&quot;</span><span class="op">,</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;overlap-check&quot;</span><span class="op">,</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>                DecisionSource<span class="op">.</span><span class="fu">PRODUCT</span><span class="op">,</span></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>                DecisionStage<span class="op">.</span><span class="fu">PROTECTED_GUARD</span><span class="op">,</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>                RuleDecision<span class="op">.</span><span class="fu">DENY</span><span class="op">,</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;startDate&quot;</span><span class="op">,</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;Já existe uma designação ativa sobreposta para este colaborador no período informado.&quot;</span><span class="op">,</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;workforce.assignments.no-overlap&quot;</span><span class="op">,</span></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;CONFLICT&quot;</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">PraxisRuleViolationException</span><span class="op">(</span>detail<span class="op">);</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> CustomFieldDescriptor <span class="fu">buildValidatedAdvanceDescriptor</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Map</span><span class="op">&lt;</span><span class="bu">String</span><span class="op">,</span> <span class="bu">Object</span><span class="op">&gt;</span> validationRules <span class="op">=</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;jsonLogic&quot;</span><span class="op">,</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;&lt;=&quot;</span><span class="op">,</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;var&quot;</span><span class="op">,</span> <span class="st">&quot;value&quot;</span><span class="op">),</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;var&quot;</span><span class="op">,</span> <span class="st">&quot;draft.limit&quot;</span><span class="op">))),</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;message&quot;</span><span class="op">,</span> <span class="st">&quot;O valor solicitado ultrapassa o limite.&quot;</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Gate obrigatório de admissão antes de gravar ou ativar a definição</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>        CustomFieldValidationRules<span class="op">.</span><span class="fu">validate</span><span class="op">(</span>validationRules<span class="op">);</span></span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="kw">new</span> <span class="fu">CustomFieldDescriptor</span><span class="op">(</span></span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;valorAdiantamento&quot;</span><span class="op">,</span></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;Valor do adiantamento&quot;</span><span class="op">,</span></span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;Valor solicitado como adiantamento da diária pelo colaborador.&quot;</span><span class="op">,</span></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a>                CustomFieldDataType<span class="op">.</span><span class="fu">DECIMAL</span><span class="op">,</span></span>
+<span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a>                FieldControlType<span class="op">.</span><span class="fu">CURRENCY_INPUT</span><span class="op">,</span></span>
+<span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a>                <span class="st">&quot;financeiro&quot;</span><span class="op">,</span></span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>                <span class="dv">1</span><span class="op">,</span></span>
+<span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a>                <span class="kw">false</span><span class="op">,</span></span>
+<span id="cb3-59"><a href="#cb3-59" aria-hidden="true" tabindex="-1"></a>                <span class="kw">false</span><span class="op">,</span></span>
+<span id="cb3-60"><a href="#cb3-60" aria-hidden="true" tabindex="-1"></a>                <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a>                <span class="kw">false</span><span class="op">,</span></span>
+<span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a>                <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb3-63"><a href="#cb3-63" aria-hidden="true" tabindex="-1"></a>                <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb3-64"><a href="#cb3-64" aria-hidden="true" tabindex="-1"></a>                <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(),</span></span>
+<span id="cb3-65"><a href="#cb3-65" aria-hidden="true" tabindex="-1"></a>                <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(),</span> <span class="kw">null</span><span class="op">,</span> <span class="kw">null</span><span class="op">,</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(),</span></span>
+<span id="cb3-66"><a href="#cb3-66" aria-hidden="true" tabindex="-1"></a>                validationRules</span>
+<span id="cb3-67"><a href="#cb3-67" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb3-68"><a href="#cb3-68" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-69"><a href="#cb3-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-70"><a href="#cb3-70" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">validateAdvanceForCreate</span><span class="op">(</span>AllowanceDraft draft<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-71"><a href="#cb3-71" aria-hidden="true" tabindex="-1"></a>        CustomFieldDescriptor descriptor <span class="op">=</span> <span class="fu">buildValidatedAdvanceDescriptor</span><span class="op">();</span></span>
+<span id="cb3-72"><a href="#cb3-72" aria-hidden="true" tabindex="-1"></a>        CustomFieldValidator validator <span class="op">=</span> <span class="kw">new</span> <span class="fu">CustomFieldValidator</span><span class="op">(</span></span>
+<span id="cb3-73"><a href="#cb3-73" aria-hidden="true" tabindex="-1"></a>                <span class="op">(</span>resourceKey<span class="op">,</span> tenantId<span class="op">,</span> schemaType<span class="op">)</span> <span class="op">-&gt;</span> <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span>descriptor<span class="op">)</span></span>
+<span id="cb3-74"><a href="#cb3-74" aria-hidden="true" tabindex="-1"></a>        <span class="op">);</span></span>
+<span id="cb3-75"><a href="#cb3-75" aria-hidden="true" tabindex="-1"></a>        validator<span class="op">.</span><span class="fu">prepare</span><span class="op">(</span>draft<span class="op">,</span> <span class="st">&quot;workforce.allowances&quot;</span><span class="op">,</span> <span class="st">&quot;default&quot;</span><span class="op">,</span> <span class="st">&quot;request&quot;</span><span class="op">).</span><span class="fu">validateForCreate</span><span class="op">();</span></span>
+<span id="cb3-76"><a href="#cb3-76" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb3-77"><a href="#cb3-77" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="wire-json-real-emitido-pelo-globalexceptionhandler">Wire-JSON
+real emitido pelo <code>GlobalExceptionHandler</code></h3>
+<p><strong>1. <code>PraxisRuleViolationException</code> com
+<code>category = "CONFLICT"</code> → <code>HTTP 409 Conflict</code>
+(<code>handleRuleViolation</code>):</strong></p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Já existe uma designação ativa sobreposta para este colaborador no período informado.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestamp&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-12-19T12:00:00&quot;</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;errors&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Já existe uma designação ativa sobreposta para este colaborador no período informado.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.com/probs/rule-violation&quot;</span><span class="fu">,</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Rule evaluation rejected the operation&quot;</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="dv">409</span><span class="fu">,</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="st">&quot;Já existe uma designação ativa sobreposta para este colaborador no período informado.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;instance&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/assignments&quot;</span><span class="fu">,</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;CONFLICT&quot;</span><span class="fu">,</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;WF-01151&quot;</span><span class="fu">,</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="st">&quot;startDate&quot;</span><span class="fu">,</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;decision&quot;</span><span class="fu">:</span> <span class="st">&quot;DENY&quot;</span><span class="fu">,</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;reasonCodes&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;WF-01151&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;slotKeys&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;assignment-guard&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;decisionSources&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;PRODUCT&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;violations&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;WF-01151&quot;</span><span class="fu">,</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;slotKey&quot;</span><span class="fu">:</span> <span class="st">&quot;assignment-guard&quot;</span><span class="fu">,</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;bindingKey&quot;</span><span class="fu">:</span> <span class="st">&quot;overlap-check&quot;</span><span class="fu">,</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;source&quot;</span><span class="fu">:</span> <span class="st">&quot;PRODUCT&quot;</span><span class="fu">,</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;stage&quot;</span><span class="fu">:</span> <span class="st">&quot;PROTECTED_GUARD&quot;</span><span class="fu">,</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;decision&quot;</span><span class="fu">:</span> <span class="st">&quot;DENY&quot;</span><span class="fu">,</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;targetField&quot;</span><span class="fu">:</span> <span class="st">&quot;startDate&quot;</span><span class="fu">,</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;messagePtBr&quot;</span><span class="fu">:</span> <span class="st">&quot;Já existe uma designação ativa sobreposta para este colaborador no período informado.&quot;</span><span class="fu">,</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;lineage&quot;</span><span class="fu">:</span> <span class="st">&quot;workforce.assignments.no-overlap&quot;</span><span class="fu">,</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;CONFLICT&quot;</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;targetField&quot;</span><span class="fu">:</span> <span class="st">&quot;startDate&quot;</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p><strong>2. <code>CustomFieldValidationException</code> →
+<code>HTTP 400 Bad Request</code>
+(<code>handleCustomFieldValidation</code>):</strong></p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;Validation error.&quot;</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;errors&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;O valor solicitado ultrapassa o limite.&quot;</span><span class="fu">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;https://example.com/probs/validation-error&quot;</span><span class="fu">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;customFields.valorAdiantamento&quot;</span><span class="fu">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="dv">400</span><span class="fu">,</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="kw">null</span><span class="fu">,</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;instance&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/workforce/allowances&quot;</span><span class="fu">,</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;category&quot;</span><span class="fu">:</span> <span class="st">&quot;VALIDATION&quot;</span><span class="fu">,</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;code&quot;</span><span class="fu">:</span> <span class="st">&quot;INVALID_PARAMETER&quot;</span><span class="fu">,</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;target&quot;</span><span class="fu">:</span> <span class="st">&quot;customFields.valorAdiantamento&quot;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<blockquote>
+<p><strong>Nota sobre <code>traceId</code>:</strong> quando cabeçalhos
+de correlação (<code>X-Request-ID</code>, <code>X-Correlation-ID</code>,
+<code>X-Trace-ID</code>, <code>traceparent</code>) ou MDC
+(<code>traceId</code>/<code>X-B3-TraceId</code>) estão presentes,
+<code>GlobalExceptionHandler.enrichErrorDetails(...)</code> inclui
+também <code>"traceId"</code> nos detalhes do erro.</p>
+</blockquote>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Antes (<code>IllegalStateException</code> genérico)</th>
+<th>Depois (Ponte governada <code>GlobalExceptionHandler</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Status HTTP semântico</strong></td>
+<td><code>500</code> ou <code>400</code> indistinto</td>
+<td><code>409 Conflict</code> (conflito), <code>422</code> (regra de
+negócio) ou <code>400</code>
+(<code>customFields.&lt;key&gt;</code>)</td>
+</tr>
+<tr>
+<td><strong>Destaque automático no formulário</strong></td>
+<td>Usuário precisa adivinhar qual campo falhou</td>
+<td><code>target</code> / <code>targetField</code> aponta exatamente
+para <code>startDate</code> ou
+<code>customFields.valorAdiantamento</code></td>
+</tr>
+<tr>
+<td><strong>Proveniência e Raio-X</strong></td>
+<td>Nenhuma</td>
+<td><code>decision</code>, <code>reasonCodes</code>,
+<code>slotKeys</code>, <code>decisionSources</code> e
+<code>violations[]</code> (sem repetição <span
+class="math inline"><em>O</em>(<em>N</em><sup>2</sup>)</span>)</td>
+</tr>
+<tr>
+<td><strong>Segurança da resposta</strong></td>
+<td>Ecoa valores brutos/fatos na mensagem</td>
+<td>Zero <code>facts</code>, <code>outputs</code>, <code>cause</code> ou
+valores submetidos na resposta HTTP</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2
+id="violação-de-regra-praxisruleviolationexception-e-globalexceptionhandler">4.
+Violação de regra (<code>PraxisRuleViolationException</code> e
+<code>GlobalExceptionHandler</code>)</h2>
+<h3 id="como-lançar-e-preservar-praxisruleviolationexception">4.1 Como
+lançar e preservar <code>PraxisRuleViolationException</code></h3>
+<p>Lance a exceção por meio de
+<code>GovernedRuleEngineTemplate.enforce(...)</code> ou construa-a
+diretamente com
+<code>(RuleDecisionPlan, RuleEvaluationResult, RuleErrorCatalog)</code>
+— ou com <code>List&lt;SlotViolationDetail&gt;</code> para rejeição
+direta de slot. O <code>RuleErrorCatalog</code> contém <strong>somente
+textos e linhagem publicáveis</strong>.</p>
+<ul>
+<li><strong><code>GovernedResourceCommandExecutor</code>:</strong>
+preserva e relança <code>PraxisRuleViolationException</code>,
+<code>CustomFieldValidationException</code> e
+<code>ResourceVersionPreconditionException</code> ao atravessar o
+provider do host, permitindo que comandos governados
+(<code>@WorkflowAction</code>) publiquem exatamente o mesmo contrato RFC
+9457 (evolução da RFC 7807). Outras exceções inesperadas continuam
+sanitizadas pelo executor.</li>
+<li><strong><code>JpaResourceBulkEngine</code>:</strong> captura e
+traduz <code>RuleDecision.DENY</code> (limitando diagnósticos em
+<code>evaluateTarget</code> a <strong>16</strong>
+<code>ResourceCommandMessage</code>s; em <code>confirm</code>, mapeando
+<code>409</code> → <code>TARGET_STATE_CONFLICT</code> e <code>422</code>
+→ <code>TARGET_INVALID</code>),
+<code>CustomFieldValidationException</code>
+(<code>TARGET_INVALID</code>) e
+<code>ResourceVersionPreconditionException</code> com status
+<code>412</code> (<code>TARGET_VERSION_CONFLICT</code>) em rejeições por
+alvo no envelope do lote. Somente desfechos
+<strong>não-<code>DENY</code></strong> (<code>TECHNICAL_ERROR</code>,
+<code>INCONCLUSIVE</code>, <code>NOT_APPLICABLE</code>) e pré-condições
+<strong>não-<code>412</code></strong> são relançados até o
+<code>GlobalExceptionHandler</code>.</li>
+</ul>
+<h3 id="regras-exatas-de-tradução-no-globalexceptionhandler">4.2 Regras
+exatas de tradução no <code>GlobalExceptionHandler</code></h3>
+<ul>
+<li><strong>Status HTTP:</strong> o <code>GlobalExceptionHandler</code>
+lê <code>ex.getHttpStatus()</code> diretamente de
+<code>PraxisRuleViolationException</code> (cuja lógica em
+<code>praxis-rules-engine</code> deriva
+<strong><code>409 Conflict</code></strong> quando todas as violações
+possuem <code>category = "CONFLICT"</code> <em>case-insensitive</em>, e
+<strong><code>422 Unprocessable Entity</code></strong> nos demais casos)
+e não recalcula <code>CONFLICT</code> vs. <code>BUSINESS_LOGIC</code>
+localmente — sempre no envelope
+<code>RestApiResponse.failure(...)</code> com
+<code>status: "failure"</code>, <code>timestamp</code> e
+<code>errors[]</code> de <code>CustomProblemDetail</code> (RFC 9457 /
+RFC 7807).</li>
+<li><strong>Prevenção de expansão quadrática:</strong> o
+<strong>primeiro</strong> item de <code>errors[]</code> publica as
+extensões agregadas planas (<code>decision</code>,
+<code>reasonCodes</code>, <code>slotKeys</code>,
+<code>decisionSources</code> e <code>violations</code>) <strong>uma
+única vez</strong> (sem wrapper <code>properties</code> nem exposição de
+<code>facts</code>/<code>outputs</code>/<code>cause</code>). Itens
+subsequentes de <code>errors[]</code> carregam seu <code>code</code>,
+<code>target</code>, <code>targetField</code> (quando existir) e
+<code>decision</code> sem repetir o agregado inteiro.</li>
+<li><strong>Conteúdo de cada entrada em
+<code>violations[]</code>:</strong> preserva <code>code</code>,
+<code>slotKey</code>, <code>bindingKey</code>, <code>source</code>,
+<code>stage</code>, <code>decision</code>, <code>targetField</code>,
+<code>messagePtBr</code>, <code>lineage</code> e <code>category</code>
+(default <code>BUSINESS_LOGIC</code>). A mensagem principal da resposta
+é a primeira mensagem resolvida no catálogo, com fallback público
+genérico.</li>
+<li><strong>Somente bindings causais:</strong> <code>reasonCodes</code>
+preserva as razões consolidadas de <code>RuleEvaluationResult</code>.
+Apenas os bindings causais dessa decisão são projetados como
+violações/campos de correção:
+<ul>
+<li>Um ramo <code>NOT_APPLICABLE</code> ou <code>INCONCLUSIVE</code>
+anterior ao <code>DENY</code> de outro ramo <strong>não</strong>
+acrescenta erro de campo;</li>
+<li>Em resultado consolidado <code>NOT_APPLICABLE</code>, a projeção
+conserva os motivos dos bindings terminais;</li>
+<li>Razões de dependências bloqueadas que o evaluator não consolidou não
+viram erros de campo.</li>
+</ul></li>
+<li><strong>Semântica das 5 decisões:</strong>
+<code>TECHNICAL_ERROR</code> e <code>INCONCLUSIVE</code> permanecem
+decisões distintas em <code>decision</code> (ambas impedem a continuação
+via <code>enforce</code>). A categoria HTTP é <code>CONFLICT</code> para
+<code>409</code> e <code>BUSINESS_LOGIC</code> para <code>422</code>. O
+status dessa ponte <strong>não</strong> autoriza retry automático nem
+significa que toda falha seja corrigível pelo usuário; exceções
+inesperadas continuam no tratamento sanitizado de
+<code>HTTP 500</code>.</li>
+</ul>
+<hr />
+<h2
+id="validação-json-logic-em-campos-customizados-validationrules.jsonlogic">5.
+Validação JSON Logic em campos customizados
+(<code>validationRules.jsonLogic</code>)</h2>
+<h3 id="contrato-de-definição-e-projeção-em-schemasfiltered">5.1
+Contrato de definição e projeção em <code>/schemas/filtered</code></h3>
+<p><code>CustomFieldDescriptor.validationRules</code> aceita um mapa com
+a chave obrigatória <code>jsonLogic</code> e a chave opcional
+<code>message</code> (string não vazia):</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;jsonLogic&quot;</span><span class="fu">:</span> <span class="fu">{</span> <span class="dt">&quot;&lt;=&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="fu">{</span> <span class="dt">&quot;var&quot;</span><span class="fu">:</span> <span class="st">&quot;value&quot;</span> <span class="fu">}</span><span class="ot">,</span> <span class="fu">{</span> <span class="dt">&quot;var&quot;</span><span class="fu">:</span> <span class="st">&quot;draft.limit&quot;</span> <span class="fu">}</span><span class="ot">]</span> <span class="fu">},</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;message&quot;</span><span class="fu">:</span> <span class="st">&quot;O valor solicitado ultrapassa o limite.&quot;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<ul>
+<li>O construtor sem regras continua disponível para definições sem
+restrição condicional.</li>
+<li>O schema público em <code>/schemas/filtered</code> sinaliza a
+existência da regra com
+<strong><code>x-ui.validationMode: "json-logic"</code></strong> (omitido
+em projeções de filtro). A árvore JSON Logic e a mensagem permanecem no
+servidor; o fingerprint de schema continua sensível à definição; o
+cliente usa os metadados de apresentação e exibe o erro retornado pelo
+servidor.</li>
+</ul>
+<h3 id="as-4-raízes-explícitas-sem-resolução-implícita">5.2 As 4 raízes
+explícitas (sem resolução implícita)</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Raiz</th>
+<th>Origem</th>
+<th>Disponível em</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>value</code></strong></td>
+<td>Valor do campo avaliado (<code>null</code> explícito tanto para
+omissão quanto para chave enviada com <code>null</code>)</td>
+<td>Todos os modos</td>
+</tr>
+<tr>
+<td><strong><code>customFields</code></strong></td>
+<td>Container completo <code>customFields</code> submetido</td>
+<td>Todos os modos</td>
+</tr>
+<tr>
+<td><strong><code>draft</code></strong></td>
+<td>DTO submetido (ou projeção efetiva hidratada pelo host); no overload
+de mapas, objeto contendo <code>customFields</code></td>
+<td>Todos os modos</td>
+</tr>
+<tr>
+<td><strong><code>entity</code></strong></td>
+<td>Estado previamente carregado e autorizado no servidor
+(<code>null</code> explícito em <code>CREATE</code>;
+<strong>indisponível</strong> em validação standalone)</td>
+<td><code>validateForCreate</code> (<code>null</code>),
+<code>validateForUpdate</code> (estado persistido) e
+<code>prepareDomainMutation</code></td>
+</tr>
+</tbody>
+</table>
+<h3
+id="ciclo-de-vida-em-create-update-standalone-e-comandos-versionados">5.3
+Ciclo de vida em <code>CREATE</code>, <code>UPDATE</code>, standalone e
+comandos versionados</h3>
+<p>As bases resource-oriented (<code>AbstractBaseResourceService</code>)
+executam <code>prepareCustomFields(dto, schemaType)</code> para capturar
+<strong>um único snapshot</strong> de definições por
+recurso/tenant/operação, validar tipos e restrições primitivas
+(obrigatoriedade, tipo, limites, tamanho, <code>pattern</code> e chaves
+desconhecidas) <strong>antes</strong> de carregar a entidade, e guardar
+cópia dos fatos do request e das atribuições <code>readOnly</code>:</p>
+<ul>
+<li><strong>Em <code>UPDATE</code> (e bulk):</strong> a base carrega e
+autoriza a entidade (e valida precondição <code>If-Match</code> no
+update versionado), só então chama
+<code>PreparedValidation.validateForUpdate(existing)</code> —
+<strong>antes</strong> de <code>beforeUpdate</code>, mapper ou
+<code>save</code>. Snapshots <code>readOnly</code> idênticos ao valor
+persistido são aceitos; alterações e limpezas explícitas são rejeitadas;
+as chaves <code>readOnly</code> retornadas são restauradas após o
+mapper.
+<ul>
+<li>Regras que observam apenas <code>value</code>,
+<code>customFields</code> ou <code>draft</code> <strong>não</strong>
+percorrem a entidade.</li>
+<li>Quando a expressão observa <code>entity</code> (ou o contexto
+completo <code>{"var": ""}</code>),
+<code>CustomFieldJsonLogic.entityFacts(entity)</code> desempacota o
+proxy Hibernate (<code>Hibernate.unproxy</code>) e projeta
+<strong>apenas escalares, coleções escalares, valores embedded e o
+container JSON <code>customFields</code></strong> — nunca invoca getters
+de associações JPA. Fatos que dependam de relações exigem uma projeção
+JSON confiável preparada pelo domínio.</li>
+</ul></li>
+<li><strong>Em <code>CREATE</code>:</strong>
+<code>validateForCreate()</code> injeta <code>entity = null</code>
+explicitamente. Quando uma regra observa <code>draft</code>, a base pode
+construir um candidato não persistido e chamar
+<code>prepareCreateValidationDraft(dto, candidate)</code> (em
+<code>UPDATE</code>, a base entrega a cópia destacada pré-update em
+<code>prepareUpdateValidationDraft(id, candidate, dto)</code>, e apenas
+a implementação padrão aplica o update no candidato e o mapeia para
+<code>toResponse(candidate)</code>, mantendo <code>entity</code> como o
+estado persistido original). O host pode hidratar o candidato com fatos
+autorizados do pai retornando uma projeção DTO explícita — nunca um
+grafo JPA nem com persistência dentro desse hook.</li>
+<li><strong>Validação standalone (<code>validateWithoutEntity</code> /
+<code>validateCustomFields</code>):</strong> não há raiz
+<code>entity</code>; qualquer expressão que referencie
+<code>entity</code> falha fechado como configuração incompatível (não
+presume <code>CREATE</code>). Um chamador que conhece o contexto de
+criação deve usar explicitamente:</li>
+</ul>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">// Dentro de um serviço customizado fora do ciclo herdado</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> prepared <span class="op">=</span> validator<span class="op">.</span><span class="fu">prepare</span><span class="op">(</span>dto<span class="op">,</span> resourceKey<span class="op">,</span> tenantId<span class="op">,</span> <span class="st">&quot;request&quot;</span><span class="op">);</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>prepared<span class="op">.</span><span class="fu">validateForCreate</span><span class="op">();</span> <span class="co">// ou validateForCreate(trustedEffectiveDraft), após hidratação explícita</span></span></code></pre></div>
+<ul>
+<li><strong>Comandos de domínio versionados
+(<code>executeVersionedMutation</code>):</strong>
+<code>CustomFieldValidator.prepareDomainMutation(projection, entity, resourceKey, tenantId, schemaType)</code>
+captura o contrato DTO, uma única lista de definições e — somente se
+alguma regra observar <code>entity</code> — os fatos escalares
+anteriores + <code>customFields</code>. Após o callback,
+<code>DomainMutationValidation.validate(result, entity)</code> valida a
+projeção resultante antes do <code>save</code>, permitindo alterações
+<code>readOnly</code> calculadas pelo servidor enquanto mantém
+<code>entity</code> como o estado anterior. Requests que aceitem
+<code>customFields</code> do cliente continuam exigindo
+<code>prepareCustomFields(...)</code> antes dos efeitos, dentro da mesma
+transação (para que qualquer rejeição reverta flushes/efeitos).</li>
+</ul>
+<h3 id="admissão-operadores-contextuais-e-tratamento-de-null">5.4
+Admissão, operadores contextuais e tratamento de <code>null</code></h3>
+<ul>
+<li><strong>Admissão obrigatória
+(<code>CustomFieldValidationRules.validate(validationRules)</code>):</strong>
+rejeita chaves fora de <code>{jsonLogic, message}</code>,
+<code>message</code> em branco, operadores/raízes/limites inválidos e
+<strong>qualquer operador com <code>purity = contextual</code></strong>
+(como <code>now</code> e <code>daysSince</code>), inclusive em ramos
+default ou não selecionados. Valores de datas já presentes em fatos e
+operadores puros continuam suportados.</li>
+<li><strong>Falha de negócio vs. erro técnico:</strong> resultado falso
+da expressão gera <code>CustomFieldValidationException</code> →
+<strong><code>HTTP 400</code></strong> com
+<code>errors[].target = "customFields.&lt;key&gt;"</code> (sem ecoar
+valores submetidos). Erro de execução/tipo inesperado lança
+<code>IllegalStateException</code> →
+<strong><code>HTTP 500</code></strong> sanitizado.</li>
+<li><strong>Regra exata para campos opcionais omitidos ou
+<code>null</code>:</strong>
+<ul>
+<li>Todas as guardas primitivas (<code>required</code>, tipo, limites,
+<code>pattern</code>, chaves desconhecidas) executam
+<strong>antes</strong> do JSON Logic — assim um operando obrigatório
+ausente ou mal tipado nunca é mascarado por falha de expressão de outro
+campo.</li>
+<li>Omitir um campo opcional dispensa apenas restrições locais ao seu
+<code>value</code>; regras que observam <code>draft</code>,
+<code>entity</code>, <code>customFields</code> ou o contexto completo
+continuam rodando e podem tornar o campo condicionalmente obrigatório
+(decidido pelo parser do dialeto, não por busca de substrings).</li>
+<li>Em regras cross-field com <code>value = null</code>: resultado falso
+mantém a rejeição condicional (<code>400</code>), enquanto
+<code>RULE_ARGUMENT_TYPE_INVALID</code> só é dispensado quando
+<strong><code>getNullOperandPaths()</code> comprova que todos os
+operandos nulos vieram exclusivamente da raiz
+<code>value</code></strong>. Erros em <code>draft</code>, divisões por
+zero ou origens locais de iteradores continuam técnicos
+(<code>500</code>). Zero (<code>0</code>) é valor presente e continua
+sendo validado; <code>{"var": ""}</code> dentro de iteradores
+(<code>all</code>, <code>some</code>, <code>none</code>,
+<code>map</code>, <code>filter</code>) refere-se ao item local e não
+exige <code>entity</code>.</li>
+</ul></li>
+</ul>
+<hr />
+<h2 id="experiência-de-consumo-no-frontend-angular">6. Experiência de
+consumo no frontend Angular</h2>
+<p>O runtime Angular (<code>@praxisui/dynamic-form</code>,
+<code>@praxisui/crud</code> e a Gaveta “Regras de Negócio” de
+<code>PraxisDecisionInspectorService</code>) consome
+<code>errors[].target</code>, as mensagens do catálogo e
+<code>decision</code>:</p>
+<ul>
+<li><strong><code>DENY</code>:</strong> materializa a rejeição
+diretamente no controle do formulário correspondente a
+<code>errors[].target</code> (inclusive em
+<code>customFields.&lt;key&gt;</code> aninhados) e oferece o Raio-X da
+violação na gaveta de regras;</li>
+<li><strong><code>TECHNICAL_ERROR</code>, <code>INCONCLUSIVE</code> e
+<code>NOT_APPLICABLE</code>:</strong> permanecem no resumo geral de erro
+<strong>sem</strong> marcar campos do formulário como inválidos para o
+usuário tentar corrigir algo fora do seu controle;</li>
+<li><strong>Compatibilidade segura:</strong> erros legados sem
+<code>decision</code> preservam a materialização pelo
+<code>target</code>; uma decisão desconhecida preserva a mensagem segura
+sem fabricar erro de campo.</li>
+</ul>
+<p>Para fechar o contrato de UX no host (testes integrados HTTP/browser
+além dos unitários de normalizador):</p>
+<ol type="1">
+<li>Publique como erro de campo (<code>target</code>) apenas causas que
+o usuário possa de fato corrigir;</li>
+<li>Preserve <code>decision</code> e <code>category</code> no consumo,
+tratando falhas de sistema sem exigir edição inútil;</li>
+<li>Ofereça resumo localizado mantendo os detalhes em <code>pt-BR</code>
+e a correlação técnica (<code>code</code>, <code>slotKey</code>,
+<code>lineage</code>);</li>
+<li>Prove em teste integrado os casos mistos de decisão, os campos
+customizados aninhados e a limpeza dos erros após a correção.</li>
+</ol>
+<hr />
+<h2 id="quando-usar-vs.-quando-não-usar">7. Quando usar vs. quando não
+usar</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Necessidade no host</th>
+<th>Mecanismo canônico</th>
+<th>Por quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regra corporativa versionada, auditável, com 5 estágios, aprovação
+4-olhos ou contexto temporal
+(<code>now</code>/<code>daysSince</code>)</td>
+<td><strong><code>RuleSetDefinition</code> +
+<code>GovernedRuleEngineTemplate.enforce</code></strong></td>
+<td>Executa no <code>praxis-rules-engine</code>, publica na ontologia
+<code>/schemas/domain</code> e traduz em
+<code>409</code>/<code>422</code> com proveniência</td>
+</tr>
+<tr>
+<td>Restrição simples por tenant em campo dinâmico JSONB (ex.:
+<code>value &lt;= draft.limit</code>, sem relógio implícito)</td>
+<td><strong><code>CustomFieldDescriptor.validationRules</code>
+(<code>jsonLogic</code>)</strong></td>
+<td>Admissão validada por
+<code>CustomFieldValidationRules.validate</code>,
+<code>x-ui.validationMode: json-logic</code> e erro <code>400</code> em
+<code>customFields.&lt;key&gt;</code></td>
+</tr>
+<tr>
+<td>Validação estrutural básica de campo fixo de DTO
+(<code>@NotBlank</code>, <code>@Size</code>, <code>@Min</code>)</td>
+<td><strong>Jakarta Bean Validation</strong></td>
+<td>Validado automaticamente em <code>400 Bad Request</code> antes de
+regras de domínio</td>
+</tr>
+<tr>
+<td>Controle de acesso, filtro RLS multi-organização ou mascaramento
+LGPD</td>
+<td><strong>Trilha <code>AUTHORIZATION</code>
+(<code>praxis-authz-*</code> / OPA)</strong></td>
+<td>Pertence ao pipeline PEP de 15 etapas, jamais misturado à ponte
+<code>BUSINESS</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="lista-de-verificação-para-revisão">8. Lista de verificação para
+revisão</h2>
+<p>Antes de aprovar um PR que integra regras governadas ou
+<code>validationRules.jsonLogic</code>:</p>
+<ol type="1">
+<li>O <code>pom.xml</code> mantém alinhadas as versões publicadas de
+<code>praxis-rules-engine</code> e <code>praxis-metadata-starter</code>,
+sem código específico de produto nos pacotes da plataforma?</li>
+<li>Comandos governados (<code>GovernedResourceCommandExecutor</code>)
+relançam <code>PraxisRuleViolationException</code> e
+<code>CustomFieldValidationException</code> intactas, e
+<code>JpaResourceBulkEngine</code> mapeia apenas
+<code>DENY</code>/<code>CustomFieldValidationException</code>/<code>412</code>
+em rejeições por alvo (relançando desfechos não-<code>DENY</code> e
+pré-condições não-<code>412</code>)?</li>
+<li>O <code>RuleErrorCatalog</code> contém apenas mensagens e
+<code>lineage</code> publicáveis (zero SQL, fatos internos ou dados
+pessoais)?</li>
+<li>Toda admissão de <code>CustomFieldDescriptor.validationRules</code>
+chama <code>CustomFieldValidationRules.validate(...)</code> antes de
+persistir/ativar e não usa operadores contextuais (<code>now</code>,
+<code>daysSince</code>)?</li>
+<li>Escritores customizados chamam
+<code>prepareCustomFields(dto, "request")</code> antes dos hooks, passam
+a entidade autorizada em <code>validateForUpdate(entity)</code> (ou
+<code>validateForCreate()</code> na criação) e preservam chaves
+<code>readOnly</code>?</li>
+<li>O frontend Angular trata <code>DENY</code> como erro de campo e
+mantém <code>TECHNICAL_ERROR</code> / <code>INCONCLUSIVE</code> /
+<code>NOT_APPLICABLE</code> apenas no resumo geral?</li>
+</ol>
+<h3
+id="o-que-o-starter-garante-automaticamente-vs.-o-que-depende-de-revisão-humana">O
+que o starter garante automaticamente vs. o que depende de revisão
+humana</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Garantido automaticamente pelo starter</th>
+<th>Depende de revisão humana</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tradução de <code>PraxisRuleViolationException</code>
+(<code>409</code>/<code>422</code>) sem expansão quadrática e sem expor
+<code>facts</code>/<code>outputs</code>/<code>cause</code>, relançamento
+intacto em <code>GovernedResourceCommandExecutor</code> (e tradução por
+alvo de <code>DENY</code>/<code>CustomField</code>/<code>412</code> com
+relançamento de falhas não-<code>DENY</code> em
+<code>JpaResourceBulkEngine</code>), validação fechada das 4 raízes e
+recusa de operadores contextuais em
+<code>CustomFieldValidationRules.validate</code>, proteção de chaves
+<code>readOnly</code> e projeção segura sem travessia de associações JPA
+em <code>entityFacts(...)</code>.</td>
+<td>Modelar <code>RuleErrorCatalog</code> com <code>targetField</code>
+apenas em erros corrigíveis pelo usuário, manter hidratação de fatos
+autorizada no host sem efeitos colaterais em
+<code>prepare*ValidationDraft</code>, chamar
+<code>CustomFieldValidationRules.validate</code> na camada de autoria do
+host e cobrir em testes integrados cenários <code>409</code>,
+<code>422</code>, <code>400</code> e limpeza de erro na UI.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="glossário">9. Glossário</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado neste guia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>PraxisRuleViolationException</code></strong></td>
+<td>Exceção tipada do <code>praxis-rules-engine</code> traduzida pelo
+<code>GlobalExceptionHandler</code> em <code>409 Conflict</code> ou
+<code>422 Unprocessable Entity</code></td>
+</tr>
+<tr>
+<td><strong>Decisão de 5 estados
+(<code>RuleDecision</code>)</strong></td>
+<td><code>ALLOW</code>, <code>DENY</code>, <code>NOT_APPLICABLE</code>,
+<code>INCONCLUSIVE</code> e <code>TECHNICAL_ERROR</code> — preservada no
+campo <code>decision</code> da resposta HTTP</td>
+</tr>
+<tr>
+<td><strong><code>SlotViolationDetail</code></strong></td>
+<td>Detalhe estruturado de uma violação de binding ou slot
+(<code>bindingKey</code>, <code>slotKey</code>, <code>source</code>,
+<code>stage</code>, <code>decision</code>, <code>code</code>,
+<code>targetField</code>, <code>category</code>,
+<code>lineage</code>)</td>
+</tr>
+<tr>
+<td><strong><code>validationRules.jsonLogic</code></strong></td>
+<td>Expressão JSON Logic opcional em <code>CustomFieldDescriptor</code>
+avaliada sobre as 4 raízes explícitas (<code>value</code>,
+<code>customFields</code>, <code>draft</code>, <code>entity</code>)</td>
+</tr>
+<tr>
+<td><strong>Operador contextual
+(<code>purity = contextual</code>)</strong></td>
+<td>Operador que depende de relógio/timezone (como <code>now</code>,
+<code>daysSince</code>), aceito no motor governado com contexto
+explícito, mas recusado em <code>CustomFieldValidationRules</code></td>
+</tr>
+<tr>
+<td><strong><code>PreparedValidation</code></strong></td>
+<td>Snapshot imutável por requisição retornado por
+<code>CustomFieldValidator.prepare(...)</code> com definições ativas,
+fatos do request e chaves <code>readOnly</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
+<ul>
+<li><a href="DOMAIN-CATALOG-ONTOLOGY.html">Ontologia e Catálogo
+Semântico de Domínio (<code>/schemas/domain</code>)</a></li>
+<li><a href="ERROS-E-RESPOSTAS.html">Erros e Respostas
+Canônicas</a></li>
+<li><a href="../spec/custom-fields-and-resource-facts.html">Campos
+Customizados por Tenant e Fatos de Domínio</a></li>
+<li><a href="BULK-DECLARATIVE-RESOURCE-ENGINE.html">Motor Declarativo de
+Operações em Lote</a></li>
+<li><a
+href="../concepts/rules-engines-and-specifications.html">Conceito:
+Motores de Regras, Especificações JPA e Determinações Reativas</a></li>
+<li><a
+href="../concepts/domain-governance-lineage-and-authz.html">Conceito:
+Governança, Linhagem e Autorização Zero-Blueprint</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Erros HTTP e Semântica:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9457">RFC 9457 — Problem
+Details for HTTP APIs (substitui RFC 7807)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>400</code>, <code>409</code>, <code>412</code>,
+<code>422</code>, <code>500</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc8259">RFC 8259 —
+JSON</a></li>
+<li><strong>Regras, Validação e Segurança:</strong> <a
+href="https://jsonlogic.com/">JSON Logic</a> (dialeto determinístico sem
+I/O) · <a
+href="https://jakarta.ee/specifications/bean-validation/">Jakarta Bean
+Validation 3.0</a> · <a href="https://owasp.org/API-Security/">OWASP API
+Security Top 10</a></li>
+</ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
   if (blocks.length > 0) {

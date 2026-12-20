@@ -482,38 +482,47 @@ que muda com o contrato unificado do
 superfície canônica segue um único envelope previsível</strong>
 (<code>RestApiResponse&lt;T&gt;</code>), e toda falha é traduzida pelo
 <strong><code>GlobalExceptionHandler</code></strong> para
-<strong><code>CustomProblemDetail</code></strong> (RFC 7807):</p>
+<strong><code>CustomProblemDetail</code></strong> — implementação tipada
+do padrão aberto <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc7807">RFC
+7807</a></strong> / <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9457">RFC 9457 — Problem
+Details for HTTP APIs</a></strong> (o mesmo padrão nativo adotado pelo
+<code>ProblemDetail</code> do Spring Framework 6+):</p>
 <ul>
 <li>No <strong>sucesso</strong>, o consumidor sabe exatamente onde ler
 os dados (<code>data</code>), quais campos têm restrição de
 visualização/mascaramento (<code>_fieldAccess</code>) e quais ações de
-navegação existem (<code>_links</code>).</li>
+navegação <strong>HATEOAS</strong> (<a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a>) existem (<code>_links</code>).</li>
 <li>Na <strong>falha</strong>, o runtime Angular
 (<code>@praxisui/dynamic-form</code>), o Cockpit e os agentes de IA leem
-<code>errors[].category</code>, <code>errors[].code</code> e
-<code>errors[].target</code> para destacar o campo exato, diferenciar
-validação de concorrência/permissão e exibir mensagens seguras ao
-usuário — enquanto o suporte correlaciona o incidente nos logs pelo
-<code>traceId</code>.</li>
+status HTTP canônico (<a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a> e <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428</code></a>), <code>errors[].category</code>,
+<code>errors[].code</code> e <code>errors[].target</code> (incluindo
+violações do <a
+href="https://jakarta.ee/specifications/bean-validation/">Jakarta Bean
+Validation</a>) para destacar o campo exato, diferenciar validação de
+concorrência/permissão e evitar vazamento de SQL/stack traces (<a
+href="https://owasp.org/API-Security/">OWASP API Security Top 10</a>) —
+enquanto o suporte correlaciona o incidente nos logs pelo
+<code>traceId</code> (alinhado ao <a
+href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a> e
+<code>X-Correlation-ID</code>).</li>
 </ul>
 <h3 id="de-onde-a-resposta-sai-e-para-onde-vai">De onde a resposta sai e
 para onde vai</h3>
-<pre class="text"><code>Controller / Service / JPA / Rules Engine / Bulk / Intelligence
-   │
-   ├──(sucesso)──▶ RestApiResponse.success(data, links, fieldAccess)
-   │                  └── data + _fieldAccess (opcional) + _links + timestamp
-   │
-   └──(falha)────▶ Exceção (ResourceOperationFailureException, Bean Validation, JPA, Rules, ...)
-                      │
-                      ▼
-                   GlobalExceptionHandler (@RestControllerAdvice)
-                      ├── Deriva status HTTP + ErrorCategory + code + target
-                      ├── Sanitiza detalhes internos (SQL, stack trace, cause privada)
-                      └── Injeta traceId (headers HTTP → MDC)
-                      │
-                      ▼
-                   RestApiResponse.failure(message, List&lt;CustomProblemDetail&gt;)
-                      └── @praxisui/dynamic-form (marca campo target), Cockpit, IA e Logs</code></pre>
+<pre class="mermaid"><code>flowchart LR
+    SRC[&quot;Controller / Service / JPA / Rules / Bulk&quot;] --&gt; OK[&quot;Sucesso: RestApiResponse.success&quot;]
+    OK --&gt; OKP[&quot;data + _fieldAccess + _links (HATEOAS)&quot;]
+    SRC --&gt; ERR[&quot;Falha: Exceção (ResourceOperationFailure, Bean Validation, JPA, Rules...)&quot;]
+    ERR --&gt; GEH[&quot;GlobalExceptionHandler (@RestControllerAdvice)&quot;]
+    GEH --&gt; SAN[&quot;Deriva HTTP + ErrorCategory + code + target + Sanitiza SQL + Injeta traceId&quot;]
+    SAN --&gt; FAIL[&quot;RestApiResponse.failure (CustomProblemDetail / RFC 9457)&quot;]
+    FAIL --&gt; CONS[&quot;@praxisui/dynamic-form (marca target), Cockpit, IA e Logs&quot;]</code></pre>
 <p>Por isso a regra central deste guia é:</p>
 <blockquote>
 <p><strong>Erro público é contrato de produto — nunca despeje SQL, stack
@@ -738,7 +747,13 @@ de falha e <code>CustomProblemDetail</code> (RFC 7807)</h3>
 <code>status: "failure"</code>, uma <code>message</code> resumida e a
 lista <code>errors</code> composta por objetos
 <code>CustomProblemDetail</code> (extensão de
-<code>org.springframework.http.ProblemDetail</code>, RFC 7807):</p>
+<code>org.springframework.http.ProblemDetail</code>, seguindo a <a
+href="https://datatracker.ietf.org/doc/html/rfc7807">RFC 7807</a> e sua
+sucessora retrocompatível <a
+href="https://datatracker.ietf.org/doc/html/rfc9457">RFC 9457</a>, que
+preserva integralmente <code>type</code>, <code>title</code>,
+<code>status</code>, <code>detail</code>, <code>instance</code> e
+membros de extensão planos):</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="st">&quot;failure&quot;</span><span class="fu">,</span></span>
@@ -1491,7 +1506,11 @@ responder ao cliente</td>
 </table>
 <hr />
 <h2 id="relação-com-os-demais-guias">Relação com os demais guias</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
+<li><a href="GUIA-02-AI-BACKEND-CRUD-METADATA.html">Guia 02 — Recurso
+Semântico Metadata-Driven e Concorrência Otimista</a></li>
 <li><a
 href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 04 — Quando usar Resource, Surface, Action e Capability</a></li>
@@ -1502,8 +1521,32 @@ href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
 Operações em Lote</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Adoção Corporativa
 de Disponibilidade (<em>Enterprise Availability</em>)</a></li>
+<li><a href="CHECKLIST-VALIDACAO-IA.html">Checklist de Validação —
+Código Gerado por IA</a></li>
 <li><a href="../spec/BULK-OPERATION-LIFECYCLE.html">Especificação:
-Lifecycle Governado de Operações em Lote</a></li>
+Lifecycle Governado de Operações em Lote</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Erros e Semântica HTTP:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9457">RFC 9457 — Problem
+Details for HTTP APIs</a> (sucessor da <a
+href="https://datatracker.ietf.org/doc/html/rfc7807">RFC 7807</a>) · <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a></li>
+<li><strong>Validação, Hipermídia, Rastreabilidade e Segurança:</strong>
+<a href="https://jakarta.ee/specifications/bean-validation/">Jakarta
+Bean Validation</a> · <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a> · <a
+href="https://www.w3.org/TR/trace-context/">W3C Trace Context</a> · <a
+href="https://owasp.org/API-Security/">OWASP API Security Top
+10</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

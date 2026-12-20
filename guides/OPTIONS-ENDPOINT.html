@@ -463,8 +463,24 @@ revisão e glossário</a></td>
 </table>
 <hr />
 <h2 id="quando-usar-cada-superfície">1. Quando usar cada superfície</h2>
-<p>Antes de criar uma fonte remota, escolha a superfície adequada à
-natureza do dado:</p>
+<p>Seguindo o padrão <strong><a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO /
+Projection (Martin Fowler, PoEAA)</a></strong>, <strong><a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0
+(<code>x-ui.optionSource</code>)</a></strong>, <strong><a
+href="https://json-schema.org/">JSON Schema</a></strong> e defesa contra
+<em>Broken Object Level Authorization</em> (<strong><a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API1:2023</a></strong>), escolha antes de criar uma fonte remota a
+superfície adequada à natureza do dado:</p>
+<pre class="mermaid"><code>flowchart TD
+    Q1{&quot;O domínio é fechado e estático?&quot;}
+    Q1 --&gt;|&quot;Sim&quot;| A1[&quot;@UISchema(optionItems / optionEnum) — zero endpoint remoto&quot;]
+    Q1 --&gt;|&quot;Não&quot;| Q2{&quot;É recurso próprio simples id/label sem cascata/display rico?&quot;}
+    Q2 --&gt;|&quot;Sim&quot;| A2[&quot;/{resource}/options/filter e /{resource}/options/by-ids&quot;]
+    Q2 --&gt;|&quot;Não&quot;| A3[&quot;/{resource}/option-sources/{sourceKey}/options/* (OptionSourceRegistry)&quot;]
+    A3 --&gt; P1[&quot;JPA padrão (DISTINCT_DIMENSION, RESOURCE_ENTITY...)&quot;]
+    A3 --&gt; P2[&quot;PROVIDER_REQUIRED (OptionSourceProvider externo)&quot;]</code></pre>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -569,20 +585,20 @@ selecionados visíveis fora da página atual (quando permitido por
 </ul>
 <p>A paginação (<code>page</code> e <code>size</code>) vai na query
 string (<code>?page=0&amp;size=20</code>).</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;in&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">,</span> <span class="st">&quot;APPROVED&quot;</span><span class="ot">]</span> <span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntil&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;after&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-05-01&quot;</span> <span class="fu">}</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;acme&quot;</span><span class="fu">,</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;searchStrategy&quot;</span><span class="fu">:</span> <span class="st">&quot;descriptive&quot;</span><span class="fu">,</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntilDesc&quot;</span><span class="fu">,</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;includeIds&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;sup_123&quot;</span><span class="ot">]</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;in&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">,</span> <span class="st">&quot;APPROVED&quot;</span><span class="ot">]</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntil&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;after&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;2026-05-01&quot;</span> <span class="fu">}</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;acme&quot;</span><span class="fu">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;searchStrategy&quot;</span><span class="fu">:</span> <span class="st">&quot;descriptive&quot;</span><span class="fu">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;sort&quot;</span><span class="fu">:</span> <span class="st">&quot;validUntilDesc&quot;</span><span class="fu">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;includeIds&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;sup_123&quot;</span><span class="ot">]</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <blockquote>
 <p><strong>Atenção ao campo <code>value</code>:</strong> em
 <code>filters[]</code>, o contrato
@@ -617,16 +633,16 @@ estruturados:</strong> use
 <code>POST /{resource}/option-sources/{sourceKey}/options/by-ids</code>
 com <code>OptionSourceByIdsRequest&lt;FD&gt;</code>:</li>
 </ul>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ids&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;1&quot;</span><span class="ot">,</span> <span class="st">&quot;2&quot;</span><span class="ot">]</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;companyId&quot;</span><span class="fu">:</span> <span class="dv">10</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">{</span> <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span> <span class="dt">&quot;operator&quot;</span><span class="fu">:</span> <span class="st">&quot;equals&quot;</span><span class="fu">,</span> <span class="dt">&quot;value&quot;</span><span class="fu">:</span> <span class="st">&quot;ACTIVE&quot;</span> <span class="fu">}</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ids&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;1&quot;</span><span class="ot">,</span> <span class="st">&quot;2&quot;</span><span class="ot">]</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <p>O serviço base propaga <code>filter</code> e <code>filters</code>
 tanto para o executor JPA quanto para providers externos no mesmo padrão
 de <code>OptionSourceFilterRequest</code>:</p>
@@ -692,9 +708,11 @@ id="escopo-de-linha-no-recurso-próprio-post-resourcefilter-e-optionsfilter">Esc
 de linha no recurso próprio (<code>POST /{resource}/filter</code> e
 <code>/options/filter</code>)</h3>
 <p>Para restringir quais registros o usuário autenticado pode consultar
-em <code>POST /{resource}/filter</code> e
-<code>POST /{resource}/options/filter</code>, sobrescreva
-<code>resolveResourceFilterAccessScope()</code> no serviço do recurso
+nas superfícies filtradas e de listagem (<code>/filter</code>,
+<code>/filter/cursor</code>, <code>/locate</code>, <code>/all</code>,
+<code>/export</code>, <code>/stats/*</code>,
+<code>/options/filter</code> e <em>option-sources</em> JPA do recurso),
+sobrescreva <code>resolveResourceFilterAccessScope()</code> no serviço
 retornando um <code>ResourceFilterAccessScope&lt;E&gt;</code>
 explícito:</p>
 <ul>
@@ -704,13 +722,17 @@ quando o recurso for intencionalmente global;</li>
 (<em>fail-closed</em>), retornando zero registros;</li>
 <li><code>ResourceFilterAccessScope.restricted(specification)</code> —
 aplica uma <code>Specification&lt;E&gt;</code> obrigatória resolvida no
-servidor.</li>
+servidor (combinada automaticamente via
+<code>resolveEffectiveFilterAccessScope()</code>).</li>
 </ul>
 <blockquote>
-<p><strong>Importante:</strong> endpoints independentes
-(<code>/by-ids</code>, <code>/all</code>, <code>/filter/cursor</code>,
-<code>/locate</code> e <code>stats</code>) mantêm seus próprios
-mecanismos de enforcement. Nunca derive o escopo a partir de campos do
+<p><strong>Importante:</strong> leituras unitárias ou diretas por ID
+(<code>GET /{id}</code>, <code>GET /by-ids</code> e
+<code>GET /options/by-ids</code>) devem manter enforcement complementar
+por item via <code>assertEntityAccessAllowed(E)</code> ou
+<code>ResourceGovernanceInterceptor</code> (veja <a
+href="FILTROS-E-PAGINACAO.html#escopo-de-acesso-server-side-resourcefilteraccessscope">Filtros
+e Paginação</a>). Nunca derive o escopo a partir de campos do
 <code>FilterDTO</code>, <code>includeIds</code>, aliases ou headers
 controlados pelo cliente.</p>
 </blockquote>
@@ -758,14 +780,14 @@ id="definindo-o-rótulo-de-options-do-próprio-recurso-optionlabel">Definindo
 o rótulo de options do próprio recurso (<code>@OptionLabel</code>)</h3>
 <p>Nos endpoints <code>/{resource}/options/*</code>, marque o getter ou
 o atributo de rótulo na entidade com <code>@OptionLabel</code>:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Funcionario <span class="op">{</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">@OptionLabel</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> Funcionario <span class="op">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Id</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">Long</span> id<span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">@OptionLabel</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="bu">String</span> nomeCompleto<span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Na ausência de <code>@OptionLabel</code> (verificado primeiro em
 getters e depois em campos),
 <code>AbstractBaseQueryResourceService.computeOptionLabel(...)</code>
@@ -788,26 +810,26 @@ em <code>/{resource}/option-sources/{sourceKey}/options/*</code>
 funcionam automaticamente — não é necessário registrar
 <code>OptionSourceQueryExecutor</code> ou
 <code>OptionSourceEligibility</code> manualmente no host comum.</p>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> OptionSourceRegistry OPTION_SOURCES <span class="op">=</span> OptionSourceRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">add</span><span class="op">(</span>VwAnalyticsFolhaPagamento<span class="op">.</span><span class="fu">class</span><span class="op">,</span> <span class="kw">new</span> <span class="fu">OptionSourceDescriptor</span><span class="op">(</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        OptionSourceType<span class="op">.</span><span class="fu">DISTINCT_DIMENSION</span><span class="op">,</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">VW_ANALYTICS_FOLHA_PAGAMENTO</span><span class="op">,</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;competenciaBetween&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">),</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universoContexto&quot;</span><span class="op">),</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">OptionSourcePolicy</span><span class="op">(</span><span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;contains&quot;</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">25</span><span class="op">,</span> <span class="dv">100</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="st">&quot;label&quot;</span><span class="op">)</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">))</span></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> OptionSourceRegistry <span class="fu">getOptionSourceRegistry</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> OPTION_SOURCES<span class="op">;</span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> OptionSourceRegistry OPTION_SOURCES <span class="op">=</span> OptionSourceRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">add</span><span class="op">(</span>VwAnalyticsFolhaPagamento<span class="op">.</span><span class="fu">class</span><span class="op">,</span> <span class="kw">new</span> <span class="fu">OptionSourceDescriptor</span><span class="op">(</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        OptionSourceType<span class="op">.</span><span class="fu">DISTINCT_DIMENSION</span><span class="op">,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">VW_ANALYTICS_FOLHA_PAGAMENTO</span><span class="op">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">&quot;payrollProfile&quot;</span><span class="op">,</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        <span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;competenciaBetween&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">),</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universoContexto&quot;</span><span class="op">),</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">OptionSourcePolicy</span><span class="op">(</span><span class="kw">true</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="st">&quot;contains&quot;</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">25</span><span class="op">,</span> <span class="dv">100</span><span class="op">,</span> <span class="kw">true</span><span class="op">,</span> <span class="kw">false</span><span class="op">,</span> <span class="st">&quot;label&quot;</span><span class="op">)</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">))</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> OptionSourceRegistry <span class="fu">getOptionSourceRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> OPTION_SOURCES<span class="op">;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <blockquote>
 <p><strong>Dica de <code>OptionSourcePolicy</code>:</strong> o
 construtor recebe
@@ -878,33 +900,33 @@ materializa <code>x-ui.optionSource.dependsOn</code>).</li>
 <p><strong>Preferência sobre o formato legado de endpoint
 direto:</strong></p>
 <p>Forma legada (baseada em endpoint direto):</p>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;x-ui&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;endpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/options/filter&quot;</span><span class="fu">,</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;valueField&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;displayField&quot;</span><span class="fu">:</span> <span class="st">&quot;label&quot;</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
-<p>Forma canônica com <code>x-ui.optionSource</code>:</p>
 <div class="sourceCode" id="cb6"><pre
 class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;x-ui&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;optionSource&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;campo&quot;</span><span class="fu">,</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo&quot;</span><span class="fu">,</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;filterEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/option-sources/campo/options/filter&quot;</span><span class="fu">,</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;byIdsEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/option-sources/campo/options/by-ids&quot;</span><span class="fu">,</span></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;selectedReloadPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;required&quot;</span><span class="fu">,</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;invalidSortPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;reject&quot;</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;endpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/options/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;valueField&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;displayField&quot;</span><span class="fu">:</span> <span class="st">&quot;label&quot;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Forma canônica com <code>x-ui.optionSource</code>:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;campo&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;x-ui&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;optionSource&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;campo&quot;</span><span class="fu">,</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo&quot;</span><span class="fu">,</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;filterEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/option-sources/campo/options/filter&quot;</span><span class="fu">,</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;byIdsEndpoint&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/campo/option-sources/campo/options/by-ids&quot;</span><span class="fu">,</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;selectedReloadPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;required&quot;</span><span class="fu">,</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;invalidSortPolicy&quot;</span><span class="fu">:</span> <span class="st">&quot;reject&quot;</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <p>Quando <code>x-ui.optionSource</code> existe, ele é a referência
 canônica preferencial sobre
 <code>endpoint</code>/<code>valueField</code>/<code>displayField</code>.</p>
@@ -1093,101 +1115,101 @@ apresentação/formato (<code>currency</code>/<code>BRL</code>,
 </ul>
 <h3 id="contrato-json-recomendado-para-entity-lookup">Contrato JSON
 recomendado para Entity Lookup</h3>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;controlType&quot;</span><span class="fu">:</span> <span class="st">&quot;entityLookup&quot;</span><span class="fu">,</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;optionSource&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;company&quot;</span><span class="fu">,</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/companies&quot;</span><span class="fu">,</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;entityKey&quot;</span><span class="fu">:</span> <span class="st">&quot;company&quot;</span><span class="fu">,</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;valuePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;labelPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;legalName&quot;</span><span class="fu">,</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;codePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;code&quot;</span><span class="fu">,</span></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;descriptionPropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;documentNumber&quot;</span><span class="ot">,</span> <span class="st">&quot;city&quot;</span><span class="ot">,</span> <span class="st">&quot;state&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;statusPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;searchPropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;code&quot;</span><span class="ot">,</span> <span class="st">&quot;legalName&quot;</span><span class="ot">,</span> <span class="st">&quot;documentNumber&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;filtering&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;availableFilters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Status&quot;</span><span class="fu">,</span></span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;enum&quot;</span><span class="fu">,</span></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;operators&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;equals&quot;</span><span class="ot">,</span> <span class="st">&quot;in&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;defaultOperator&quot;</span><span class="fu">:</span> <span class="st">&quot;in&quot;</span></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;city&quot;</span><span class="fu">,</span></span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Cidade&quot;</span><span class="fu">,</span></span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;text&quot;</span><span class="fu">,</span></span>
-<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;operators&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;contains&quot;</span><span class="ot">,</span> <span class="st">&quot;startsWith&quot;</span><span class="ot">,</span> <span class="st">&quot;equals&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;defaultOperator&quot;</span><span class="fu">:</span> <span class="st">&quot;contains&quot;</span></span>
-<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
-<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;defaultFilters&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">]</span></span>
-<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>      <span class="fu">},</span></span>
-<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;sortOptions&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
-<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;legalNameAsc&quot;</span><span class="fu">,</span></span>
-<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;legalName&quot;</span><span class="fu">,</span></span>
-<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;direction&quot;</span><span class="fu">:</span> <span class="st">&quot;asc&quot;</span><span class="fu">,</span></span>
-<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Nome A-Z&quot;</span></span>
-<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
-<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;defaultSort&quot;</span><span class="fu">:</span> <span class="st">&quot;legalNameAsc&quot;</span><span class="fu">,</span></span>
-<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;quickFilterFields&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;code&quot;</span><span class="ot">,</span> <span class="st">&quot;legalName&quot;</span><span class="ot">,</span> <span class="st">&quot;documentNumber&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;searchPlaceholder&quot;</span><span class="fu">:</span> <span class="st">&quot;Buscar fornecedor por código, nome ou documento&quot;</span></span>
-<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
-<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;selectionPolicy&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;selectablePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;selectable&quot;</span><span class="fu">,</span></span>
-<span id="cb8-48"><a href="#cb8-48" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span></span>
-<span id="cb8-49"><a href="#cb8-49" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;allowedStatuses&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-50"><a href="#cb8-50" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;allowRetainInvalidExistingValue&quot;</span><span class="fu">:</span> <span class="kw">true</span></span>
-<span id="cb8-51"><a href="#cb8-51" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
-<span id="cb8-52"><a href="#cb8-52" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;capabilities&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-53"><a href="#cb8-53" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-54"><a href="#cb8-54" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;byIds&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-55"><a href="#cb8-55" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-56"><a href="#cb8-56" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;create&quot;</span><span class="fu">:</span> <span class="kw">false</span></span>
-<span id="cb8-57"><a href="#cb8-57" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
-<span id="cb8-58"><a href="#cb8-58" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-59"><a href="#cb8-59" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;kind&quot;</span><span class="fu">:</span> <span class="st">&quot;surface&quot;</span><span class="fu">,</span></span>
-<span id="cb8-60"><a href="#cb8-60" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;surfaceId&quot;</span><span class="fu">:</span> <span class="st">&quot;view&quot;</span><span class="fu">,</span></span>
-<span id="cb8-61"><a href="#cb8-61" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="st">&quot;drawer&quot;</span><span class="fu">,</span></span>
-<span id="cb8-62"><a href="#cb8-62" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;preferredWidget&quot;</span><span class="fu">:</span> <span class="st">&quot;praxis-dynamic-form&quot;</span><span class="fu">,</span></span>
-<span id="cb8-63"><a href="#cb8-63" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;mode&quot;</span><span class="fu">:</span> <span class="st">&quot;view&quot;</span></span>
-<span id="cb8-64"><a href="#cb8-64" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
-<span id="cb8-65"><a href="#cb8-65" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;display&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-66"><a href="#cb8-66" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;preset&quot;</span><span class="fu">:</span> <span class="st">&quot;directory&quot;</span><span class="fu">,</span></span>
-<span id="cb8-67"><a href="#cb8-67" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;usage&quot;</span><span class="fu">:</span> <span class="st">&quot;form&quot;</span><span class="fu">,</span></span>
-<span id="cb8-68"><a href="#cb8-68" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;density&quot;</span><span class="fu">:</span> <span class="st">&quot;comfortable&quot;</span><span class="fu">,</span></span>
-<span id="cb8-69"><a href="#cb8-69" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;selectedLayout&quot;</span><span class="fu">:</span> <span class="st">&quot;compact&quot;</span><span class="fu">,</span></span>
-<span id="cb8-70"><a href="#cb8-70" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;resultLayout&quot;</span><span class="fu">:</span> <span class="st">&quot;list&quot;</span><span class="fu">,</span></span>
-<span id="cb8-71"><a href="#cb8-71" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;primaryPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;legalName&quot;</span><span class="fu">,</span></span>
-<span id="cb8-72"><a href="#cb8-72" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;fields&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb8-73"><a href="#cb8-73" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;document&quot;</span><span class="fu">,</span> <span class="dt">&quot;propertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;documentNumber&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Documento&quot;</span><span class="fu">,</span> <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;badge&quot;</span><span class="fu">,</span> <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="st">&quot;chip&quot;</span><span class="fu">,</span> <span class="dt">&quot;tone&quot;</span><span class="fu">:</span> <span class="st">&quot;neutral&quot;</span> <span class="fu">}</span><span class="ot">,</span></span>
-<span id="cb8-74"><a href="#cb8-74" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;city&quot;</span><span class="fu">,</span> <span class="dt">&quot;propertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;city&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Cidade&quot;</span><span class="fu">,</span> <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;location_on&quot;</span><span class="fu">,</span> <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="st">&quot;text&quot;</span><span class="fu">,</span> <span class="dt">&quot;tone&quot;</span><span class="fu">:</span> <span class="st">&quot;info&quot;</span> <span class="fu">}</span></span>
-<span id="cb8-75"><a href="#cb8-75" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-76"><a href="#cb8-76" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;secondaryPropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;documentNumber&quot;</span><span class="ot">,</span> <span class="st">&quot;city&quot;</span><span class="ot">,</span> <span class="st">&quot;state&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-77"><a href="#cb8-77" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;badgePropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;status&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb8-78"><a href="#cb8-78" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showAvatar&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-79"><a href="#cb8-79" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showCode&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-80"><a href="#cb8-80" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showDescription&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-81"><a href="#cb8-81" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showStatus&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-82"><a href="#cb8-82" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showBadges&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-83"><a href="#cb8-83" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showResultCount&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
-<span id="cb8-84"><a href="#cb8-84" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusLabelMap&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-85"><a href="#cb8-85" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;ACTIVE&quot;</span><span class="fu">:</span> <span class="st">&quot;Ativa&quot;</span><span class="fu">,</span></span>
-<span id="cb8-86"><a href="#cb8-86" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;BLOCKED&quot;</span><span class="fu">:</span> <span class="st">&quot;Bloqueada&quot;</span></span>
-<span id="cb8-87"><a href="#cb8-87" aria-hidden="true" tabindex="-1"></a>      <span class="fu">},</span></span>
-<span id="cb8-88"><a href="#cb8-88" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusToneMap&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb8-89"><a href="#cb8-89" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;ACTIVE&quot;</span><span class="fu">:</span> <span class="st">&quot;success&quot;</span><span class="fu">,</span></span>
-<span id="cb8-90"><a href="#cb8-90" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;BLOCKED&quot;</span><span class="fu">:</span> <span class="st">&quot;danger&quot;</span></span>
-<span id="cb8-91"><a href="#cb8-91" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
-<span id="cb8-92"><a href="#cb8-92" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
-<span id="cb8-93"><a href="#cb8-93" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
-<span id="cb8-94"><a href="#cb8-94" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;controlType&quot;</span><span class="fu">:</span> <span class="st">&quot;entityLookup&quot;</span><span class="fu">,</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;optionSource&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;company&quot;</span><span class="fu">,</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;RESOURCE_ENTITY&quot;</span><span class="fu">,</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;resourcePath&quot;</span><span class="fu">:</span> <span class="st">&quot;/api/companies&quot;</span><span class="fu">,</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;entityKey&quot;</span><span class="fu">:</span> <span class="st">&quot;company&quot;</span><span class="fu">,</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;valuePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;id&quot;</span><span class="fu">,</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;labelPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;legalName&quot;</span><span class="fu">,</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;codePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;code&quot;</span><span class="fu">,</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;descriptionPropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;documentNumber&quot;</span><span class="ot">,</span> <span class="st">&quot;city&quot;</span><span class="ot">,</span> <span class="st">&quot;state&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;statusPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;searchPropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;code&quot;</span><span class="ot">,</span> <span class="st">&quot;legalName&quot;</span><span class="ot">,</span> <span class="st">&quot;documentNumber&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;filtering&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;availableFilters&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Status&quot;</span><span class="fu">,</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;enum&quot;</span><span class="fu">,</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;operators&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;equals&quot;</span><span class="ot">,</span> <span class="st">&quot;in&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;defaultOperator&quot;</span><span class="fu">:</span> <span class="st">&quot;in&quot;</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;city&quot;</span><span class="fu">,</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Cidade&quot;</span><span class="fu">,</span></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;type&quot;</span><span class="fu">:</span> <span class="st">&quot;text&quot;</span><span class="fu">,</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;operators&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;contains&quot;</span><span class="ot">,</span> <span class="st">&quot;startsWith&quot;</span><span class="ot">,</span> <span class="st">&quot;equals&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;defaultOperator&quot;</span><span class="fu">:</span> <span class="st">&quot;contains&quot;</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;defaultFilters&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;status&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">]</span></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>      <span class="fu">},</span></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;sortOptions&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;legalNameAsc&quot;</span><span class="fu">,</span></span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;field&quot;</span><span class="fu">:</span> <span class="st">&quot;legalName&quot;</span><span class="fu">,</span></span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;direction&quot;</span><span class="fu">:</span> <span class="st">&quot;asc&quot;</span><span class="fu">,</span></span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a>          <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Nome A-Z&quot;</span></span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a>        <span class="fu">}</span></span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;defaultSort&quot;</span><span class="fu">:</span> <span class="st">&quot;legalNameAsc&quot;</span><span class="fu">,</span></span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;quickFilterFields&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;code&quot;</span><span class="ot">,</span> <span class="st">&quot;legalName&quot;</span><span class="ot">,</span> <span class="st">&quot;documentNumber&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;searchPlaceholder&quot;</span><span class="fu">:</span> <span class="st">&quot;Buscar fornecedor por código, nome ou documento&quot;</span></span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;selectionPolicy&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;selectablePropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;selectable&quot;</span><span class="fu">,</span></span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;status&quot;</span><span class="fu">,</span></span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;allowedStatuses&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;ACTIVE&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;allowRetainInvalidExistingValue&quot;</span><span class="fu">:</span> <span class="kw">true</span></span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;capabilities&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;byIds&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-56"><a href="#cb9-56" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;create&quot;</span><span class="fu">:</span> <span class="kw">false</span></span>
+<span id="cb9-57"><a href="#cb9-57" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb9-58"><a href="#cb9-58" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;detail&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-59"><a href="#cb9-59" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;kind&quot;</span><span class="fu">:</span> <span class="st">&quot;surface&quot;</span><span class="fu">,</span></span>
+<span id="cb9-60"><a href="#cb9-60" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;surfaceId&quot;</span><span class="fu">:</span> <span class="st">&quot;view&quot;</span><span class="fu">,</span></span>
+<span id="cb9-61"><a href="#cb9-61" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="st">&quot;drawer&quot;</span><span class="fu">,</span></span>
+<span id="cb9-62"><a href="#cb9-62" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;preferredWidget&quot;</span><span class="fu">:</span> <span class="st">&quot;praxis-dynamic-form&quot;</span><span class="fu">,</span></span>
+<span id="cb9-63"><a href="#cb9-63" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;mode&quot;</span><span class="fu">:</span> <span class="st">&quot;view&quot;</span></span>
+<span id="cb9-64"><a href="#cb9-64" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb9-65"><a href="#cb9-65" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;display&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-66"><a href="#cb9-66" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;preset&quot;</span><span class="fu">:</span> <span class="st">&quot;directory&quot;</span><span class="fu">,</span></span>
+<span id="cb9-67"><a href="#cb9-67" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;usage&quot;</span><span class="fu">:</span> <span class="st">&quot;form&quot;</span><span class="fu">,</span></span>
+<span id="cb9-68"><a href="#cb9-68" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;density&quot;</span><span class="fu">:</span> <span class="st">&quot;comfortable&quot;</span><span class="fu">,</span></span>
+<span id="cb9-69"><a href="#cb9-69" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;selectedLayout&quot;</span><span class="fu">:</span> <span class="st">&quot;compact&quot;</span><span class="fu">,</span></span>
+<span id="cb9-70"><a href="#cb9-70" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;resultLayout&quot;</span><span class="fu">:</span> <span class="st">&quot;list&quot;</span><span class="fu">,</span></span>
+<span id="cb9-71"><a href="#cb9-71" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;primaryPropertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;legalName&quot;</span><span class="fu">,</span></span>
+<span id="cb9-72"><a href="#cb9-72" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;fields&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb9-73"><a href="#cb9-73" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;document&quot;</span><span class="fu">,</span> <span class="dt">&quot;propertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;documentNumber&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Documento&quot;</span><span class="fu">,</span> <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;badge&quot;</span><span class="fu">,</span> <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="st">&quot;chip&quot;</span><span class="fu">,</span> <span class="dt">&quot;tone&quot;</span><span class="fu">:</span> <span class="st">&quot;neutral&quot;</span> <span class="fu">}</span><span class="ot">,</span></span>
+<span id="cb9-74"><a href="#cb9-74" aria-hidden="true" tabindex="-1"></a>        <span class="fu">{</span> <span class="dt">&quot;key&quot;</span><span class="fu">:</span> <span class="st">&quot;city&quot;</span><span class="fu">,</span> <span class="dt">&quot;propertyPath&quot;</span><span class="fu">:</span> <span class="st">&quot;city&quot;</span><span class="fu">,</span> <span class="dt">&quot;label&quot;</span><span class="fu">:</span> <span class="st">&quot;Cidade&quot;</span><span class="fu">,</span> <span class="dt">&quot;icon&quot;</span><span class="fu">:</span> <span class="st">&quot;location_on&quot;</span><span class="fu">,</span> <span class="dt">&quot;presentation&quot;</span><span class="fu">:</span> <span class="st">&quot;text&quot;</span><span class="fu">,</span> <span class="dt">&quot;tone&quot;</span><span class="fu">:</span> <span class="st">&quot;info&quot;</span> <span class="fu">}</span></span>
+<span id="cb9-75"><a href="#cb9-75" aria-hidden="true" tabindex="-1"></a>      <span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-76"><a href="#cb9-76" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;secondaryPropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;documentNumber&quot;</span><span class="ot">,</span> <span class="st">&quot;city&quot;</span><span class="ot">,</span> <span class="st">&quot;state&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-77"><a href="#cb9-77" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;badgePropertyPaths&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;status&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb9-78"><a href="#cb9-78" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showAvatar&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-79"><a href="#cb9-79" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showCode&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-80"><a href="#cb9-80" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showDescription&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-81"><a href="#cb9-81" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showStatus&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-82"><a href="#cb9-82" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showBadges&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-83"><a href="#cb9-83" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;showResultCount&quot;</span><span class="fu">:</span> <span class="kw">true</span><span class="fu">,</span></span>
+<span id="cb9-84"><a href="#cb9-84" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusLabelMap&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-85"><a href="#cb9-85" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;ACTIVE&quot;</span><span class="fu">:</span> <span class="st">&quot;Ativa&quot;</span><span class="fu">,</span></span>
+<span id="cb9-86"><a href="#cb9-86" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;BLOCKED&quot;</span><span class="fu">:</span> <span class="st">&quot;Bloqueada&quot;</span></span>
+<span id="cb9-87"><a href="#cb9-87" aria-hidden="true" tabindex="-1"></a>      <span class="fu">},</span></span>
+<span id="cb9-88"><a href="#cb9-88" aria-hidden="true" tabindex="-1"></a>      <span class="dt">&quot;statusToneMap&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb9-89"><a href="#cb9-89" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;ACTIVE&quot;</span><span class="fu">:</span> <span class="st">&quot;success&quot;</span><span class="fu">,</span></span>
+<span id="cb9-90"><a href="#cb9-90" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;BLOCKED&quot;</span><span class="fu">:</span> <span class="st">&quot;danger&quot;</span></span>
+<span id="cb9-91"><a href="#cb9-91" aria-hidden="true" tabindex="-1"></a>      <span class="fu">}</span></span>
+<span id="cb9-92"><a href="#cb9-92" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb9-93"><a href="#cb9-93" aria-hidden="true" tabindex="-1"></a>  <span class="fu">}</span></span>
+<span id="cb9-94"><a href="#cb9-94" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <h3
 id="derivação-por-dto-linhagem-jpa-e-modal-tabular-x-ui.optionsource.dialog">Derivação
 por DTO, linhagem JPA e modal tabular
@@ -1219,38 +1241,38 @@ tabular do modal avançado sob <code>x-ui.optionSource.dialog</code>
 <code>label</code>, <code>description</code>, <code>status</code>,
 <code>disabledReason</code>, <code>custom</code>).</li>
 </ul>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> filtering <span class="op">=</span> LookupFilteringDescriptor</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">builderFromFilterDto</span><span class="op">(</span>EmployeeFilterDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> referenceRegistry<span class="op">)</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">includedFields</span><span class="op">(</span><span class="st">&quot;companyId&quot;</span><span class="op">,</span> <span class="st">&quot;departmentId&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;hireDateBetween&quot;</span><span class="op">)</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">quickFilterFields</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;status&quot;</span><span class="op">))</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">sortOptions</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSortOption</span><span class="op">(</span><span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;employeeCode&quot;</span><span class="op">,</span> <span class="st">&quot;asc&quot;</span><span class="op">,</span> <span class="st">&quot;Matrícula&quot;</span><span class="op">),</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSortOption</span><span class="op">(</span><span class="st">&quot;name&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;asc&quot;</span><span class="op">,</span> <span class="st">&quot;Nome A-Z&quot;</span><span class="op">)))</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">defaultSort</span><span class="op">(</span><span class="st">&quot;name&quot;</span><span class="op">)</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">searchStrategies</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;text&quot;</span><span class="op">,</span> <span class="st">&quot;descriptive-text&quot;</span><span class="op">,</span> <span class="dv">2</span><span class="op">),</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;business-code&quot;</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="st">&quot;digits&quot;</span><span class="op">)))</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">defaultSearchStrategy</span><span class="op">(</span><span class="st">&quot;text&quot;</span><span class="op">)</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> dialog <span class="op">=</span> LookupDialogDescriptor<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">enabled</span><span class="op">(</span><span class="kw">true</span><span class="op">)</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">title</span><span class="op">(</span><span class="st">&quot;Diretório de colaboradores&quot;</span><span class="op">)</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">size</span><span class="op">(</span><span class="st">&quot;lg&quot;</span><span class="op">)</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">previewPanel</span><span class="op">(</span><span class="kw">true</span><span class="op">)</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">resultColumns</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;employeeCode&quot;</span><span class="op">,</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> <span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;112px&quot;</span><span class="op">),</span></span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;Colaborador&quot;</span><span class="op">,</span> <span class="st">&quot;label&quot;</span><span class="op">),</span></span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;description&quot;</span><span class="op">,</span> <span class="st">&quot;Cargo e Departamento&quot;</span><span class="op">,</span> <span class="st">&quot;description&quot;</span><span class="op">),</span></span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;124px&quot;</span><span class="op">)))</span></span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> lookup <span class="op">=</span> EntityLookupDescriptor</span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">directoryBuilderFromDto</span><span class="op">(</span><span class="st">&quot;workforce.employees&quot;</span><span class="op">,</span> EmployeeResponseDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> Employee<span class="op">.</span><span class="fu">class</span><span class="op">)</span></span>
-<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">filtering</span><span class="op">(</span>filtering<span class="op">)</span></span>
-<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">dialog</span><span class="op">(</span>dialog<span class="op">)</span></span>
-<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> filtering <span class="op">=</span> LookupFilteringDescriptor</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">builderFromFilterDto</span><span class="op">(</span>EmployeeFilterDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> referenceRegistry<span class="op">)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">includedFields</span><span class="op">(</span><span class="st">&quot;companyId&quot;</span><span class="op">,</span> <span class="st">&quot;departmentId&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;hireDateBetween&quot;</span><span class="op">)</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">quickFilterFields</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;status&quot;</span><span class="op">))</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">sortOptions</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSortOption</span><span class="op">(</span><span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;employeeCode&quot;</span><span class="op">,</span> <span class="st">&quot;asc&quot;</span><span class="op">,</span> <span class="st">&quot;Matrícula&quot;</span><span class="op">),</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSortOption</span><span class="op">(</span><span class="st">&quot;name&quot;</span><span class="op">,</span> <span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;asc&quot;</span><span class="op">,</span> <span class="st">&quot;Nome A-Z&quot;</span><span class="op">)))</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">defaultSort</span><span class="op">(</span><span class="st">&quot;name&quot;</span><span class="op">)</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">searchStrategies</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;text&quot;</span><span class="op">,</span> <span class="st">&quot;descriptive-text&quot;</span><span class="op">,</span> <span class="dv">2</span><span class="op">),</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupSearchStrategyDefinition</span><span class="op">(</span><span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;business-code&quot;</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="st">&quot;digits&quot;</span><span class="op">)))</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">defaultSearchStrategy</span><span class="op">(</span><span class="st">&quot;text&quot;</span><span class="op">)</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> dialog <span class="op">=</span> LookupDialogDescriptor<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">enabled</span><span class="op">(</span><span class="kw">true</span><span class="op">)</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">title</span><span class="op">(</span><span class="st">&quot;Diretório de colaboradores&quot;</span><span class="op">)</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">size</span><span class="op">(</span><span class="st">&quot;lg&quot;</span><span class="op">)</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">previewPanel</span><span class="op">(</span><span class="kw">true</span><span class="op">)</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">resultColumns</span><span class="op">(</span><span class="bu">List</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;employeeCode&quot;</span><span class="op">,</span> <span class="st">&quot;Código&quot;</span><span class="op">,</span> <span class="st">&quot;code&quot;</span><span class="op">,</span> <span class="st">&quot;112px&quot;</span><span class="op">),</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;fullName&quot;</span><span class="op">,</span> <span class="st">&quot;Colaborador&quot;</span><span class="op">,</span> <span class="st">&quot;label&quot;</span><span class="op">),</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;description&quot;</span><span class="op">,</span> <span class="st">&quot;Cargo e Departamento&quot;</span><span class="op">,</span> <span class="st">&quot;description&quot;</span><span class="op">),</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> <span class="fu">LookupResultColumnDescriptor</span><span class="op">(</span><span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;Situação&quot;</span><span class="op">,</span> <span class="st">&quot;status&quot;</span><span class="op">,</span> <span class="st">&quot;124px&quot;</span><span class="op">)))</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a><span class="dt">var</span> lookup <span class="op">=</span> EntityLookupDescriptor</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">directoryBuilderFromDto</span><span class="op">(</span><span class="st">&quot;workforce.employees&quot;</span><span class="op">,</span> EmployeeResponseDTO<span class="op">.</span><span class="fu">class</span><span class="op">,</span> Employee<span class="op">.</span><span class="fu">class</span><span class="op">)</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">filtering</span><span class="op">(</span>filtering<span class="op">)</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">dialog</span><span class="op">(</span>dialog<span class="op">)</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span></code></pre></div>
 <hr />
 <h2 id="estratégias-de-busca-e-tokenização-omnibox">8. Estratégias de
 busca e tokenização Omnibox</h2>
@@ -1371,14 +1393,14 @@ clientes que precisem de filtros estruturados na reidratação).</li>
 <li>payload efetivo enviado pelo <code>GenericCrudService</code>:</li>
 </ul></li>
 </ol>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode json"><code class="sourceCode json"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;competenciaBetween&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;2026-01-01&quot;</span><span class="ot">,</span> <span class="st">&quot;2026-12-31&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;universoContexto&quot;</span><span class="fu">:</span> <span class="st">&quot;Marvel&quot;</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;exec&quot;</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;filter&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;competenciaBetween&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;2026-01-01&quot;</span><span class="ot">,</span> <span class="st">&quot;2026-12-31&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;universoContexto&quot;</span><span class="fu">:</span> <span class="st">&quot;Marvel&quot;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;search&quot;</span><span class="fu">:</span> <span class="st">&quot;exec&quot;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
 <h3 id="nuances-e-limites-do-runtime-angular-atual">Nuances e limites do
 runtime Angular atual</h3>
 <p>Para evitar surpresas em integrações reais, considere o comportamento
@@ -1512,27 +1534,27 @@ criação.</td>
 <li><strong>Filtro de opções (envelope canônico + paginação na query
 string):</strong></li>
 </ul>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/filter?page=0&amp;size=10&quot;</span> <span class="dt">\</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {}, &quot;search&quot;: &quot;Marvel&quot;}&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/filter?page=0&amp;size=10&quot;</span> <span class="dt">\</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {}, &quot;search&quot;: &quot;Marvel&quot;}&#39;</span></span></code></pre></div>
 <p>Esperado: <code>Page&lt;OptionDTO&gt;</code> com
 <code>content[].id</code> e <code>content[].label</code>.</p>
 <ul>
 <li><strong>Reidratação simples por IDs:</strong></li>
 </ul>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/by-ids?ids=Marvel&amp;ids=DC&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/api/human-resources/vw-analytics-folha-pagamento/option-sources/universo/options/by-ids?ids=Marvel&amp;ids=DC&quot;</span></span></code></pre></div>
 <p>Esperado: array JSON <em>top-level</em>
 <code>List&lt;OptionDTO&gt;</code> preservando a ordem solicitada; IDs
 inexistentes são omitidos e nunca aparecem itens <code>null</code>.</p>
 <ul>
 <li><strong>Reidratação contextual por IDs:</strong></li>
 </ul>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/companies/option-sources/company/options/by-ids&quot;</span> <span class="dt">\</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {&quot;groupId&quot;: 10}, &quot;filters&quot;: [{&quot;field&quot;: &quot;status&quot;, &quot;operator&quot;: &quot;equals&quot;, &quot;value&quot;: &quot;ACTIVE&quot;}], &quot;ids&quot;: [&quot;1&quot;, &quot;2&quot;]}&#39;</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-X</span> POST <span class="st">&quot;http://localhost:8080/api/companies/option-sources/company/options/by-ids&quot;</span> <span class="dt">\</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-H</span> <span class="st">&quot;Content-Type: application/json&quot;</span> <span class="dt">\</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">&#39;{&quot;filter&quot;: {&quot;groupId&quot;: 10}, &quot;filters&quot;: [{&quot;field&quot;: &quot;status&quot;, &quot;operator&quot;: &quot;equals&quot;, &quot;value&quot;: &quot;ACTIVE&quot;}], &quot;ids&quot;: [&quot;1&quot;, &quot;2&quot;]}&#39;</span></span></code></pre></div>
 <p>Esperado: <code>List&lt;OptionDTO&gt;</code> preservando a ordem dos
 IDs encontrados dentro do contexto informado em <code>filter</code> e
 validado contra <code>filters</code>.</p>
@@ -1541,14 +1563,14 @@ validado contra <code>filters</code>.</p>
 filtrado (<code>path</code> ou <code>resourcePath</code>
 obrigatório):</strong></li>
 </ul>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/filtered?path=/api/human-resources/vw-analytics-folha-pagamento/filter&amp;operation=post&amp;schemaType=request&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/filtered?path=/api/human-resources/vw-analytics-folha-pagamento/filter&amp;operation=post&amp;schemaType=request&quot;</span></span></code></pre></div>
 <ul>
 <li><strong>Inspecionar o catálogo completo de option-sources do recurso
 dono no domínio semântico:</strong></li>
 </ul>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/domain?resource=human-resources.vw-analytics-folha-pagamento&quot;</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="st">&quot;http://localhost:8080/schemas/domain?resource=human-resources.vw-analytics-folha-pagamento&quot;</span></span></code></pre></div>
 <h3 id="logs-úteis">Logs úteis</h3>
 <ul>
 <li>Ative logs em <code>org.praxisplatform.uischema</code> para
@@ -1564,13 +1586,13 @@ confirmar o payload normalizado e o envelope enviado.</li>
 <p>Para fontes <code>DISTINCT_DIMENSION</code>, o
 <code>StatsFieldRegistry</code> imutável do recurso fornece os caminhos
 estatísticos elegíveis que alimentam o executor de option-sources:</p>
-<div class="sourceCode" id="cb16"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">)</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Override</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;universo&quot;</span><span class="op">,</span> <span class="st">&quot;universo&quot;</span><span class="op">)</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Em seguida, registre a fonte correspondente no
 <code>OptionSourceRegistry</code> com
 <code>OptionSourceType.DISTINCT_DIMENSION</code>. Isso reaproveita a
@@ -1587,9 +1609,9 @@ um novo <code>OptionDTO</code> dentro do seu
 <code>OptionSourceProvider</code> customizado (consulte <a
 href="OPTION-SOURCE-PROVIDER-SPI.html">Implementando
 OptionSourceProvider externo</a>):</p>
-<div class="sourceCode" id="cb17"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> enriched <span class="op">=</span> options<span class="op">.</span><span class="fu">map</span><span class="op">(</span>option <span class="op">-&gt;</span></span>
-<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> OptionDTO<span class="op">&lt;&gt;(</span>option<span class="op">.</span><span class="fu">id</span><span class="op">(),</span> option<span class="op">.</span><span class="fu">label</span><span class="op">(),</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;count&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)));</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>Page<span class="op">&lt;</span>OptionDTO<span class="op">&lt;</span><span class="bu">Object</span><span class="op">&gt;&gt;</span> enriched <span class="op">=</span> options<span class="op">.</span><span class="fu">map</span><span class="op">(</span>option <span class="op">-&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>        <span class="kw">new</span> OptionDTO<span class="op">&lt;&gt;(</span>option<span class="op">.</span><span class="fu">id</span><span class="op">(),</span> option<span class="op">.</span><span class="fu">label</span><span class="op">(),</span> <span class="bu">Map</span><span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;count&quot;</span><span class="op">,</span> <span class="dv">42</span><span class="op">)));</span></span></code></pre></div>
 <hr />
 <h2 id="checklist-de-revisão-e-glossário">12. Checklist de revisão e
 glossário</h2>
@@ -1644,8 +1666,12 @@ para <code>RESOURCE_ENTITY</code> (caminhos de código/descrição/status,
 <li><strong><code>ResourceFilterAccessScope&lt;E&gt;</code>:</strong>
 escopo de acesso por linha resolvido no servidor
 (<code>unrestricted</code>, <code>restricted</code>,
-<code>denied</code>) aplicado em <code>POST /{resource}/filter</code> e
-<code>POST /{resource}/options/filter</code>.</li>
+<code>denied</code>) aplicado via
+<code>resolveEffectiveFilterAccessScope()</code> em
+<code>/filter</code>, <code>/filter/cursor</code>, <code>/locate</code>,
+<code>/all</code>, <code>/export</code>, <code>/stats/*</code>,
+<code>/options/filter</code> e <em>option-sources</em> JPA do
+recurso.</li>
 <li><strong><code>PROVIDER_REQUIRED</code>:</strong> modo de execução
 que impede fallback JPA e exige um <code>OptionSourceProvider</code>
 dedicado.</li>
@@ -1661,8 +1687,30 @@ de opções</a></li>
 OptionSourceProvider externo</a></li>
 <li><a href="SEMANTIC-METADATA-AUTHORING.html">Autoria de metadados
 semânticos</a></li>
+<li><a href="FILTROS-E-PAGINACAO.html">Filtros e Paginação</a> · <a
+href="../concepts/index.html">Hub de Conceitos Fundamentais</a></li>
 <li><a href="../spec/x-ui-option-source-rfc.html">RFC
 <code>x-ui.optionSource</code></a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification 3.0
+(<code>Specification Extensions</code>)</a> · <a
+href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 —
+URI</a></li>
+<li><strong>HTTP, Projeções e Segurança:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics</a> · <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO —
+PoEAA</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP
+API Security Top 10 — API1:2023 (BOLA)</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API3:2023 (BOPLA)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');

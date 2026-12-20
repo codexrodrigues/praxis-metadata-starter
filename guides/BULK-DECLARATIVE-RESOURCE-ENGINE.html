@@ -462,27 +462,45 @@ com <code>AbstractBulkGovernedResourceController</code>,
 declara recursos, DTOs, políticas e infraestrutura — sem precisar
 repetir o parser HTTP nem as nove rotas de ciclo de vida.</p>
 <p>Esta composição atende <code>SYNC</code>/<code>PER_ITEM</code>, nos
-três modos de negócio (<code>BulkMode</code>), mantendo o kernel durável
-como autoridade única de propostas, quotas, <code>READY</code>,
-<em>fencing</em>, recibos, replay e cancelamento:</p>
+três modos de negócio (<code>BulkMode</code>), apoiada em padrões
+abertos (<strong><a href="https://spec.openapis.org/oas/v3.0.3">OpenAPI
+3.0</a></strong>, <strong><a href="https://json-schema.org/">JSON
+Schema</a></strong>, <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110</a></strong> <code>ETag</code> forte por item em
+<code>expectedVersion</code>/<code>observedVersion</code> — alinhado ao
+<code>If-Match</code>/<code>412</code> do <code>PUT</code> unitário e
+mapeado para <code>TARGET_VERSION_CONFLICT</code> /
+<code>BULK_VERSION_CONFLICT</code> no envelope do lote —, <strong><a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft <code>Idempotency-Key</code></a></strong>,
+<strong>HATEOAS</strong> e isolamento SQL <code>REPEATABLE_READ</code>
+na captura de avaliação e leituras consistentes) e, nos modos de
+atualização de campos (<code>UNIFORM_UPDATE</code> e
+<code>PER_ITEM_UPDATE</code>), na admissão contextual de mutações
+(<code>ResourceMutationContext</code> / <code>validateUpdate</code> —
+veja <a href="RESOURCE-MUTATION-ADMISSION.html">Admissão Contextual de
+Mutações de Recurso</a>), mantendo o kernel durável como autoridade
+única de propostas, quotas, <code>READY</code>, <em>fencing</em>,
+recibos, replay e cancelamento:</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant Client as &quot;Cliente / @praxisui/*&quot;
     participant Ctrl as &quot;AbstractBulkGovernedResourceController&quot;
     participant Engine as &quot;JpaResourceBulkEngine&quot;
     participant Store as &quot;Kernel Durável (Propostas e Execuções)&quot;
 
-    Client-&gt;&gt;Ctrl: &quot;1. POST /bulk/.../evaluation (seleção + mudanças ou parâmetros)&quot;
-    Ctrl-&gt;&gt;Engine: &quot;Avaliação isolada (sem gravar entidades)&quot;
-    Engine-&gt;&gt;Store: &quot;Retém proposta imutável (BulkProposal + preview)&quot;
-    Ctrl--&gt;&gt;Client: &quot;200 OK — RestApiResponse&lt;BulkProposal&gt; (proposalId + _links)&quot;
+    Client-&gt;&gt;Ctrl: 1. POST /bulk/.../evaluation (seleção + mudanças ou parâmetros)
+    Ctrl-&gt;&gt;Engine: Avaliação isolada (sem gravar entidades)
+    Engine-&gt;&gt;Store: Retém proposta imutável (BulkProposal + preview)
+    Ctrl--&gt;&gt;Client: 200 OK — RestApiResponse de BulkProposal (proposalId + _links)
 
-    Client-&gt;&gt;Ctrl: &quot;2. POST /bulk/... (proposalId + Idempotency-Key)&quot;
-    Ctrl-&gt;&gt;Engine: &quot;Revalida política, ETag e plano retido&quot;
-    Engine-&gt;&gt;Store: &quot;Reserva execução, muta item a item e grava recibos&quot;
-    Ctrl--&gt;&gt;Client: &quot;200 OK — RestApiResponse&lt;BulkExecution&gt; (executionId + _links)&quot;
+    Client-&gt;&gt;Ctrl: 2. POST /bulk/... (proposalId + Idempotency-Key)
+    Ctrl-&gt;&gt;Engine: Revalida política, ETag e plano retido
+    Engine-&gt;&gt;Store: Reserva execução, muta item a item e grava recibos
+    Ctrl--&gt;&gt;Client: 200 OK — RestApiResponse de BulkExecution (executionId + _links)
 
-    Client-&gt;&gt;Ctrl: &quot;3. GET /bulk/executions/{executionId}/results?size=50&amp;after=...&quot;
-    Ctrl--&gt;&gt;Client: &quot;Página por cursor com recibo por item&quot;</code></pre>
+    Client-&gt;&gt;Ctrl: 3. GET /bulk/executions/{executionId}/results?size=50&amp;after=...
+    Ctrl--&gt;&gt;Client: Página por cursor com recibo por item</code></pre>
 <table>
 <colgroup>
 <col style="width: 25%" />
@@ -1478,11 +1496,14 @@ consumíveis pelo <code>PraxisBulkClientService</code> e
 </ul>
 <hr />
 <h2 id="referências">Referências</h2>
+<h3 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h3>
 <ul>
 <li><a href="../spec/BULK-PROPOSAL-STORAGE.html">Persistência Protegida
 de Propostas (<code>BULK-PROPOSAL-STORAGE.md</code>)</a></li>
-<li><a href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
-Recurso (<code>RESOURCE-MUTATION-ADMISSION.md</code>)</a></li>
+<li><a href="RESOURCE-MUTATION-ADMISSION.html">Admissão Contextual de
+Mutações de Recurso
+(<code>RESOURCE-MUTATION-ADMISSION.md</code>)</a></li>
 <li><a href="GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.html">Guia 05 — Do
 Cadastro Básico ao Contrato Semântico</a></li>
 <li><a
@@ -1491,6 +1512,31 @@ href="GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.html">Guia
 Controller</a></li>
 <li><a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção de
 Duplicate-Draft</a></li>
+<li><a href="../concepts/governed-bulk-operations.html">Conceito:
+Operações em Lote Governadas</a> · <a href="../concepts/index.html">Hub
+de Conceitos Fundamentais</a></li>
+</ul>
+<h3
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h3>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc8259">RFC 8259 —
+JSON</a></li>
+<li><strong>HTTP, Concorrência, Idempotência e Hipermídia:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code> por item em
+<code>expectedVersion</code>/<code>observedVersion</code>;
+<code>If-Match</code>/<code>412</code> no <code>PUT</code> unitário
+<code>UPDATE_SOURCE</code>; <code>409</code> em conflitos)</a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code> HTTP Header</a> · <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS</a> · <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence (<code>PESSIMISTIC_WRITE</code>)</a></li>
 </ul>
 <blockquote>
 <p><strong>Escopo:</strong> este guia descreve os contratos publicados

@@ -108,8 +108,7 @@ filtro prova uma ausência. Nenhuma linha de lógica mudou. Só o texto.
 
 ### Onde o seu texto vai parar
 
-O texto que você escreve em uma annotation não fica só no Swagger. Ele é lido
-em pelo menos cinco lugares:
+O texto que você escreve em uma annotation não fica só no Swagger — e tampouco alimenta um formato proprietário da Praxis. Ele preenche diretamente os campos oficiais da **[OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3)** (`Operation Object`, `Schema Object` e extensões `x-*`) e do **[JSON Schema](https://json-schema.org/)** (`title`, `description`, `examples`), além de sustentar a seleção de ferramentas e o *grounding* em agentes compatíveis com **[Model Context Protocol (MCP)](https://modelcontextprotocol.io/)**. Ele é lido em pelo menos cinco lugares:
 
 | O que você escreve | Onde aparece |
 | --- | --- |
@@ -118,6 +117,16 @@ em pelo menos cinco lugares:
 | `@WorkflowAction(title, description)` | `/schemas/actions` e `capabilities`. No runtime Angular, a `description` é a dica exibida no botão da ação |
 | `@ResourceIntent(title, description)` | Lido pelo agente do `praxis-config-starter` para listar as mutações disponíveis |
 | `@Schema(description)` | `/schemas/filtered` e os nós de `/schemas/domain`, que também são indexados para busca semântica |
+
+```mermaid
+flowchart LR
+    A["Annotations Java (@Operation, @Schema, @UISchema, @UiSurface, @WorkflowAction, @DomainGovernance)"] --> B["OpenAPI 3.0 + Extensões x-ui / x-domain-governance"]
+    B --> C["Superfícies Praxis (/schemas/filtered, /catalog, /surfaces, /actions, /domain, /capabilities)"]
+    C --> D["Frontend Angular (@praxisui/*)"]
+    C --> E["Praxis Cockpit (/praxis/cockpit)"]
+    C --> F["Busca Semântica / RAG"]
+    C --> G["Agentes de IA e LLMs (MCP)"]
+```
 
 Por isso a regra central deste guia é:
 
@@ -349,7 +358,8 @@ representa a semântica canônica do recurso, e não apenas a URL.
 
 O path do recurso pode mudar por roteamento, versão operacional ou
 reorganização. O `resourceKey` só deve mudar quando a identidade semântica do
-recurso mudar.
+recurso mudar (mesma separação clássica entre identidade lógica estável e URL
+de transporte descrita na [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986)).
 
 Isso importa porque `@ResourceIntent`, `@UiSurface`, `@WorkflowAction`,
 `/schemas/surfaces`, `/schemas/actions` e `capabilities` usam essa identidade
@@ -369,9 +379,11 @@ Atualiza contato sem alterar salário, cargo, departamento, lotação ou víncul
 ```
 
 Mesmo sendo uma negação, a descrição adiciona `salário`, `cargo`,
-`departamento`, `lotação` e `vínculo` ao contexto semântico da operação. Um LLM
-ou buscador vetorial pode recuperar essa operação para pedidos que não dizem
-respeito a ela.
+`departamento`, `lotação` e `vínculo` ao contexto semântico da operação. Modelos
+de *embeddings* e busca vetorial (**RAG** — *Retrieval-Augmented Generation*)
+aproximam trechos pelos termos presentes: mencionar `salário` em uma frase
+negativa aproxima o vetor dessa operação a perguntas sobre remuneração, fazendo
+um LLM ou buscador recuperá-la para pedidos que não dizem respeito a ela.
 
 Prefira:
 
@@ -414,7 +426,7 @@ Para decidir qual dos três usar, consulte o
 
 ### 4.5 Escreva em linguagem de domínio
 
-Nos textos publicados, evite termos internos quando houver termo de negócio:
+Seguindo o princípio de **Linguagem Ubíqua (*Ubiquitous Language*)** do *Domain-Driven Design* ([Martin Fowler — Ubiquitous Language](https://martinfowler.com/bliki/UbiquitousLanguage.html)), evite termos técnicos internos nos textos publicados quando houver termo de negócio:
 
 | Evite | Prefira |
 | --- | --- |
@@ -428,10 +440,16 @@ Nos textos publicados, evite termos internos quando houver termo de negócio:
 Use termos técnicos apenas quando fizerem parte do contrato público ou quando
 a precisão técnica for necessária.
 
-### 4.6 Escreva em português correto, com acentos
+### 4.6 Escreva em português correto, com acentos e *Sentence case*
 
-`title`, `summary`, `description`, `label`, `helpText` e `successMessage` são
-textos de produto. Escreva-os em PT-BR, com acentos e cedilha.
+`title`, `summary`, `description`, `label`, `group`, `helpText` e `successMessage` são
+textos de produto. Escreva-os em PT-BR, com acentos e cedilha, e adote **Sentence case**
+(capitalização de frase: apenas a primeira palavra, nomes próprios e siglas levam inicial
+maiúscula).
+
+- Prefira `"Salário base"`, `"Data de admissão"`, `"Vínculo e remuneração"`, `"Folhas de pagamento"`, `"Aprovar eventos pendentes"`.
+- Evite *Title Case* em estilo inglês (`"Salário Base"`, `"Data de Admissão"`, `"Vínculo e Remuneração"`) e evite frases inteiras em `CAIXA ALTA` (preserve siglas como `CPF`, `CNPJ`, `ID`, `URL`, `RH`, `LGPD` e nomes próprios oficiais).
+- Prefira a conjunção `e` no lugar de `&` em títulos e grupos em português.
 
 A falta de acento não é só estética. "Não e salário" não significa "não é
 salário", e uma busca por "situação" pode não encontrar "situacao".
@@ -863,7 +881,8 @@ Não use texto para compensar `scope`, estado ou autoridade mal modelados.
 ### `@Schema`
 
 Use `@Schema.description` em DTOs como documentação de domínio do contrato
-público.
+público (ele materializa diretamente a propriedade padrão `description` do
+**[JSON Schema](https://json-schema.org/)** / **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)**).
 
 #### Campo
 
@@ -962,7 +981,7 @@ private LocalDate dataAdmissao;
 ### Governança de domínio e dados sensíveis
 
 Quando o host usar annotations de governança (`@DomainGovernance`,
-`@DomainLineage`, `@AiUsagePolicy`), o texto deve ser ainda mais preciso.
+`@DomainLineage`, `@AiUsagePolicy`), o texto deve ser ainda mais preciso (veja a arquitetura completa em [Governança de Domínio, Linhagem e Autorização](../concepts/domain-governance-lineage-and-authz.md), alinhada à conformidade com a LGPD — Lei nº 13.709/2018 — e à transparência da LAI — Lei nº 12.527/2011).
 
 Em `@DomainGovernance`:
 
@@ -1084,9 +1103,7 @@ autorização de actions e surfaces.
 
 ### `operationId`, tags e exemplos OpenAPI
 
-- **`operationId`:** mantenha estável e único dentro do grupo. Ferramentas,
-  clientes gerados e ligações entre catálogos usam essa identidade. Renomear
-  sem necessidade quebra referências.
+- **`operationId`:** pela [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3), o `operationId` é o identificador único da operação no documento; mantenha-o estável e único dentro do grupo. Ferramentas MCP, clientes gerados, determinações reativas e ligações entre catálogos usam essa identidade — renomear sem necessidade quebra referências.
 - **`tags`:** use como eixo de agrupamento no OpenAPI e no `/schemas/catalog`.
   Evite tags decorativas, duplicadas ou genéricas demais.
 - **Exemplos (`@ExampleObject`):** eles entram no payload do
@@ -1138,6 +1155,16 @@ Se a descrição precisar explicar campos de entrada ou saída, confira primeiro
 o schema real em `/schemas/filtered` e a operação OpenAPI.
 
 ### O caminho do texto
+
+```mermaid
+flowchart LR
+    A["Springdoc (OpenAPI 3.0 por grupo)"] --> B["OpenApiDocumentService"]
+    B --> C["CanonicalOperationResolver + SchemaReferenceResolver"]
+    C --> D["/schemas/filtered e /schemas/catalog"]
+    E["Registros @UiSurface e @WorkflowAction"] --> F["/schemas/surfaces e /schemas/actions"]
+    D --> G["/schemas/domain e /capabilities"]
+    F --> G
+```
 
 Em linhas gerais: o Springdoc gera o OpenAPI por grupo. O starter obtém e
 guarda esse JSON (`OpenApiDocumentService`), resolve a operação canônica
@@ -1425,8 +1452,10 @@ Para decidir quais filtros e recursos criar, use o
 | Fallback | Valor de reserva usado quando o valor declarado está ausente |
 | Grounding | Ancoragem da resposta de um assistente em dados publicados pela aplicação |
 | Host | Aplicação que usa o `praxis-metadata-starter` |
+| MCP | *Model Context Protocol* — protocolo aberto para expor ferramentas, recursos e contexto estruturado a agentes de IA |
 | Payload | Dados enviados ou devolvidos por uma operação |
 | Projeção | Visão de leitura derivada de uma ou mais entidades |
+| RAG | *Retrieval-Augmented Generation* — técnica de recuperação semântica (busca vetorial/textual) para ancorar respostas de LLMs em documentos publicados |
 | Runtime | Componentes que executam a aplicação, como o runtime Angular que monta as telas |
 | Surface | Experiência de UI descoberta semanticamente, declarada com `@UiSurface` |
 | Texto semântico | Texto publicado que descreve o significado de negócio de um elemento do contrato |
@@ -1441,3 +1470,9 @@ Para decidir quais filtros e recursos criar, use o
 - Consulte o [Hub de Conceitos Fundamentais](../concepts/index.md) e [Ontologia de Domínio e Grounding AI-Native](../concepts/ai-native-domain-ontology-and-grounding.md) para entender como `@Schema`, `@DomainGovernance` e `@DomainLineage` alimentam `/schemas/domain`.
 - Use este Guia 06 para escrever os textos que tornam esse contrato legível por humanos, LLMs e consumidores documentais.
 - Use o [Guia 07](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) para escolher quais endpoints herdados sobrescrever no controller e evitar armadilhas de Spring MVC, Springdoc, `@UiSurface` e bulking.
+- Use o [Guia 08](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md) para modelar determinações reativas (`@ReactiveDetermination`) que dependem de `operationId` estável e contratos de DTO sem ambiguidade.
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 3986 — URI](https://datatracker.ietf.org/doc/html/rfc3986)
+- **IA e Linguagem de Domínio:** [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) · [Ubiquitous Language (Martin Fowler / DDD)](https://martinfowler.com/bliki/UbiquitousLanguage.html)

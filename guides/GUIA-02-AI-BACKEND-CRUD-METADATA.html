@@ -364,19 +364,86 @@ espalhe URLs de lookup pelo código. Consulte <a
 href="API-PATHS-E-OPTION-SOURCES.html">Caminhos de API e fontes de
 opções</a>.</p>
 </blockquote>
-<p>Este guia orienta a implementação de um recurso backend completo
-alinhado ao core <em>resource-oriented</em> atual do
-<code>praxis-metadata-starter</code>. O princípio central é descrever
-recursos, regras, ações, dados e políticas <strong>uma única
-vez</strong>, tornando o novo recurso imediatamente legível e operável
-por <strong>interfaces tradicionais</strong> (<code>@praxisui/*</code>),
-<strong>interfaces generativas</strong>, <strong>agentes de IA</strong>
-e <strong>integrações</strong>.</p>
-<p>Ele foca no cenário mais frequente do dia a dia: a aplicação Spring
-Boot já existe (ver <a
-href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01</a>) e você — ou
-uma LLM — precisa adicionar um novo recurso completo no baseline atual
-sem gerar código esquelético ou fora do padrão.</p>
+<h2
+id="por-que-este-guia-existe-e-o-que-muda-em-relação-a-um-crud-comum">Por
+que este guia existe (e o que muda em relação a um CRUD comum)</h2>
+<p>Em uma API REST tradicional, o backend entrega endpoints JSON simples
+e deixa que cada tela Angular, integração externa ou agente de IA
+descubra por conta própria — ou duplique no código — rótulos, máscaras,
+filtros disponíveis, regras de permissão, ações válidas por estado e
+controle de edição simultânea.</p>
+<p>Na <strong>Praxis Platform</strong>, um recurso backend é
+<strong>semanticamente orientado (<em>resource-oriented</em>) e dirigido
+a metadados (<em>metadata-driven</em>)</strong>: você descreve o
+recurso, suas regras, ações, dados e políticas <strong>uma única
+vez</strong> no backend Java sobre padrões abertos da indústria (<a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a> e <a
+href="https://json-schema.org/">JSON Schema</a>), e o
+<code>praxis-metadata-starter</code> publica automaticamente tudo o que
+é necessário para que <strong>interfaces tradicionais
+(<code>@praxisui/*</code>)</strong>, <strong>interfaces
+generativas</strong>, <strong>agentes de IA</strong> e
+<strong>integrações corporativas</strong> operem o recurso com segurança
+e previsibilidade.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Dimensão</th>
+<th>CRUD Spring Boot tradicional</th>
+<th>Recurso Semântico na Praxis Platform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fonte da verdade</strong></td>
+<td>Backend cuida só do banco; UI reescreve labels, validações e filtros
+no TypeScript</td>
+<td>Backend publica <strong>OpenAPI + <code>x-ui</code> +
+catálogos</strong> como fonte única da verdade</td>
+</tr>
+<tr>
+<td><strong>Descoberta de tela e ações</strong></td>
+<td>Frontend assume rotas e botões fixos (<code>hardcoded</code>)</td>
+<td><code>/schemas/filtered</code>, <code>/schemas/surfaces</code>,
+<code>/schemas/actions</code> e <code>/capabilities</code> informam o
+que renderizar e o que o usuário pode executar agora</td>
+</tr>
+<tr>
+<td><strong>Evolução de URLs e regras</strong></td>
+<td>Renomear uma URL quebra permissões, favoritos e prompts de IA</td>
+<td><code>resourceKey</code> lógico estável desacopla a identidade do
+recurso da rota HTTP</td>
+</tr>
+<tr>
+<td><strong>Uso por LLMs e Agentes</strong></td>
+<td>IA precisa adivinhar payloads e fluxos a partir de código ou texto
+solto</td>
+<td>IA lê contratos autodescritivos, fatos computados
+(<code>/schemas/domain</code>) e pré-condições declaradas</td>
+</tr>
+</tbody>
+</table>
+<pre class="mermaid"><code>flowchart LR
+    A[&quot;Entidade JPA + 4 DTOs + Annotations Java&quot;] --&gt; B[&quot;praxis-metadata-starter&quot;]
+    B --&gt; C[&quot;OpenAPI 3.0 + x-ui + /schemas/* + /capabilities&quot;]
+    C --&gt; D[&quot;Frontend Angular (@praxisui/*)&quot;]
+    C --&gt; E[&quot;Praxis Cockpit (/praxis/cockpit)&quot;]
+    C --&gt; F[&quot;Agentes de IA e LLMs (MCP / A2UI)&quot;]
+    C --&gt; G[&quot;Integrações HTTP Corporativas&quot;]</code></pre>
+<p>Este guia foca o cenário mais frequente do dia a dia: a aplicação
+Spring Boot já existe (ver <a
+href="GUIA-01-AI-BACKEND-APLICACAO-NOVA.html">Guia 01 — Backend:
+Aplicação Nova</a>) e você — ou uma LLM — precisa adicionar um novo
+recurso completo no baseline atual sem gerar código esquelético ou fora
+do padrão. Para entender a filosofia de padrões abertos por trás da
+arquitetura, veja também <a
+href="../concepts/metadata-driven-backend-agnostic.html">Metadata-driven
+e Backend-agnostic</a>.</p>
 <h2 id="como-ler-este-guia">Como ler este guia</h2>
 <table>
 <colgroup>
@@ -391,19 +458,20 @@ sem gerar código esquelético ou fora do padrão.</p>
 </thead>
 <tbody>
 <tr>
-<td>Preparar a entrada mínima e a ordem de geração para uma LLM</td>
+<td>Preparar as 7 informações iniciais e entender a ordem das
+camadas</td>
 <td><a href="#1-entrada-mínima-e-protocolo-de-geração">1. Entrada mínima
 e protocolo de geração</a></td>
 </tr>
 <tr>
-<td>Entender a diferença entre <code>resourcePath</code> e
-<code>resourceKey</code></td>
+<td>Entender a diferença entre rota HTTP (<code>resourcePath</code>) e
+identidade lógica (<code>resourceKey</code>)</td>
 <td><a href="#2-semântica-obrigatória-de-resourcekey">2. Semântica
 obrigatória de <code>resourceKey</code></a></td>
 </tr>
 <tr>
-<td>Modelar a árvore de arquivos e os 4 DTOs canônicos (Blueprint de 20
-Pilares)</td>
+<td>Separar os 4 DTOs canônicos (segurança, validação) e planejar os 20
+Pilares</td>
 <td><a href="#3-estrutura-de-arquivos-e-dtos-canônicos">3. Estrutura de
 arquivos e DTOs canônicos</a></td>
 </tr>
@@ -420,7 +488,7 @@ Repository e chaves primárias (simples vs. composta)</a></td>
 Service e Controller canônicos</a></td>
 </tr>
 <tr>
-<td>Saber quando adicionar <code>@ResourceIntent</code>,
+<td>Saber quando ir além do CRUD com <code>@ResourceIntent</code>,
 <code>@UiSurface</code> e <code>@WorkflowAction</code></td>
 <td><a
 href="#6-evoluindo-com-resourceintent-uisurface-e-workflowaction">6.
@@ -428,28 +496,28 @@ Evoluindo com <code>@ResourceIntent</code>, <code>@UiSurface</code> e
 <code>@WorkflowAction</code></a></td>
 </tr>
 <tr>
-<td>Conferir todos os endpoints herdados automaticamente</td>
+<td>Conferir e entender os ~30 endpoints herdados automaticamente</td>
 <td><a href="#7-endpoints-expostos-pelo-recurso">7. Endpoints expostos
 pelo recurso</a></td>
 </tr>
 <tr>
-<td>Ativar concorrência otimista (<code>@Version</code> +
-<code>ETag</code>/<code>If-Match</code>) sem erros</td>
+<td>Evitar perda de alterações simultâneas com <code>@Version</code>,
+<code>ETag</code> e <code>If-Match</code></td>
 <td><a
 href="#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice">8.
 Concorrência otimista (<code>@Version</code> e
 <code>VersionedCreateUpdateResourceService</code>)</a></td>
 </tr>
 <tr>
-<td>Configurar <code>@CustomFields</code>, <code>@ResourceFact</code> e
-<code>@ReactiveDetermination</code></td>
+<td>Adicionar campos por cliente (<code>@CustomFields</code>), fatos
+(<code>/schemas/domain</code>) e simulações reativas</td>
 <td><a
 href="#9-extensibilidade-multi-tenant-fatos-e-determinações-reativas">9.
 Extensibilidade multi-tenant, fatos e determinações reativas</a></td>
 </tr>
 <tr>
-<td>Evitar antipadrões, copiar o prompt pronto e revisar o checklist
-final</td>
+<td>Evitar antipadrões, copiar o prompt pronto, revisar o checklist e
+consultar RFCs</td>
 <td><a href="#10-antipadrões-prompt-recomendado-e-checklist">10.
 Antipadrões, prompt recomendado e checklist</a></td>
 </tr>
@@ -458,21 +526,44 @@ Antipadrões, prompt recomendado e checklist</a></td>
 <hr />
 <h2 id="entrada-mínima-e-protocolo-de-geração">1. Entrada mínima e
 protocolo de geração</h2>
-<h3 id="entrada-mínima-para-a-llm">Entrada mínima para a LLM</h3>
-<p>Forneça, no mínimo, sete informações antes de solicitar a geração do
-recurso:</p>
+<h3 id="o-que-é-e-por-que-importa">O que é e por que importa</h3>
+<p>Antes de escrever a primeira classe — ou antes de pedir para uma LLM
+gerar o recurso — você precisa definir o <strong>contrato mínimo de
+partida</strong>. Sem essas definições iniciais, tanto desenvolvedores
+quanto LLMs costumam improvisar nomes de pacotes, misturar rotas de API
+com identidades semânticas ou gerar DTOs incompletos que não compilam
+entre si.</p>
+<h3 id="as-7-informações-mínimas-antes-de-começar">As 7 informações
+mínimas antes de começar</h3>
 <ol type="1">
-<li>Entidade JPA (ou estrutura equivalente).</li>
-<li>Tipo do ID (<code>Long</code>, <code>UUID</code>,
+<li><strong>Entidade JPA (ou estrutura equivalente):</strong> a classe
+que representa a tabela ou visão no banco de dados (ela ancora tipos,
+relacionamentos e nomes reais de domínio).</li>
+<li><strong>Tipo do ID (<code>Long</code>, <code>UUID</code>,
 <code>String</code> ou <code>@EmbeddedId</code> implementando
-<code>CompositeResourceId</code>).</li>
-<li><code>resourcePath</code> (centralizado no <code>ApiPaths</code> do
-host).</li>
-<li><code>resourceKey</code> semântico.</li>
-<li>Grupo OpenAPI (<code>@ApiGroup</code>).</li>
-<li>Pacote base do módulo.</li>
-<li>Se o recurso é mutável (CRUD completo ou criação/edição sem
-exclusão) ou somente leitura (<em>read-only</em>).</li>
+<code>CompositeResourceId</code>):</strong> define como o registro é
+endereçado em URLs, queries e seleções na interface
+(<code>CompositeResourceId</code> é a interface do starter para chave
+primária composta por múltiplas colunas — ver <a
+href="#4-repository-e-chaves-primárias-simples-vs-composta">Seção
+4</a>).</li>
+<li><strong><code>resourcePath</code> (centralizado no
+<code>ApiPaths</code> do host):</strong> a rota HTTP operacional onde o
+recurso responde (ex.:
+<code>/api/human-resources/employees</code>).</li>
+<li><strong><code>resourceKey</code> semântico:</strong> a identidade
+lógica estável do recurso na plataforma (ex.:
+<code>human-resources.employees</code>).</li>
+<li><strong>Grupo OpenAPI (<code>@ApiGroup</code>):</strong> o nome do
+agrupamento lógico usado pelo Springdoc OpenAPI (Swagger) para organizar
+endpoints e gerar documentação filtrada por módulo.</li>
+<li><strong>Pacote base do módulo:</strong> o namespace Java que garante
+organização modular (<em>Separation of Concerns</em>).</li>
+<li><strong>Perfil de mutabilidade:</strong> define se o recurso permite
+<strong>CRUD completo</strong> (criar, ler, atualizar e excluir),
+<strong>criação/edição sem exclusão</strong> ou se é <strong>somente
+leitura</strong> (<em>read-only</em>, ideal para views analíticas e
+relatórios).</li>
 </ol>
 <p>Exemplo de entrada:</p>
 <pre class="text"><code>Gere um recurso metadata-driven canônico.
@@ -485,9 +576,19 @@ Entrada:
 - Api group: human-resources
 - Pacote base: com.example.hr.employee
 - Recurso mutável: sim</code></pre>
-<h3 id="protocolo-ordenado-de-geração">Protocolo ordenado de
-geração</h3>
-<p>Peça explicitamente para a LLM gerar os artefatos nesta ordem:</p>
+<h3
+id="protocolo-ordenado-de-geração-e-por-que-a-ordem-importa">Protocolo
+ordenado de geração (e por que a ordem importa)</h3>
+<p>A Praxis segue a arquitetura clássica em camadas (<em>Layered
+Architecture</em>): cada camada depende apenas das camadas imediatamente
+abaixo dela. Peça explicitamente para a LLM (ou siga manualmente) gerar
+os artefatos nesta ordem:</p>
+<pre class="text"><code>1. DTOs (contrato externo)
+   └── 2. Repository (acesso a dados)
+          └── 3. Mapper (tradução Entidade &lt;-&gt; DTO)
+                 └── 4. Service (regras, stats, concorrência)
+                        └── 5. Controller (borda HTTP e discovery)
+                               └── 6. Camada Semântica (@ResourceIntent, @UiSurface, @WorkflowAction, determinações)</code></pre>
 <ol type="1">
 <li><strong>DTOs</strong> (<code>ResponseDTO</code>,
 <code>CreateDTO</code>, <code>UpdateDTO</code>,
@@ -509,38 +610,94 @@ ou
 <strong><code>@WorkflowAction</code></strong> e determinações
 reativas.</li>
 </ol>
-<p>Seguir essa ordem evita os dois erros de compilação mais comuns:
-controllers referenciando tipos ainda inexistentes e services com ordem
-trocada de parâmetros genéricos ou sem <code>ResourceMapper</code>
-compatível.</p>
+<p><strong>Por que seguir essa ordem?</strong> Ela evita os dois erros
+de compilação mais comuns: controllers referenciando tipos ainda
+inexistentes e services gerados com ordem trocada de parâmetros
+genéricos ou sem um <code>ResourceMapper</code> compatível.</p>
 <hr />
 <h2 id="semântica-obrigatória-de-resourcekey">2. Semântica obrigatória
 de <code>resourceKey</code></h2>
-<p>Não trate <code>resourceKey</code> como espelho cosmético da URL:</p>
+<h3 id="o-que-é-e-qual-problema-resolve">O que é e qual problema
+resolve</h3>
+<p>Um erro clássico em APIs REST é usar a URL HTTP como identificador
+eterno do recurso. Na vida real de uma aplicação corporativa, URLs mudam
+(por exemplo, ao padronizar <code>/api/v1/funcionarios</code> para
+<code>/api/human-resources/employees</code>). Se regras, permissões,
+preferências salvas de tela do usuário (persistidas pelo
+<code>praxis-config-starter</code> na tabela
+<code>ui_user_config</code>) e ferramentas de agentes de IA estiverem
+amarradas à URL antiga, tudo quebra na refatoração.</p>
+<p>Na arquitetura web (<a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 — Uniform
+Resource Identifier</a>), existe uma separação clara entre
+<strong>localização de transporte</strong> e <strong>identidade
+lógica</strong>:</p>
 <ul>
-<li><strong><code>resourcePath</code></strong> identifica a rota
-operacional HTTP (ex.:
-<code>/api/human-resources/employees</code>);</li>
-<li><strong><code>resourceKey</code></strong> identifica a identidade
-semântica estável do recurso (ex.:
-<code>human-resources.employees</code>).</li>
+<li><strong><code>resourcePath</code></strong> é o <strong>endereço HTTP
+operacional</strong> (ex.: <code>/api/human-resources/employees</code>)
+— onde o cliente envia a requisição hoje.</li>
+<li><strong><code>resourceKey</code></strong> é a <strong>identidade
+semântica estável</strong> do recurso (ex.:
+<code>human-resources.employees</code>) — o nome lógico pelo qual a
+plataforma reconhece aquele conceito de negócio ao longo do tempo.</li>
 </ul>
-<p>O starter usa <code>resourceKey</code> para:</p>
-<ul>
-<li>indexar superfícies do recurso em
-<code>/schemas/surfaces</code>;</li>
-<li>indexar comandos de negócio em <code>/schemas/actions</code>;</li>
-<li>compor snapshots de <code>capabilities</code>
-(<code>/{resource}/capabilities</code> e
-<code>/{resource}/{id}/capabilities</code>);</li>
-<li>ancorar conceitos no catálogo semântico <code>/schemas/domain</code>
-e herdar automaticamente o dono em <code>@ResourceFact</code>.</li>
-</ul>
-<p>Mesmo quando o host publica <code>/schemas/catalog</code> e
-<code>/schemas/domain</code>, o contrato estrutural de campos continua
-ancorado em <code>/schemas/filtered</code>. Se o recurso continua
-semanticamente o mesmo, preserve o <code>resourceKey</code> mesmo que a
+<blockquote>
+<p><strong>Regra de ouro:</strong> não trate <code>resourceKey</code>
+como espelho cosmético da URL. Se o recurso continua semanticamente o
+mesmo, <strong>preserve o <code>resourceKey</code></strong> mesmo que a
 URL operacional mude.</p>
+</blockquote>
+<h3 id="onde-o-resourcekey-conecta-toda-a-plataforma">Onde o
+<code>resourceKey</code> conecta toda a plataforma</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Superfície publicada</th>
+<th>Papel no fluxo da aplicação e papel do <code>resourceKey</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/schemas/filtered</code></td>
+<td>Contrato estrutural canônico dos campos (<code>x-ui</code>), usado
+por formulários, tabelas e filtros do <code>@praxisui/*</code>.</td>
+</tr>
+<tr>
+<td><code>/schemas/catalog</code></td>
+<td>Catálogo documental de recursos para descoberta geral (não substitui
+<code>/schemas/filtered</code>).</td>
+</tr>
+<tr>
+<td><code>/schemas/domain</code></td>
+<td>Catálogo semântico de negócio: ancora conceitos, governança LGPD e
+herda o dono em <code>@ResourceFact</code>.</td>
+</tr>
+<tr>
+<td><code>/schemas/surfaces</code></td>
+<td>Indexa por <code>resourceKey</code> as experiências declaradas com
+<code>@UiSurface</code> (formulários parciais, visões 360°, coleções
+filhas).</td>
+</tr>
+<tr>
+<td><code>/schemas/actions</code></td>
+<td>Indexa por <code>resourceKey</code> os comandos explícitos de
+negócio anotados com <code>@WorkflowAction</code>.</td>
+</tr>
+<tr>
+<td><code>/{resource}/capabilities</code> e
+<code>/{resource}/{id}/capabilities</code></td>
+<td>Compõe snapshots contextuais informando o que pode ser executado no
+recurso ou em um item específico naquele instante.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Aprofundamento:</strong> <a
+href="../concepts/self-describing-apis.html">Self-describing
+APIs</a>.</p>
 <hr />
 <h2 id="estrutura-de-arquivos-e-dtos-canônicos">3. Estrutura de arquivos
 e DTOs canônicos</h2>
@@ -562,31 +719,69 @@ e DTOs canônicos</h2>
     `-- {Resource}Controller.java</code></pre>
 <p>Para recursos <em>read-only</em>, remova
 <code>Create{Resource}DTO</code> e <code>Update{Resource}DTO</code>.</p>
-<h3 id="separação-dos-quatro-dtos-canônicos">Separação dos quatro DTOs
-canônicos</h3>
-<p>Nunca reutilize um único DTO para leitura e escrita:</p>
+<h3
+id="por-que-nunca-reutilizar-um-único-dto-para-leitura-e-escrita">Por
+que nunca reutilizar um único DTO para leitura e escrita?</h3>
+<p>O uso de <strong>DTOs (<em>Data Transfer Objects</em>)</strong>,
+padrão clássico catalogado por <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">Martin
+Fowler em PoEAA</a> combinado à separação entre consulta e comando (<a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS / CQS</a>), resolve
+três riscos críticos na Praxis Platform:</p>
+<ol type="1">
+<li><strong>Segurança (<em>Mass Assignment</em> / BOPLA):</strong> na <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 (API3:2023 — Broken Object Property Level
+Authorization)</a>, uma das falhas mais graves ocorre quando o mesmo
+objeto exibido na tela é aceito no <code>PUT</code> ou
+<code>POST</code>, permitindo que um atacante envie campos como
+<code>status = "APPROVED"</code> ou <code>salary</code> no JSON. Separar
+<code>ResponseDTO</code> de
+<code>CreateDTO</code>/<code>UpdateDTO</code> fecha essa porta na
+compilação.</li>
+<li><strong>Validações distintas por momento de vida:</strong> um campo
+obrigatório no cadastro inicial (<code>CreateDTO</code>, ex.:
+<code>cpf</code>) pode ser imutável na edição (<code>UpdateDTO</code>),
+e uma busca (<code>FilterDTO</code>) precisa de faixas
+(<code>BETWEEN</code>) e listas (<code>IN</code>) em vez de um valor
+escalar único.</li>
+<li><strong>Desacoplamento da entidade JPA:</strong> a estrutura da
+tabela no banco pode evoluir sem vazar colunas internas ou quebrar
+clientes HTTP existentes.</li>
+</ol>
+<h3 id="papel-de-cada-um-dos-quatro-dtos-canônicos">Papel de cada um dos
+quatro DTOs canônicos</h3>
 <ul>
-<li><strong><code>{Resource}ResponseDTO</code></strong>: contrato de
-leitura, com <code>@Schema</code> de negócio em PT-BR,
-<code>@UISchema</code> (grupos, ícones em <code>snake_case</code>
-minúsculo, presets, <code>optionItems</code>/<code>optionEnum</code>),
-<code>@DomainGovernance</code> e exposição explícita do ID retornado
-pelo controller.</li>
-<li><strong><code>Create{Resource}DTO</code></strong>: contrato de
-<code>POST</code>, com <code>@JsonIgnoreProperties({"id"})</code> e
-constraints reais de Bean Validation (<code>@NotBlank</code>,
-<code>@NotNull</code>, <code>@Size</code>, <code>@Positive</code> e
-<code>@Valid</code> em objetos/coleções aninhados; o
-<code>@RequestBody</code> herdado no controller base já aplica
-<code>@Valid</code>).</li>
-<li><strong><code>Update{Resource}DTO</code></strong>: contrato de
-<code>PUT</code>, com <code>@JsonIgnoreProperties({"id"})</code>,
-contendo apenas os atributos editáveis via atualização geral (atributos
-controlados por transições de estado ficam fora do
-<code>UpdateDTO</code> genérico e mudam por <code>@ResourceIntent</code>
-ou <code>@WorkflowAction</code>).</li>
-<li><strong><code>{Resource}FilterDTO</code></strong>: implementa
-<code>GenericFilterDTO</code> e declara predicados reais com
+<li><strong><code>{Resource}ResponseDTO</code> (Leitura):</strong>
+contrato devolvido em consultas e respostas de gravação. Carrega
+<code>@Schema</code> de negócio em PT-BR (<a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a>),
+<code>@UISchema</code> (grupos visuais, ícones Material em
+<code>snake_case</code> minúsculo, presets,
+<code>optionItems</code>/<code>optionEnum</code>),
+<code>@DomainGovernance</code> (classificação LGPD/sensibilidade e
+regras de exportação/IA) e exposição explícita do campo
+<code>id</code>.</li>
+<li><strong><code>Create{Resource}DTO</code> (Criação —
+<code>POST</code>):</strong> declara
+<code>@JsonIgnoreProperties({"id"})</code> (impede que o cliente tente
+injetar ou forjar um ID na criação) e restrições reais de <a
+href="https://jakarta.ee/specifications/bean-validation/">Jakarta Bean
+Validation</a> (<code>@NotBlank</code>, <code>@NotNull</code>,
+<code>@Size</code>, <code>@Positive</code> e <code>@Valid</code> em
+objetos/coleções aninhados; o <code>@RequestBody</code> herdado no
+controller base já aplica <code>@Valid</code> automaticamente).</li>
+<li><strong><code>Update{Resource}DTO</code> (Atualização geral —
+<code>PUT</code>):</strong> declara
+<code>@JsonIgnoreProperties({"id"})</code> e contém
+<strong>apenas</strong> os atributos editáveis via atualização cadastral
+comum. Atributos controlados por transições de estado (como
+<code>status</code>, <code>approvedAt</code>, <code>canceledBy</code>)
+ficam fora do <code>UpdateDTO</code> genérico e mudam apenas por
+<code>@ResourceIntent</code> ou <code>@WorkflowAction</code>.</li>
+<li><strong><code>{Resource}FilterDTO</code> (Pesquisa —
+<code>POST /filter</code>):</strong> implementa
+<code>GenericFilterDTO</code> e declara predicados reais de consulta com
 <code>@Filterable</code> (<code>LIKE</code>, <code>EQUAL</code>,
 <code>IN</code>, <code>BETWEEN</code>, <code>IN_LAST_DAYS</code>, etc.),
 <code>@UISchema</code> e <code>@Schema</code>.</li>
@@ -596,42 +791,93 @@ ser copiada mecanicamente para o contrato público: resolva primeiro o
 que pertence a leitura, criação, atualização, filtros e discovery, e
 materialize a fronteira via <code>ResourceMapper</code> (manual ou
 MapStruct).</p>
-<blockquote>
-<p><strong>Regra de Profundidade Funcional e Blueprint de 20 Pilares
-(Proibido Mutilar o Domínio):</strong> Consulte o <a
+<h3
+id="profundidade-funcional-e-entrega-progressiva-blueprint-de-20-pilares-em-3-fases">Profundidade
+funcional e entrega progressiva (Blueprint de 20 Pilares em 3
+Fases)</h3>
+<p>Um erro comum ao usar IA para gerar CRUDs corporativos é receber
+<strong>telas esqueléticas</strong>: o sistema amputa 70%–80% das
+colunas da entidade e entrega filtros com 2 ou 3 campos, forçando
+retrabalho manual depois. Ao mesmo tempo, tentar gerar todas as regras
+avançadas de uma só vez gera código superficial.</p>
+<p>A solução canônica da Praxis é dividir o recurso em <strong>3 fases
+verticais de profundidade 100%</strong> (detalhadas no <a
 href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
-Blueprint Completo (20 Pilares)</a> (também embarcado no
+Blueprint Completo (20 Pilares)</a>, também embarcado no
 <code>.jar</code> em
-<code>META-INF/praxis/AI-RESOURCE-BLUEPRINT.md</code>). Não derivar
-mecanicamente da entidade significa <strong>organizar semanticamente os
-campos por grupos de UX (<code>@UISchema(group = ...)</code>), ocultar
-colunas secundárias na grade principal (<code>tableHidden = true</code>,
-preservando 5 a 10 colunas visíveis na tabela sem remover os campos do
-formulário/ficha), proteger atributos controlados por estado
-(<code>readOnly = true</code> no <code>ResponseDTO</code> e fora do
-<code>UpdateDTO</code> genérico) e aplicar
-<code>@DomainGovernance</code></strong>. <strong>Nunca ampute 70%–80%
-das colunas de negócio de uma entidade corporativa nem gere
-<code>FilterDTO</code>s tímidos com apenas 2 ou 3 campos.</strong>
-Execute a entrega em <strong>3 fases verticais de profundidade
-100%</strong> cobrindo os <strong>20 Pilares</strong>:</p>
+<code>META-INF/praxis/AI-RESOURCE-BLUEPRINT.md</code>):</p>
 <ul>
-<li><strong>Fase 1:</strong> 100% das colunas de negócio nos DTOs;
+<li>Organizar os campos por grupos de UX
+(<code>@UISchema(group = ...)</code>), mantendo <strong>5 a 10 colunas
+visíveis</strong> na grade principal e ocultando as secundárias apenas
+da tabela com <code>tableHidden = true</code> (sem removê-las do
+formulário ou da ficha 360°);</li>
+<li>Proteger atributos controlados por estado com
+<code>readOnly = true</code> no <code>ResponseDTO</code> (e fora do
+<code>UpdateDTO</code> genérico) e aplicar
+<code>@DomainGovernance</code>.</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Objetivo de negócio e UX</th>
+<th>Foco principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fase 1 — Fundação completa e UX rica</strong></td>
+<td>Expor 100% das colunas de negócio com legibilidade editorial,
+cartões Quick View 360°, lookups completos, filtros ricos e governança
+LGPD</td>
+<td>Dados, DTOs, <code>@UISchema</code>, governança, identidade, lookups
+e matriz de filtros</td>
+</tr>
+<tr>
+<td><strong>Fase 2 — Fluxos, lote, fatos e analytics</strong></td>
+<td>Habilitar ciclo de vida com concorrência, edição parcial, edição em
+lote segura, fatos derivados, gráficos/KPIs e exportação governada</td>
+<td><code>@UiSurface</code>, <code>@ResourceIntent</code>,
+<code>@WorkflowAction</code>, bulking, <code>@ResourceFact</code>,
+analytics e exportação</td>
+</tr>
+<tr>
+<td><strong>Fase 3 — Regras, reatividade e prova estática</strong></td>
+<td>Garantir regras determinísticas no servidor, simulações em tempo
+real no formulário e blindagem automatizada contra regressões</td>
+<td>Invariantes, <code>@ReactiveDetermination</code>,
+<code>praxis-rules-engine</code>, ordenação, cockpit e gates JUnit</td>
+</tr>
+</tbody>
+</table>
+<p>Detalhamento dos mecanismos Praxis por fase:</p>
+<ul>
+<li><strong>Fase 1:</strong>
+<ul>
+<li><em>UX e apresentação:</em> 100% das colunas de negócio nos DTOs;
 <code>@UISchema</code> com <code>label</code> curto (≤ 36 caracteres,
 sem ponto final); annotations tipadas (<code>@UiFormat</code>,
 <code>@UiRange</code>, <code>@UiPresentation</code>,
 <code>@UiDateRange</code>, <code>@UiInlineOverlay</code>);
 <code>@TableView</code> e <code>@FormLayout</code>;
-<code>@MicroVisualization</code> + <code>@Threshold</code>;
-<code>@DomainGovernance</code> + <code>_fieldAccess</code> /
-<code>ResourceGovernanceInterceptor</code>;
+<code>@MicroVisualization</code> + <code>@Threshold</code>.</li>
+<li><em>Governança:</em> <code>@DomainGovernance</code> +
+<code>_fieldAccess</code> /
+<code>ResourceGovernanceInterceptor</code>.</li>
+<li><em>Identidade &amp; Quick View 360°:</em>
 <code>@ResourceIdentity</code> completo (<code>subtitleField</code>,
 <code>metadataFields</code>); Quick View 360°
 (<code>quickViewVisible</code>/<code>quickViewOrder</code> em 4 a 8
 campos + <code>@ResourceReference</code> com
-<code>previewSurfaceId</code> no título e nas FKs);
-<code>EntityLookupDescriptor</code> rico
-(<code>LookupSelectionPolicy</code>,
+<code>previewSurfaceId</code> no título e nas FKs).</li>
+<li><em>Lookups &amp; Filtros:</em> <code>EntityLookupDescriptor</code>
+rico (<code>LookupSelectionPolicy</code>,
 <code>LookupDetailDescriptor</code>,
 <code>LookupDisplayDescriptor</code>,
 <code>LookupFilteringDescriptor</code>,
@@ -639,45 +885,69 @@ campos + <code>@ResourceReference</code> com
 <code>FilterDTO</code> exaustivo + <code>@QuickFilter</code> (mínimo 2
 por <code>@ApiResource</code> com <code>@FilterCriterion</code> tipado)
 + <code>ResourceFilterAccessScope</code>.</li>
-<li><strong>Fase 2:</strong> <code>@UiSurface</code>
+</ul></li>
+<li><strong>Fase 2:</strong>
+<ul>
+<li><em>Superfícies &amp; Intents:</em> <code>@UiSurface</code>
 (<code>READ_PROJECTION</code> para Quick View 360° e coleções filhas com
 <code>relatedChildResourceKey</code>, <code>PARTIAL_FORM</code> e
-<code>VIEW</code>); <code>@ResourceIntent</code> (<code>PATCH</code>);
-<code>@WorkflowAction</code> com
+<code>VIEW</code>); <code>@ResourceIntent</code>
+(<code>PATCH</code>).</li>
+<li><em>Ações &amp; Lote:</em> <code>@WorkflowAction</code> com
 <code>If-Match</code>/<code>Idempotency-Key</code>; operações em lote
 governadas (<code>@BulkEditable</code>,
 <code>@BulkResourceOperations</code>, <code>@BulkOperation</code> para
 <code>UNIFORM_UPDATE</code>, <code>PER_ITEM_UPDATE</code> e
 <code>DOMAIN_COMMAND</code>, com guarda <em>fail-closed</em> via
-<code>BulkAuthorizationGuard</code>); <code>@ResourceFact</code>;
-analytics (<code>StatsFieldRegistry</code> +
+<code>BulkAuthorizationGuard</code>).</li>
+<li><em>Fatos, Analytics &amp; Exportação:</em>
+<code>@ResourceFact</code>; analytics (<code>StatsFieldRegistry</code> +
 <code>@UiAnalytics</code>/<code>@AnalyticsProjection</code>) e
 <code>CollectionExport</code>
 (<code>CSV</code>/<code>JSON</code>/<code>EXCEL</code> com
 <code>CollectionExportFieldPresentation</code>).</li>
-<li><strong>Fase 3:</strong> invariantes de negócio transacionais
-(<code>409</code>/<code>422</code>); determinações reativas
-(<code>@ReactiveDetermination</code> /
+</ul></li>
+<li><strong>Fase 3:</strong>
+<ul>
+<li><em>Regras &amp; Reatividade:</em> invariantes de negócio
+transacionais (<code>409</code>/<code>422</code>); determinações
+reativas (<code>@ReactiveDetermination</code> /
 <code>ReactiveDeterminationDefinitionProvider</code> com
 <code>ReactiveDeterminationTriggerMode</code> e
 <code>ReactiveDeterminationFormMode</code>); integração com
-<code>praxis-rules-engine</code>; <code>ResourceSortRegistry</code>
-(<em>fail-closed</em> para <code>?sort=</code>);
-<code>/praxis/cockpit</code>; orçamento N+1; e Gate JUnit Nativo
-(<code>SemanticMetadataReviewer</code> incluindo
+<code>praxis-rules-engine</code>.</li>
+<li><em>Ordenação, Cockpit &amp; Gates:</em>
+<code>ResourceSortRegistry</code> (<em>fail-closed</em> para
+<code>?sort=</code>); <code>/praxis/cockpit</code>; orçamento N+1; e
+Gate JUnit Nativo (<code>SemanticMetadataReviewer</code> incluindo
 <code>reviewSortContract</code>,
 <code>PraxisExpressionStaticValidator</code>,
 <code>XUiFieldSchemaRegistry</code>, <code>FilterableIndexAdvisor</code>
 e <code>OptionSourcePublicationInventory</code>).</li>
+</ul></li>
 </ul>
-</blockquote>
+<p><strong>Aprofundamento:</strong> <a
+href="../concepts/ui-schema-vs-data-schema.html">Data, Governance &amp;
+UI Schema</a> e <a
+href="../concepts/ui-schema.html"><code>@UISchema</code>, Annotations
+Tipadas e <code>x-ui</code></a>.</p>
 <hr />
 <h2 id="repository-e-chaves-primárias-simples-vs.-composta">4.
 Repository e chaves primárias (simples vs. composta)</h2>
+<h3 id="o-que-é-e-por-que-existe">O que é e por que existe</h3>
+<p>O <strong>Repository</strong> (padrão <em>Repository</em> de <a
+href="https://martinfowler.com/eaaCatalog/repository.html">Martin
+Fowler, PoEAA</a>) isola a lógica de acesso ao banco de dados. Na
+Praxis, estender <code>BaseResourceRepository&lt;E, ID&gt;</code> sobre
+o <a href="https://docs.spring.io/spring-data/jpa/reference/">Spring
+Data JPA</a> fornece automaticamente suporte a consultas tipadas
+dinâmicas (<code>JpaSpecificationExecutor</code>), ordenação segura e
+paginação compatível com <code>AbstractBaseResourceService</code> e
+<code>AbstractReadOnlyResourceService</code>.</p>
 <h3 id="repository-mínimo">Repository mínimo</h3>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> EmployeeRepository <span class="kw">extends</span> BaseResourceRepository<span class="op">&lt;</span>Employee<span class="op">,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">interface</span> EmployeeRepository <span class="kw">extends</span> BaseResourceRepository<span class="op">&lt;</span>Employee<span class="op">,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Estender <code>BaseResourceRepository&lt;E, ID&gt;</code> é
 obrigatório para encaixar no <code>AbstractBaseResourceService</code> /
 <code>AbstractReadOnlyResourceService</code>.</p>
@@ -686,45 +956,70 @@ id="chave-primária-simples-longuuidstring-vs.-composta-embeddedid-compositereso
 primária simples
 (<code>Long</code>/<code>UUID</code>/<code>String</code>) vs. composta
 (<code>@EmbeddedId</code> / <code>CompositeResourceId</code>)</h3>
-<p>O <code>praxis-metadata-starter</code> suporta nativamente chaves
-simples e chaves compostas JPA (<code>@EmbeddedId</code> com
+<p>Em modelagem de dados corporativa existem duas estratégias principais
+para identificar uma linha no banco:</p>
+<ul>
+<li><strong>Chave substituta (<em>surrogate key</em>):</strong> um
+identificador técnico único (<code>Long</code>, <code>UUID</code>,
+<code>String</code>) que não carrega significado de negócio e nunca
+muda.</li>
+<li><strong>Chave natural composta (<code>@EmbeddedId</code>):</strong>
+muito comum em sistemas legados e bancos relacionais, onde a identidade
+nasce da combinação de duas ou mais colunas (ex.:
+<code>employeeId + assignmentNumber</code> ou
+<code>orderId + itemSequence</code>).</li>
+</ul>
+<p>O desafio prático em APIs web é que uma URL REST (<a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986</a>)
+espera <strong>um único segmento identificador</strong> em
+<code>GET /{resource}/{id}</code> e componentes de tabela/seleção
+precisam de uma chave escalar serializável.</p>
+<p>O <code>praxis-metadata-starter</code> resolve isso nativamente para
+chaves simples e chaves compostas JPA (<code>@EmbeddedId</code> com
 <code>@Embeddable</code> <code>record</code> ou classe implementando
 <code>CompositeResourceId</code>):</p>
 <ul>
 <li><strong>Quando usar <code>@EmbeddedId</code>
 (<code>CompositeResourceId</code>):</strong> quando a chave composta de
-domínio for <strong>imutável</strong> após a criação (ex.:
+domínio for <strong>imutável após a criação</strong> (ex.:
 <code>EmployeeAssignmentId(Long employeeId, Integer assignmentNumber)</code>
-ou <code>OrderItemId(Long orderId, Integer itemSequence)</code>). No
-transporte HTTP/JSON/OpenAPI, o starter converte automaticamente o
-<code>@Embeddable</code> para string canônica separada por
-<code>:</code> (<code>"1001:1"</code>) em <code>@PathVariable</code>,
-<code>includeIds</code>, <code>options/by-ids</code>,
-<code>OptionDTO&lt;ID&gt;</code>, option-sources
-<code>RESOURCE_ENTITY</code>,
+ou <code>OrderItemId(Long orderId, Integer itemSequence)</code>).
+<ul>
+<li><strong>Como funciona na borda HTTP/JSON/OpenAPI:</strong> o starter
+converte automaticamente o <code>@Embeddable</code> para uma string
+canônica separada por <code>:</code> (ex.: <code>"1001:1"</code>) em
+<code>@PathVariable</code>, <code>includeIds</code>,
+<code>options/by-ids</code>, <code>OptionDTO&lt;ID&gt;</code>,
+option-sources <code>RESOURCE_ENTITY</code>,
 <code>@Filterable(relation = "id.employeeId")</code>, ordenação
 (<code>sort=id,desc</code> expandido para os componentes), exportação
 tabular, HATEOAS e <code>/schemas/filtered</code>
 (<code>type: "string"</code>, <code>format: "composite-id"</code>,
 <code>x-ui.compositeIdComponents</code>,
 <code>x-ui.compositeIdSeparator: ":"</code>).</li>
+</ul></li>
 <li><strong>Distinção entre <code>@EmbeddedId</code> e Value Objects
-<code>@Embedded</code>:</strong> classes de chave composta
+<code>@Embedded</code>:</strong> no <em>Domain-Driven Design (DDD)</em>,
+um <strong>Value Object</strong> (ex.: <code>AddressEmbeddable</code>,
+<code>CostAllocationEmbeddable</code>) é um agrupamento de atributos sem
+identidade própria. Enquanto classes de chave composta
 (<code>CompositeResourceId</code>, <code>@EmbeddedId</code> ou
 <code>@IdClass</code>) são serializadas como
-<code>format: "composite-id"</code>. Classes <code>@Embeddable</code>
-comuns usadas como Value Objects <code>@Embedded</code> (ex.:
-<code>AddressEmbeddable</code>, <code>CostAllocationEmbeddable</code>)
-permanecem objetos JSON estruturados nos DTOs e OpenAPI, com navegação
-segura via <code>.get(part)</code> no Criteria JPA (sem
-<code>LEFT JOIN</code> indevido) — <strong>evite</strong> nomear Value
-Objects <code>@Embeddable</code> com sufixos reservados de chave
+<code>format: "composite-id"</code>, Value Objects
+<code>@Embeddable</code> comuns permanecem <strong>objetos JSON
+estruturados</strong> nos DTOs e OpenAPI, com navegação segura via
+<code>.get(part)</code> no Criteria JPA (sem <code>LEFT JOIN</code>
+indevido).
+<ul>
+<li><strong>Atenção ao nome:</strong> <strong>evite</strong> nomear
+Value Objects <code>@Embeddable</code> com sufixos reservados de chave
 (<code>Id</code>, <code>ID</code>, <code>Pk</code>, <code>PK</code>,
 <code>Key</code>, <code>Chave</code>), pois
 <code>CompositeIdSupport</code> também classifica classes
 <code>@Embeddable</code> com esses sufixos como identificadores
 compostos.</li>
-<li><strong>Contrato UX nos DTOs:</strong>
+</ul></li>
+<li><strong>Contrato UX nos DTOs para chaves compostas:</strong>
 <ul>
 <li><code>ResponseDTO</code>: exponha
 <code>EmployeeAssignmentId id</code> (identidade canônica para seleção,
@@ -748,186 +1043,261 @@ ricos (como lookup <code>RESOURCE_ENTITY</code> para
 constraint <code>UNIQUE</code>:</strong> quando as colunas que
 identificam o registro no negócio forem <strong>editáveis pelo
 usuário</strong> em <code>PUT /{id}</code> (ex.: apontamentos em que a
-data ou o código podem ser corrigidos na tela), pois JPA/Hibernate
-proíbe mutar atributos de um <code>@EmbeddedId</code> gerenciado.</li>
+data ou o código podem ser corrigidos na tela), pois a especificação <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence (JPA)</a> / Hibernate proíbe mutar atributos de um
+<code>@EmbeddedId</code> gerenciado.</li>
 </ul>
 <hr />
 <h2 id="mapper-service-e-controller-canônicos">5. Mapper, Service e
 Controller canônicos</h2>
-<h3 id="mapper-canônico-resourcemapper">Mapper canônico
+<h3 id="como-as-três-peças-trabalham-juntas-padrão-template-method">Como
+as três peças trabalham juntas (Padrão <em>Template Method</em>)</h3>
+<p>Em vez de fazer você reescrever paginação, filtros dinâmicos,
+exportação, links HATEOAS, estatísticas e cabeçalhos HTTP em todo
+recurso, <code>AbstractBaseResourceService</code> e
+<code>AbstractResourceController</code> aplicam o clássico
+<strong>Template Method Pattern</strong> (GoF): a superclasse orquestra
+todo o ciclo de vida padrão e chama métodos protegidos/abstratos
+(<code>getResourceMapper()</code>, <code>getService()</code>,
+<code>getResponseId()</code>, <code>getStatsFieldRegistry()</code>) para
+obter exatamente o que pertence ao seu domínio.</p>
+<pre class="mermaid"><code>flowchart LR
+    HTTP[&quot;Requisicao HTTP&quot;] --&gt; CTRL[&quot;Controller (@ApiResource)&quot;]
+    CTRL --&gt; SVC[&quot;Service (Regras, Specs, Stats, ETag)&quot;]
+    SVC --&gt; MAP[&quot;ResourceMapper (Fronteira Entity ↔ DTO)&quot;]
+    SVC --&gt; REPO[&quot;BaseResourceRepository (Spring Data JPA)&quot;]
+    REPO --&gt; DB[&quot;Banco de Dados&quot;]</code></pre>
+<h3 id="mapper-canônico-resourcemapper">1. Mapper canônico
 (<code>ResourceMapper</code>)</h3>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Component</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeMapper <span class="kw">implements</span> ResourceMapper<span class="op">&lt;</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>        Employee<span class="op">,</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        CreateEmployeeDTO<span class="op">,</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        UpdateEmployeeDTO<span class="op">,</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> EmployeeResponseDTO <span class="fu">toResponse</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Mapeie todos os campos públicos do ResponseDTO</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Employee <span class="fu">newEntity</span><span class="op">(</span>CreateEmployeeDTO dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">applyUpdate</span><span class="op">(</span>Employee entity<span class="op">,</span> UpdateEmployeeDTO dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Atenção: entity é o 1º parâmetro! Nunca sobrescreva entity.setId(...) nem chaves da rota.</span></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">extractId</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entity<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>Por que não usar
+<code>BeanUtils.copyProperties</code>?</strong> Utilitários genéricos
+baseados em reflexão copiam campos às cegas, podendo sobrescrever o
+<code>id</code> da entidade, violar campos imutáveis e esconder erros de
+tipagem até o runtime. O <code>ResourceMapper</code> explícito torna a
+fronteira entre persistência e contrato HTTP verificável em tempo de
+compilação.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Component</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeMapper <span class="kw">implements</span> ResourceMapper<span class="op">&lt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>        Employee<span class="op">,</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        CreateEmployeeDTO<span class="op">,</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        UpdateEmployeeDTO<span class="op">,</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> EmployeeResponseDTO <span class="fu">toResponse</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Mapeie todos os campos públicos do ResponseDTO</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Employee <span class="fu">newEntity</span><span class="op">(</span>CreateEmployeeDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="dt">void</span> <span class="fu">applyUpdate</span><span class="op">(</span>Employee entity<span class="op">,</span> UpdateEmployeeDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>        <span class="co">// Atenção: entity é o 1º parâmetro! Nunca sobrescreva entity.setId(...) nem chaves da rota.</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="kw">...</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="bu">Long</span> <span class="fu">extractId</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entity<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Métodos obrigatórios de
 <code>ResourceMapper&lt;E, R, C, U, ID&gt;</code>:
 <code>toResponse(E)</code>, <code>newEntity(C)</code>,
 <code>applyUpdate(E entity, U dto)</code> (note que
-<strong><code>entity</code> é o primeiro parâmetro</strong>) e
-<code>extractId(E)</code>.</p>
-<h3
-id="service-canônico-mutável-com-analytics-e-getdatasetversion">Service
-canônico mutável (com Analytics e <code>getDatasetVersion()</code>)</h3>
-<div class="sourceCode" id="cb5"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeService <span class="kw">extends</span> AbstractBaseResourceService<span class="op">&lt;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        Employee<span class="op">,</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        EmployeeFilterDTO<span class="op">,</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        CreateEmployeeDTO<span class="op">,</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> StatsFieldRegistry STATS_FIELDS <span class="op">=</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;active&quot;</span><span class="op">,</span> <span class="st">&quot;active&quot;</span><span class="op">)</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">temporalTimeSeriesField</span><span class="op">(</span><span class="st">&quot;hireDate&quot;</span><span class="op">,</span> <span class="st">&quot;hireDate&quot;</span><span class="op">)</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericHistogramMeasureField</span><span class="op">(</span><span class="st">&quot;salary&quot;</span><span class="op">,</span> <span class="st">&quot;salary&quot;</span><span class="op">)</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> EmployeeMapper mapper<span class="op">;</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EmployeeService</span><span class="op">(</span>EmployeeRepository repository<span class="op">,</span> EmployeeMapper mapper<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>repository<span class="op">,</span> Employee<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">mapper</span> <span class="op">=</span> mapper<span class="op">;</span></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>Employee<span class="op">,</span> EmployeeResponseDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Optional<span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> <span class="fu">getDatasetVersion</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Optional<span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;Employee:&quot;</span> <span class="op">+</span> <span class="fu">getRepository</span><span class="op">().</span><span class="fu">count</span><span class="op">());</span></span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> STATS_FIELDS<span class="op">;</span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportConfig <span class="fu">getStatsSupportConfig</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportConfig<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">groupBy</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">timeSeries</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">distribution</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">comparison</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
-<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
-<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h3 id="service-canônico-read-only">Service canônico
+<strong><code>entity</code> é o primeiro parâmetro</strong>, evitando o
+erro comum de inverter argumentos) e <code>extractId(E)</code>.</p>
+<h3 id="service-canônico-mutável-com-analytics-e-getdatasetversion">2.
+Service canônico mutável (com Analytics e
+<code>getDatasetVersion()</code>)</h3>
+<p>No <code>Service</code> ficam as configurações de versão de conjunto
+de dados, métricas analíticas, escopos multi-tenant e hooks
+transacionais de validação:</p>
+<ul>
+<li><strong><code>getDatasetVersion()</code>:</strong> fornece um
+carimbo lógico indicando se a coleção mudou — publicado automaticamente
+pelo controller base no header HTTP
+<strong><code>X-Data-Version</code></strong>
+(<code>AbstractResourceQueryController</code>) — permitindo que caches
+de lookups/option-sources e clientes invalidem ou revalidem listas sem
+baixar todos os dados à toa. <em>Nota prática:</em>
+<code>"Employee:" + getRepository().count()</code> é uma heurística
+didática mínima; se sua tabela sofre <code>UPDATE</code> sem alterar a
+contagem de linhas, prefira combinar com <code>MAX(updatedAt)</code> ou
+uma sequência/versão dedicada.</li>
+<li><strong><code>getStatsFieldRegistry()</code> e
+<code>getStatsSupportConfig()</code>:</strong> apenas declarando esses
+dois métodos, você habilita automaticamente endpoints de análise
+(<code>/stats/group-by</code>, <code>/stats/timeseries</code>,
+<code>/stats/distribution</code>, <code>/stats/comparison</code>) que
+alimentam gráficos e KPIs no <code>@praxisui/charts</code> sem escrever
+queries SQL manuais:
+<ul>
+<li><code>categoricalGroupByBucket</code> — agrupamentos por categoria
+(gráficos de barras, pizza, distribuição por status/departamento);</li>
+<li><code>temporalTimeSeriesField</code> — evolução temporal ao longo de
+dias/meses/anos;</li>
+<li><code>numericHistogramMeasureField</code> — distribuição estatística
+e faixas de valores numéricos (ex.: faixas salariais).</li>
+</ul></li>
+</ul>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeService <span class="kw">extends</span> AbstractBaseResourceService<span class="op">&lt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>        Employee<span class="op">,</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        EmployeeFilterDTO<span class="op">,</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        CreateEmployeeDTO<span class="op">,</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">static</span> <span class="dt">final</span> StatsFieldRegistry STATS_FIELDS <span class="op">=</span> StatsFieldRegistry<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">categoricalGroupByBucket</span><span class="op">(</span><span class="st">&quot;active&quot;</span><span class="op">,</span> <span class="st">&quot;active&quot;</span><span class="op">)</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">temporalTimeSeriesField</span><span class="op">(</span><span class="st">&quot;hireDate&quot;</span><span class="op">,</span> <span class="st">&quot;hireDate&quot;</span><span class="op">)</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">numericHistogramMeasureField</span><span class="op">(</span><span class="st">&quot;salary&quot;</span><span class="op">,</span> <span class="st">&quot;salary&quot;</span><span class="op">)</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>            <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> EmployeeMapper mapper<span class="op">;</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EmployeeService</span><span class="op">(</span>EmployeeRepository repository<span class="op">,</span> EmployeeMapper mapper<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>repository<span class="op">,</span> Employee<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">mapper</span> <span class="op">=</span> mapper<span class="op">;</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>Employee<span class="op">,</span> EmployeeResponseDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> Optional<span class="op">&lt;</span><span class="bu">String</span><span class="op">&gt;</span> <span class="fu">getDatasetVersion</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> Optional<span class="op">.</span><span class="fu">of</span><span class="op">(</span><span class="st">&quot;Employee:&quot;</span> <span class="op">+</span> <span class="fu">getRepository</span><span class="op">().</span><span class="fu">count</span><span class="op">());</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsFieldRegistry <span class="fu">getStatsFieldRegistry</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> STATS_FIELDS<span class="op">;</span></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> StatsSupportConfig <span class="fu">getStatsSupportConfig</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> StatsSupportConfig<span class="op">.</span><span class="fu">builder</span><span class="op">()</span></span>
+<span id="cb8-41"><a href="#cb8-41" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">groupBy</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb8-42"><a href="#cb8-42" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">timeSeries</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb8-43"><a href="#cb8-43" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">distribution</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb8-44"><a href="#cb8-44" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">comparison</span><span class="op">(</span>StatsSupportMode<span class="op">.</span><span class="fu">AUTO</span><span class="op">)</span></span>
+<span id="cb8-45"><a href="#cb8-45" aria-hidden="true" tabindex="-1"></a>                <span class="op">.</span><span class="fu">build</span><span class="op">();</span></span>
+<span id="cb8-46"><a href="#cb8-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb8-47"><a href="#cb8-47" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="service-canônico-read-only">3. Service canônico
 <em>read-only</em></h3>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> PayrollViewService <span class="kw">extends</span> AbstractReadOnlyResourceService<span class="op">&lt;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>        PayrollView<span class="op">,</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>        PayrollViewResponseDTO<span class="op">,</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>        PayrollViewFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PayrollViewMapper mapper<span class="op">;</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">PayrollViewService</span><span class="op">(</span>PayrollViewRepository repository<span class="op">,</span> PayrollViewMapper mapper<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>repository<span class="op">,</span> PayrollView<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">mapper</span> <span class="op">=</span> mapper<span class="op">;</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>PayrollView<span class="op">,</span> PayrollViewResponseDTO<span class="op">,</span> <span class="op">?,</span> <span class="op">?,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Quando o recurso aponta para uma view consolidada de banco ou
+projeção analítica sem escrita, estenda
+<code>AbstractReadOnlyResourceService</code>:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> PayrollViewService <span class="kw">extends</span> AbstractReadOnlyResourceService<span class="op">&lt;</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        PayrollView<span class="op">,</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        PayrollViewResponseDTO<span class="op">,</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        PayrollViewFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PayrollViewMapper mapper<span class="op">;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">PayrollViewService</span><span class="op">(</span>PayrollViewRepository repository<span class="op">,</span> PayrollViewMapper mapper<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="kw">super</span><span class="op">(</span>repository<span class="op">,</span> PayrollView<span class="op">.</span><span class="fu">class</span><span class="op">);</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">mapper</span> <span class="op">=</span> mapper<span class="op">;</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> ResourceMapper<span class="op">&lt;</span>PayrollView<span class="op">,</span> PayrollViewResponseDTO<span class="op">,</span> <span class="op">?,</span> <span class="op">?,</span> <span class="bu">Long</span><span class="op">&gt;</span> <span class="fu">getResourceMapper</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> mapper<span class="op">;</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <h3
-id="controller-canônico-mutável-com-resourceidentity-e-quickfilter">Controller
-canônico mutável (com <code>@ResourceIdentity</code> e
+id="controller-canônico-mutável-com-resourceidentity-e-quickfilter">4.
+Controller canônico mutável (com <code>@ResourceIdentity</code> e
 <code>@QuickFilter</code>)</h3>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">EMPLOYEES</span><span class="op">,</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.employees&quot;</span><span class="op">,</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Colaboradores&quot;</span><span class="op">,</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Gestão cadastral, remuneração base e situação operacional de colaboradores.&quot;</span><span class="op">,</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    visualTone <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span><span class="op">,</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    identity <span class="op">=</span> <span class="at">@ResourceIdentity</span><span class="op">(</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        titleField <span class="op">=</span> <span class="st">&quot;name&quot;</span><span class="op">,</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>        subtitleField <span class="op">=</span> <span class="st">&quot;email&quot;</span><span class="op">,</span></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;departmentName&quot;</span><span class="op">,</span> <span class="st">&quot;hireDate&quot;</span><span class="op">},</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        displayLabelField <span class="op">=</span> <span class="st">&quot;name&quot;</span></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">),</span></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    quickFilters <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>            label <span class="op">=</span> <span class="st">&quot;Ativos&quot;</span><span class="op">,</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>            icon <span class="op">=</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>            tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span></span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Colaboradores com vínculo ativo.&quot;</span><span class="op">,</span></span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>            criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> bool <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">),</span></span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span></span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;inactive&quot;</span><span class="op">,</span></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>            label <span class="op">=</span> <span class="st">&quot;Inativos&quot;</span><span class="op">,</span></span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>            icon <span class="op">=</span> <span class="st">&quot;remove_circle_outline&quot;</span><span class="op">,</span></span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>            tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">NEUTRAL</span><span class="op">,</span></span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Colaboradores desligados ou com vínculo encerrado.&quot;</span><span class="op">,</span></span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>            criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> bool <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;human-resources&quot;</span><span class="op">)</span></span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span></span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span></span>
-<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>        EmployeeFilterDTO<span class="op">,</span></span>
-<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>        CreateEmployeeDTO<span class="op">,</span></span>
-<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>        UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> EmployeeService service<span class="op">;</span></span>
-<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EmployeeController</span><span class="op">(</span>EmployeeService service<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
-<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> EmployeeService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
-<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>EmployeeResponseDTO dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
-<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>O <code>Controller</code> expõe o recurso na borda HTTP e declara
+metadados de alto nível que o frontend e os agentes consomem
+imediatamente:</p>
+<ul>
+<li><strong><code>@ResourceIdentity</code>:</strong> define qual campo é
+a chave (<code>keyField</code>), o título principal
+(<code>titleField</code>), o subtítulo (<code>subtitleField</code>) e 2
+a 3 metadados de destaque (<code>metadataFields</code>), alimentando
+cartões de busca, autocompletes e a abertura do <strong>Quick View
+360°</strong>.</li>
+<li><strong><code>@QuickFilter</code>:</strong> declara filtros rápidos
+pré-configurados (ex.: “Ativos”, “Inativos”) que aparecem como
+<em>chips</em> clicáveis logo acima da tabela sem exigir código Angular
+extra.</li>
+</ul>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">EMPLOYEES</span><span class="op">,</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.employees&quot;</span><span class="op">,</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Colaboradores&quot;</span><span class="op">,</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Gestão cadastral, remuneração base e situação operacional de colaboradores.&quot;</span><span class="op">,</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;groups&quot;</span><span class="op">,</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    visualTone <span class="op">=</span> <span class="st">&quot;human-resources&quot;</span><span class="op">,</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    identity <span class="op">=</span> <span class="at">@ResourceIdentity</span><span class="op">(</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        keyField <span class="op">=</span> <span class="st">&quot;id&quot;</span><span class="op">,</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        titleField <span class="op">=</span> <span class="st">&quot;name&quot;</span><span class="op">,</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>        subtitleField <span class="op">=</span> <span class="st">&quot;email&quot;</span><span class="op">,</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        metadataFields <span class="op">=</span> <span class="op">{</span><span class="st">&quot;departmentName&quot;</span><span class="op">,</span> <span class="st">&quot;hireDate&quot;</span><span class="op">},</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        displayLabelField <span class="op">=</span> <span class="st">&quot;name&quot;</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">),</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    quickFilters <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>            label <span class="op">=</span> <span class="st">&quot;Ativos&quot;</span><span class="op">,</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>            icon <span class="op">=</span> <span class="st">&quot;check_circle&quot;</span><span class="op">,</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>            tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">SUCCESS</span><span class="op">,</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Colaboradores com vínculo ativo.&quot;</span><span class="op">,</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>            criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> bool <span class="op">=</span> <span class="kw">true</span><span class="op">)</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">),</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>        <span class="at">@QuickFilter</span><span class="op">(</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>            id <span class="op">=</span> <span class="st">&quot;inactive&quot;</span><span class="op">,</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>            label <span class="op">=</span> <span class="st">&quot;Inativos&quot;</span><span class="op">,</span></span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>            icon <span class="op">=</span> <span class="st">&quot;remove_circle_outline&quot;</span><span class="op">,</span></span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>            tone <span class="op">=</span> QuickFilterTone<span class="op">.</span><span class="fu">NEUTRAL</span><span class="op">,</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>            description <span class="op">=</span> <span class="st">&quot;Colaboradores desligados ou com vínculo encerrado.&quot;</span><span class="op">,</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>            criteria <span class="op">=</span> <span class="at">@FilterCriterion</span><span class="op">(</span>field <span class="op">=</span> <span class="st">&quot;active&quot;</span><span class="op">,</span> bool <span class="op">=</span> <span class="kw">false</span><span class="op">)</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>        <span class="op">)</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;human-resources&quot;</span><span class="op">)</span></span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeController <span class="kw">extends</span> AbstractResourceController<span class="op">&lt;</span></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>        EmployeeResponseDTO<span class="op">,</span></span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>        EmployeeFilterDTO<span class="op">,</span></span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>        CreateEmployeeDTO<span class="op">,</span></span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>        UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> EmployeeService service<span class="op">;</span></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">EmployeeController</span><span class="op">(</span>EmployeeService service<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> EmployeeService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
+<span id="cb10-51"><a href="#cb10-51" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-52"><a href="#cb10-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-53"><a href="#cb10-53" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb10-54"><a href="#cb10-54" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>EmployeeResponseDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-55"><a href="#cb10-55" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb10-56"><a href="#cb10-56" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb10-57"><a href="#cb10-57" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p><strong>Regras obrigatórias no controller:</strong></p>
 <ul>
 <li>Declare <code>@ApiResource(value = ..., resourceKey = ...)</code> —
@@ -935,83 +1305,205 @@ class="sourceCode java"><code class="sourceCode java"><span id="cb7-1"><a href="
 <code>@ApiResource</code> (ela já é meta-anotada com
 <code>@RestController</code> e <code>@RequestMapping</code>).</li>
 <li>Declare <code>@ResourceIdentity</code> no <code>ResponseDTO</code>
-(fonte única verificada por <code>SemanticMetadataReviewer</code>, com 2
-a 3 campos em <code>metadataFields</code> quando disponíveis); quando
-também presente em <code>@ApiResource(identity = ...)</code>, mantenha
-os atributos idênticos.</li>
+(fonte única verificada por <code>SemanticMetadataReviewer</code> —
+auditor estático JUnit do starter que valida os metadados antes do
+deploy —, com 2 a 3 campos em <code>metadataFields</code> quando
+disponíveis); quando também presente em
+<code>@ApiResource(identity = ...)</code>, mantenha os atributos
+idênticos.</li>
 <li>Use <code>@ApiGroup(...)</code> para agrupamento OpenAPI
 explícito.</li>
 <li>Sobrescreva <code>getService()</code> e
 <code>getResponseId(ResponseDTO)</code>.</li>
-<li><strong>Escolha a base exata para o ciclo de vida do
-recurso:</strong>
-<ul>
-<li><code>AbstractResourceController</code> — CRUD completo (consultas +
-<code>POST</code>, <code>PUT /{id}</code>, <code>DELETE /{id}</code> e
-<code>DELETE /batch</code>);</li>
-<li><code>AbstractDuplicateDraftResourceController</code> — estende
-<code>AbstractResourceController</code> adicionando duplicação assistida
-não persistente (<code>POST /{id}/duplicate-draft</code>, compatível com
-<code>@DraftCleared</code>);</li>
-<li><code>AbstractBulkGovernedResourceController</code> e
-<code>AbstractBulkGovernedDuplicateDraftResourceController</code> —
-estendem as bases acima com o ciclo de vida completo de operações em
-lote governadas (<code>@BulkResourceOperations</code>);</li>
-<li><code>AbstractUnitDeleteResourceController</code> — estende
-<code>AbstractCreateUpdateResourceController</code> adicionando apenas
-<code>DELETE /{id}</code> (consultas + <code>POST</code> +
-<code>PUT /{id}</code> + <code>DELETE /{id}</code>, sem exclusão em lote
-<code>DELETE /batch</code>);</li>
-<li><code>AbstractCreateUpdateResourceController</code> — consultas +
-<code>POST</code> e <code>PUT /{id}</code>, sem publicar endpoints ou
-links de <code>DELETE</code>;</li>
-<li><code>AbstractCreateResourceController</code> — consultas +
-<code>POST</code> de criação (sem <code>PUT</code> nem
-<code>DELETE</code>);</li>
-<li><code>AbstractReadOnlyResourceController</code> — estritamente
-consulta, filtros, options, stats, exportação e discovery;</li>
-<li><code>AbstractCollectionCommandResourceController</code> — recursos
-comandáveis exclusivamente de coleção (<code>@WorkflowAction</code> sem
-CRUD nem consultas por ID).</li>
-</ul></li>
 </ul>
-<h3 id="controller-canônico-read-only">Controller canônico
+<h3
+id="qual-controller-base-escolher-para-o-ciclo-de-vida-do-recurso">Qual
+controller base escolher para o ciclo de vida do recurso?</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Classe base do Controller</th>
+<th>Operações HTTP publicadas</th>
+<th>Quando escolher</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AbstractResourceController</code></td>
+<td>Consultas + <code>POST</code>, <code>PUT /{id}</code>,
+<code>DELETE /{id}</code>, <code>DELETE /batch</code></td>
+<td>CRUD completo padrão com exclusão unitária e em lote.</td>
+</tr>
+<tr>
+<td><code>AbstractDuplicateDraftResourceController</code></td>
+<td>Tudo de <code>AbstractResourceController</code> +
+<code>POST /{id}/duplicate-draft</code></td>
+<td>Quando o usuário precisa clonar um registro existente como rascunho
+no formulário (compatível com <code>@DraftCleared</code> para zerar
+campos únicos antes de confirmar o <code>POST</code>).</td>
+</tr>
+<tr>
+<td><code>AbstractBulkGovernedResourceController</code> e
+<code>AbstractBulkGovernedDuplicateDraftResourceController</code></td>
+<td>Estendem as bases acima com o protocolo completo de operações em
+lote governadas (<code>@BulkResourceOperations</code>)</td>
+<td>Recursos corporativos com alteração em lote em 2 fases
+(<code>evaluation → proposal → confirm → execution</code>: primeiro
+avalia e congela os itens afetados em uma proposta; só depois o usuário
+confirma a gravação em lote).</td>
+</tr>
+<tr>
+<td><code>AbstractUnitDeleteResourceController</code></td>
+<td>Consultas + <code>POST</code> + <code>PUT /{id}</code> +
+<code>DELETE /{id}</code> (sem <code>DELETE /batch</code>)</td>
+<td>Quando a exclusão deve ser permitida apenas item a item, bloqueando
+exclusões em massa.</td>
+</tr>
+<tr>
+<td><code>AbstractCreateUpdateResourceController</code></td>
+<td>Consultas + <code>POST</code> e <code>PUT /{id}</code> (sem
+endpoints nem links de <code>DELETE</code>)</td>
+<td>Cadastros auditáveis que podem ser editados, mas nunca excluídos
+(apenas inativados ou cancelados via <code>@WorkflowAction</code>).</td>
+</tr>
+<tr>
+<td><code>AbstractCreateResourceController</code></td>
+<td>Consultas + <code>POST</code> de criação (sem <code>PUT</code> nem
+<code>DELETE</code>)</td>
+<td>Registros imutáveis após criação (ex.: lançamentos ou
+protocolos).</td>
+</tr>
+<tr>
+<td><code>AbstractReadOnlyResourceController</code></td>
+<td>Estritamente consulta, filtros, options, stats, exportação e
+discovery</td>
+<td>Views consolidadas, relatórios e projeções analíticas sem
+escrita.</td>
+</tr>
+<tr>
+<td><code>AbstractCollectionCommandResourceController</code></td>
+<td>Apenas <code>@WorkflowAction</code> de coleção (sem CRUD nem
+consultas por ID)</td>
+<td>Endpoints executores de processos/comandos em nível de coleção.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="controller-canônico-read-only">5. Controller canônico
 <em>read-only</em></h3>
-<div class="sourceCode" id="cb8"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">PAYROLL_VIEW</span><span class="op">,</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.payroll-view&quot;</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;human-resources&quot;</span><span class="op">)</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> PayrollViewController <span class="kw">extends</span> AbstractReadOnlyResourceController<span class="op">&lt;</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        PayrollViewResponseDTO<span class="op">,</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>        PayrollViewFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PayrollViewService service<span class="op">;</span></span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">PayrollViewController</span><span class="op">(</span>PayrollViewService service<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> PayrollViewService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
-<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
-<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>PayrollViewResponseDTO dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
-<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiResource</span><span class="op">(</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    value <span class="op">=</span> ApiPaths<span class="op">.</span><span class="fu">HumanResources</span><span class="op">.</span><span class="fu">PAYROLL_VIEW</span><span class="op">,</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    resourceKey <span class="op">=</span> <span class="st">&quot;human-resources.payroll-view&quot;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="at">@ApiGroup</span><span class="op">(</span><span class="st">&quot;human-resources&quot;</span><span class="op">)</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> PayrollViewController <span class="kw">extends</span> AbstractReadOnlyResourceController<span class="op">&lt;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        PayrollViewResponseDTO<span class="op">,</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        PayrollViewFilterDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">private</span> <span class="dt">final</span> PayrollViewService service<span class="op">;</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">public</span> <span class="fu">PayrollViewController</span><span class="op">(</span>PayrollViewService service<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        <span class="kw">this</span><span class="op">.</span><span class="fu">service</span> <span class="op">=</span> service<span class="op">;</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> PayrollViewService <span class="fu">getService</span><span class="op">()</span> <span class="op">{</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> service<span class="op">;</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> <span class="bu">Long</span> <span class="fu">getResponseId</span><span class="op">(</span>PayrollViewResponseDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> dto<span class="op">.</span><span class="fu">getId</span><span class="op">();</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>Aprofundamento:</strong> <a
+href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360° e
+Curadoria Executiva</a>, <a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção
+de Duplicate-Draft</a> e <a
+href="../concepts/governed-bulk-operations.html">Operações em Lote
+Governadas</a>.</p>
 <hr />
 <h2 id="evoluindo-com-resourceintent-uisurface-e-workflowaction">6.
 Evoluindo com <code>@ResourceIntent</code>, <code>@UiSurface</code> e
 <code>@WorkflowAction</code></h2>
-<p>Adicione camadas semânticas somente quando houver necessidade real de
-negócio ou UX (para a matriz completa de decisão, consulte o <a
-href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
-04</a>).</p>
+<h3
+id="o-que-é-e-qual-problema-resolve-ui-orientada-a-tarefas-vs.-crud-genérico">O
+que é e qual problema resolve (UI orientada a tarefas vs. CRUD
+genérico)</h3>
+<p>Em sistemas corporativos reais, nem toda mudança de dados deveria ser
+um <code>PUT</code> gigante sobrescrevendo o cadastro inteiro. Pense em
+duas situações comuns: 1. O usuário quer atualizar apenas
+<strong>endereço e telefone</strong> sem ter permissão ou risco de mexer
+em remuneração ou cargo. 2. O usuário quer <strong>aprovar</strong>,
+<strong>cancelar</strong> ou <strong>reabrir</strong> uma solicitação —
+o que não é “editar um campo <code>status</code>”, mas disparar uma
+transição de estado com regras de elegibilidade, auditoria e proteção
+contra clique duplo.</p>
+<p>Na literatura de arquitetura (<a
+href="https://martinfowler.com/bliki/CQRS.html">Task-Based UI /
+CQRS</a>) e nos padrões HTTP (<a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 —
+<code>PATCH</code></a> e <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code></a>), separar <strong>edição
+cadastral</strong>, <strong>atualização parcial intencional</strong>,
+<strong>superfície visual descobrível</strong> e <strong>comando de
+negócio</strong> evita erros de segurança e torna a intenção explícita
+para humanos e para agentes de IA.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mecanismo</th>
+<th>Verbo / Rota típica</th>
+<th>Papel semântico</th>
+<th>Quando usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CRUD (<code>UpdateDTO</code>)</strong></td>
+<td><code>PUT /{id}</code></td>
+<td>Atualização cadastral geral</td>
+<td>Edição padrão dos dados mutáveis da ficha do recurso.</td>
+</tr>
+<tr>
+<td><strong><code>@ResourceIntent</code></strong></td>
+<td><code>PATCH /{id}/{intent}</code></td>
+<td>Manutenção parcial com intenção própria (<a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789</a>)</td>
+<td>Alterar um subbloco específico (ex.: perfil, dados bancários) com
+DTO menor e validação focada.</td>
+</tr>
+<tr>
+<td><strong><code>@UiSurface</code></strong></td>
+<td><code>GET</code> ou junto com <code>PATCH</code></td>
+<td>Declaração de experiência visual descobrível em
+<code>/schemas/surfaces</code></td>
+<td>Para que <code>@praxisui/*</code> ou agentes descubram formulários
+parciais, visões 360°, gráficos ou coleções filhas.</td>
+</tr>
+<tr>
+<td><strong><code>@WorkflowAction</code></strong></td>
+<td><code>POST /{id}/actions/{action}</code></td>
+<td>Comando explícito de negócio / transição de estado</td>
+<td>Ações como <code>approve</code>, <code>cancel</code>,
+<code>submit</code>, <code>reopen</code>, com estado permitido, controle
+de versão (<code>If-Match</code>) e idempotência.</td>
+</tr>
+</tbody>
+</table>
 <h3
 id="resourceintent-e-uisurface-escrita-parcial-e-descoberta-semântica"><code>@ResourceIntent</code>
 e <code>@UiSurface</code> (escrita parcial e descoberta semântica)</h3>
@@ -1021,63 +1513,87 @@ manutenção do mesmo recurso, mas com DTO parcial e intenção própria
 combine-o com <code>@UiSurface</code> (mantendo o mesmo
 <code>intent</code> / <code>id</code>) quando a UX ou assistentes
 precisarem descobrir essa experiência:</p>
-<div class="sourceCode" id="cb9"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/profile&quot;</span><span class="op">)</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceIntent</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;profile&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Editar perfil&quot;</span><span class="op">)</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="at">@UiSurface</span><span class="op">(</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;profile&quot;</span><span class="op">,</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Editar perfil&quot;</span><span class="op">,</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    intent <span class="op">=</span> <span class="st">&quot;profile&quot;</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">updateProfile</span><span class="op">(</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> UpdateEmployeeProfileDTO dto<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">...</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@PatchMapping</span><span class="op">(</span><span class="st">&quot;/{id}/profile&quot;</span><span class="op">)</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceIntent</span><span class="op">(</span>id <span class="op">=</span> <span class="st">&quot;profile&quot;</span><span class="op">,</span> title <span class="op">=</span> <span class="st">&quot;Editar perfil&quot;</span><span class="op">)</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">@UiSurface</span><span class="op">(</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;profile&quot;</span><span class="op">,</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    kind <span class="op">=</span> SurfaceKind<span class="op">.</span><span class="fu">PARTIAL_FORM</span><span class="op">,</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> SurfaceScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Editar perfil&quot;</span><span class="op">,</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    intent <span class="op">=</span> <span class="st">&quot;profile&quot;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>RestApiResponse<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;&gt;</span> <span class="fu">updateProfile</span><span class="op">(</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">@PathVariable</span> <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> UpdateEmployeeProfileDTO dto<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">...</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Use <code>@UiSurface</code> isoladamente em endpoints
 <code>GET</code> para expor experiências de leitura (<code>VIEW</code>,
 <code>READ_PROJECTION</code> para Quick View 360° ou coleções filhas com
-<code>relatedChildResourceKey</code>, <code>CHART</code> e
+<code>relatedChildResourceKey</code> — ex.: listar dependentes ou
+históricos vinculados a um colaborador —, <code>CHART</code> e
 <code>HIERARCHY_TREE</code>).</p>
 <h3
 id="workflowaction-comando-explícito-de-negócio"><code>@WorkflowAction</code>
 (comando explícito de negócio)</h3>
 <p>Use exclusivamente para transições de estado ou comandos explícitos
 de negócio (<code>approve</code>, <code>cancel</code>,
-<code>submit</code>, <code>reopen</code>), com suporte a
-<code>allowedStates</code>, <code>idempotencyKey</code> e
-<code>resourceVersion</code>. Sempre que <code>resourceVersion</code>
-for diferente de <code>ActionRequirement.NONE</code>, declare também
+<code>submit</code>, <code>reopen</code>), com suporte a: -
+<strong><code>allowedStates</code>:</strong> restringe em quais estados
+a ação aparece habilitada nas <code>/capabilities</code> (e bloqueia
+execução indevida no backend). -
+<strong><code>idempotencyKey</code>:</strong> garante
+<strong>idempotência</strong> — ou seja, se a rede oscilar ou o usuário
+clicar duas vezes enviando a mesma <code>Idempotency-Key</code> (<a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft <code>Idempotency-Key</code></a>), o comando não aprova ou cobra
+duas vezes; ele retorna o resultado já consolidado. -
+<strong><code>resourceVersion</code>:</strong> exige que o cliente
+comprove via <code>If-Match</code> que está operando sobre a versão mais
+recente do registro (ver <a
+href="#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice">Item
+8</a>). Sempre que <code>resourceVersion</code> for diferente de
+<code>ActionRequirement.NONE</code>, declare também
 <code>resourceVersionTransport = ActionResourceVersionTransport.IF_MATCH</code>
-(caso contrário, <code>ActionPreconditionPolicy</code> rejeita a
-configuração na inicialização):</p>
-<div class="sourceCode" id="cb10"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/approve&quot;</span><span class="op">)</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="at">@WorkflowAction</span><span class="op">(</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;approve&quot;</span><span class="op">,</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Aprovar&quot;</span><span class="op">,</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+(caso contrário, o validador de inicialização
+<code>ActionPreconditionPolicy</code> rejeita a configuração na subida
+da aplicação):</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/{id}/actions/approve&quot;</span><span class="op">)</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="at">@WorkflowAction</span><span class="op">(</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;approve&quot;</span><span class="op">,</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    title <span class="op">=</span> <span class="st">&quot;Aprovar&quot;</span><span class="op">,</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> ActionScope<span class="op">.</span><span class="fu">ITEM</span><span class="op">,</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    resourceVersion <span class="op">=</span> ActionRequirement<span class="op">.</span><span class="fu">REQUIRED</span><span class="op">,</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    resourceVersionTransport <span class="op">=</span> ActionResourceVersionTransport<span class="op">.</span><span class="fu">IF_MATCH</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+<p><strong>Aprofundamento:</strong> <a
+href="GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.html">Guia
+04 — Quando usar Resource, Surface, Action e Capability</a> e <a
+href="../concepts/semantic-resource-model.html">Modelo Semântico de
+Recursos</a>.</p>
 <hr />
 <h2 id="endpoints-expostos-pelo-recurso">7. Endpoints expostos pelo
 recurso</h2>
+<h3 id="o-que-você-herda-sem-escrever-nenhuma-rota-manual">O que você
+herda sem escrever nenhuma rota manual</h3>
 <p>Para um recurso mutável estendendo
 <code>AbstractResourceController</code> (com
 <code>StatsFieldRegistry</code> e <code>OptionSourceRegistry</code>
-configurados quando aplicável), o baseline herda automaticamente:</p>
+configurados quando aplicável), o baseline herda automaticamente todo
+este conjunto de operações:</p>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr>
 <th>Grupo</th>
 <th>Operações HTTP</th>
+<th>Para que servem na aplicação e nos padrões web</th>
 </tr>
 </thead>
 <tbody>
@@ -1088,12 +1604,18 @@ configurados quando aplicável), o baseline herda automaticamente:</p>
 <code>POST /{resource}/filter</code>,
 <code>POST /{resource}/filter/cursor</code>,
 <code>POST /{resource}/locate</code></td>
+<td>Listagem, detalhe por ID, hidratação em lote, busca estruturada
+(<code>POST /filter</code>), navegação contínua por cursor
+(<code>keyset</code>) e localização de página
+(<code>/locate</code>).</td>
 </tr>
 <tr>
 <td><strong>Escrita</strong> <em>(somente mutáveis)</em></td>
 <td><code>POST /{resource}</code>, <code>PUT /{resource}/{id}</code>,
 <code>DELETE /{resource}/{id}</code>,
 <code>DELETE /{resource}/batch</code></td>
+<td>Criação, substituição controlada, exclusão unitária e exclusão em
+lote.</td>
 </tr>
 <tr>
 <td><strong>Options e Option-Sources</strong></td>
@@ -1102,10 +1624,15 @@ configurados quando aplicável), o baseline herda automaticamente:</p>
 <code>POST /{resource}/option-sources/{sourceKey}/options/filter</code>,
 <code>GET /{resource}/option-sources/{sourceKey}/options/by-ids</code>,
 <code>POST /{resource}/option-sources/{sourceKey}/options/by-ids</code></td>
+<td>Alimentação paginada de combos/autocompletes e resolução rápida de
+rótulos para IDs já selecionados sem baixar tabelas inteiras.</td>
 </tr>
 <tr>
 <td><strong>Exportação</strong></td>
 <td><code>POST /{resource}/export</code></td>
+<td>Geração governada de <code>CSV</code>, <code>JSON</code> ou
+<code>EXCEL</code> respeitando filtros, campos permitidos e mascaramento
+LGPD.</td>
 </tr>
 <tr>
 <td><strong>Analytics e receitas</strong> <em>(quando
@@ -1121,6 +1648,8 @@ configurados, <code>/stats/inference</code>,
 <code>/stats/anomalies</code>, <code>/stats/simulation</code>,
 <code>/stats/simulation/jobs</code>, <code>/stats/counterfactual</code>,
 <code>/stats/counterfactual/jobs</code>)</em></td>
+<td>Agregações dinâmicas para gráficos, KPIs, comparação entre períodos
+e receitas analíticas verificadas.</td>
 </tr>
 <tr>
 <td><strong>Discovery e Capabilities</strong></td>
@@ -1132,6 +1661,9 @@ configurados, <code>/stats/inference</code>,
 <code>GET /{resource}/{id}/surfaces/{surfaceId}/summary</code>,
 <code>GET /{resource}/schemas</code> <em>(redireciona
 <code>302 Found</code> para <code>/schemas/filtered</code>)</em></td>
+<td>Descoberta dinâmica em runtime (<strong>HATEOAS /
+hipermídia</strong>): informa ao frontend e aos agentes o que existe e o
+que pode ser executado agora.</td>
 </tr>
 </tbody>
 </table>
@@ -1140,11 +1672,204 @@ configurados, <code>/stats/inference</code>,
 expõem <code>POST /{resource}</code>, <code>PUT /{resource}/{id}</code>,
 <code>DELETE /{resource}/{id}</code> nem
 <code>DELETE /{resource}/batch</code>.</p>
+<h3 id="por-que-essas-rotas-funcionam-assim-decisões-de-arquitetura">Por
+que essas rotas funcionam assim? (Decisões de arquitetura)</h3>
+<ul>
+<li><strong>Por que <code>POST /filter</code> em vez de
+<code>GET /filter?...</code>?</strong> Filtros corporativos complexos
+(intervalos, múltiplos <code>IN</code>, buscas em relacionamentos e
+JSONB) ultrapassam facilmente o limite de tamanho de URLs de
+navegadores/proxies e ainda exporiam termos pessoais (LGPD, como CPF ou
+nome) em logs de acesso HTTP. Enviar o filtro estruturado no corpo JSON
+via <code>POST</code> resolve ambos os problemas (mesma motivação do <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/">IETF
+HTTP <code>QUERY</code> Method Draft</a>).</li>
+<li><strong>Por que <code>/filter/cursor</code> além de
+<code>/filter</code>?</strong> Paginação tradicional por número de
+página (<code>OFFSET / LIMIT</code>) fica lenta em páginas profundas
+(<code>O(N)</code>) e pode pular ou duplicar linhas se registros forem
+inseridos durante a rolagem. A paginação por cursor (<em>keyset
+pagination</em>, explicada em <a
+href="https://use-the-index-luke.com/no-offset">Use The Index, Luke — No
+Offset</a>) mantém tempo constante usando um ponteiro
+determinístico.</li>
+<li><strong>Para que serve <code>POST /locate</code>?</strong> Quando o
+usuário cria um registro ou abre um <em>deep-link</em>,
+<code>/locate</code> calcula em qual página e posição aquele ID aparece
+dentro do filtro e ordenação atuais.</li>
+<li><strong>Como <code>/capabilities</code> e
+<code>GET /{resource}/schemas</code> (<code>302 Found</code>) aplicam
+HATEOAS?</strong> Em vez de o frontend repetir
+<code>if (user.isAdmin &amp;&amp; status === 'OPEN')</code> no
+TypeScript, o servidor publica a disponibilidade real por estado e
+permissão (Nível 3 do <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model</a> sobre <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110</a>). E
+<code>GET /{resource}/schemas</code> redireciona
+(<code>302 Found</code>) para <code>/schemas/filtered</code> com os
+parâmetros exatos daquela operação, mantendo a descoberta
+unificada.</li>
+</ul>
 <hr />
 <h2
 id="concorrência-otimista-version-e-versionedcreateupdateresourceservice">8.
 Concorrência otimista (<code>@Version</code> e
 <code>VersionedCreateUpdateResourceService</code>)</h2>
+<h3 id="o-problema-real-a-atualização-perdida-lost-update">O problema
+real: a “Atualização Perdida” (<em>Lost Update</em>)</h3>
+<p>Imagine que dois usuários — <strong>Ana</strong> e
+<strong>Bruno</strong> — (ou um usuário humano e um agente de IA) abrem
+ao mesmo tempo a ficha do colaborador <code>João Silva</code> (que está
+na <strong><code>versão 1</code></strong>):</p>
+<ol type="1">
+<li><strong>Ana</strong> nota que o telefone está errado, corrige o
+campo e clica em <strong>Salvar</strong>. O banco grava o novo telefone
+e avança o registro para a <strong><code>versão 2</code></strong>.</li>
+<li><strong>Bruno</strong>, que ainda está com a tela carregada da
+<strong><code>versão 1</code></strong> (com o telefone antigo), altera o
+salário de João e clica em <strong>Salvar</strong>.</li>
+<li>Sem controle de concorrência, o <code>PUT</code> de Bruno
+sobrescreve <strong>toda a linha</strong> com os dados da tela dele — e
+<strong>apaga silenciosamente</strong> a correção de telefone que Ana
+acabou de fazer.</li>
+</ol>
+<p>Esse defeito clássico de sistemas web concorrentes é conhecido na
+literatura como <strong>Lost Update Problem</strong> (atualização
+perdida).</p>
+<h3
+id="o-que-significa-concorrência-otimista-e-por-que-existe-lock-dentro-da-transação">O
+que significa “concorrência otimista” (e por que existe <em>lock</em>
+dentro da transação)?</h3>
+<p>Existem duas estratégias na engenharia de banco de dados para evitar
+que duas edições colidam:</p>
+<ul>
+<li><strong>Concorrência Pessimista (trava na leitura):</strong> trava a
+linha no banco no momento em que Ana abre a tela para edição, impedindo
+Bruno de salvar até ela fechar. Em aplicações web sobre HTTP
+(<em>stateless</em>), isso é inviável: se Ana for almoçar com a aba
+aberta ou fechar o navegador, o registro ficaria travado para a empresa
+inteira.</li>
+<li><strong>Concorrência Otimista (validação na gravação):</strong>
+assume-se de forma “otimista” que colisões são raras, então
+<strong>ninguém trava o banco enquanto o usuário lê ou digita</strong>.
+Em vez disso, cada registro carrega um número de versão
+(<code>@Version</code>), e o servidor só aceita gravar uma alteração se
+o cliente comprovar que a versão que ele leu ainda é a versão atual no
+banco.</li>
+</ul>
+<blockquote>
+<p><strong>Desfazendo uma dúvida comum — por que o starter usa
+<code>LockModeType.PESSIMISTIC_WRITE</code> dentro do
+<code>update</code>?</strong> Não há contradição: são <strong>duas
+escalas de tempo diferentes</strong>. - <strong>Entre a tela do usuário
+e o servidor</strong> (segundos ou minutos de digitação): o controle é
+<strong>otimista</strong> via <code>ETag</code> / <code>If-Match</code>.
+- <strong>Dentro dos milissegundos da transação SQL de escrita
+(<code>PUT</code>)</strong>: o starter adquire um lock curto de banco
+(<code>SELECT ... FOR UPDATE</code> via
+<code>LockModeType.PESSIMISTIC_WRITE</code>) para evitar que duas
+requisições concorrentes passem ao mesmo tempo pela verificação de
+<code>If-Match</code>, regras de estado (<code>@ResourceState</code>),
+<code>validateUpdate</code> e preservação de <code>customFields</code>
+antes do <code>UPDATE</code> final.</p>
+</blockquote>
+<h3 id="padrão-aberto-de-mercado-não-é-invenção-da-praxis">Padrão aberto
+de mercado (não é invenção da Praxis)</h3>
+<p>A Praxis implementa exatamente a pilha padrão da Web e do ecossistema
+Java corporativo:</p>
+<ul>
+<li><strong><a href="https://datatracker.ietf.org/doc/html/rfc9110">RFC
+9110 — HTTP Semantics</a>:</strong> define os cabeçalhos
+<strong><code>ETag</code></strong> (§8.8.3),
+<strong><code>If-Match</code></strong> (§13.1.1) e o código
+<strong><code>412 Precondition Failed</code></strong> (§15.5.13).</li>
+<li><strong><a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 — HTTP Caching</a>:</strong> define a diretiva
+<strong><code>Cache-Control: no-transform</code></strong> (§5.2.2.6),
+que impede proxies e CDNs de transformar o corpo da resposta e rebaixar
+um <code>ETag</code> forte para fraco (<code>W/</code>).</li>
+<li><strong><a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— Additional HTTP Status Codes</a>:</strong> define o código
+<strong><code>428 Precondition Required</code></strong> (§3), criado
+explicitamente pela IETF para obrigar clientes a enviar
+<code>If-Match</code> e impedir <em>Lost Updates</em>.</li>
+<li><strong><a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence (<code>@Version</code>)</a>:</strong> mecanismo padrão do
+JPA para incrementar automaticamente a coluna de versão no banco a cada
+alteração.</li>
+<li><strong><a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock (Martin Fowler, PoEAA)</a>:</strong> o padrão arquitetural
+subjacente ao uso de versões em transações de negócio
+desconectadas.</li>
+</ul>
+<h3
+id="como-funciona-no-fluxo-ponta-a-ponta-host-rede-http-e-praxisui">Como
+funciona no fluxo ponta-a-ponta (Host, Rede HTTP e
+<code>@praxisui/*</code>)</h3>
+<pre class="mermaid"><code>sequenceDiagram
+    autonumber
+    participant UI as &quot;Cliente / @praxisui / Agente&quot;
+    participant CTRL as &quot;Controller (Host Spring)&quot;
+    participant SVC as &quot;Service + ETag HMAC&quot;
+    participant DB as &quot;Banco (JPA @Version)&quot;
+
+    UI-&gt;&gt;CTRL: GET /employees/42
+    CTRL-&gt;&gt;SVC: findById(42)
+    SVC-&gt;&gt;DB: SELECT ... (version = 1)
+    SVC--&gt;&gt;CTRL: DTO + version = 1
+    CTRL--&gt;&gt;UI: 200 OK | ETag: &quot;assinatura-v1&quot; | Cache-Control: no-transform
+
+    Note over UI,DB: Enquanto o usuário edita na tela, o banco NÃO fica travado
+
+    UI-&gt;&gt;CTRL: PUT /employees/42 (com ou sem If-Match)
+    CTRL-&gt;&gt;SVC: update(42, dto, precondition)
+
+    alt Header If-Match ausente
+        SVC--&gt;&gt;UI: 428 Precondition Required (rejeita antes de travar o banco)
+    else Header If-Match presente
+        SVC-&gt;&gt;DB: Lock curto (PESSIMISTIC_WRITE) + lê version atual
+        alt Alguém já gravou version = 2
+            SVC--&gt;&gt;UI: 412 Precondition Failed (conflito detectado)
+        else Ainda está na version = 1
+            SVC-&gt;&gt;DB: Validações + UPDATE (JPA sobe para version = 2)
+            CTRL--&gt;&gt;UI: 200 OK | novo ETag: &quot;assinatura-v2&quot;
+        end
+    end</code></pre>
+<p><strong>Dois detalhes de protocolo e segurança que explicam o
+restante da configuração:</strong></p>
+<ol type="1">
+<li><strong>Por que configurar
+<code>praxis.resource-version.etag.secret</code>?</strong> O
+<code>ResourceVersionEtagService</code> não devolve apenas
+<code>"1"</code> no <code>ETag</code>; ele assina criptograficamente
+(<code>HmacSHA256</code>) a combinação
+<strong><code>scope + resourceKey + id + version</code></strong> (onde
+<code>scope</code> representa o escopo global ou isolado por tenant via
+<code>ResourceVersionScopeProvider</code>) usando esse segredo. Assim,
+nenhum cliente ou atacante consegue forjar manualmente uma versão futura
+nem reaproveitar o <code>ETag</code> de outro registro, recurso ou
+tenant.</li>
+<li><strong>Por que o starter envia
+<code>Cache-Control: no-transform</code> (o mistério do
+<code>W/</code>)?</strong> Na RFC 9110 (§8.8.3), existem <strong>ETags
+fortes</strong> (<code>"abc"</code>) e <strong>ETags fracos</strong>
+(<code>W/"abc"</code>). Proxies reversos ou CDNs (como Nginx/Cloudflare)
+que aplicam compressão gzip/brotli no caminho costumam rebaixar ETags
+fortes adicionando o prefixo <code>W/</code> porque os bytes comprimidos
+mudaram. Só que a regra da RFC 9110 exige <strong>comparação
+forte</strong> no header <code>If-Match</code> — se o <code>ETag</code>
+virar <code>W/</code>, o <code>PUT</code> subsequente falha! O header
+<code>Cache-Control: no-transform</code> (<a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 §5.2.2.6</a>) instrui proxies intermediários a preservar o
+<code>ETag</code> forte intacto.</li>
+</ol>
+<h3 id="como-ativar-no-seu-recurso">Como ativar no seu recurso</h3>
 <p>Quando a entidade possuir controle de versão otimista
 (<code>@Version private Long version = 0L;</code>) e
 <code>praxis.resource-version.etag.secret</code> estiver configurado no
@@ -1152,25 +1877,25 @@ Concorrência otimista (<code>@Version</code> e
 <code>GET /{id}</code> e precondição obrigatória <code>If-Match</code>
 no <code>PUT /{id}</code> implementando
 <code>VersionedCreateUpdateResourceService</code> no service:</p>
-<div class="sourceCode" id="cb11"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeService</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">extends</span> AbstractBaseResourceService<span class="op">&lt;</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>                Employee<span class="op">,</span> EmployeeResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>                EmployeeFilterDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">&gt;</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">implements</span> VersionedCreateUpdateResourceService<span class="op">&lt;</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>                EmployeeResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>                EmployeeFilterDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Construtor, getResourceMapper() ...</span></span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> OptionalLong <span class="fu">getEntityResourceVersion</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entity <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> entity<span class="op">.</span><span class="fu">getVersion</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span></span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>                <span class="op">?</span> OptionalLong<span class="op">.</span><span class="fu">of</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">getVersion</span><span class="op">())</span></span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>                <span class="op">:</span> OptionalLong<span class="op">.</span><span class="fu">empty</span><span class="op">();</span></span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Service</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="kw">class</span> EmployeeService</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>        <span class="kw">extends</span> AbstractBaseResourceService<span class="op">&lt;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>                Employee<span class="op">,</span> EmployeeResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>                EmployeeFilterDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">&gt;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">implements</span> VersionedCreateUpdateResourceService<span class="op">&lt;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>                EmployeeResponseDTO<span class="op">,</span> <span class="bu">Long</span><span class="op">,</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>                EmployeeFilterDTO<span class="op">,</span> CreateEmployeeDTO<span class="op">,</span> UpdateEmployeeDTO<span class="op">&gt;</span> <span class="op">{</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Construtor, getResourceMapper() ...</span></span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">@Override</span></span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>    <span class="kw">protected</span> OptionalLong <span class="fu">getEntityResourceVersion</span><span class="op">(</span>Employee entity<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> entity <span class="op">!=</span> <span class="kw">null</span> <span class="op">&amp;&amp;</span> entity<span class="op">.</span><span class="fu">getVersion</span><span class="op">()</span> <span class="op">!=</span> <span class="kw">null</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a>                <span class="op">?</span> OptionalLong<span class="op">.</span><span class="fu">of</span><span class="op">(</span>entity<span class="op">.</span><span class="fu">getVersion</span><span class="op">())</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>                <span class="op">:</span> OptionalLong<span class="op">.</span><span class="fu">empty</span><span class="op">();</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <h3
 id="por-que-você-não-deve-reescrever-updateid-dto-precondition-manualmente">Por
 que você não deve reescrever <code>update(id, dto, precondition)</code>
@@ -1181,8 +1906,9 @@ implementa</strong>
 com todo o protocolo corporativo garantido:</p>
 <ul>
 <li>verifica a precondição obrigatória
-(<code>428 Precondition Required</code> /
-<code>412 Precondition Failed</code>);</li>
+(<code>428 Precondition Required</code> quando <code>If-Match</code>
+falta / <code>412 Precondition Failed</code> quando a versão já mudou no
+banco);</li>
 <li>lê e trava a entidade na mesma transação
 (<code>LockModeType.PESSIMISTIC_WRITE</code> ativo por padrão via
 <code>usePessimisticLockOnVersionedWrite()</code>);</li>
@@ -1203,18 +1929,20 @@ id="mutações-customizadas-versionadas-workflowaction-resourceintent">Mutaçõe
 customizadas versionadas (<code>@WorkflowAction</code> /
 <code>@ResourceIntent</code>)</h3>
 <p>Quando precisar de uma mutação de domínio própria protegida por
-<code>If-Match</code>, delegue para o helper nativo
+<code>If-Match</code> (por exemplo, aprovar um colaborador somente se
+ninguém o tiver editado desde a última leitura), delegue para o helper
+nativo
 <strong><code>executeVersionedMutation(id, precondition, entity -&gt; { ... })</code></strong>
 herdado de <code>AbstractBaseResourceService</code>:</p>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Transactional</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResourceRepresentationResult<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;</span> <span class="fu">approve</span><span class="op">(</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span> id<span class="op">,</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        ResourceVersionUpdatePrecondition<span class="op">&lt;</span><span class="bu">Long</span><span class="op">&gt;</span> precondition<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">executeVersionedMutation</span><span class="op">(</span>id<span class="op">,</span> precondition<span class="op">,</span> entity <span class="op">-&gt;</span> <span class="op">{</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        entity<span class="op">.</span><span class="fu">setStatus</span><span class="op">(</span>EmployeeStatus<span class="op">.</span><span class="fu">APPROVED</span><span class="op">);</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">});</span></span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="at">@Transactional</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResourceRepresentationResult<span class="op">&lt;</span>EmployeeResponseDTO<span class="op">&gt;</span> <span class="fu">approve</span><span class="op">(</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">Long</span> id<span class="op">,</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>        ResourceVersionUpdatePrecondition<span class="op">&lt;</span><span class="bu">Long</span><span class="op">&gt;</span> precondition<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="fu">executeVersionedMutation</span><span class="op">(</span>id<span class="op">,</span> precondition<span class="op">,</span> entity <span class="op">-&gt;</span> <span class="op">{</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>        entity<span class="op">.</span><span class="fu">setStatus</span><span class="op">(</span>EmployeeStatus<span class="op">.</span><span class="fu">APPROVED</span><span class="op">);</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">});</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>No controller, utilize os helpers nativos
 (<code>executeVersionedItemCommand</code> /
 <code>executeVersionedItemPatch</code>) ou passe
@@ -1240,13 +1968,35 @@ em <code>AbstractBaseQueryResourceService</code> — use
 <code>@Transactional</code> para que uma revisão ausente dispare
 <em>rollback</em>.</p>
 </blockquote>
+<p><strong>Aprofundamento:</strong> <a
+href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
+Recurso</a> e <a href="ERROS-E-RESPOSTAS.html">Erros e
+Respostas</a>.</p>
 <hr />
 <h2 id="extensibilidade-multi-tenant-fatos-e-determinações-reativas">9.
 Extensibilidade multi-tenant, fatos e determinações reativas</h2>
+<p>Esta seção cobre três recursos avançados para aplicações corporativas
+que precisam adaptar dados por cliente, expor indicadores confiáveis
+para IA/regras e simular cálculos em tempo real antes de salvar.</p>
 <h3
 id="campos-customizados-multi-tenant-customfields-customfielddefinitionprovider">1.
 Campos customizados multi-tenant (<code>@CustomFields</code> +
 <code>CustomFieldDefinitionProvider</code>)</h3>
+<p><strong>O que é e qual problema resolve:</strong> em plataformas
+<strong>multi-tenant</strong> (uma única aplicação atendendo diversos
+clientes ou órgãos isolados — os <em>tenants</em>), cada cliente costuma
+exigir campos adicionais específicos (ex.: “código sindical interno”,
+“matrícula legada”) sem que a equipe de engenharia precise alterar o
+esquema SQL (<code>ALTER TABLE</code>) para todo mundo.</p>
+<p><strong>Como funciona na prática:</strong> em vez de criar tabelas
+<em>EAV (Entity-Attribute-Value)</em> (tabelas genéricas chave-valor que
+exigem múltiplos <code>JOIN</code>s lentos), o PostgreSQL armazena esses
+campos extras em uma coluna <strong><a
+href="https://www.postgresql.org/docs/current/datatype-json.html">JSONB</a></strong>
+(JSON binário indexável e consultável via SQL), e o
+<code>praxis-metadata-starter</code> injeta dinamicamente as definições
+do tenant ativo no <code>/schemas/filtered</code>, nas validações, nos
+filtros e no <code>/schemas/domain</code>:</p>
 <ul>
 <li><strong>Na entidade JPA (PostgreSQL):</strong> mapeie a coluna JSONB
 com <code>@JdbcTypeCode(SqlTypes.JSON)</code>,
@@ -1261,43 +2011,66 @@ com <code>@JdbcTypeCode(SqlTypes.JSON)</code>,
 <code>@CustomFields(resourceKey = "human-resources.employees") private Map&lt;String, Object&gt; customFields = new LinkedHashMap&lt;&gt;();</code>,
 mantendo <code>customFields</code> como objeto aninhado no JSON (sem
 <code>@JsonAnyGetter</code>/<code>@JsonAnySetter</code>).</li>
-<li><strong>No host:</strong> registre um bean <code>@Component</code>
-implementando <code>CustomFieldDefinitionProvider</code> para que
+<li><strong>No host (e atenção à segurança de tenant):</strong> registre
+um bean <code>@Component</code> implementando
+<code>CustomFieldDefinitionProvider</code> para que
 <code>/schemas/filtered</code>, validação server-side, filtros JSONB em
 <code>/filter</code>, exportação e <code>/schemas/domain</code> projetem
 automaticamente os campos ativos do tenant. Em hosts multi-tenant em
-produção, substitua também o bean
-<code>ResourceTenantContextResolver</code> para derivar o tenant do
-principal autenticado — o fallback padrão
+produção, <strong>substitua também o bean
+<code>ResourceTenantContextResolver</code></strong> para derivar o
+tenant do principal autenticado (JWT/sessão): o fallback padrão
 (<code>RequestHeaderResourceTenantContextResolver</code>) lê os headers
-crus <code>X-Tenant</code>/<code>X-Tenant-ID</code> e delega a
-autorização de tenant ao host.</li>
+crus <code>X-Tenant</code>/<code>X-Tenant-ID</code>, que podem ser
+forjados pelo cliente se não houver validação ou derivação segura no
+host.</li>
 </ul>
+<p><strong>Aprofundamento:</strong> <a
+href="../concepts/configuration-driven-development.html">Configuration-driven
+Development &amp; Clean Core</a> e <a
+href="../spec/custom-fields-and-resource-facts.html">Spec: Custom Fields
+e Resource Facts</a>.</p>
 <h3
 id="catálogo-de-fatos-de-domínio-resourcefact-resourcefactcatalogprovider">2.
 Catálogo de fatos de domínio (<code>@ResourceFact</code> +
 <code>ResourceFactCatalogProvider</code>)</h3>
+<p><strong>O que é e qual problema resolve:</strong> há uma diferença
+crucial entre um <strong>dado bruto armazenado</strong> (ex.:
+<code>hireDate = 2020-03-01</code>) e um <strong>fato de domínio
+derivado</strong> (ex.:
+<code>tenureDays = tempo de serviço em dias</code>). Se cada tela ou
+prompt de IA calcular “tempo de serviço” do seu jeito (dias úteis
+vs. corridos, fuso horário diferente, assumindo <code>0</code> quando a
+data falta), surgem decisões contraditórias.</p>
+<p>Ao declarar <code>@ResourceFact</code>, o backend publica no catálogo
+semântico <code>/schemas/domain</code> o significado oficial do fato,
+sua unidade (<code>days</code>), quem tem autoridade para calculá-lo
+(<code>server_computed</code>), quando ele é avaliado
+(<code>post_read</code>) e sua política
+<strong><code>fail_closed</code></strong> (ou seja: se o dado base
+estiver ausente ou inválido, <strong>não inventar nem assumir um valor
+padrão silencioso</strong> — falhar ou bloquear de forma segura):</p>
 <ul>
 <li>Declare <code>@ResourceFact</code> no controller
 <code>@ApiResource</code> (ou no seu <code>ResponseDTO</code>) para
 publicar indicadores derivados determinísticos em
 <code>/schemas/domain</code>:</li>
 </ul>
-<div class="sourceCode" id="cb13"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceFact</span><span class="op">(</span></span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> <span class="st">&quot;tenureDays&quot;</span><span class="op">,</span></span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="st">&quot;Tempo de serviço&quot;</span><span class="op">,</span></span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Quantidade de dias corridos desde a data de admissão do colaborador.&quot;</span><span class="op">,</span></span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    dataType <span class="op">=</span> <span class="st">&quot;integer&quot;</span><span class="op">,</span></span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    unit <span class="op">=</span> <span class="st">&quot;days&quot;</span><span class="op">,</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    sourceKind <span class="op">=</span> <span class="st">&quot;computed&quot;</span><span class="op">,</span></span>
-<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;schedule&quot;</span><span class="op">,</span></span>
-<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    tone <span class="op">=</span> <span class="st">&quot;info&quot;</span><span class="op">,</span></span>
-<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    authority <span class="op">=</span> <span class="st">&quot;server_computed&quot;</span><span class="op">,</span></span>
-<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    evaluationPhase <span class="op">=</span> <span class="st">&quot;post_read&quot;</span><span class="op">,</span></span>
-<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    missingValuePolicy <span class="op">=</span> <span class="st">&quot;fail_closed&quot;</span><span class="op">,</span></span>
-<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> <span class="st">&quot;item&quot;</span></span>
-<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="at">@ResourceFact</span><span class="op">(</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    key <span class="op">=</span> <span class="st">&quot;tenureDays&quot;</span><span class="op">,</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="st">&quot;Tempo de serviço&quot;</span><span class="op">,</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    description <span class="op">=</span> <span class="st">&quot;Quantidade de dias corridos desde a data de admissão do colaborador.&quot;</span><span class="op">,</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    dataType <span class="op">=</span> <span class="st">&quot;integer&quot;</span><span class="op">,</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    unit <span class="op">=</span> <span class="st">&quot;days&quot;</span><span class="op">,</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    sourceKind <span class="op">=</span> <span class="st">&quot;computed&quot;</span><span class="op">,</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    icon <span class="op">=</span> <span class="st">&quot;schedule&quot;</span><span class="op">,</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    tone <span class="op">=</span> <span class="st">&quot;info&quot;</span><span class="op">,</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    authority <span class="op">=</span> <span class="st">&quot;server_computed&quot;</span><span class="op">,</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    evaluationPhase <span class="op">=</span> <span class="st">&quot;post_read&quot;</span><span class="op">,</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    missingValuePolicy <span class="op">=</span> <span class="st">&quot;fail_closed&quot;</span><span class="op">,</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    scope <span class="op">=</span> <span class="st">&quot;item&quot;</span></span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span></code></pre></div>
 <ul>
 <li>Quando <code>@ResourceFact</code> está em um controller
 <code>@ApiResource</code> ou no seu <code>&lt;R&gt;</code>
@@ -1307,13 +2080,39 @@ classes de serviço sem <code>@ApiResource</code>, informe
 <code>resourceKey = "..."</code> explicitamente (ou implemente um bean
 <code>ResourceFactCatalogProvider</code>).</li>
 </ul>
+<p><strong>Aprofundamento:</strong> <a
+href="../concepts/ai-native-domain-ontology-and-grounding.html">Ontologia
+de Domínio e Arquitetura AI-Native</a>.</p>
 <h3
 id="determinações-reativas-em-tempo-de-formulário-reactivedetermination">3.
 Determinações reativas em tempo de formulário
 (<code>@ReactiveDetermination</code>)</h3>
-<p>Quando o preenchimento de campos em <code>CreateDTO</code> /
-<code>UpdateDTO</code> permitir projetar dados relacionados, calcular
-prévias ou simular elegibilidade antes do submit:</p>
+<p><strong>O que é e qual problema resolve:</strong> imagine o usuário
+preenchendo o formulário de admissão. Assim que ele escolhe o
+<strong>Cargo</strong> (<code>positionId</code>), a tela precisa exibir
+automaticamente o <strong>piso salarial</strong>
+(<code>baseSalaryFloor</code>) e preencher a <strong>carga horária
+padrão</strong> (<code>weeklyHours</code>) <strong>antes mesmo de clicar
+em Salvar</strong> — sem persistir nada no banco e <strong>sem duplicar
+regras salariais no JavaScript do frontend</strong>.</p>
+<p><strong>Padrões abertos por trás do mecanismo:</strong> - <strong><a
+href="https://datatracker.ietf.org/doc/html/rfc6901">RFC 6901 — JSON
+Pointer</a>:</strong> a sintaxe iniciada por barra
+(<code>"/positionId"</code>, <code>"/weeklyHours"</code>) é o padrão da
+IETF para apontar campos específicos dentro de documentos JSON de
+requisição, resposta e formulário. - <strong>Isolamento SQL
+<code>REPEATABLE_READ</code></strong> (padrão ANSI SQL / ACID): garante
+que toda a simulação leia um snapshot consistente do banco de dados, em
+modo somente leitura (<code>readOnly = true</code>), sem gravar
+alterações. - <strong><code>operationId</code> estável (<a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI 3.0</a>):</strong> o
+frontend vincula a determinação reativa às operações de criação e edição
+pelo <code>operationId</code> publicado no OpenAPI. Sem sobrescrever
+<code>create</code> e <code>update</code> com
+<code>@Operation(operationId = ...)</code>, o SpringDoc gera nomes
+instáveis como <code>create_1</code> e <code>create_2</code> entre
+múltiplos controllers.</p>
+<p><strong>Passo a passo de implementação:</strong></p>
 <ol type="1">
 <li>Declare os campos de saída (inclusive prévias calculadas com
 <code>@UISchema(readOnly = true)</code>) em <code>CreateDTO</code> e
@@ -1322,10 +2121,9 @@ prévias ou simular elegibilidade antes do submit:</p>
 (<code>@PostMapping</code>) com
 <code>@Operation(operationId = "createEmployee", ...)</code> e
 <code>update</code> (<code>@PutMapping("/{id}")</code>) com
-<code>@Operation(operationId = "updateEmployee", ...)</code> — sem esse
-override explícito, o SpringDoc gera identificadores instáveis
-(<code>create_1</code>, <code>create_2</code>) entre múltiplos
-controllers. Exponha um endpoint não persistente
+<code>@Operation(operationId = "updateEmployee", ...)</code> para
+estabilizar os <code>operationId</code>s no OpenAPI. Exponha um endpoint
+não persistente
 <code>@PostMapping("/determinations/compensation-preview")</code> (sem
 variáveis de caminho <code>{id}</code>) com
 <code>@Operation(operationId = "determineEmployeeCompensationPreview", ...)</code>
@@ -1345,24 +2143,24 @@ e <code>@PutMapping("/{id}")</code>, basta
 Quando houver nomes divergentes ou modo de disparo específico, declare
 os bindings explicitamente:</li>
 </ol>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode java"><code class="sourceCode java"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/determinations/compensation-preview&quot;</span><span class="op">)</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Operation</span><span class="op">(</span>operationId <span class="op">=</span> <span class="st">&quot;determineEmployeeCompensationPreview&quot;</span><span class="op">,</span> summary <span class="op">=</span> <span class="st">&quot;Simular remuneração base&quot;</span><span class="op">)</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="at">@ReactiveDetermination</span><span class="op">(</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;human-resources.employees.compensation-preview&quot;</span><span class="op">,</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    createOperationId <span class="op">=</span> <span class="st">&quot;createEmployee&quot;</span><span class="op">,</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    updateOperationId <span class="op">=</span> <span class="st">&quot;updateEmployee&quot;</span><span class="op">,</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    triggerMode <span class="op">=</span> ReactiveDeterminationTriggerMode<span class="op">.</span><span class="fu">ON_CHANGE</span><span class="op">,</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    inputs <span class="op">=</span> <span class="op">{</span> <span class="at">@DeterminationInput</span><span class="op">(</span><span class="st">&quot;/positionId&quot;</span><span class="op">)</span> <span class="op">},</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    outputs <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DeterminationOutput</span><span class="op">(</span><span class="st">&quot;/baseSalaryFloor&quot;</span><span class="op">),</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DeterminationOutput</span><span class="op">(</span>response <span class="op">=</span> <span class="st">&quot;/defaultWeeklyHours&quot;</span><span class="op">,</span> field <span class="op">=</span> <span class="st">&quot;/weeklyHours&quot;</span><span class="op">)</span></span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>CompensationPreviewResponseDTO<span class="op">&gt;</span> <span class="fu">previewCompensation</span><span class="op">(</span></span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> CompensationPreviewRequestDTO request<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">...</span></span>
-<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="at">@PostMapping</span><span class="op">(</span><span class="st">&quot;/determinations/compensation-preview&quot;</span><span class="op">)</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="at">@Operation</span><span class="op">(</span>operationId <span class="op">=</span> <span class="st">&quot;determineEmployeeCompensationPreview&quot;</span><span class="op">,</span> summary <span class="op">=</span> <span class="st">&quot;Simular remuneração base&quot;</span><span class="op">)</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="at">@ReactiveDetermination</span><span class="op">(</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    id <span class="op">=</span> <span class="st">&quot;human-resources.employees.compensation-preview&quot;</span><span class="op">,</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    createOperationId <span class="op">=</span> <span class="st">&quot;createEmployee&quot;</span><span class="op">,</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    updateOperationId <span class="op">=</span> <span class="st">&quot;updateEmployee&quot;</span><span class="op">,</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    triggerMode <span class="op">=</span> ReactiveDeterminationTriggerMode<span class="op">.</span><span class="fu">ON_CHANGE</span><span class="op">,</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    inputs <span class="op">=</span> <span class="op">{</span> <span class="at">@DeterminationInput</span><span class="op">(</span><span class="st">&quot;/positionId&quot;</span><span class="op">)</span> <span class="op">},</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    outputs <span class="op">=</span> <span class="op">{</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DeterminationOutput</span><span class="op">(</span><span class="st">&quot;/baseSalaryFloor&quot;</span><span class="op">),</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>        <span class="at">@DeterminationOutput</span><span class="op">(</span>response <span class="op">=</span> <span class="st">&quot;/defaultWeeklyHours&quot;</span><span class="op">,</span> field <span class="op">=</span> <span class="st">&quot;/weeklyHours&quot;</span><span class="op">)</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="op">)</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> ResponseEntity<span class="op">&lt;</span>CompensationPreviewResponseDTO<span class="op">&gt;</span> <span class="fu">previewCompensation</span><span class="op">(</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>        <span class="at">@Valid</span> <span class="at">@RequestBody</span> CompensationPreviewRequestDTO request<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">...</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Use <code>@DeterminationOutput("campo")</code> (ou
 <code>"/campo"</code>) sempre que o caminho do response coincidir com o
 campo do formulário. <code>@ReactiveDetermination</code> já suporta
@@ -1376,9 +2174,11 @@ quando precisar montar definições dinamicamente no bootstrap ou
 compartilhar um único endpoint avaliador entre <code>CREATE</code> (sem
 <code>/id</code>) e <code>EDIT</code> (com <code>/id</code>), já que
 <code>@ReactiveDetermination</code> não é <code>@Repeatable</code>; a
-proveniência declarada no contrato é estrutural (<code>PLATFORM</code>
-ou <code>HOST</code>), enquanto a resolução de snapshots governados em
-runtime acontece dentro do endpoint avaliador.</p>
+proveniência declarada no contrato identifica apenas <strong>quem
+definiu a estrutura</strong> (<code>PLATFORM</code> ou
+<code>HOST</code>), enquanto a resolução da versão exata das regras de
+negócio vigentes (<em>snapshots</em> governados em runtime) acontece
+dentro do endpoint avaliador.</p>
 <p>Para exemplos completos e compiláveis de consulta de CEP, fórmulas
 encadeadas, campos informativos com
 <code>@JsonProperty(access = JsonProperty.Access.READ_ONLY)</code> e
@@ -1386,24 +2186,97 @@ comportamento automático no Angular, consulte o <a
 href="GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.html">Guia 08 —
 Determinações Reativas, Fórmulas e Preenchimento Automático no
 Formulário</a>.</p>
+<p><strong>Aprofundamento:</strong> <a
+href="../spec/reactive-determinations.html">Spec: Determinações
+Reativas</a> e <a
+href="../concepts/rules-engines-and-specifications.html">Motores de
+Regras, Especificações e Determinações</a>.</p>
 <hr />
 <h2 id="antipadrões-prompt-recomendado-e-checklist">10. Antipadrões,
 prompt recomendado e checklist</h2>
-<h3 id="o-que-não-deve-ser-gerado">O que não deve ser gerado</h3>
-<ul>
-<li>Schema inline em catálogos (<code>/schemas/catalog</code>,
-<code>/schemas/surfaces</code>, <code>/schemas/actions</code>).</li>
-<li>Roteador genérico de ações ou payload genérico por string.</li>
-<li>Duplicação preventiva de rotas <code>v1</code>/<code>v2</code>.</li>
-<li>DTO único para leitura e escrita.</li>
-<li>DTO público derivado mecanicamente da entidade JPA sem curadoria
-semântica.</li>
-<li>Classes fora do baseline <em>resource-oriented</em> atual (não
-reintroduzir <code>AbstractCrudController</code> /
-<code>BaseCrudService</code>).</li>
-<li>Combinação de <code>@RestController</code> com
-<code>@ApiResource</code>.</li>
-</ul>
+<h3 id="o-que-não-deve-ser-gerado-e-o-porquê-técnico">O que não deve ser
+gerado (e o porquê técnico)</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Antipadrão</th>
+<th>Por que quebra a arquitetura ou gera risco</th>
+<th>Alternativa canônica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Schema inline em catálogos (<code>/schemas/catalog</code>,
+<code>/schemas/surfaces</code>,
+<code>/schemas/actions</code>)</strong></td>
+<td>Infla respostas de descoberta, quebra o caching por
+<code>ETag</code>/<code>X-Schema-Hash</code> e gera divergência entre
+catálogo e contrato real.</td>
+<td>Manter referências canônicas apontando para
+<code>/schemas/filtered</code>.</td>
+</tr>
+<tr>
+<td><strong>Roteador genérico de ações ou payload genérico por
+string</strong></td>
+<td>Destrói validação estática, tipagem OpenAPI, autorização granular e
+segurança para agentes de IA (que passam a depender de strings
+opacas).</td>
+<td>Endpoints tipados com <code>@WorkflowAction</code> ou
+<code>@ResourceIntent</code> e DTOs próprios.</td>
+</tr>
+<tr>
+<td><strong>Duplicação preventiva de rotas
+<code>v1</code>/<code>v2</code></strong></td>
+<td>Fragmenta descoberta, permissões e UI sem necessidade operacional
+real, criando débito de manutenção dupla.</td>
+<td>Evoluir o contrato canônico preservando <code>resourceKey</code>
+estável.</td>
+</tr>
+<tr>
+<td><strong>DTO único para leitura e escrita</strong></td>
+<td>Expõe risco de <em>Mass Assignment</em> (OWASP API3:2023), acopla
+tabela JPA ao contrato público e impede validações distintas entre
+<code>POST</code>, <code>PUT</code> e busca.</td>
+<td>Separar <code>ResponseDTO</code>, <code>CreateDTO</code>,
+<code>UpdateDTO</code> e <code>FilterDTO</code>.</td>
+</tr>
+<tr>
+<td><strong>DTO derivado mecanicamente da entidade JPA sem
+curadoria</strong></td>
+<td>Expõe chaves técnicas internas, omite grupos visuais, deixa tabelas
+ilegíveis ou amputa colunas importantes do negócio.</td>
+<td>Mapear 100% das colunas de negócio com curadoria de
+<code>@UISchema</code>, <code>tableHidden</code> e
+<code>@DomainGovernance</code>.</td>
+</tr>
+<tr>
+<td><strong>Classes fora do baseline <em>resource-oriented</em>
+atual</strong></td>
+<td>Reintroduzir <code>AbstractCrudController</code> /
+<code>BaseCrudService</code> ignora discovery de superfícies, ações,
+capabilities e concorrência versionada.</td>
+<td>Estender <code>AbstractResourceController</code> /
+<code>AbstractBaseResourceService</code> (ou variantes
+<code>*ReadOnly*</code>, <code>*CreateUpdate*</code>,
+<code>*DuplicateDraft*</code>).</td>
+</tr>
+<tr>
+<td><strong>Combinar <code>@RestController</code> com
+<code>@ApiResource</code></strong></td>
+<td><code>@ApiResource</code> já é meta-anotada com
+<code>@RestController</code> e <code>@RequestMapping</code>; duplicar
+gera ambiguidade ou erro de mapeamento Spring MVC.</td>
+<td>Declarar apenas
+<code>@ApiResource(value = ..., resourceKey = ...)</code> +
+<code>@ApiGroup</code>.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="prompt-recomendado-para-adicionar-um-recurso-novo">Prompt
 recomendado para adicionar um recurso novo</h3>
 <pre class="text"><code>Adicione um novo recurso metadata-driven completo e rico em metadados de negócio ao projeto Spring Boot existente.
@@ -1475,6 +2348,8 @@ inline; <code>/schemas/surfaces</code>, <code>/schemas/actions</code> e
 canônicas.</label></li>
 </ul>
 <h3 id="referências">Referências</h3>
+<h4 id="documentação-interna-da-praxis-platform">Documentação Interna da
+Praxis Platform</h4>
 <ul>
 <li><a href="GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.html">Guia 00 —
 Blueprint Completo (20 Pilares)</a></li>
@@ -1493,13 +2368,80 @@ Formulário</a></li>
 <li><a href="OPTIONS-ENDPOINT.html">Options e Option-Sources</a></li>
 <li><a href="ENTERPRISE-AVAILABILITY-ADOPTION.html">Enterprise
 Availability Adoption</a></li>
+<li><a href="DUPLICATE-DRAFT-ADOPTION.html">Adoção de
+Duplicate-Draft</a></li>
+<li><a href="RESOURCE-MUTATION-ADMISSION.html">Admissão de Mutações de
+Recurso</a></li>
+<li><a href="ERROS-E-RESPOSTAS.html">Erros e Respostas</a></li>
+<li><a href="QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.html">Quick View 360°
+e Curadoria Executiva</a></li>
 <li><a href="TYPED-XUI-ANNOTATIONS-GUIDE.html">Guia de Annotations
 Tipadas <code>x-ui</code></a></li>
 <li><a href="ORDEM-PADRAO.html">Ordenação Padrão e
 <code>ResourceSortRegistry</code></a></li>
 <li><a href="../concepts/index.html">Hub de Conceitos
 Fundamentais</a></li>
+<li><a href="../concepts/self-describing-apis.html">Self-describing
+APIs</a> · <a href="../concepts/semantic-resource-model.html">Modelo
+Semântico</a> · <a href="../concepts/ui-schema-vs-data-schema.html">Data
+vs Domain vs UI Schema</a> · <a
+href="../concepts/ui-schema.html"><code>@UISchema</code> e
+<code>x-ui</code></a> · <a
+href="../concepts/metadata-driven-backend-agnostic.html">Metadata-driven
+&amp; Backend-agnostic</a></li>
+<li><a href="../spec/custom-fields-and-resource-facts.html">Spec: Custom
+Fields e Resource Facts</a> · <a
+href="../spec/reactive-determinations.html">Spec: Determinações
+Reativas</a></li>
 <li><a href="../architecture-overview.html">Visão Arquitetural</a></li>
+</ul>
+<h4
+id="padrões-abertos-e-referências-de-mercado-adotados-neste-guia">Padrões
+Abertos e Referências de Mercado Adotados neste Guia</h4>
+<ul>
+<li><strong>Contratos e Schemas:</strong> <a
+href="https://spec.openapis.org/oas/v3.0.3">OpenAPI Specification
+3.0</a> · <a href="https://json-schema.org/">JSON Schema</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6901">RFC 6901 — JSON
+Pointer</a></li>
+<li><strong>HTTP, Concorrência, PATCH e Idempotência:</strong> <a
+href="https://datatracker.ietf.org/doc/html/rfc9110">RFC 9110 — HTTP
+Semantics (<code>ETag</code>, <code>If-Match</code>, <code>412</code>,
+<code>302</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc9111#section-5.2.2.6">RFC
+9111 — HTTP Caching (<code>Cache-Control: no-transform</code>)</a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc6585#section-3">RFC 6585
+— <code>428 Precondition Required</code></a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc5789">RFC 5789 — HTTP
+<code>PATCH</code></a> · <a
+href="https://datatracker.ietf.org/doc/html/rfc3986">RFC 3986 — URI</a>
+· <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">IETF
+Draft — <code>Idempotency-Key</code> HTTP Header</a> · <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/">IETF
+Draft — HTTP <code>QUERY</code> Method</a></li>
+<li><strong>Arquitetura, Segurança e Persistência:</strong> <a
+href="https://martinfowler.com/articles/richardsonMaturityModel.html">Richardson
+Maturity Model / HATEOAS (Martin Fowler)</a> · <a
+href="https://martinfowler.com/eaaCatalog/dataTransferObject.html">DTO —
+PoEAA</a> · <a
+href="https://martinfowler.com/eaaCatalog/repository.html">Repository —
+PoEAA</a> · <a
+href="https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html">Optimistic
+Offline Lock — PoEAA</a> · <a
+href="https://martinfowler.com/bliki/CQRS.html">CQRS</a> · <a
+href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">OWASP
+API Security Top 10 — API3:2023</a> · <a
+href="https://jakarta.ee/specifications/persistence/">Jakarta
+Persistence</a> · <a
+href="https://jakarta.ee/specifications/bean-validation/">Jakarta Bean
+Validation</a> · <a
+href="https://docs.spring.io/spring-data/jpa/reference/">Spring Data
+JPA</a> · <a
+href="https://www.postgresql.org/docs/current/datatype-json.html">PostgreSQL
+JSON/JSONB</a> · <a
+href="https://use-the-index-luke.com/no-offset">Keyset Pagination (Use
+The Index, Luke)</a></li>
 </ul>
 <script type="module">
   const blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
