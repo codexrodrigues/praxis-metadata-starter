@@ -1,0 +1,410 @@
+package org.praxisplatform.uischema.capability;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.swagger.v3.oas.annotations.Hidden;
+import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.configuration.OpenApiUiSchemaAutoConfiguration;
+import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
+import org.praxisplatform.uischema.stats.StatsCapability;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.lang.reflect.Method;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class MvcCanonicalCapabilityResolverTest {
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Test
+    void mutableResourceMatchesOpenApiParityWithoutTouchingOpenApiDocumentService() throws Exception {
+        Map<String, Set<String>> mappings = new LinkedHashMap<>();
+        mappings.put("/api/workforce/assignments", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/{id}", Set.of("GET", "DELETE"));
+        mappings.put("/api/workforce/assignments/all", Set.of("GET"));
+        mappings.put("/api/workforce/assignments/filter", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/filter/cursor", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/export", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/options/filter", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/options/by-ids", Set.of("GET"));
+        mappings.put("/api/workforce/assignments/option-sources/{sourceKey}/options/filter", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/option-sources/{sourceKey}/options/by-ids", Set.of("GET"));
+        mappings.put("/api/workforce/assignments/stats/group-by", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/timeseries", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/distribution", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/comparison", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/inference", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/anomalies", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/simulation", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/counterfactual", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/hierarchy", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/stats/flow", Set.of("POST"));
+        mappings.put("/api/workforce/assignments/batch", Set.of("DELETE"));
+        mappings.put("/api/workforce/assignments/{id}/assignment-profile", Set.of("PATCH"));
+        mappings.put("/api/workforce/assignments/{id}/duplicate-draft", Set.of("POST"));
+
+        JsonNode openApiDoc = buildOpenApiDocument(mappings);
+        ResourceStructuralCapabilities structural = new ResourceStructuralCapabilities(
+                true, true, true, true, true, true, true, true, true, true, true, true, false, true, true,
+                StatsCapability.empty(), null
+        );
+        ResourceStructuralCapabilityResolver structuralResolver = ignored -> structural;
+
+        OpenApiDocumentService untouchedOpenApi = mock(OpenApiDocumentService.class);
+        OpenApiDocumentService referenceOpenApi = staticOpenApi("workforce", openApiDoc);
+
+        CanonicalCapabilityResolver mvcResolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mappings),
+                untouchedOpenApi,
+                structuralResolver
+        );
+        CanonicalCapabilityResolver openApiResolver = new OpenApiCanonicalCapabilityResolver(
+                referenceOpenApi,
+                structuralResolver
+        );
+
+        String path = "/api/workforce/assignments/";
+        assertEquals(openApiResolver.resolve(path), mvcResolver.resolve(path));
+        assertEquals(openApiResolver.resolveCrudOperations(path), mvcResolver.resolveCrudOperations(path));
+        assertEquals(openApiResolver.resolveOperations(path), mvcResolver.resolveOperations(path));
+        assertFalse(mvcResolver.resolve(path).get("export"));
+        assertTrue(mvcResolver.resolve(path).get("duplicate-draft"));
+        assertTrue(mvcResolver.resolve(path).get("statsCounterfactual"));
+        assertTrue(mvcResolver.resolve(path).get("statsHierarchy"));
+        assertTrue(mvcResolver.resolve(path).get("statsFlow"));
+        verifyNoInteractions(untouchedOpenApi);
+    }
+
+    @Test
+    void readOnlyResourceMatchesOpenApiParity() throws Exception {
+        Map<String, Set<String>> mappings = Map.of(
+                "/api/workforce/directory/{id}", Set.of("GET"),
+                "/api/workforce/directory/all", Set.of("GET"),
+                "/api/workforce/directory/filter", Set.of("POST")
+        );
+        JsonNode openApiDoc = buildOpenApiDocument(mappings);
+        OpenApiDocumentService untouchedOpenApi = mock(OpenApiDocumentService.class);
+        OpenApiDocumentService referenceOpenApi = staticOpenApi("workforce", openApiDoc);
+
+        CanonicalCapabilityResolver mvcResolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mappings),
+                untouchedOpenApi,
+                null
+        );
+        CanonicalCapabilityResolver openApiResolver = new OpenApiCanonicalCapabilityResolver(referenceOpenApi);
+
+        assertEquals(
+                openApiResolver.resolve("/api/workforce/directory"),
+                mvcResolver.resolve("/api/workforce/directory")
+        );
+        assertEquals(
+                openApiResolver.resolveCrudOperations("/api/workforce/directory"),
+                mvcResolver.resolveCrudOperations("/api/workforce/directory")
+        );
+        assertEquals(
+                openApiResolver.resolveOperations("/api/workforce/directory"),
+                mvcResolver.resolveOperations("/api/workforce/directory")
+        );
+        assertFalse(mvcResolver.resolve("/api/workforce/directory").get("create"));
+        assertFalse(mvcResolver.resolve("/api/workforce/directory").get("update"));
+        assertFalse(mvcResolver.resolve("/api/workforce/directory").get("delete"));
+        assertFalse(mvcResolver.resolve("/api/workforce/directory").get("duplicate-draft"));
+        verifyNoInteractions(untouchedOpenApi);
+    }
+
+    @Test
+    void jsonNodeOverloadsDelegateToOpenApiDocumentForGovernedPublicationParity() throws Exception {
+        Map<String, Set<String>> mvcMappings = Map.of(
+                "/employees", Set.of("POST"),
+                "/employees/{id}", Set.of("GET", "DELETE")
+        );
+        JsonNode snapshotDocument = objectMapper.readTree("""
+                {
+                  "paths": {
+                    "/employees/{id}": { "get": {} },
+                    "/employees/filter": { "post": {} }
+                  }
+                }
+                """);
+        OpenApiDocumentService openApiService = mock(OpenApiDocumentService.class);
+        CanonicalCapabilityResolver mvcResolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mvcMappings),
+                openApiService,
+                null
+        );
+
+        assertFalse(mvcResolver.resolve(snapshotDocument, "/employees").get("create"));
+        assertFalse(mvcResolver.resolve(snapshotDocument, "/employees").get("delete"));
+        assertTrue(mvcResolver.resolve(snapshotDocument, "/employees").get("filter"));
+        assertFalse(mvcResolver.resolveCrudOperations(snapshotDocument, "/employees").get("create").supported());
+        assertTrue(mvcResolver.resolveOperations(snapshotDocument, "/employees").get("filter").supported());
+        verifyNoInteractions(openApiService);
+    }
+
+    @Test
+    void batchDeleteAndSubresourcePatchVsWorkflowPathsMatchOpenApiResolver() throws Exception {
+        Map<String, Set<String>> batchAndWorkflowOnly = Map.of(
+                "/employees/{id}", Set.of("GET"),
+                "/employees/batch", Set.of("DELETE"),
+                "/employees/{id}/actions/approve", Set.of("PATCH"),
+                "/employees/{id}:approve", Set.of("PATCH")
+        );
+        CanonicalCapabilityResolver mvcWorkflow = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(batchAndWorkflowOnly),
+                mock(OpenApiDocumentService.class),
+                null
+        );
+        CanonicalCapabilityResolver openApiWorkflow = new OpenApiCanonicalCapabilityResolver(
+                staticOpenApi("workforce", buildOpenApiDocument(batchAndWorkflowOnly))
+        );
+
+        assertEquals(openApiWorkflow.resolve("/employees"), mvcWorkflow.resolve("/employees"));
+        assertEquals(
+                openApiWorkflow.resolveCrudOperations("/employees"),
+                mvcWorkflow.resolveCrudOperations("/employees")
+        );
+        assertEquals(
+                openApiWorkflow.resolveOperations("/employees"),
+                mvcWorkflow.resolveOperations("/employees")
+        );
+        assertTrue(mvcWorkflow.resolve("/employees").get("delete"));
+        assertFalse(mvcWorkflow.resolveCrudOperations("/employees").get("delete").supported());
+        assertFalse(mvcWorkflow.resolve("/employees").get("update"));
+        assertNull(mvcWorkflow.resolveCrudOperations("/employees").get("edit").preferredMethod());
+
+        Map<String, Set<String>> subresourcePatch = Map.of(
+                "/employees/{id}", Set.of("GET"),
+                "/employees/{id}/assignment-profile", Set.of("PATCH")
+        );
+        CanonicalCapabilityResolver mvcPatch = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(subresourcePatch),
+                mock(OpenApiDocumentService.class),
+                null
+        );
+        CanonicalCapabilityResolver openApiPatch = new OpenApiCanonicalCapabilityResolver(
+                staticOpenApi("workforce", buildOpenApiDocument(subresourcePatch))
+        );
+
+        assertEquals(openApiPatch.resolve("/employees"), mvcPatch.resolve("/employees"));
+        assertEquals(
+                openApiPatch.resolveCrudOperations("/employees"),
+                mvcPatch.resolveCrudOperations("/employees")
+        );
+        assertTrue(mvcPatch.resolve("/employees").get("update"));
+        assertEquals("PATCH", mvcPatch.resolveCrudOperations("/employees").get("edit").preferredMethod());
+    }
+
+    @Test
+    void excludesHiddenMethodsAndHiddenControllerClassesFromMvcSnapshot() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+
+        Method visibleGet = VisibleController.class.getDeclaredMethod("getById");
+        Method hiddenDelete = VisibleController.class.getDeclaredMethod("hiddenDelete");
+        Method classHiddenPost = HiddenController.class.getDeclaredMethod("hiddenCreate");
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                new HandlerMethod(new VisibleController(), visibleGet)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.DELETE).build(),
+                new HandlerMethod(new VisibleController(), hiddenDelete)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                new HandlerMethod(new HiddenController(), classHiddenPost)
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                mock(OpenApiDocumentService.class),
+                null
+        );
+
+        Map<String, Boolean> indicators = resolver.resolve("/employees");
+        assertTrue(indicators.get("byId"));
+        assertFalse(indicators.get("delete"));
+        assertFalse(indicators.get("create"));
+    }
+
+    @Test
+    void emptyHandlerMappingFallsBackToOpenApiWithoutCachingEmptyResult() throws Exception {
+        RequestMappingHandlerMapping emptyMapping = mock(RequestMappingHandlerMapping.class);
+        when(emptyMapping.getHandlerMethods()).thenReturn(Map.of());
+
+        JsonNode openApiDoc = buildOpenApiDocument(Map.of(
+                "/employees/{id}", Set.of("GET"),
+                "/employees/filter", Set.of("POST")
+        ));
+        OpenApiDocumentService openApiService = mock(OpenApiDocumentService.class);
+        when(openApiService.resolveGroupFromPath("/employees")).thenReturn("workforce");
+        when(openApiService.getDocumentForGroup("workforce")).thenReturn(openApiDoc);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                emptyMapping,
+                openApiService,
+                null
+        );
+
+        assertTrue(resolver.resolve("/employees").get("byId"));
+        assertTrue(resolver.resolve("/employees").get("filter"));
+        verify(openApiService, times(2)).getDocumentForGroup("workforce");
+    }
+
+    @Test
+    void invalidatesCachedEntryWhenStructuralCapabilitiesChange() {
+        Map<String, Set<String>> mappings = Map.of(
+                "/employees/export", Set.of("POST")
+        );
+        AtomicReference<ResourceStructuralCapabilities> structuralRef =
+                new AtomicReference<>(ResourceStructuralCapabilities.unsupported());
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mappings),
+                mock(OpenApiDocumentService.class),
+                ignored -> structuralRef.get()
+        );
+
+        assertFalse(resolver.resolve("/employees").get("export"));
+        assertFalse(resolver.resolveOperations("/employees").get("export").supported());
+
+        structuralRef.set(new ResourceStructuralCapabilities(
+                false, false, false, false, false, false, true, false,
+                StatsCapability.empty(), null
+        ));
+
+        assertTrue(resolver.resolve("/employees").get("export"));
+        assertTrue(resolver.resolveOperations("/employees").get("export").supported());
+    }
+
+    @Test
+    void autoConfigurationWiresMvcResolverWithPrimaryHandlerMappingEvenWhenSecondaryExists() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(OpenApiUiSchemaAutoConfiguration.class))
+                .withBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class,
+                        RequestMappingHandlerMapping::new)
+                .withBean("secondaryHandlerMapping", RequestMappingHandlerMapping.class,
+                        RequestMappingHandlerMapping::new)
+                .withBean(OpenApiDocumentService.class, () -> mock(OpenApiDocumentService.class))
+                .run(context -> {
+                    CanonicalCapabilityResolver resolver = context.getBean(CanonicalCapabilityResolver.class);
+                    assertInstanceOf(MvcCanonicalCapabilityResolver.class, resolver);
+                });
+    }
+
+    @Test
+    void autoConfigurationFallsBackToOpenApiResolverWhenHandlerMappingAbsent() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(OpenApiUiSchemaAutoConfiguration.class))
+                .withBean(OpenApiDocumentService.class, () -> mock(OpenApiDocumentService.class))
+                .run(context -> {
+                    CanonicalCapabilityResolver resolver = context.getBean(CanonicalCapabilityResolver.class);
+                    assertInstanceOf(OpenApiCanonicalCapabilityResolver.class, resolver);
+                });
+    }
+
+    @Test
+    void autoConfigurationHonorsCustomCanonicalCapabilityResolverBean() {
+        CanonicalCapabilityResolver custom = mock(CanonicalCapabilityResolver.class);
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(OpenApiUiSchemaAutoConfiguration.class))
+                .withBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class,
+                        RequestMappingHandlerMapping::new)
+                .withBean(OpenApiDocumentService.class, () -> mock(OpenApiDocumentService.class))
+                .withBean(CanonicalCapabilityResolver.class, () -> custom)
+                .run(context -> assertSame(custom, context.getBean(CanonicalCapabilityResolver.class)));
+    }
+
+    private RequestMappingHandlerMapping mockHandlerMapping(Map<String, Set<String>> methodsByPath) {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+        try {
+            Method stubMethod = VisibleController.class.getDeclaredMethod("getById");
+            HandlerMethod handlerMethod = new HandlerMethod(new VisibleController(), stubMethod);
+            for (Map.Entry<String, Set<String>> entry : methodsByPath.entrySet()) {
+                RequestMethod[] requestMethods = entry.getValue().stream()
+                        .map(String::toUpperCase)
+                        .map(RequestMethod::valueOf)
+                        .toArray(RequestMethod[]::new);
+                RequestMappingInfo info = RequestMappingInfo.paths(entry.getKey())
+                        .methods(requestMethods)
+                        .build();
+                handlers.put(info, handlerMethod);
+            }
+        } catch (NoSuchMethodException ex) {
+            throw new IllegalStateException(ex);
+        }
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+        return mapping;
+    }
+
+    private JsonNode buildOpenApiDocument(Map<String, Set<String>> methodsByPath) {
+        ObjectNode root = objectMapper.createObjectNode();
+        ObjectNode paths = root.putObject("paths");
+        for (Map.Entry<String, Set<String>> entry : methodsByPath.entrySet()) {
+            ObjectNode pathNode = paths.putObject(entry.getKey());
+            for (String method : entry.getValue()) {
+                pathNode.putObject(method.toLowerCase());
+            }
+        }
+        return root;
+    }
+
+    private OpenApiDocumentService staticOpenApi(String group, JsonNode document) {
+        return new OpenApiDocumentService() {
+            @Override
+            public String resolveGroupFromPath(String path) {
+                return group;
+            }
+
+            @Override
+            public JsonNode getDocumentForGroup(String groupName) {
+                return document;
+            }
+
+            @Override
+            public String getOrComputeSchemaHash(String schemaId, java.util.function.Supplier<JsonNode> payloadSupplier) {
+                return "unused";
+            }
+
+            @Override
+            public void clearCaches() {
+            }
+        };
+    }
+
+    static class VisibleController {
+        void getById() {}
+
+        @Hidden
+        void hiddenDelete() {}
+    }
+
+    @Hidden
+    static class HiddenController {
+        void hiddenCreate() {}
+    }
+}

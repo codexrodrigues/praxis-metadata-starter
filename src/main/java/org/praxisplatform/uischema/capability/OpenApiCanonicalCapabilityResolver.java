@@ -83,6 +83,14 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         ResourceStructuralCapabilities effectiveStructural = structural == null
                 ? ResourceStructuralCapabilities.unsupported()
                 : structural;
+        return resolveIndicators(
+                new MapOperationLookup(normalizeMethodsByPath(methodsByPath)),
+                basePath,
+                effectiveStructural
+        );
+    }
+
+    static Map<String, Set<String>> normalizeMethodsByPath(Map<String, Set<String>> methodsByPath) {
         Map<String, Set<String>> normalized = new LinkedHashMap<>();
         if (methodsByPath != null) {
             for (Map.Entry<String, Set<String>> entry : methodsByPath.entrySet()) {
@@ -98,23 +106,19 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
                 }
             }
         }
-        return resolveIndicatorsInternal(
-                new MapOperationLookup(normalized),
-                basePath,
-                effectiveStructural
-        );
+        return normalized;
     }
 
-    private interface OperationLookup {
+    interface OperationLookup {
         boolean hasOperation(String path, String method);
         boolean hasItemLevelWriteOperation(String basePath, String... methods);
         boolean hasDirectItemOperation(String basePath, String method);
     }
 
-    private static final class MapOperationLookup implements OperationLookup {
+    static final class MapOperationLookup implements OperationLookup {
         private final Map<String, Set<String>> methodsByPath;
 
-        private MapOperationLookup(Map<String, Set<String>> methodsByPath) {
+        MapOperationLookup(Map<String, Set<String>> methodsByPath) {
             this.methodsByPath = methodsByPath;
         }
 
@@ -174,30 +178,38 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         }
     }
 
+    private final class JsonNodeOperationLookup implements OperationLookup {
+        private final JsonNode pathsNode;
+
+        private JsonNodeOperationLookup(JsonNode pathsNode) {
+            this.pathsNode = pathsNode;
+        }
+
+        @Override
+        public boolean hasOperation(String path, String method) {
+            return OpenApiCanonicalCapabilityResolver.this.hasOperation(pathsNode, path, method);
+        }
+
+        @Override
+        public boolean hasItemLevelWriteOperation(String basePath, String... methods) {
+            return OpenApiCanonicalCapabilityResolver.this.hasItemLevelWriteOperation(pathsNode, basePath, methods);
+        }
+
+        @Override
+        public boolean hasDirectItemOperation(String basePath, String method) {
+            return OpenApiCanonicalCapabilityResolver.this.hasDirectItemOperation(pathsNode, basePath, method);
+        }
+    }
+
     private Map<String, Boolean> resolveIndicators(
             JsonNode pathsNode,
             String basePath,
             ResourceStructuralCapabilities structural
     ) {
-        return resolveIndicatorsInternal(new OperationLookup() {
-            @Override
-            public boolean hasOperation(String path, String method) {
-                return OpenApiCanonicalCapabilityResolver.this.hasOperation(pathsNode, path, method);
-            }
-
-            @Override
-            public boolean hasItemLevelWriteOperation(String bp, String... methods) {
-                return OpenApiCanonicalCapabilityResolver.this.hasItemLevelWriteOperation(pathsNode, bp, methods);
-            }
-
-            @Override
-            public boolean hasDirectItemOperation(String bp, String method) {
-                return OpenApiCanonicalCapabilityResolver.this.hasDirectItemOperation(pathsNode, bp, method);
-            }
-        }, basePath, structural);
+        return resolveIndicators(new JsonNodeOperationLookup(pathsNode), basePath, structural);
     }
 
-    private static Map<String, Boolean> resolveIndicatorsInternal(
+    static Map<String, Boolean> resolveIndicators(
             OperationLookup lookup,
             String basePath,
             ResourceStructuralCapabilities structural
@@ -277,9 +289,10 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
             token = openApiDocumentService.groupDocumentCacheToken(group);
         }
         JsonNode pathsNode = openApiDocument == null ? null : openApiDocument.path(PATHS);
-        Map<String, Boolean> indicators = resolveIndicators(pathsNode, basePath, structural);
-        Map<String, CapabilityOperation> crudOperations = resolveCrudOperations(pathsNode, basePath, structural);
-        Map<String, CapabilityOperation> allOperations = resolveAllOperations(pathsNode, basePath, structural, crudOperations);
+        OperationLookup lookup = new JsonNodeOperationLookup(pathsNode);
+        Map<String, Boolean> indicators = resolveIndicators(lookup, basePath, structural);
+        Map<String, CapabilityOperation> crudOperations = resolveCrudOperations(lookup, basePath, structural);
+        Map<String, CapabilityOperation> allOperations = resolveAllOperations(lookup, basePath, structural, crudOperations);
         CachedPathCapabilities computed = new CachedPathCapabilities(
                 token,
                 structural,
@@ -298,38 +311,39 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         String basePath = normalizePath(resourcePath);
         JsonNode pathsNode = openApiDocument == null ? null : openApiDocument.path(PATHS);
         ResourceStructuralCapabilities structural = structuralCapabilityResolver.resolve(basePath);
-        Map<String, CapabilityOperation> crudOperations = resolveCrudOperations(pathsNode, basePath, structural);
-        return resolveAllOperations(pathsNode, basePath, structural, crudOperations);
+        OperationLookup lookup = new JsonNodeOperationLookup(pathsNode);
+        Map<String, CapabilityOperation> crudOperations = resolveCrudOperations(lookup, basePath, structural);
+        return resolveAllOperations(lookup, basePath, structural, crudOperations);
     }
 
-    private Map<String, CapabilityOperation> resolveAllOperations(
-            JsonNode pathsNode,
+    static Map<String, CapabilityOperation> resolveAllOperations(
+            OperationLookup lookup,
             String basePath,
             ResourceStructuralCapabilities structural,
             Map<String, CapabilityOperation> crudOperations
     ) {
         Map<String, CapabilityOperation> operations = new LinkedHashMap<>(crudOperations);
 
-        boolean byId = hasOperation(pathsNode, basePath + "/{id}", "get");
+        boolean byId = lookup.hasOperation(basePath + "/{id}", "get");
         operations.put("byId", operation("byId", byId, "ITEM", byId ? "GET" : null, "self"));
 
-        boolean update = resolveEditSupported(pathsNode, basePath);
+        boolean update = resolveEditSupported(lookup, basePath);
         operations.put("update", operation(
                 "update",
                 update,
                 "ITEM",
-                resolveEditPreferredMethod(pathsNode, basePath),
+                resolveEditPreferredMethod(lookup, basePath),
                 "update"
         ));
 
-        boolean all = hasOperation(pathsNode, basePath, "get")
-                || hasOperation(pathsNode, basePath + "/all", "get");
+        boolean all = lookup.hasOperation(basePath, "get")
+                || lookup.hasOperation(basePath + "/all", "get");
         operations.put("all", operation("all", all, "COLLECTION", all ? "GET" : null, "all"));
 
-        boolean filter = hasOperation(pathsNode, basePath + "/filter", "post");
+        boolean filter = lookup.hasOperation(basePath + "/filter", "post");
         operations.put("filter", operation("filter", filter, "COLLECTION", filter ? "POST" : null, "filter"));
 
-        boolean cursor = hasOperation(pathsNode, basePath + "/filter/cursor", "post");
+        boolean cursor = lookup.hasOperation(basePath + "/filter/cursor", "post");
         operations.put("cursor", operation(
                 "cursor",
                 cursor,
@@ -339,9 +353,9 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         ));
 
         boolean optionsFilter = structural.options()
-                && hasOperation(pathsNode, basePath + "/options/filter", "post");
+                && lookup.hasOperation(basePath + "/options/filter", "post");
         boolean optionsByIds = structural.options()
-                && hasOperation(pathsNode, basePath + "/options/by-ids", "get");
+                && lookup.hasOperation(basePath + "/options/by-ids", "get");
         operations.put("options", operation(
                 "options",
                 optionsFilter || optionsByIds,
@@ -350,13 +364,11 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
                 "options"
         ));
 
-        boolean optionSourcesFilter = structural.optionSources() && hasOperation(
-                pathsNode,
+        boolean optionSourcesFilter = structural.optionSources() && lookup.hasOperation(
                 basePath + "/option-sources/{sourceKey}/options/filter",
                 "post"
         );
-        boolean optionSourcesByIds = structural.optionSources() && hasOperation(
-                pathsNode,
+        boolean optionSourcesByIds = structural.optionSources() && lookup.hasOperation(
                 basePath + "/option-sources/{sourceKey}/options/by-ids",
                 "get"
         );
@@ -370,77 +382,77 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
 
         operations.put("export", collectionPostOperation(
                 "export",
-                pathsNode,
+                lookup,
                 basePath + "/export",
                 "export",
                 structural.export()
         ));
         operations.put("statsGroupBy", collectionPostOperation(
                 "statsGroupBy",
-                pathsNode,
+                lookup,
                 basePath + "/stats/group-by",
                 "stats-group-by",
                 structural.statsGroupBy()
         ));
         operations.put("statsTimeSeries", collectionPostOperation(
                 "statsTimeSeries",
-                pathsNode,
+                lookup,
                 basePath + "/stats/timeseries",
                 "stats-timeseries",
                 structural.statsTimeSeries()
         ));
         operations.put("statsDistribution", collectionPostOperation(
                 "statsDistribution",
-                pathsNode,
+                lookup,
                 basePath + "/stats/distribution",
                 "stats-distribution",
                 structural.statsDistribution()
         ));
         operations.put("statsComparison", collectionPostOperation(
                 "statsComparison",
-                pathsNode,
+                lookup,
                 basePath + "/stats/comparison",
                 "stats-comparison",
                 structural.statsComparison()
         ));
         operations.put("statsInference", collectionPostOperation(
                 "statsInference",
-                pathsNode,
+                lookup,
                 basePath + "/stats/inference",
                 "stats-inference",
                 structural.statsInference()
         ));
         operations.put("statsAnomalies", collectionPostOperation(
                 "statsAnomalies",
-                pathsNode,
+                lookup,
                 basePath + "/stats/anomalies",
                 "stats-anomalies",
                 structural.statsAnomalies()
         ));
         operations.put("statsSimulation", collectionPostOperation(
                 "statsSimulation",
-                pathsNode,
+                lookup,
                 basePath + "/stats/simulation",
                 "stats-simulation",
                 structural.statsSimulation()
         ));
         operations.put("statsCounterfactual", collectionPostOperation(
                 "statsCounterfactual",
-                pathsNode,
+                lookup,
                 basePath + "/stats/counterfactual",
                 "stats-counterfactual",
                 structural.statsCounterfactual()
         ));
         operations.put("statsHierarchy", collectionPostOperation(
                 "statsHierarchy",
-                pathsNode,
+                lookup,
                 basePath + "/stats/hierarchy",
                 "stats-hierarchy",
                 structural.statsHierarchy()
         ));
         operations.put("statsFlow", collectionPostOperation(
                 "statsFlow",
-                pathsNode,
+                lookup,
                 basePath + "/stats/flow",
                 "stats-flow",
                 structural.statsFlow()
@@ -452,47 +464,51 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
     public Map<String, CapabilityOperation> resolveCrudOperations(JsonNode openApiDocument, String resourcePath) {
         String basePath = normalizePath(resourcePath);
         JsonNode pathsNode = openApiDocument == null ? null : openApiDocument.path(PATHS);
-        return resolveCrudOperations(pathsNode, basePath, structuralCapabilityResolver.resolve(basePath));
+        return resolveCrudOperations(
+                new JsonNodeOperationLookup(pathsNode),
+                basePath,
+                structuralCapabilityResolver.resolve(basePath)
+        );
     }
 
-    private Map<String, CapabilityOperation> resolveCrudOperations(
-            JsonNode pathsNode, String basePath, ResourceStructuralCapabilities structural
+    static Map<String, CapabilityOperation> resolveCrudOperations(
+            OperationLookup lookup, String basePath, ResourceStructuralCapabilities structural
     ) {
         Map<String, CapabilityOperation> operations = new LinkedHashMap<>();
         operations.put("create", new CapabilityOperation(
                 "create",
-                hasOperation(pathsNode, basePath, "post"),
+                lookup.hasOperation(basePath, "post"),
                 "COLLECTION",
-                hasOperation(pathsNode, basePath, "post") ? "POST" : null,
+                lookup.hasOperation(basePath, "post") ? "POST" : null,
                 "create",
                 AvailabilityDecision.allowAll()
         ));
         operations.put("view", new CapabilityOperation(
                 "view",
-                hasOperation(pathsNode, basePath + "/{id}", "get"),
+                lookup.hasOperation(basePath + "/{id}", "get"),
                 "ITEM",
-                hasOperation(pathsNode, basePath + "/{id}", "get") ? "GET" : null,
+                lookup.hasOperation(basePath + "/{id}", "get") ? "GET" : null,
                 "self",
                 AvailabilityDecision.allowAll()
         ));
         operations.put("edit", new CapabilityOperation(
                 "edit",
-                resolveEditSupported(pathsNode, basePath),
+                resolveEditSupported(lookup, basePath),
                 "ITEM",
-                resolveEditPreferredMethod(pathsNode, basePath),
+                resolveEditPreferredMethod(lookup, basePath),
                 "edit",
                 AvailabilityDecision.allowAll()
         ));
         operations.put("delete", new CapabilityOperation(
                 "delete",
-                resolveDeleteSupported(pathsNode, basePath),
+                resolveDeleteSupported(lookup, basePath),
                 "ITEM",
-                resolveDeleteSupported(pathsNode, basePath) ? "DELETE" : null,
+                resolveDeleteSupported(lookup, basePath) ? "DELETE" : null,
                 "delete",
                 AvailabilityDecision.allowAll()
         ));
         boolean duplicateDraft = structural.duplicateDraft()
-                && hasOperation(pathsNode, basePath + "/{id}/duplicate-draft", "post");
+                && lookup.hasOperation(basePath + "/{id}/duplicate-draft", "post");
         operations.put("duplicate-draft", new CapabilityOperation(
                 "duplicate-draft",
                 duplicateDraft,
@@ -504,18 +520,18 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         return Map.copyOf(operations);
     }
 
-    private CapabilityOperation collectionPostOperation(
+    private static CapabilityOperation collectionPostOperation(
             String id,
-            JsonNode pathsNode,
+            OperationLookup lookup,
             String path,
             String preferredRel,
             boolean structurallySupported
     ) {
-        boolean supported = structurallySupported && hasOperation(pathsNode, path, "post");
+        boolean supported = structurallySupported && lookup.hasOperation(path, "post");
         return operation(id, supported, "COLLECTION", supported ? "POST" : null, preferredRel);
     }
 
-    private CapabilityOperation operation(
+    private static CapabilityOperation operation(
             String id,
             boolean supported,
             String scope,
@@ -552,7 +568,7 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
             String candidatePath = pathIterator.next();
             if (!StringUtils.hasText(candidatePath)
                     || !candidatePath.startsWith(itemPrefix)
-                    || isWorkflowLikeItemPath(normalizedBasePath, candidatePath)) {
+                    || isWorkflowLikeItemPathStatic(normalizedBasePath, candidatePath)) {
                 continue;
             }
 
@@ -567,12 +583,12 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         return false;
     }
 
-    private boolean resolveEditSupported(JsonNode pathsNode, String basePath) {
-        return resolveEditPreferredMethod(pathsNode, basePath) != null;
+    private static boolean resolveEditSupported(OperationLookup lookup, String basePath) {
+        return resolveEditPreferredMethod(lookup, basePath) != null;
     }
 
-    private boolean resolveDeleteSupported(JsonNode pathsNode, String basePath) {
-        return hasDirectItemOperation(pathsNode, basePath, "delete");
+    private static boolean resolveDeleteSupported(OperationLookup lookup, String basePath) {
+        return lookup.hasDirectItemOperation(basePath, "delete");
     }
 
     private boolean hasDirectItemOperation(JsonNode pathsNode, String basePath, String method) {
@@ -596,24 +612,20 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         return false;
     }
 
-    private String resolveEditPreferredMethod(JsonNode pathsNode, String basePath) {
-        if (hasOperation(pathsNode, basePath + "/{id}", "patch")) {
+    private static String resolveEditPreferredMethod(OperationLookup lookup, String basePath) {
+        if (lookup.hasOperation(basePath + "/{id}", "patch")) {
             return "PATCH";
         }
-        if (hasOperation(pathsNode, basePath + "/{id}", "put")) {
+        if (lookup.hasOperation(basePath + "/{id}", "put")) {
             return "PUT";
         }
-        if (hasItemLevelWriteOperation(pathsNode, basePath, "patch")) {
+        if (lookup.hasItemLevelWriteOperation(basePath, "patch")) {
             return "PATCH";
         }
-        if (hasItemLevelWriteOperation(pathsNode, basePath, "put")) {
+        if (lookup.hasItemLevelWriteOperation(basePath, "put")) {
             return "PUT";
         }
         return null;
-    }
-
-    private boolean isWorkflowLikeItemPath(String normalizedBasePath, String candidatePath) {
-        return isWorkflowLikeItemPathStatic(normalizedBasePath, candidatePath);
     }
 
     private static boolean isWorkflowLikeItemPathStatic(String normalizedBasePath, String candidatePath) {
@@ -631,7 +643,7 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
         return normalizeStaticPath(path);
     }
 
-    private static String normalizeStaticPath(String path) {
+    static String normalizeStaticPath(String path) {
         if (!StringUtils.hasText(path)) {
             return "/";
         }

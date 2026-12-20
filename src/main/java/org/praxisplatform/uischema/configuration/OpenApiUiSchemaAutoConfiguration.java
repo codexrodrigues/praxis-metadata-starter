@@ -8,6 +8,7 @@ import org.praxisplatform.uischema.capability.CapabilityService;
 import org.praxisplatform.uischema.capability.AnnotationDrivenResourceStructuralCapabilityResolver;
 import org.praxisplatform.uischema.capability.CanonicalCapabilityResolver;
 import org.praxisplatform.uischema.capability.DefaultCapabilityService;
+import org.praxisplatform.uischema.capability.MvcCanonicalCapabilityResolver;
 import org.praxisplatform.uischema.capability.NoOpResourceOperationAvailabilityProvider;
 import org.praxisplatform.uischema.capability.OpenApiCanonicalCapabilityResolver;
 import org.praxisplatform.uischema.capability.ResourceOperationAvailabilityProvider;
@@ -1119,10 +1120,32 @@ public class OpenApiUiSchemaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public CanonicalCapabilityResolver canonicalCapabilityResolver(
+            ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMappingProvider,
+            ApplicationContext applicationContext,
             OpenApiDocumentService openApiDocumentService,
             ResourceStructuralCapabilityResolver resourceStructuralCapabilityResolver
     ) {
-        return new OpenApiCanonicalCapabilityResolver(openApiDocumentService, resourceStructuralCapabilityResolver);
+        RequestMappingHandlerMapping handlerMapping = null;
+        if (applicationContext != null && applicationContext.containsBean("requestMappingHandlerMapping")) {
+            Object candidate = applicationContext.getBean("requestMappingHandlerMapping");
+            if (candidate instanceof RequestMappingHandlerMapping mapping) {
+                handlerMapping = mapping;
+            }
+        }
+        if (handlerMapping == null && requestMappingHandlerMappingProvider != null) {
+            handlerMapping = requestMappingHandlerMappingProvider.getIfUnique();
+        }
+        if (handlerMapping != null) {
+            return new MvcCanonicalCapabilityResolver(
+                    handlerMapping,
+                    openApiDocumentService,
+                    resourceStructuralCapabilityResolver
+            );
+        }
+        return new OpenApiCanonicalCapabilityResolver(
+                openApiDocumentService,
+                resourceStructuralCapabilityResolver
+        );
     }
 
     @Bean
