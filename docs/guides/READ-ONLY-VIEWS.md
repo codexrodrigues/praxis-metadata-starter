@@ -53,7 +53,7 @@ flowchart LR
     REPO --> SVC["AbstractReadOnlyResourceService (RLS + @Filterable + Stats/k-anonymity + Export)"]
     SVC --> CTRL["AbstractReadOnlyResourceController (isReadOnlyResource = true)"]
     CTRL --> QRY["Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)"]
-    CTRL --> DISC["Descoberta (/capabilities, /{id}/surfaces, /schemas/filtered?readOnly=true)"]
+    CTRL --> DISC["Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas -> /schemas/filtered?...&readOnly=true)"]
     QRY --> CONS["@praxisui/crud (interactive), @praxisui/charts, Cockpit e IA"]
     DISC --> CONS
 ```

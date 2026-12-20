@@ -154,13 +154,13 @@ O starter separa claramente o critério de consulta enviado pelo cliente da deci
 
 ### Escopo de linha no recurso próprio (`POST /{resource}/filter` e `/options/filter`)
 
-Para restringir quais registros o usuário autenticado pode consultar em `POST /{resource}/filter` e `POST /{resource}/options/filter`, sobrescreva `resolveResourceFilterAccessScope()` no serviço do recurso retornando um `ResourceFilterAccessScope<E>` explícito:
+Para restringir quais registros o usuário autenticado pode consultar nas superfícies filtradas e de listagem (`/filter`, `/filter/cursor`, `/locate`, `/all`, `/export`, `/stats/*`, `/options/filter` e *option-sources* JPA do recurso), sobrescreva `resolveResourceFilterAccessScope()` no serviço retornando um `ResourceFilterAccessScope<E>` explícito:
 
 - `ResourceFilterAccessScope.unrestricted()` — apenas quando o recurso for intencionalmente global;
 - `ResourceFilterAccessScope.denied()` — falha fechada (*fail-closed*), retornando zero registros;
-- `ResourceFilterAccessScope.restricted(specification)` — aplica uma `Specification<E>` obrigatória resolvida no servidor.
+- `ResourceFilterAccessScope.restricted(specification)` — aplica uma `Specification<E>` obrigatória resolvida no servidor (combinada automaticamente via `resolveEffectiveFilterAccessScope()`).
 
-> **Importante:** endpoints independentes (`/by-ids`, `/all`, `/filter/cursor`, `/locate` e `stats`) mantêm seus próprios mecanismos de enforcement. Nunca derive o escopo a partir de campos do `FilterDTO`, `includeIds`, aliases ou headers controlados pelo cliente.
+> **Importante:** leituras unitárias ou diretas por ID (`GET /{id}`, `GET /by-ids` e `GET /options/by-ids`) devem manter enforcement complementar por item via `assertEntityAccessAllowed(E)` ou `ResourceGovernanceInterceptor` (veja [Filtros e Paginação](FILTROS-E-PAGINACAO.md#escopo-de-acesso-server-side-resourcefilteraccessscope)). Nunca derive o escopo a partir de campos do `FilterDTO`, `includeIds`, aliases ou headers controlados pelo cliente.
 
 ### Escopo de linha em option-sources JPA (`normalizeOptionSourceFilter`)
 
@@ -694,7 +694,7 @@ Page<OptionDTO<Object>> enriched = options.map(option ->
 - **`OptionSourceDescriptor`:** declaração canônica de uma fonte de opções no `OptionSourceRegistry` (tipo, caminho, políticas, dependências, lookup e contrato runtime).
 - **`OptionSourceRuntimeContract`:** contrato público de transporte publicado em `x-ui.optionSource` (`filterEndpoint`, `byIdsEndpoint`, `selectedReloadPolicy`, `invalidSortPolicy`).
 - **`EntityLookupDescriptor`:** metadado rico para `RESOURCE_ENTITY` (caminhos de código/descrição/status, `selectionPolicy`, `display`, `detail`, `filtering` e `dialog`).
-- **`ResourceFilterAccessScope<E>`:** escopo de acesso por linha resolvido no servidor (`unrestricted`, `restricted`, `denied`) aplicado em `POST /{resource}/filter` e `POST /{resource}/options/filter`.
+- **`ResourceFilterAccessScope<E>`:** escopo de acesso por linha resolvido no servidor (`unrestricted`, `restricted`, `denied`) aplicado via `resolveEffectiveFilterAccessScope()` em `/filter`, `/filter/cursor`, `/locate`, `/all`, `/export`, `/stats/*`, `/options/filter` e *option-sources* JPA do recurso.
 - **`PROVIDER_REQUIRED`:** modo de execução que impede fallback JPA e exige um `OptionSourceProvider` dedicado.
 - **Omnibox:** tokenização multi-token por espaço (até 8 tokens no executor JPA) aplicada na busca textual descritiva sobre `searchPropertyPaths`.
 

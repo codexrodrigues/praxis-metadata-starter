@@ -30,11 +30,13 @@ Seguindo o padrão **SPI (*Service Provider Interface*) / Arquitetura Hexagonal 
 flowchart LR
     REQ["Controller / InProcessOptionSourceService"] --> EXEC["CompositeOptionSourceQueryExecutor"]
     EXEC --> CTX["OptionSourceContextResolver (tenant, principal, row scope)"]
-    CTX --> VAL["OptionSourceRequestValidator (fail-closed)"]
-    VAL -->|"Inválido"| E422["422 Unprocessable Entity (provider não é chamado)"]
+    CTX --> NORM["OptionSourceExecutionRequest (normalização de search e strategy)"]
+    NORM --> VAL["OptionSourceRequestValidator (fail-closed)"]
+    VAL -->|"Payload/policy inválido"| E422["422 Unprocessable Entity (provider não é chamado)"]
+    VAL -->|"Capability desabilitada"| E501["501 Not Implemented"]
     VAL -->|"Válido"| REG["DefaultOptionSourceProviderRegistry (Ordered / @Order)"]
     REG -->|"suportado"| PROV["OptionSourceProvider do Host ou JpaOptionSourceProvider"]
-    REG -->|"PROVIDER_REQUIRED sem match"| E501["501 Not Implemented"]
+    REG -->|"PROVIDER_REQUIRED sem match"| E501
     PROV --> OUT["Page ou List de OptionDTO (normalizado e ordenado)"]
 ```
 
