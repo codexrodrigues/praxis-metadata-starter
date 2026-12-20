@@ -310,9 +310,16 @@ O `ResourceSortRegistry.build(...)` avalia cada propriedade pública (incluindo 
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — contrato completo de `/filter`, `/filter/cursor`, `/locate` e `@Filterable`;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — keyset cursor, tie-breaker por identidade e `resolveExportSort`;
 - [Exportação de Coleções](COLLECTION-EXPORT.md) — uso de ordenação validada em `POST /export`;
 - [Erros e Respostas](ERROS-E-RESPOSTAS.md) — estrutura canônica de erros de validação (`400`);
 - [Cheat Sheet de Filtros, Cursor e Sort](../examples/FILTER-CHEATSHEET.md) — referência rápida de consultas e ordenação;
-- [Conceito: Regras, Especificações JPA e Determinações](../concepts/rules-engines-and-specifications.md) — fundamentos arquiteturais das specifications JPA.
+- [Conceito: Regras, Especificações JPA e Determinações](../concepts/rules-engines-and-specifications.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, Cache e HTTP:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 9110 — HTTP Semantics (`400`, `ETag`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 9111 — HTTP Caching (`Cache-Control: public/private`)](https://datatracker.ietf.org/doc/html/rfc9111)
+- **Persistência e Segurança:** [Jakarta Persistence Criteria API (`LEFT JOIN` / `Order`)](https://jakarta.ee/specifications/persistence/) · [OWASP API Security Top 10 — API3:2023 (BOPLA)](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)

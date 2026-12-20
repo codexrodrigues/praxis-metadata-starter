@@ -49,21 +49,15 @@ A plataforma combina uma **convenção limpa no host Java** com o **contrato pub
 
 ### De onde os caminhos saem e para onde vão
 
-```text
-final class ApiPaths (constantes de compilação no host Java)
-   ├── @ApiResource(value = ApiPaths.Organization.DEPARTMENTS, resourceKey = "organization.departments")
-   ├── OptionSourceDescriptor(key = DEPARTMENT_SOURCE, resourcePath = DEPARTMENTS, ...)
-   │      └── OptionSourceRuntimeContract.canonical(...) → filterEndpoint + byIdsEndpoint
-   └── @UISchema(preset = ENTITY_LOOKUP, endpoint = ApiPaths.Organization.DEPARTMENT_OPTIONS, ...)
-          │
-          ▼
-ApiDocsController → FilteredSchemaProjectionService
-   ├── 1º: resolve x-ui.endpoint (<resourcePath>/option-sources/<sourceKey>/options/...) no OptionSourceRegistry
-   ├── 2º: fallback por campo registrado no próprio recurso (resolveByResourcePathAndField)
-   └── Materializa x-ui.optionSource (filterEndpoint, byIdsEndpoint, selectedReloadPolicy, invalidSortPolicy, entityLookup)
-          │
-          ▼
-Runtime Angular (@praxisui/dynamic-form, @praxisui/table) — consome filterEndpoint e byIdsEndpoint sem concatenar URLs
+```mermaid
+flowchart LR
+    AP["final class ApiPaths (constantes de compilação no host)"] --> RES["@ApiResource (resourceKey + caminho relativo RFC 3986)"]
+    AP --> DESC["OptionSourceDescriptor -> OptionSourceRuntimeContract (filterEndpoint + byIdsEndpoint)"]
+    AP --> UI["@UISchema(preset = ENTITY_LOOKUP, endpoint = ...)"]
+    DESC --> PROJ["ApiDocsController -> FilteredSchemaProjectionService (OptionSourceRegistry)"]
+    UI --> PROJ
+    PROJ --> XUI["x-ui.optionSource em /schemas/filtered (OpenAPI 3.0 + JSON Schema)"]
+    XUI --> ANG["Runtime Angular (@praxisui/dynamic-form, @praxisui/table) — sem concatenar URLs"]
 ```
 
 Por isso a regra central deste guia é:
@@ -362,7 +356,8 @@ Antes de aprovar um PR que cria ou altera `ApiPaths` ou fontes de opções:
 - [JLS §15.29](https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.29): composição de expressões constantes com literais, referências constantes e `+`.
 - [JLS §13.1](https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.1): referências a constantes *inlined* em tempo de compilação.
 - [Spring MVC — Mapping Requests](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html): composição entre mapping de classe e método, placeholders e expressões nos mappings.
-- [OpenAPI — API Endpoints](https://learn.openapis.org/specification/paths.html): separação entre caminhos e endereço do servidor (a resolução de `x-ui.optionSource` permanece responsabilidade do runtime Praxis).
+- [RFC 3986 — Uniform Resource Identifier (URI)](https://datatracker.ietf.org/doc/html/rfc3986): separação entre autoridade/esquema de implantação e caminho relativo do recurso.
+- [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) ([API Endpoints](https://learn.openapis.org/specification/paths.html)) e [JSON Schema](https://json-schema.org/): separação entre caminhos e endereço do servidor, com publicação de `x-ui.optionSource` via extensão oficial `x-*`.
 
 Fontes internas do starter (`src/main/java/org/praxisplatform/uischema/`): `annotation/ApiResource.java`, `extension/annotation/UISchema.java`, `controller/docs/ApiDocsController.java`, `schema/FilteredSchemaProjectionService.java`, `dto/OptionDTO.java`, `options/OptionSourceDescriptor.java`, `options/OptionSourceRuntimeContract.java` e `options/OptionSourceRegistry.java`. O `praxis-api-quickstart` demonstra `constants/ApiPaths.java` agrupado por domínio como referência de autoria (não uma dependência obrigatória de novos hosts).
 

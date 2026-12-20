@@ -27,7 +27,18 @@ O padrão de **options** e **option-sources** resolve um problema recorrente em 
 
 ## 1. Quando usar cada superfície
 
-Antes de criar uma fonte remota, escolha a superfície adequada à natureza do dado:
+Seguindo o padrão **[DTO / Projection (Martin Fowler, PoEAA)](https://martinfowler.com/eaaCatalog/dataTransferObject.html)**, **[OpenAPI 3.0 (`x-ui.optionSource`)](https://spec.openapis.org/oas/v3.0.3)**, **[JSON Schema](https://json-schema.org/)** e defesa contra *Broken Object Level Authorization* (**[OWASP API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)**), escolha antes de criar uma fonte remota a superfície adequada à natureza do dado:
+
+```mermaid
+flowchart TD
+    Q1{"O domínio é fechado e estático?"}
+    Q1 -->|"Sim"| A1["@UISchema(optionItems / optionEnum) — zero endpoint remoto"]
+    Q1 -->|"Não"| Q2{"É recurso próprio simples id/label sem cascata/display rico?"}
+    Q2 -->|"Sim"| A2["/{resource}/options/filter e /{resource}/options/by-ids"]
+    Q2 -->|"Não"| A3["/{resource}/option-sources/{sourceKey}/options/* (OptionSourceRegistry)"]
+    A3 --> P1["JPA padrão (DISTINCT_DIMENSION, RESOURCE_ENTITY...)"]
+    A3 --> P2["PROVIDER_REQUIRED (OptionSourceProvider externo)"]
+```
 
 | Cenário | Superfície canônica | Exemplos típicos |
 | --- | --- | --- |
@@ -692,4 +703,10 @@ Page<OptionDTO<Object>> enriched = options.map(option ->
 - [Caminhos de API e fontes de opções](API-PATHS-E-OPTION-SOURCES.md)
 - [Implementando OptionSourceProvider externo](OPTION-SOURCE-PROVIDER-SPI.md)
 - [Autoria de metadados semânticos](SEMANTIC-METADATA-AUTHORING.md)
+- [Filtros e Paginação](FILTROS-E-PAGINACAO.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
 - [RFC `x-ui.optionSource`](../spec/x-ui-option-source-rfc.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0 (`Specification Extensions`)](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 3986 — URI](https://datatracker.ietf.org/doc/html/rfc3986)
+- **HTTP, Projeções e Segurança:** [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [DTO — PoEAA](https://martinfowler.com/eaaCatalog/dataTransferObject.html) · [OWASP API Security Top 10 — API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) · [OWASP API3:2023 (BOPLA)](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)
