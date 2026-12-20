@@ -3264,6 +3264,227 @@ class SemanticDomainCatalogServiceTest {
         assertThat(aggregateGroupCalls.get()).isZero();
     }
 
+    @Test
+    void resolvesCrossPathSchemaRefFromTargetPerResourceGroupWithoutAggregateFallback() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode parentGroupDoc = mapper.createObjectNode();
+        parentGroupDoc.put("openapi", "3.1.0").putObject("paths").putObject("/api/human-resources/folhas-pagamento");
+        parentGroupDoc.putObject("components").putObject("schemas");
+
+        ObjectNode targetGroupDoc = mapper.createObjectNode();
+        targetGroupDoc.put("openapi", "3.1.0");
+        ObjectNode targetPost = targetGroupDoc.putObject("paths")
+                .putObject("/api/human-resources/reajustes/actions/apply")
+                .putObject("post");
+        targetPost.put("operationId", "applyAdjustment");
+        targetPost.putObject("requestBody").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/AdjustmentRequest");
+        targetGroupDoc.putObject("components").putObject("schemas")
+                .putObject("AdjustmentRequest")
+                .put("type", "object")
+                .putObject("properties")
+                .putObject("percentage")
+                .put("type", "number")
+                .putObject("x-ui")
+                .put("label", "Percentual");
+
+        AtomicInteger parentGroupCalls = new AtomicInteger();
+        AtomicInteger targetGroupCalls = new AtomicInteger();
+        AtomicInteger aggregateGroupCalls = new AtomicInteger();
+
+        OpenApiDocumentService docs = new OpenApiDocumentService() {
+            @Override
+            public String resolveGroupFromPath(String path) {
+                if (path != null && path.contains("/reajustes")) {
+                    return "api-human-resources-reajustes";
+                }
+                return "api-human-resources-folhas-pagamento";
+            }
+
+            @Override
+            public JsonNode getDocumentForGroup(String groupName) {
+                if ("api-human-resources-folhas-pagamento".equals(groupName)) {
+                    parentGroupCalls.incrementAndGet();
+                    return parentGroupDoc;
+                }
+                if ("api-human-resources-reajustes".equals(groupName)) {
+                    targetGroupCalls.incrementAndGet();
+                    return targetGroupDoc;
+                }
+                if ("human-resources".equals(groupName)) {
+                    aggregateGroupCalls.incrementAndGet();
+                    return targetGroupDoc;
+                }
+                return null;
+            }
+
+            @Override
+            public JsonNode getDocumentForGroupStrict(String groupName) {
+                return getDocumentForGroup(groupName);
+            }
+
+            @Override
+            public String getOrComputeSchemaHash(String schemaId, Supplier<JsonNode> payloadSupplier) {
+                return "h";
+            }
+
+            @Override
+            public void clearCaches() {
+            }
+        };
+
+        ActionDefinition crossPathAction = new ActionDefinition(
+                "applyAdjustment",
+                "human-resources.folhas-pagamento",
+                "/api/human-resources/folhas-pagamento",
+                "human-resources",
+                ActionScope.COLLECTION,
+                "Aplicar reajuste",
+                "Acao em path distinto",
+                new CanonicalOperationRef(
+                        "human-resources",
+                        "applyAdjustment",
+                        "/api/human-resources/reajustes/actions/apply",
+                        "POST"
+                ),
+                new CanonicalSchemaRef(
+                        "AdjustmentRequest",
+                        "request",
+                        "/schemas/filtered?path=%2Fapi%2Fhuman-resources%2Freajustes%2Factions%2Fapply&operation=post&schemaType=request"
+                ),
+                null,
+                10,
+                null,
+                List.of(),
+                List.of(),
+                List.of(),
+                null
+        );
+        SurfaceDefinitionRegistry emptySurfaces = new SurfaceDefinitionRegistry() {
+            @Override public List<SurfaceDefinition> findByResourceKey(String resourceKey) { return List.of(); }
+            @Override public List<SurfaceDefinition> findByGroup(String group) { return List.of(); }
+        };
+        SemanticDomainCatalogService service = new SemanticDomainCatalogService(
+                new ActionDefinitionRegistry() {
+                    @Override public List<ActionDefinition> findByResourceKey(String resourceKey) { return List.of(crossPathAction); }
+                    @Override public List<ActionDefinition> findByGroup(String group) { return List.of(crossPathAction); }
+                },
+                emptySurfaces,
+                OptionSourceRegistry.empty(),
+                docs,
+                Clock.fixed(Instant.parse("2026-04-21T10:30:00Z"), ZoneOffset.UTC),
+                "praxis-api-quickstart",
+                "Praxis API Quickstart",
+                "test"
+        );
+
+        DomainCatalogResponse response = service.findByResourceKey("human-resources.folhas-pagamento");
+        assertThat(response.nodes())
+                .filteredOn(n -> "human-resources.folhas-pagamento.field.percentage".equals(n.nodeKey()))
+                .isNotEmpty();
+        assertThat(parentGroupCalls.get()).isGreaterThanOrEqualTo(1);
+        assertThat(targetGroupCalls.get()).isGreaterThanOrEqualTo(1);
+        assertThat(aggregateGroupCalls.get()).isZero();
+    }
+
+    @Test
+    void filterRequestSchemaFieldsPreferPerResourceGroupOverAggregateRequestedGroup() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode perResourceDoc = mapper.createObjectNode();
+        perResourceDoc.put("openapi", "3.1.0");
+        ObjectNode filterPost = perResourceDoc.putObject("paths")
+                .putObject("/api/human-resources/folhas-pagamento/filter")
+                .putObject("post");
+        filterPost.put("operationId", "filterPayroll");
+        filterPost.putObject("requestBody").putObject("content").putObject("application/json")
+                .putObject("schema").put("$ref", "#/components/schemas/PayrollFilter");
+        perResourceDoc.putObject("components").putObject("schemas")
+                .putObject("PayrollFilter")
+                .put("type", "object")
+                .putObject("properties")
+                .putObject("competencia")
+                .put("type", "string")
+                .putObject("x-ui")
+                .put("label", "Competência");
+
+        AtomicInteger perResourceGroupCalls = new AtomicInteger();
+        AtomicInteger aggregateGroupCalls = new AtomicInteger();
+
+        OpenApiDocumentService docs = new OpenApiDocumentService() {
+            @Override
+            public String resolveGroupFromPath(String path) {
+                return "api-human-resources-folhas-pagamento";
+            }
+
+            @Override
+            public JsonNode getDocumentForGroup(String groupName) {
+                if ("api-human-resources-folhas-pagamento".equals(groupName)) {
+                    perResourceGroupCalls.incrementAndGet();
+                    return perResourceDoc;
+                }
+                if ("human-resources".equals(groupName)) {
+                    aggregateGroupCalls.incrementAndGet();
+                    return perResourceDoc;
+                }
+                return null;
+            }
+
+            @Override
+            public JsonNode getDocumentForGroupStrict(String groupName) {
+                return getDocumentForGroup(groupName);
+            }
+
+            @Override
+            public String getOrComputeSchemaHash(String schemaId, Supplier<JsonNode> payloadSupplier) {
+                return "h";
+            }
+
+            @Override
+            public void clearCaches() {
+            }
+        };
+
+        org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver quickFilterResolver =
+                org.mockito.Mockito.mock(org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver.class);
+        org.mockito.Mockito.when(quickFilterResolver.resolveResourcePathByResourceKey("human-resources.folhas-pagamento"))
+                .thenReturn(java.util.Optional.of("/api/human-resources/folhas-pagamento"));
+        org.mockito.Mockito.when(quickFilterResolver.resolveByResourceKey("human-resources.folhas-pagamento"))
+                .thenReturn(List.of(Map.of("id", "abertas", "label", "Abertas")));
+
+        ActionDefinitionRegistry emptyActions = new ActionDefinitionRegistry() {
+            @Override public List<ActionDefinition> findByResourceKey(String resourceKey) { return List.of(); }
+            @Override public List<ActionDefinition> findByGroup(String group) { return List.of(); }
+        };
+        SurfaceDefinitionRegistry emptySurfaces = new SurfaceDefinitionRegistry() {
+            @Override public List<SurfaceDefinition> findByResourceKey(String resourceKey) { return List.of(); }
+            @Override public List<SurfaceDefinition> findByGroup(String group) { return List.of(); }
+        };
+        SemanticDomainCatalogService service = new SemanticDomainCatalogService(
+                emptyActions,
+                emptySurfaces,
+                OptionSourceRegistry.empty(),
+                docs,
+                null,
+                Clock.fixed(Instant.parse("2026-04-21T10:30:00Z"), ZoneOffset.UTC),
+                "praxis-api-quickstart",
+                "Praxis API Quickstart",
+                "test",
+                null,
+                null,
+                null,
+                null,
+                null,
+                quickFilterResolver
+        );
+
+        DomainCatalogResponse response = service.findByResourceKey("human-resources.folhas-pagamento");
+        assertThat(response.nodes())
+                .filteredOn(n -> "human-resources.folhas-pagamento.field.competencia".equals(n.nodeKey()))
+                .isNotEmpty();
+        assertThat(perResourceGroupCalls.get()).isGreaterThanOrEqualTo(1);
+        assertThat(aggregateGroupCalls.get()).isZero();
+    }
+
     private OptionSourceRegistry optionSources() {
         return OptionSourceRegistry.builder()
                 .add(TestResource.class, new OptionSourceDescriptor(

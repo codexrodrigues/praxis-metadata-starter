@@ -863,11 +863,32 @@ public class SemanticDomainCatalogService {
             return;
         }
         String filterPath = normalizedPath.endsWith("/filter") ? normalizedPath : normalizedPath + "/filter";
-        String effectiveGroup = firstText(requestedGroup, openApiDocumentService.resolveGroupFromPath(filterPath));
-        if (Boolean.TRUE.equals(strictSchemaResolution.get()) && !StringUtils.hasText(effectiveGroup)) {
-            return;
+        boolean strict = Boolean.TRUE.equals(strictSchemaResolution.get());
+        JsonNode document = null;
+        if (!strict) {
+            String preferredGroup = preferredResourceGroup(requestedGroup, filterPath);
+            if (preferredGroup != null) {
+                JsonNode preferredDoc = readOpenApiDocumentNonStrict(preferredGroup);
+                if (preferredDoc != null && !preferredDoc.isMissingNode()) {
+                    JsonNode preferredPaths = preferredDoc.path("paths");
+                    if (preferredPaths.isObject()) {
+                        String preferredFilterPath = openApiDocumentService.resolveDocumentPath(preferredPaths, filterPath, "post");
+                        if (StringUtils.hasText(preferredFilterPath) && preferredPaths.path(preferredFilterPath).has("post")) {
+                            document = preferredDoc;
+                        } else if (hasMatchingResourcePath(preferredPaths, filterPath)) {
+                            return;
+                        }
+                    }
+                }
+            }
         }
-        JsonNode document = resolveOpenApiDocument(effectiveGroup);
+        if (document == null) {
+            String effectiveGroup = firstText(requestedGroup, openApiDocumentService.resolveGroupFromPath(filterPath));
+            if (strict && !StringUtils.hasText(effectiveGroup)) {
+                return;
+            }
+            document = resolveOpenApiDocument(effectiveGroup);
+        }
         if (document == null || document.isMissingNode()) {
             return;
         }
@@ -3878,9 +3899,27 @@ public class SemanticDomainCatalogService {
                             return new ResolvedOpenApiSchema(preferredDoc, preferredSchema);
                         }
                     } catch (RuntimeException ignored) {
-                        // Fall through to ownership check before attempting aggregate-group fallback.
+                        // Fall through to ownership check before attempting secondary/aggregate fallback.
                     }
                     if (documentOwnsSchemaOperation(preferredDoc, schemaRef)) {
+                        return null;
+                    }
+                }
+            }
+            String schemaRefPath = extractSchemaRefPath(schemaRef);
+            String schemaPreferredGroup = preferredResourceGroup(group, schemaRefPath);
+            if (schemaPreferredGroup != null && !schemaPreferredGroup.equals(preferredGroup)) {
+                JsonNode schemaPreferredDoc = readOpenApiDocumentNonStrict(schemaPreferredGroup);
+                if (schemaPreferredDoc != null && !schemaPreferredDoc.isMissingNode()) {
+                    try {
+                        JsonNode schemaPreferred = resolveSchemaFromDocument(schemaPreferredDoc, schemaRef);
+                        if (schemaPreferred != null && !schemaPreferred.isMissingNode()) {
+                            return new ResolvedOpenApiSchema(schemaPreferredDoc, schemaPreferred);
+                        }
+                    } catch (RuntimeException ignored) {
+                        // Fall through to ownership check before attempting aggregate-group fallback.
+                    }
+                    if (documentOwnsSchemaOperation(schemaPreferredDoc, schemaRef)) {
                         return null;
                     }
                 }
@@ -3892,6 +3931,14 @@ public class SemanticDomainCatalogService {
             return null;
         }
         return new ResolvedOpenApiSchema(document, schema);
+    }
+
+    private String extractSchemaRefPath(CanonicalSchemaRef schemaRef) {
+        if (schemaRef == null || !StringUtils.hasText(schemaRef.url())) {
+            return null;
+        }
+        String path = parseQuery(schemaRef.url()).get("path");
+        return StringUtils.hasText(path) ? path.trim() : null;
     }
 
     private String preferredResourceGroup(String group, String resourcePath) {
@@ -4869,9 +4916,27 @@ public class SemanticDomainCatalogService {
                             return new ResolvedOpenApiSchema(preferredDoc, preferredSchema);
                         }
                     } catch (RuntimeException ignored) {
-                        // Fall through to ownership check before attempting aggregate-group fallback.
+                        // Fall through to ownership check before attempting secondary/aggregate fallback.
                     }
                     if (documentOwnsSchemaOperation(preferredDoc, schemaRef)) {
+                        return null;
+                    }
+                }
+            }
+            String schemaRefPath = extractSchemaRefPath(schemaRef);
+            String schemaPreferredGroup = preferredResourceGroup(group, schemaRefPath);
+            if (schemaPreferredGroup != null && !schemaPreferredGroup.equals(preferredGroup)) {
+                JsonNode schemaPreferredDoc = openApiDocNonStrict(schemaPreferredGroup);
+                if (schemaPreferredDoc != null && !schemaPreferredDoc.isMissingNode()) {
+                    try {
+                        JsonNode schemaPreferred = resolveSchemaFromDocument(schemaPreferredDoc, schemaRef);
+                        if (schemaPreferred != null && !schemaPreferred.isMissingNode()) {
+                            return new ResolvedOpenApiSchema(schemaPreferredDoc, schemaPreferred);
+                        }
+                    } catch (RuntimeException ignored) {
+                        // Fall through to ownership check before attempting aggregate-group fallback.
+                    }
+                    if (documentOwnsSchemaOperation(schemaPreferredDoc, schemaRef)) {
                         return null;
                     }
                 }

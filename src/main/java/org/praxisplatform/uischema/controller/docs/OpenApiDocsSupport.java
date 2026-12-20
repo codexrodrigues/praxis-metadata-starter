@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Semaphore;
 
 /**
  * Componente de suporte para resolucao e leitura de documentos OpenAPI do starter.
@@ -82,6 +83,19 @@ public class OpenApiDocsSupport {
 
     @Value("${praxis.openapi.in-process.enabled:true}")
     private boolean inProcessEnabled = true;
+
+    @Value("${praxis.openapi.in-process.max-concurrent-generations:1}")
+    private int inProcessMaxConcurrentGenerations = 1;
+
+    private final Object inProcessGateMonitor = new Object();
+    private volatile int configuredInProcessPermits = 1;
+    private volatile Semaphore inProcessGenerationSemaphore = new Semaphore(1, true);
+    private final ThreadLocal<Integer> inProcessGenerationDepth = ThreadLocal.withInitial(() -> 0);
+
+    @FunctionalInterface
+    private interface ThrowingSupplier<T> {
+        T get() throws Exception;
+    }
 
     @Autowired(required = false)
     private OpenApiGroupResolver openApiGroupResolver;
@@ -355,12 +369,12 @@ public class OpenApiDocsSupport {
         if (hasGroup && multipleResource != null) {
             String exactPath = normalizedBasePath + "/" + group;
             try {
-                byte[] bytes = multipleResource.openapiJson(
+                byte[] bytes = withInProcessGenerationPermit(() -> multipleResource.openapiJson(
                         createInProcessServletRequest(exactPath, Locale.ROOT),
                         normalizedBasePath,
                         group,
                         Locale.ROOT
-                );
+                ));
                 if (bytes != null) {
                     JsonNode groupDoc = parseOpenApiBytes(bytes);
                     if (groupDoc != null) {
@@ -381,11 +395,11 @@ public class OpenApiDocsSupport {
 
         if (singleResource != null) {
             try {
-                byte[] bytes = singleResource.openapiJson(
+                byte[] bytes = withInProcessGenerationPermit(() -> singleResource.openapiJson(
                         createInProcessServletRequest(normalizedBasePath, Locale.ROOT),
                         normalizedBasePath,
                         Locale.ROOT
-                );
+                ));
                 if (bytes != null) {
                     JsonNode fallbackDoc = parseOpenApiBytes(bytes);
                     if (fallbackDoc != null) {
@@ -417,12 +431,12 @@ public class OpenApiDocsSupport {
         }
         String exactPath = normalizedBasePath + "/" + group;
         try {
-            byte[] bytes = multipleResource.openapiJson(
+            byte[] bytes = withInProcessGenerationPermit(() -> multipleResource.openapiJson(
                     createInProcessServletRequest(exactPath, Locale.ROOT),
                     normalizedBasePath,
                     group,
                     Locale.ROOT
-            );
+            ));
             if (bytes == null) {
                 throw new IllegalStateException("In-process OpenAPI group document is null: " + exactPath);
             }
@@ -443,6 +457,50 @@ public class OpenApiDocsSupport {
                 logger.error("Failed to fetch exact in-process OpenAPI group document {}", exactPath, ex);
             }
             throw new IllegalStateException("Failed to fetch exact OpenAPI group document " + exactPath, ex);
+        }
+    }
+
+    private <T> T withInProcessGenerationPermit(ThrowingSupplier<T> action) throws Exception {
+        int depth = inProcessGenerationDepth.get();
+        if (depth > 0) {
+            inProcessGenerationDepth.set(depth + 1);
+            try {
+                return action.get();
+            } finally {
+                inProcessGenerationDepth.set(depth);
+            }
+        }
+        Semaphore gate = resolveInProcessGenerationSemaphore();
+        try {
+            gate.acquire();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(
+                    "Interrupted while waiting for in-process OpenAPI generation permit",
+                    interrupted
+            );
+        }
+        inProcessGenerationDepth.set(1);
+        try {
+            return action.get();
+        } finally {
+            inProcessGenerationDepth.remove();
+            gate.release();
+        }
+    }
+
+    private Semaphore resolveInProcessGenerationSemaphore() {
+        int desiredPermits = Math.max(1, inProcessMaxConcurrentGenerations);
+        Semaphore current = inProcessGenerationSemaphore;
+        if (desiredPermits == configuredInProcessPermits) {
+            return current;
+        }
+        synchronized (inProcessGateMonitor) {
+            if (desiredPermits != configuredInProcessPermits) {
+                configuredInProcessPermits = desiredPermits;
+                inProcessGenerationSemaphore = new Semaphore(desiredPermits, true);
+            }
+            return inProcessGenerationSemaphore;
         }
     }
 

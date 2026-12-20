@@ -583,4 +583,76 @@ class OpenApiDocsSupportInProcessTest {
             assertFalse(surfaces.surfaces().isEmpty());
         }
     }
+
+    @Test
+    void serializesConcurrentInProcessGenerationsAcrossDistinctGroups() throws Exception {
+        MultipleOpenApiWebMvcResource multiple = mock(MultipleOpenApiWebMvcResource.class);
+        ApplicationContext ctx = mock(ApplicationContext.class);
+        when(ctx.getBeansOfType(MultipleOpenApiWebMvcResource.class))
+                .thenReturn(java.util.Map.of("multipleOpenApiResource", multiple));
+
+        AtomicInteger inFlight = new AtomicInteger();
+        AtomicInteger maxInFlight = new AtomicInteger();
+        when(multiple.openapiJson(any(), eq("/v3/api-docs"), any(String.class), any(Locale.class)))
+                .thenAnswer(invocation -> {
+                    String group = invocation.getArgument(2);
+                    int active = inFlight.incrementAndGet();
+                    maxInFlight.accumulateAndGet(active, Math::max);
+                    try {
+                        Thread.sleep(60L);
+                    } finally {
+                        inFlight.decrementAndGet();
+                    }
+                    return ("{\"openapi\":\"3.1.0\",\"paths\":{\"/api/" + group + "\":{}}}")
+                            .getBytes(StandardCharsets.UTF_8);
+                });
+
+        OpenApiDocsSupport support = new OpenApiDocsSupport();
+        ReflectionTestUtils.setField(support, "applicationContext", ctx);
+        ReflectionTestUtils.setField(support, "openApiInternalBaseUrl", "");
+        RestTemplate unusedRestTemplate = mock(RestTemplate.class);
+        var logger = LoggerFactory.getLogger(OpenApiDocsSupportInProcessTest.class);
+
+        try (var pool = Executors.newFixedThreadPool(3)) {
+            List<CompletableFuture<JsonNode>> futures = List.of("group-a", "group-b", "group-c").stream()
+                    .map(group -> CompletableFuture.supplyAsync(
+                            () -> support.fetchOpenApiGroupDocument(unusedRestTemplate, "/v3/api-docs", group, logger),
+                            pool))
+                    .toList();
+            for (CompletableFuture<JsonNode> future : futures) {
+                assertNotNull(future.get());
+            }
+        }
+
+        assertEquals(1, maxInFlight.get());
+        verifyNoInteractions(unusedRestTemplate);
+    }
+
+    @Test
+    void allowsReentrantInProcessGenerationOnSameThreadWithoutDeadlock() throws Exception {
+        MultipleOpenApiWebMvcResource multiple = mock(MultipleOpenApiWebMvcResource.class);
+        ApplicationContext ctx = mock(ApplicationContext.class);
+        when(ctx.getBeansOfType(MultipleOpenApiWebMvcResource.class))
+                .thenReturn(java.util.Map.of("multipleOpenApiResource", multiple));
+
+        OpenApiDocsSupport support = new OpenApiDocsSupport();
+        ReflectionTestUtils.setField(support, "applicationContext", ctx);
+        ReflectionTestUtils.setField(support, "openApiInternalBaseUrl", "");
+        RestTemplate unusedRestTemplate = mock(RestTemplate.class);
+        var logger = LoggerFactory.getLogger(OpenApiDocsSupportInProcessTest.class);
+
+        when(multiple.openapiJson(any(), eq("/v3/api-docs"), eq("outer"), any(Locale.class)))
+                .thenAnswer(invocation -> {
+                    JsonNode inner = support.fetchOpenApiGroupDocument(unusedRestTemplate, "/v3/api-docs", "inner", logger);
+                    assertNotNull(inner);
+                    return "{\"openapi\":\"3.1.0\",\"paths\":{\"/outer\":{}}}".getBytes(StandardCharsets.UTF_8);
+                });
+        when(multiple.openapiJson(any(), eq("/v3/api-docs"), eq("inner"), any(Locale.class)))
+                .thenReturn("{\"openapi\":\"3.1.0\",\"paths\":{\"/inner\":{}}}".getBytes(StandardCharsets.UTF_8));
+
+        JsonNode outer = support.fetchOpenApiGroupDocument(unusedRestTemplate, "/v3/api-docs", "outer", logger);
+        assertNotNull(outer);
+        assertTrue(outer.path("paths").has("/outer"));
+        verifyNoInteractions(unusedRestTemplate);
+    }
 }

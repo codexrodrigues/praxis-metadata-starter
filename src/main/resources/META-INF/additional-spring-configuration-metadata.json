@@ -7,6 +7,12 @@
       "defaultValue": true
     },
     {
+      "name": "praxis.openapi.in-process.max-concurrent-generations",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of concurrent in-process Springdoc OpenAPI group document generations permitted by OpenApiDocsSupport. Defaults to 1 to serialize cold Springdoc generation across distinct groups and prevent ConcurrentModificationException and heap spikes.",
+      "defaultValue": 1
+    },
+    {
       "name": "praxis.openapi.prewarm.enabled",
       "type": "java.lang.Boolean",
       "description": "Enables asynchronous background warming of published OpenAPI group documents after ApplicationReadyEvent. In headless/background threads without an HTTP request context, configure 'app.openapi.internal-base-url'.",

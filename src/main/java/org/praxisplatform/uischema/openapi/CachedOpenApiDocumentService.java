@@ -27,6 +27,8 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.HttpUpgradeHandler;
 import jakarta.servlet.http.Part;
 import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
@@ -237,7 +239,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                         LOGGER.info("Documento OpenAPI {} cacheado para grupo '{}' (~{}KB)",
                                 fetched.exactGroupDocument() ? "exato" : "especifico", group, sizeKB);
                     }
-                    return new CachedDocument(
+                    return CachedDocument.owned(
                             documentEntrySequence.incrementAndGet(),
                             groupDoc,
                             fetched.exactGroupDocument());
@@ -342,7 +344,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         if (strict) {
             JsonNode fetched = fetchStrictGroupDocument(groupName);
             if (this.cacheInvalidationEpoch != expectedEpoch) {
-                return new CachedDocument(documentEntrySequence.incrementAndGet(), fetched, true);
+                return createCachedDocument(documentEntrySequence.incrementAndGet(), fetched, true);
             }
             return storeStrictCachedDocument(groupName, fetched);
         }
@@ -393,7 +395,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
             long sizeKB = estimateJsonSize(groupDoc) / 1024;
             LOGGER.info("Documento OpenAPI exato cacheado para grupo '{}' (~{}KB)", group, sizeKB);
         }
-        return new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
+        return createCachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
     }
 
     OpenApiCanonicalOperationResolver.GroupOperationSummary inspectGroupOperationSummaryStrict(String groupName) {
@@ -639,7 +641,7 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
                 long sizeKB = estimateJsonSize(groupDoc) / 1024;
                 LOGGER.info("Documento OpenAPI exato atualizado para grupo '{}' (~{}KB)", groupName, sizeKB);
             }
-            CachedDocument stored = new CachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
+            CachedDocument stored = createCachedDocument(documentEntrySequence.incrementAndGet(), groupDoc, true);
             documentCache.put(groupName, stored);
             schemaHashCache.clear();
             return stored.document();
@@ -1326,11 +1328,33 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         if (guard != null) guard.run();
     }
 
+    private CachedDocument createCachedDocument(long entryId, JsonNode groupDoc, boolean exactGroupDocument) {
+        return isDirectOrSpringProxyOpenApiDocsSupport(openApiDocsSupport)
+                ? CachedDocument.owned(entryId, groupDoc, exactGroupDocument)
+                : new CachedDocument(entryId, groupDoc, exactGroupDocument);
+    }
+
     private long estimateJsonSize(JsonNode jsonNode) {
+        CountingOutputStream counter = new CountingOutputStream();
         try {
-            return objectMapper.writeValueAsString(jsonNode).length();
-        } catch (Exception e) {
+            objectMapper.writeValue(counter, jsonNode);
+            return counter.count;
+        } catch (IOException e) {
             return 0;
+        }
+    }
+
+    private static final class CountingOutputStream extends OutputStream {
+        private long count;
+
+        @Override
+        public void write(int b) {
+            count++;
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) {
+            count += len;
         }
     }
 
@@ -1341,10 +1365,18 @@ public class CachedOpenApiDocumentService implements OpenApiDocumentService {
         private volatile OpenApiCanonicalOperationResolver.GroupOperationSummary operationSummary;
 
         private CachedDocument(long entryId, JsonNode document, boolean exactGroupDocument) {
+            this(entryId, document, exactGroupDocument, true);
+        }
+
+        private CachedDocument(long entryId, JsonNode document, boolean exactGroupDocument, boolean copy) {
             if (document == null) throw new IllegalArgumentException("document is required");
             this.entryId = entryId;
-            this.document = document.deepCopy();
+            this.document = copy ? document.deepCopy() : document;
             this.exactGroupDocument = exactGroupDocument;
+        }
+
+        static CachedDocument owned(long entryId, JsonNode document, boolean exactGroupDocument) {
+            return new CachedDocument(entryId, document, exactGroupDocument, false);
         }
 
         long entryId() {

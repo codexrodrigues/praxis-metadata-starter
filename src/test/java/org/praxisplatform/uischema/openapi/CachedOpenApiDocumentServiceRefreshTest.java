@@ -329,4 +329,19 @@ class CachedOpenApiDocumentServiceRefreshTest {
             return null;
         });
     }
+
+    @Test
+    void estimateJsonSizeCountsUtf8BytesWithoutBufferingString() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode doc = mapper.readTree("{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"Folha\",\"version\":\"1\"},\"paths\":{}}");
+        var service = new CachedOpenApiDocumentService(
+                new OpenApiInternalRestTemplate(java.time.Duration.ofSeconds(1), java.time.Duration.ofSeconds(10)),
+                mapper,
+                mock(OpenApiDocsSupport.class),
+                true
+        );
+
+        Long estimated = ReflectionTestUtils.invokeMethod(service, "estimateJsonSize", doc);
+        assertThat(estimated).isEqualTo(mapper.writeValueAsBytes(doc).length);
+    }
 }
