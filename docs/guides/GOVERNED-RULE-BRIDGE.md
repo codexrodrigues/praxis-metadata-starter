@@ -43,21 +43,21 @@ Quando um host integra isso de forma improvisada, quatro problemas aparecem imed
 
 O `praxis-rules-engine` continua 100% Java puro (sem dependência de Spring), e o `praxis-metadata-starter` fornece a ponte determinística:
 
-- **Tradução HTTP canônica de `PraxisRuleViolationException`:** o `GlobalExceptionHandler` mapeia automaticamente para **`409 Conflict`** (quando todas as violações têm `category = CONFLICT`) ou **`422 Unprocessable Entity`** (demais casos), preservando a decisão de 5 estados (`ALLOW`, `DENY`, `NOT_APPLICABLE`, `INCONCLUSIVE`, `TECHNICAL_ERROR`), `reasonCodes`, `slotKeys`, `decisionSources`, `violations` (uma única vez no primeiro item de `errors[]`) e `target`/`targetField` por campo — **sem nunca expor `facts`, `outputs` ou `cause`**.
-- **Preservação em comandos e lotes:** `GovernedResourceCommandExecutor` e `JpaResourceBulkEngine` preservam `PraxisRuleViolationException` (e `CustomFieldValidationException` / `ResourceVersionPreconditionException`) intactas até o `GlobalExceptionHandler`, sem degradá-las em falha genérica.
+- **Tradução HTTP canônica de `PraxisRuleViolationException`:** o `GlobalExceptionHandler` lê `ex.getHttpStatus()` de `PraxisRuleViolationException` (cuja derivação **`409 Conflict`** vs. **`422 Unprocessable Entity`** reside em `praxis-rules-engine`: `409` quando todas as violações têm `category = CONFLICT`, `422` nos demais casos), preservando a decisão de 5 estados (`ALLOW`, `DENY`, `NOT_APPLICABLE`, `INCONCLUSIVE`, `TECHNICAL_ERROR`), `reasonCodes`, `slotKeys`, `decisionSources`, `violations` (uma única vez no primeiro item de `errors[]`) e `target`/`targetField` por campo — **sem nunca expor `facts`, `outputs` ou `cause`**.
+- **Comandos e lotes (`GovernedResourceCommandExecutor` vs. `JpaResourceBulkEngine`):** `GovernedResourceCommandExecutor` relança `PraxisRuleViolationException`, `CustomFieldValidationException` e `ResourceVersionPreconditionException` intactas até o `GlobalExceptionHandler`; já `JpaResourceBulkEngine` traduz `RuleDecision.DENY` (até 16 diagnósticos por alvo na avaliação; `TARGET_STATE_CONFLICT`/`TARGET_INVALID` na confirmação), `CustomFieldValidationException` (`TARGET_INVALID`) e `412` (`TARGET_VERSION_CONFLICT`) em rejeições por item do lote, relançando apenas desfechos não-`DENY` (`TECHNICAL_ERROR`, `INCONCLUSIVE`, `NOT_APPLICABLE`) e pré-condições não-`412`.
 - **Ciclo seguro de `validationRules.jsonLogic` em campos customizados:** raízes fechadas (`value`, `customFields`, `draft`, `entity`), recusa de operadores contextuais na admissão (`CustomFieldValidationRules.validate(...)`), snapshot único por requisição em `prepareCustomFields(dto, schemaType)`, proteção de chaves `readOnly` e erros estruturados `400 Bad Request` em `errors[].target = customFields.<key>` sem ecoar o valor enviado.
 
 ### Como o fluxo percorre a ponte governada
 
 ```mermaid
-flowchart LR
-    REQ["Request HTTP\n(CREATE / UPDATE / Command / Bulk)"] --> CF["1. CustomFieldValidator\nprepareCustomFields -> snapshot único\nGuardas primitivas + readOnly + validationRules.jsonLogic"]
-    CF -->|"falha"| E400["HTTP 400 Bad Request\nCustomFieldValidationException\ntarget = customFields.{key}"]
-    CF -->|"ok"| ENG["2. GovernedRuleEngineTemplate.enforce\n(praxis-rules-engine Java puro · 5 estados)\nFatos preparados pelo host"]
-    ENG -->|"PraxisRuleViolationException\n(preservada em Command e Bulk)"| GEH["GlobalExceptionHandler"]
-    GEH -->|"todas category=CONFLICT"| E409["HTTP 409 Conflict\nRestApiResponse.failure\nCustomProblemDetail (RFC 7807)"]
-    GEH -->|"demais decisões bloqueantes"| E422["HTTP 422 Unprocessable Entity\nRestApiResponse.failure\nCustomProblemDetail (RFC 7807)"]
-    ENG -->|"ALLOW"| SAVE["3. Persistência no host\n(restaura chaves readOnly em customFields)"]
+flowchart TB
+    REQ["Request HTTP\n(CREATE / UPDATE / Command / Bulk)"] --> CF["1. CustomFieldValidator\nprepareCustomFields → snapshot único\nGuardas primitivas + readOnly\n+ validationRules.jsonLogic"]
+    CF -- "falha" --> E400["HTTP 400 Bad Request\nCustomFieldValidationException\ntarget = customFields.{key}"]
+    CF -- "ok" --> ENG["2. GovernedRuleEngineTemplate.enforce\n(praxis-rules-engine · 5 estados)\nFatos preparados pelo host"]
+    ENG -- "ALLOW" --> SAVE["3. Persistência no host\n(restaura readOnly em customFields)"]
+    ENG -- "violação" --> ROUTE{"Origem da execução"}
+    ROUTE -- "Command ou Bulk\n(não-DENY / ≠ 412)" --> GEH["GlobalExceptionHandler\nlê ex.getHttpStatus()\n→ 409 Conflict ou 422\nCustomProblemDetail (RFC 9457 / 7807)"]
+    ROUTE -- "Bulk (JpaResourceBulkEngine)\nDENY / CustomField / 412" --> BULK["Rejeição por alvo no lote\n(até 16 diagnósticos na avaliação;\nTARGET_STATE_CONFLICT /\nINVALID / VERSION)"]
 ```
 
 Por isso a regra central deste guia é:
@@ -191,6 +191,7 @@ public final class GovernedRuleBridgeExample {
 {
   "status": "failure",
   "message": "Já existe uma designação ativa sobreposta para este colaborador no período informado.",
+  "timestamp": "2026-12-19T12:00:00",
   "errors": [
     {
       "message": "Já existe uma designação ativa sobreposta para este colaborador no período informado.",
@@ -248,6 +249,8 @@ public final class GovernedRuleBridgeExample {
 }
 ```
 
+> **Nota sobre `traceId`:** quando cabeçalhos de correlação (`X-Request-ID`, `X-Correlation-ID`, `X-Trace-ID`, `traceparent`) ou MDC (`traceId`/`X-B3-TraceId`) estão presentes, `GlobalExceptionHandler.enrichErrorDetails(...)` inclui também `"traceId"` nos detalhes do erro.
+
 | Aspecto | Antes (`IllegalStateException` genérico) | Depois (Ponte governada `GlobalExceptionHandler`) |
 |---|---|---|
 | **Status HTTP semântico** | `500` ou `400` indistinto | `409 Conflict` (conflito), `422` (regra de negócio) ou `400` (`customFields.<key>`) |
@@ -263,12 +266,12 @@ public final class GovernedRuleBridgeExample {
 
 Lance a exceção por meio de `GovernedRuleEngineTemplate.enforce(...)` ou construa-a diretamente com `(RuleDecisionPlan, RuleEvaluationResult, RuleErrorCatalog)` — ou com `List<SlotViolationDetail>` para rejeição direta de slot. O `RuleErrorCatalog` contém **somente textos e linhagem publicáveis**.
 
-- **`GovernedResourceCommandExecutor`:** preserva `PraxisRuleViolationException`, `CustomFieldValidationException` e `ResourceVersionPreconditionException` ao atravessar o provider do host, permitindo que comandos governados (`@WorkflowAction`) publiquem exatamente o mesmo contrato RFC 7807. Outras exceções inesperadas continuam sanitizadas pelo executor.
-- **`JpaResourceBulkEngine`:** também reconhece e preserva `PraxisRuleViolationException` no processamento em lote.
+- **`GovernedResourceCommandExecutor`:** preserva e relança `PraxisRuleViolationException`, `CustomFieldValidationException` e `ResourceVersionPreconditionException` ao atravessar o provider do host, permitindo que comandos governados (`@WorkflowAction`) publiquem exatamente o mesmo contrato RFC 9457 (evolução da RFC 7807). Outras exceções inesperadas continuam sanitizadas pelo executor.
+- **`JpaResourceBulkEngine`:** captura e traduz `RuleDecision.DENY` (limitando diagnósticos em `evaluateTarget` a **16** `ResourceCommandMessage`s; em `confirm`, mapeando `409` → `TARGET_STATE_CONFLICT` e `422` → `TARGET_INVALID`), `CustomFieldValidationException` (`TARGET_INVALID`) e `ResourceVersionPreconditionException` com status `412` (`TARGET_VERSION_CONFLICT`) em rejeições por alvo no envelope do lote. Somente desfechos **não-`DENY`** (`TECHNICAL_ERROR`, `INCONCLUSIVE`, `NOT_APPLICABLE`) e pré-condições **não-`412`** são relançados até o `GlobalExceptionHandler`.
 
 ### 4.2 Regras exatas de tradução no `GlobalExceptionHandler`
 
-- **Status HTTP:** responde **`409 Conflict`** quando **todas** as violações possuem `category = "CONFLICT"` (*case-insensitive*), e **`422 Unprocessable Entity`** nos demais casos — sempre no envelope `RestApiResponse.failure(...)` com `status: "failure"` e `errors[]` de `CustomProblemDetail` (RFC 7807).
+- **Status HTTP:** o `GlobalExceptionHandler` lê `ex.getHttpStatus()` diretamente de `PraxisRuleViolationException` (cuja lógica em `praxis-rules-engine` deriva **`409 Conflict`** quando todas as violações possuem `category = "CONFLICT"` *case-insensitive*, e **`422 Unprocessable Entity`** nos demais casos) e não recalcula `CONFLICT` vs. `BUSINESS_LOGIC` localmente — sempre no envelope `RestApiResponse.failure(...)` com `status: "failure"`, `timestamp` e `errors[]` de `CustomProblemDetail` (RFC 9457 / RFC 7807).
 - **Prevenção de expansão quadrática:** o **primeiro** item de `errors[]` publica as extensões agregadas planas (`decision`, `reasonCodes`, `slotKeys`, `decisionSources` e `violations`) **uma única vez** (sem wrapper `properties` nem exposição de `facts`/`outputs`/`cause`). Itens subsequentes de `errors[]` carregam seu `code`, `target`, `targetField` (quando existir) e `decision` sem repetir o agregado inteiro.
 - **Conteúdo de cada entrada em `violations[]`:** preserva `code`, `slotKey`, `bindingKey`, `source`, `stage`, `decision`, `targetField`, `messagePtBr`, `lineage` e `category` (default `BUSINESS_LOGIC`). A mensagem principal da resposta é a primeira mensagem resolvida no catálogo, com fallback público genérico.
 - **Somente bindings causais:** `reasonCodes` preserva as razões consolidadas de `RuleEvaluationResult`. Apenas os bindings causais dessa decisão são projetados como violações/campos de correção:
@@ -311,7 +314,7 @@ As bases resource-oriented (`AbstractBaseResourceService`) executam `prepareCust
 - **Em `UPDATE` (e bulk):** a base carrega e autoriza a entidade (e valida precondição `If-Match` no update versionado), só então chama `PreparedValidation.validateForUpdate(existing)` — **antes** de `beforeUpdate`, mapper ou `save`. Snapshots `readOnly` idênticos ao valor persistido são aceitos; alterações e limpezas explícitas são rejeitadas; as chaves `readOnly` retornadas são restauradas após o mapper.
   - Regras que observam apenas `value`, `customFields` ou `draft` **não** percorrem a entidade.
   - Quando a expressão observa `entity` (ou o contexto completo `{"var": ""}`), `CustomFieldJsonLogic.entityFacts(entity)` desempacota o proxy Hibernate (`Hibernate.unproxy`) e projeta **apenas escalares, coleções escalares, valores embedded e o container JSON `customFields`** — nunca invoca getters de associações JPA. Fatos que dependam de relações exigem uma projeção JSON confiável preparada pelo domínio.
-- **Em `CREATE`:** `validateForCreate()` injeta `entity = null` explicitamente. Quando uma regra observa `draft`, a base pode construir um candidato não persistido e chamar `prepareCreateValidationDraft(dto, candidate)` (em `UPDATE`, `prepareUpdateValidationDraft(id, candidate, dto)` sobre cópia destacada após aplicar o update, mantendo `entity` como o estado persistido original). O host pode hidratar o candidato com fatos autorizados do pai retornando uma projeção DTO explícita — nunca um grafo JPA nem com persistência dentro desse hook.
+- **Em `CREATE`:** `validateForCreate()` injeta `entity = null` explicitamente. Quando uma regra observa `draft`, a base pode construir um candidato não persistido e chamar `prepareCreateValidationDraft(dto, candidate)` (em `UPDATE`, a base entrega a cópia destacada pré-update em `prepareUpdateValidationDraft(id, candidate, dto)`, e apenas a implementação padrão aplica o update no candidato e o mapeia para `toResponse(candidate)`, mantendo `entity` como o estado persistido original). O host pode hidratar o candidato com fatos autorizados do pai retornando uma projeção DTO explícita — nunca um grafo JPA nem com persistência dentro desse hook.
 - **Validação standalone (`validateWithoutEntity` / `validateCustomFields`):** não há raiz `entity`; qualquer expressão que referencie `entity` falha fechado como configuração incompatível (não presume `CREATE`). Um chamador que conhece o contexto de criação deve usar explicitamente:
 
 ```java
@@ -366,7 +369,7 @@ Para fechar o contrato de UX no host (testes integrados HTTP/browser além dos u
 Antes de aprovar um PR que integra regras governadas ou `validationRules.jsonLogic`:
 
 1. O `pom.xml` mantém alinhadas as versões publicadas de `praxis-rules-engine` e `praxis-metadata-starter`, sem código específico de produto nos pacotes da plataforma?
-2. Comandos governados (`GovernedResourceCommandExecutor`) e lotes preservam `PraxisRuleViolationException` e `CustomFieldValidationException` sem engoli-las em erros genéricos?
+2. Comandos governados (`GovernedResourceCommandExecutor`) relançam `PraxisRuleViolationException` e `CustomFieldValidationException` intactas, e `JpaResourceBulkEngine` mapeia apenas `DENY`/`CustomFieldValidationException`/`412` em rejeições por alvo (relançando desfechos não-`DENY` e pré-condições não-`412`)?
 3. O `RuleErrorCatalog` contém apenas mensagens e `lineage` publicáveis (zero SQL, fatos internos ou dados pessoais)?
 4. Toda admissão de `CustomFieldDescriptor.validationRules` chama `CustomFieldValidationRules.validate(...)` antes de persistir/ativar e não usa operadores contextuais (`now`, `daysSince`)?
 5. Escritores customizados chamam `prepareCustomFields(dto, "request")` antes dos hooks, passam a entidade autorizada em `validateForUpdate(entity)` (ou `validateForCreate()` na criação) e preservam chaves `readOnly`?
@@ -376,7 +379,7 @@ Antes de aprovar um PR que integra regras governadas ou `validationRules.jsonLog
 
 | Garantido automaticamente pelo starter | Depende de revisão humana |
 |---|---|
-| Tradução de `PraxisRuleViolationException` (`409`/`422`) sem expansão quadrática e sem expor `facts`/`outputs`/`cause`, preservação da exceção em `GovernedResourceCommandExecutor` e `JpaResourceBulkEngine`, validação fechada das 4 raízes e recusa de operadores contextuais em `CustomFieldValidationRules.validate`, proteção de chaves `readOnly` e projeção segura sem travessia de associações JPA em `entityFacts(...)`. | Modelar `RuleErrorCatalog` com `targetField` apenas em erros corrigíveis pelo usuário, manter hidratação de fatos autorizada no host sem efeitos colaterais em `prepare*ValidationDraft`, chamar `CustomFieldValidationRules.validate` na camada de autoria do host e cobrir em testes integrados cenários `409`, `422`, `400` e limpeza de erro na UI. |
+| Tradução de `PraxisRuleViolationException` (`409`/`422`) sem expansão quadrática e sem expor `facts`/`outputs`/`cause`, relançamento intacto em `GovernedResourceCommandExecutor` (e tradução por alvo de `DENY`/`CustomField`/`412` com relançamento de falhas não-`DENY` em `JpaResourceBulkEngine`), validação fechada das 4 raízes e recusa de operadores contextuais em `CustomFieldValidationRules.validate`, proteção de chaves `readOnly` e projeção segura sem travessia de associações JPA em `entityFacts(...)`. | Modelar `RuleErrorCatalog` com `targetField` apenas em erros corrigíveis pelo usuário, manter hidratação de fatos autorizada no host sem efeitos colaterais em `prepare*ValidationDraft`, chamar `CustomFieldValidationRules.validate` na camada de autoria do host e cobrir em testes integrados cenários `409`, `422`, `400` e limpeza de erro na UI. |
 
 ---
 
@@ -395,9 +398,16 @@ Antes de aprovar um PR que integra regras governadas ou `validationRules.jsonLog
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Ontologia e Catálogo Semântico de Domínio (`/schemas/domain`)](DOMAIN-CATALOG-ONTOLOGY.md)
 - [Erros e Respostas Canônicas](ERROS-E-RESPOSTAS.md)
 - [Campos Customizados por Tenant e Fatos de Domínio](../spec/custom-fields-and-resource-facts.md)
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md)
 - [Conceito: Motores de Regras, Especificações JPA e Determinações Reativas](../concepts/rules-engines-and-specifications.md)
-- [Conceito: Governança, Linhagem e Autorização Zero-Blueprint](../concepts/domain-governance-lineage-and-authz.md)
+- [Conceito: Governança, Linhagem e Autorização Zero-Blueprint](../concepts/domain-governance-lineage-and-authz.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Erros HTTP e Semântica:** [RFC 9457 — Problem Details for HTTP APIs (substitui RFC 7807)](https://datatracker.ietf.org/doc/html/rfc9457) · [RFC 9110 — HTTP Semantics (`400`, `409`, `412`, `422`, `500`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259)
+- **Regras, Validação e Segurança:** [JSON Logic](https://jsonlogic.com/) (dialeto determinístico sem I/O) · [Jakarta Bean Validation 3.0](https://jakarta.ee/specifications/bean-validation/) · [OWASP API Security Top 10](https://owasp.org/API-Security/)

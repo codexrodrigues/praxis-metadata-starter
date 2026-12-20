@@ -36,30 +36,30 @@ Quando essa necessidade é resolvida sem contrato canônico, aparecem três falh
 
 ```mermaid
 sequenceDiagram
-    participant UI as @praxisui/crud +\n@praxisui/dynamic-form
-    participant Ctrl as AbstractDuplicateDraftResourceController\n+ DuplicateDraftEndpointSupport
-    participant Cap as CapabilityService\n(Availability Fail-Closed)
-    participant Svc as DuplicateDraftResourceService\n(Allowlist de Domínio)
+    participant UI as Angular<br/>CRUD + Form
+    participant Ctrl as DuplicateDraft<br/>Controller
+    participant Cap as Capability<br/>Service
+    participant Svc as DuplicateDraft<br/>Service
 
-    Note over UI: Descobre _links['duplicate-draft']\ne capability permitida no item
-    UI->>Ctrl: POST /{resource}/{id}/duplicate-draft\n(sem payload de entrada)
+    Note over UI: Descobre _links['duplicate-draft']<br/>e capability permitida no item
+    UI->>Ctrl: POST /{resource}/{id}/duplicate-draft<br/>(sem payload de entrada)
     Ctrl->>Svc: supportsDuplicateDraft()
     alt Suporte estrutural = false
         Ctrl-->>UI: 404 Not Found
     else Suporte estrutural = true
-        Ctrl->>Cap: create (COLLECTION) AND view (ITEM)\nAND duplicate-draft (ITEM)
-        alt Qualquer decisão negada, nula ou com erro
-            Ctrl-->>UI: 403 Forbidden (duplicate-draft-unavailable)
+        Ctrl->>Cap: create (COLLECTION) AND view (ITEM)<br/>AND duplicate-draft (ITEM)
+        alt Decisão negada, nula ou erro
+            Ctrl-->>UI: 403 Forbidden<br/>(duplicate-draft-unavailable)
         else Todas afirmativas
-            Ctrl->>Svc: duplicateDraft(id)\n(leitura autorizada + allowlist, ZERO escrita)
-            Ctrl->>Ctrl: clearAnnotatedDraftFields(draft)\n(zera campos @DraftCleared mutáveis)
-            Ctrl-->>UI: 200 OK RestApiResponse de DraftDTO\n(_links: self, create, schemas + X-Data-Version)
-            Note over UI: Abre CREATE com schema do POST /{resource}\ne seed efêmero single-use (sem URL/storage)
-            alt Usuário descarta o rascunho
-                Note over UI: Fecha o formulário sem chamar o backend
-            else Usuário revisa e confirma
-                UI->>Ctrl: POST /{resource} (CreateDTO completo)
-                Note over Ctrl,Svc: Revalida autorização, regras e unicidade\n(409 DATA_INTEGRITY_VIOLATION em corrida)
+            Ctrl->>Svc: duplicateDraft(id)<br/>(leitura + allowlist, ZERO escrita)
+            Ctrl->>Ctrl: clearAnnotatedDraftFields(draft)<br/>(zera @DraftCleared mutáveis)
+            Ctrl-->>UI: 200 OK RestApiResponse<br/>(_links: self, create*, schemas<br/>+ X-Data-Version)
+            Note over UI: Abre CREATE (POST /{resource})<br/>com seed efêmero single-use
+            alt Usuário descarta
+                Note over UI: Fecha sem chamar backend
+            else Usuário confirma
+                UI->>Ctrl: POST /{resource} (CreateDTO)
+                Note over Ctrl,Svc: Revalida acesso, regras e unicidade<br/>(409 DATA_INTEGRITY_VIOLATION)
             end
         end
     end
@@ -237,7 +237,7 @@ public final class DuplicateDraftAdoptionExample {
 
 ### Wire-JSON real emitido por `POST /{resource}/{id}/duplicate-draft`
 
-Quando o controller (`AbstractDuplicateDraftResourceController` ou `AbstractBulkGovernedDuplicateDraftResourceController`) prepara o rascunho com sucesso, retorna `HTTP 200 OK`, header `X-Data-Version` (quando disponível) e `RestApiResponse<DraftDTO>`:
+Quando o controller (`AbstractDuplicateDraftResourceController` ou `AbstractBulkGovernedDuplicateDraftResourceController`) prepara o rascunho com sucesso, retorna `HTTP 200 OK`, header `X-Data-Version` (quando disponível) e `RestApiResponse<DraftDTO>` (o link `_links.create` é incluído condicionalmente apenas quando `createAvailable(controller)` retorna `true` em `DuplicateDraftEndpointSupport`):
 
 ```json
 {
@@ -399,9 +399,16 @@ Nenhuma adoção de `duplicate-draft` deve ser considerada pronta sem cobrir est
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Nota Técnica: Suporte Estrutural de `duplicate-draft`](../technical/DUPLICATE-DRAFT-STRUCTURAL-SUPPORT.md) — derivação de `ResourceStructuralCapabilities` e conflitos `409`;
 - [Nota Técnica: Disponibilidade de `duplicate-draft`](../technical/DUPLICATE-DRAFT-AVAILABILITY.md) — composição de disponibilidade e wiring do `ActionCatalogService`;
 - [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers e contratos canônicos;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — ciclo de serviço, autorização e comandos versionados;
 - [Adoção de Disponibilidade Corporativa](ENTERPRISE-AVAILABILITY-ADOPTION.md) — `ResourceStateSnapshotScope` e avaliação contextual;
-- [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) — uso de `@DraftCleared` no `ResponseDTO`.
+- [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **HTTP, Contratos e Hipermídia:** [RFC 9110 — HTTP Semantics (`POST`, `200`, `403`, `404`, `409`)](https://datatracker.ietf.org/doc/html/rfc9110) · [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) (nota: `@Schema(nullable = true)` segue OpenAPI 3.0.x; em OpenAPI 3.1 o equivalente é `types = {"string", "null"}`) · [Richardson Maturity Model / HATEOAS (`_links`, `templated`)](https://martinfowler.com/articles/richardsonMaturityModel.html)
+- **Validação e Segurança:** [Jakarta Bean Validation 3.0](https://jakarta.ee/specifications/bean-validation/) · [CWE-209 — Generation of Error Message Containing Sensitive Information](https://cwe.mitre.org/data/definitions/209.html) / [OWASP API Security Top 10](https://owasp.org/API-Security/)

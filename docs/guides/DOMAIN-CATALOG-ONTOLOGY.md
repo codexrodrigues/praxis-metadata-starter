@@ -44,7 +44,7 @@ Sem uma ontologia operacional publicada pelo próprio backend, quatro problemas 
 
 - **Regras presas no código-fonte:** a tela não consegue abrir uma **Gaveta de Regras de Negócio** legível com critérios, estágios e base legal — o usuário só descobre a regra depois de levar um erro genérico ao salvar.
 - **Ambiguidade de conceitos e papéis:** quando uma regra compara dois registros do mesmo recurso (`titular` e `substituto`, ambos apontando para `workforce.employments`), um sistema sem identidade explícita confunde os papéis ou mistura definições locais com referências a outro serviço.
-- **Assistente de IA "no escuro":** sem saber o significado dos campos, os fatos pré-calculados e a política `@AiUsagePolicy`, o modelo tenta recalcular regras por probabilidade (errando cálculos legais/financeiros) ou arrisca expor dados pessoais.
+- **Assistente de IA "no escuro":** sem saber o significado dos campos, os fatos pré-calculados e a política `@DomainGovernance(aiUsage = @AiUsagePolicy(...))`, o modelo tenta recalcular regras por probabilidade (errando cálculos legais/financeiros) ou arrisca expor dados pessoais.
 - **Governança LGPD fragmentada:** restrições declaradas numa entidade ou objeto aninhado (`$ref`, `allOf`, arrays) se perdem nas projeções de formulário, determinações reativas e catálogos.
 
 #### O que significa "Ontologia" na Praxis Platform
@@ -57,7 +57,7 @@ Ela responde cinco perguntas estruturais sobre o domínio — sem duplicar o JSO
 2. **Como se relacionam?** Arestas tipadas (`uses_concept`, `governed_by`, `depends_on`, `has_state`, `allowed_in_state`, `same_as`, `materializes`).
 3. **Quem é o dono?** Serviço proprietário (`ownerServiceKey`), contexto delimitado (`contextKey`) e distinção entre definição local (`DEFINITION`) e referência (`REFERENCE`).
 4. **Quais regras e determinações atuam aqui?** `RuleSet`s (nos 5 estágios, com documentação didática, base legal, parâmetros ativos e `requiredControlDependencies`) e determinações reativas por formulário (`CREATE` vs. `EDIT`).
-5. **O que é restrito por LGPD/segurança?** Classificação, `exportable`, tags de conformidade e política `@AiUsagePolicy` propagadas de forma restritiva até cada campo folha.
+5. **O que é restrito por LGPD/segurança?** Classificação, `exportable`, tags de conformidade e política `aiUsage` (`@DomainGovernance(aiUsage = @AiUsagePolicy(...))`) propagadas de forma restritiva até cada campo folha.
 
 Por isso a regra central deste guia é:
 
@@ -101,30 +101,22 @@ flowchart TB
 Em vez de devolver uma lista solta de endpoints, `GET /schemas/domain` retorna um `DomainCatalogResponse` com **11 propriedades de topo** — 4 de cabeçalho (`schemaVersion`, `service`, `release`, `resourceKey`) e **7 coleções de grafo**:
 
 ```mermaid
-flowchart LR
-    C["concept\nworkforce.assignments\n(projectionRole: DEFINITION)"]
-    R["concept\nworkforce.employments\n(projectionRole: REFERENCE)"]
-    F1["field\ndraft.substituteId"]
-    F2["field\ndraft.startDate"]
-    ST["state\nACTIVE / CLOSED"]
-    RF["fact (@ResourceFact)\nhasActiveOverlap\n(clientOverridable: false)"]
-    PH["policy_hint (RuleSet)\nworkforce.assignments.validate\n+ ConceptRootBinding (titular / substituto)"]
-    OP["operation\nreactive_determination\n(CREATE vs EDIT)"]
-
-    C -->|"has_state"| ST
-    C -->|"governed_by"| PH
-    C -->|"governed_by"| OP
-    PH -->|"uses_concept"| R
-    F1 -->|"governed_by"| PH
-    OP -->|"depends_on (input)"| F2
-    F1 -->|"governed_by (output)"| OP
-    C -.->|"evidência + governance[] + bindings[]"| RF
+flowchart TB
+    C["concept: workforce.assignments\n(projectionRole: DEFINITION)"]
+    C -- "has_state / @ResourceFact" --> META["state: ACTIVE / CLOSED\nfact: hasActiveOverlap\n(clientOverridable: false · evidência + governance[])"]
+    C -. "campo" .-> F1["field: draft.substituteId"]
+    C -- "governed_by" --> PH["policy_hint (RuleSet)\nworkforce.assignments.validate\n+ ConceptRootBinding"]
+    C -- "governed_by" --> OP["operation: reactive_determination\n(CREATE vs EDIT)"]
+    F1 -- "governed_by (regra)" --> PH
+    F1 -- "governed_by (output)" --> OP
+    PH -- "uses_concept" --> R["concept: workforce.employments\n(projectionRole: REFERENCE)"]
+    OP -- "depends_on (input)" --> F2["field: draft.startDate"]
 ```
 
 | Bloco do JSON | O que contém na prática |
 |---|---|
 | **`contexts[]`** | *Bounded contexts* (ex.: `workforce`), com `semanticOwner`, `lifecycle` (`draft`, `candidate`, `active`, `deprecated`, `retired`) e `businessGlossary` |
-| **`nodes[]`** | Os elementos do domínio (`nodeType`: `concept`, `field`, `state`, `operation`, `fact`, `policy_hint`), com `metadata`, `ownerServiceKey`, `resolution` e `sourceEvidenceKeys` |
+| **`nodes[]`** | Os elementos do domínio (`nodeType`: `concept`, `field`, `state`, `operation`, `fact`, `policy_hint`), com `owner`, `semanticOwner`, `resolution`, `sourceEvidenceKeys` e `metadata` (onde vive `ownerServiceKey`) |
 | **`edges[]`** | Relações tipadas e verificadas: `uses_concept`, `governed_by`, `depends_on`, `has_state`, `allowed_in_state`, `same_as`, `materializes` |
 | **`bindings[]`** | Ligações técnicas para execução/configuração: `rule_definition`, `api_operation` e `form_config` (com `schemaLinks` apontando para `/schemas/filtered`) |
 | **`aliases[]`** | Rótulos legíveis, nomes de campo, IDs de actions e surfaces — usados em busca semântica e pela IA |
@@ -142,9 +134,9 @@ flowchart LR
     "version": "1.0.0"
   },
   "release": {
-    "releaseKey": "workforce-host:workforce.assignments:sha256",
+    "releaseKey": "workforce-host:workforce.assignments:0123456789abcdef",
     "generatedAt": "2026-12-19T12:00:00Z",
-    "sourceHash": "0123456789abcdef"
+    "sourceHash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   },
   "resourceKey": "workforce.assignments",
   "contexts": [],
@@ -209,45 +201,17 @@ Na Praxis Platform, a palavra **"fato"** aparece em **três papéis distintos e 
 O diagrama abaixo mostra o caminho **real e fiel ao código** que conecta o backend Java aos três grandes consumidores da plataforma — inclusive deixando transparente quais superfícies cada consumidor lê:
 
 ```mermaid
-flowchart LR
-    subgraph Host["Host Java (praxis-metadata-starter + praxis-config-starter)"]
-        SRC["Fontes Canônicas\n@ApiResource · OpenAPI · @DomainGovernance\n@DomainLineage · @ResourceFact · RuleSets"]
-        DOM["GET /schemas/domain\n(praxis.domain-catalog/v0.2)"]
-        FILT["GET /schemas/filtered\n(x-ui + fieldAccess)"]
-        CAPS["GET /{resource}/capabilities\n(actions, surfaces, availability)"]
-        BRIDGE["MetadataDomainRuleSetCatalogBridgeSupport\n(funde RuleFamily + Snapshot ativo do tenant)"]
-        RS["/api/praxis/rules-studio/authoring/**\n(GovernedRuleFamilyRegistry + RuleFactContract)"]
-        PAP["/api/praxis/config/authz/pap/**\n(PapPoint + PapFact + PapResourceField)"]
-        CFG["/api/praxis/config/domain-catalog/**\n(Release Store + Knowledge + RAG derivado)"]
-
-        SRC --> DOM
-        SRC --> FILT
-        SRC --> CAPS
-        SRC --> RS
-        SRC --> PAP
-        BRIDGE -->|"snapshot publicado + docs do tenant"| DOM
-        DOM -->|"ingestão"| CFG
-    end
-
-    subgraph AppUI["Aplicação Angular (@praxisui/*)"]
-        DRAWER["Gaveta 'Regras de Negócio'\nPraxisDecisionInspectorService\n3 Lentes: Business · Capabilities · Governance"]
-        AI["Assistente de IA (@praxisui/ai)\nContext Pack + Knowledge + TurnScopedPiiVault"]
-    end
-
-    subgraph Studio["Praxis Policy Studio (Workstation 4-Olhos)"]
-        ST_BIZ["Trilha BUSINESS (Rules Studio)\nEdição, parâmetros, sandbox e promoção 4-olhos"]
-        ST_AUTH["Trilha AUTHORIZATION (PAP / OPA)\nPolíticas de acesso, RLS e mascaramento LGPD"]
-    end
-
-    DOM --> DRAWER
-    FILT --> DRAWER
-    CAPS --> DRAWER
-    DRAWER -.->|"deep-link contextual (handoff)"| ST_BIZ
-
-    CFG --> AI
-    RS --> ST_BIZ
-    PAP --> ST_AUTH
-    ST_BIZ -->|"publica PublishedRuleSnapshot"| BRIDGE
+flowchart TB
+    SRC["Host Java — Fontes Canônicas\n@ApiResource · OpenAPI · @DomainGovernance\n@DomainLineage · @ResourceFact · RuleSets"]
+    SRC --> SURF["Superfícies de Leitura do Host\n• GET /schemas/domain (praxis.domain-catalog/v0.2)\n• GET /schemas/filtered (x-ui + fieldAccess)\n• GET /{resource}/capabilities (actions, surfaces)"]
+    SRC --> AUTH["Superfícies de Autoria (praxis-config-starter)\n• /api/praxis/rules-studio/authoring/** (BUSINESS)\n• /api/praxis/config/authz/pap/** (AUTHORIZATION)"]
+    SURF -- "ingestão" --> CFG["/api/praxis/config/domain-catalog/**\n(Release Store + Knowledge + RAG derivado)"]
+    SURF --> DRAWER["Angular: Gaveta 'Regras de Negócio'\nPraxisDecisionInspectorService\n(3 Lentes: Business · Capabilities · Governance)"]
+    CFG --> AI["Angular: Assistente de IA (@praxisui/ai)\nContext Pack + Knowledge + TurnScopedPiiVault"]
+    AUTH --> STUDIO["Praxis Policy Studio (Workstation 4-Olhos)\n• Trilha BUSINESS (Rules Studio · sandbox · promoção)\n• Trilha AUTHORIZATION (PAP / OPA · RLS · LGPD)"]
+    DRAWER -. "deep-link contextual" .-> STUDIO
+    STUDIO -- "PublishedRuleSnapshot" --> BRIDGE["MetadataDomainRuleSetCatalogBridgeSupport\n(funde RuleFamily + snapshot do tenant)"]
+    BRIDGE -- "atualiza /schemas/domain" --> SURF
 ```
 
 #### 5.1 Na tela do usuário: a Gaveta "Regras de Negócio" em 3 Lentes (`PraxisDecisionInspectorService`)
@@ -267,7 +231,7 @@ Quando o usuário entra em um recurso (por exemplo, Vínculos, Férias ou Design
 2. **Lente 2 — Ciclo de Vida e Capacidades (`capabilities`):**
    - Lê `GET /{resource}/capabilities` para exibir as ações de fluxo (`@WorkflowAction`), superfícies (`@UiSurface`) e motivos de disponibilidade no contexto atual.
 3. **Lente 3 — Governança e Privacidade (`governance`):**
-   - Cruza `governance[]` de `/schemas/domain` com `x-ui.fieldAccess` de `/schemas/filtered` para mostrar transparência LGPD: quais campos são confidenciais/restritos, se podem ser exportados (`exportable`) e qual é a política de IA (`@AiUsagePolicy`).
+   - Cruza `governance[]` de `/schemas/domain` com `x-ui.fieldAccess` de `/schemas/filtered` para mostrar transparência LGPD: quais campos são confidenciais/restritos, se podem ser exportados (`exportable`) e qual é a política `aiUsage` (`@DomainGovernance(aiUsage = @AiUsagePolicy(...))`).
 
 Da própria gaveta, perfis autorizados podem acionar o ***handoff* (deep-link contextual)** diretamente para aquela família de regras no **Policy Studio**.
 
@@ -276,7 +240,7 @@ Da própria gaveta, perfis autorizados podem acionar o ***handoff* (deep-link co
 O Assistente de IA **não lê seu código-fonte** nem tenta adivinhar regras por probabilidade. Ele usa a ontologia em três frentes coordenadas:
 
 - **Contexto compacto e governado (`/api/praxis/config/domain-catalog/context` + `DOMAIN_CATALOG_COMPONENT_CONTEXT_PACK`):** recupera conceitos, aliases de negócio, relacionamentos e governança daquele `resourceKey` com `intent` explícito (`explain`, `validate`, `authoring` ou `ai-access-control`).
-- **RAG derivado com respeito estrito a `@AiUsagePolicy`:** a publicação assíncrona em `pgvector` **exclui automaticamente** qualquer item com `aiUsage.visibility = deny`, enquanto `ConfigDomainRuleKnowledgeContributor` consulta definições governadas em transação isolada read-only para citar regras oficiais com fidelidade.
+- **RAG derivado com respeito estrito a `aiUsage`:** a publicação assíncrona em `pgvector` **exclui automaticamente** qualquer item com `aiUsage.visibility = deny` (declarado via `@DomainGovernance(aiUsage = @AiUsagePolicy(...))`), enquanto `ConfigDomainRuleKnowledgeContributor` consulta definições governadas em transação isolada read-only para citar regras oficiais com fidelidade.
 - **Proteção de PII em tempo de execução (`TurnScopedPiiVault`):** campos marcados como pessoais/confidenciais/restritos na governança da ontologia são tokenizados antes de sair para provedores LLM externos.
 
 #### 5.3 No Policy Studio (Workstation 4-Olhos — `BUSINESS` vs. `AUTHORIZATION`)
@@ -510,7 +474,7 @@ public final class AssignmentRuleSetCatalogExample implements DomainRuleSetDescr
 
 #### 8.3 Determinações reativas por formulário (`ReactiveDeterminationCatalogSource`)
 
-- **Resolução em lote sem heurística de URL:** `ReactiveDeterminationDefinitionRegistry` expõe `schemaOperationIds()` para enumerar escopos explicitamente. `ReactiveDeterminationCatalogSource` resolve os `operationId`s em lote pelo `BatchCanonicalOperationResolver#resolveMvcOperationsByIds` (ou `CanonicalOperationResolver#resolveByOperationId` em implementações customizadas), **sem inferência por prefixo de URL** e **sem acionar varreduras OpenAPI cross-group** para formulários fora do escopo ou operações `@BulkResourceOperation(UPDATE_SOURCE)` de destino.
+- **Resolução em lote sem heurística de URL:** `ReactiveDeterminationDefinitionRegistry` expõe `schemaOperationIds()` para enumerar escopos explicitamente. `ReactiveDeterminationCatalogSource` resolve os `operationId`s em lote pelo `BatchCanonicalOperationResolver#resolveMvcOperationsByIds` (ou `CanonicalOperationResolver#resolveByOperationId` em implementações customizadas), **sem inferência por prefixo de URL** e **sem acionar varreduras OpenAPI cross-group** para formulários fora do escopo ou operações `@BulkResourceOperation(BulkResourceOperation.Role.UPDATE_SOURCE)` de destino.
 - **Identidade e compilação compartilhadas:** o recurso é resolvido pelo `ApiResourceIdentityResolver` diretamente a partir do `HandlerMethod` localizado (suportando proxies Spring AOP). Cada formulário escopado valida a preservação do `operationId` publicado no documento OpenAPI do seu próprio grupo. Schema e identidade estrutural usam `FilteredSchemaProjection` e `SchemaReferenceResolver`, preservando integralmente a saída de `ReactiveDeterminationMetadataCompiler` (que também agrupa resoluções de operações e documentos por grupo dentro da mesma compilação).
 - **Nó e dois bindings obrigatórios:** cada tupla `serviço / recurso / schemaOperationId / formMode / id` produz um nó `operation` com `metadata.operationKind = "reactive_determination"` e `metadata.reactiveDetermination` (`trigger`, `scope`, `capability`, `inputs`, `outputs`, `provenance`) ligado a exatamente dois bindings:
 
@@ -528,14 +492,17 @@ public final class AssignmentRuleSetCatalogExample implements DomainRuleSetDescr
 #### 8.4 Integridade de publicação, governança recursiva e `DomainCatalogSemanticValidator`
 
 ```text
-GET /schemas/domain?resource=<key>&strict=true
+GET /schemas/domain?resource=<key>&strict=false (padrão em cache)
+   │  (nota: strict=true contorna catalogCache via buildCatalogUncached(...))
    │
    ├── 1) Cache LRU em SemanticDomainCatalogService (praxis.domain-catalog.cache.max-entries = 512)
-   │      Chave isolada por recurso/grupo + tenant + fingerprint de customFields e fatos
+   │      Chave isolada por recurso/grupo + fingerprint de 7 entradas:
+   │      tenant, fields, facts, ruleSets, determinationForms, quickFilters e verifiedRecipes
+   │      (sem hash do documento OpenAPI quando determinationForms está vazio)
    │
    ├── 2) Lock único de leitura (withSchemaCacheReadLock) em ReactiveDeterminationCatalogSource
    │      ├── Captura coerente por grupo sem deepCopy() por formulário
-   │      └── Dois slots de hash por grupo (preparedCandidateScope vs. publishedScope)
+   │      └── Dois slots LRU genéricos por grupo (primary / secondary por groupDocumentCacheToken)
    │
    ├── 3) Propagação restritiva de governança ($ref, allOf, arrays, folhas escopadas)
    │      ├── Folha nunca amplia ancestral · conflito de categoria → diagnóstico explícito
@@ -543,13 +510,13 @@ GET /schemas/domain?resource=<key>&strict=true
    │
    └── 4) DomainCatalogSemanticValidator (fail-closed) + JSON Schema v0.2
           ├── Zero referências pendentes (edges, bindings, aliases, governance)
-          ├── Tipos de endpoints (uses_concept → concept · depends_on → field · *state → state)
+          ├── Tipos de endpoints: uses_concept → concept · depends_on (reactive-determination) → field · has_state / allowed_in_state → state
           ├── Exatamente 2 bindings por determinação alinhados ao compilador
           └── Nós resource_fact: nodeType="fact", clientOverridable=false, authority/phase/policy/scope
 ```
 
 - **Fingerprint completo:** considera o formulário, as determinações compiladas e o documento OpenAPI do grupo (incluindo componentes referenciados que não são inputs/outputs). Operação inexistente/divergente, ponteiro inválido, escritores sobrepostos e ciclos impedem a publicação afetada com o diagnóstico do resolvedor/compilador.
-- **Governança restritiva em modelos aninhados:** campos aninhados, referências locais (`$ref`), interseções `allOf` e itens de respostas array preservam seus caminhos. Classificação, uso por IA, exportação e tags são combinados de forma restritiva; categoria herdada não vira `none`, e duas categorias explícitas distintas no mesmo caminho exigem correção da declaração em vez de escolher uma por ordem. Recursão de modelos é limitada por ramo; profundidade superior a **32** é rejeitada.
+- **Governança restritiva em modelos aninhados:** campos aninhados, referências locais (`$ref`), interseções `allOf` e itens de respostas array preservam seus caminhos. Classificação, uso por IA, exportação e tags são combinados de forma restritiva; categoria herdada não vira `none`, e duas categorias explícitas distintas no mesmo caminho exigem correção da declaração em vez de escolher uma por ordem. Recursão de modelos é limitada por ramo; profundidade superior a **32** é rejeitada com `IllegalStateException` no caminho principal de propagação (`SemanticDomainCatalogService`), enquanto um helper auxiliar interrompe a recursão silenciosamente ao exceder `32`.
 - **Validação semântica além do JSON Schema:** `DomainCatalogSemanticValidator` garante integridade referencial e tipagem de arestas (`uses_concept` exige `concept`, dependência de determinação exige `field`, `has_state`/`allowed_in_state` exige `state`, políticas de option-source usam relações de política sem se passar por conceitos) e valida todos os campos obrigatórios de `resource_fact`.
 
 ---
@@ -618,10 +585,17 @@ Antes de aprovar um PR que altera RuleSets, fatos, determinações reativas ou p
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Autoria de Metadados Semânticos](SEMANTIC-METADATA-AUTHORING.md)
 - [Ponte de Regras Governadas (*Governed Rule Bridge*)](GOVERNED-RULE-BRIDGE.md)
 - [Adoção Corporativa de Disponibilidade](ENTERPRISE-AVAILABILITY-ADOPTION.md)
 - [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.md)
 - [Campos Customizados por Tenant e Fatos de Domínio](../spec/custom-fields-and-resource-facts.md)
 - [Conceito: Ontologia de Domínio e Arquitetura AI-Native](../concepts/ai-native-domain-ontology-and-grounding.md)
-- [Conceito: Governança, Linhagem e Autorização Zero-Blueprint](../concepts/domain-governance-lineage-and-authz.md)
+- [Conceito: Governança, Linhagem e Autorização Zero-Blueprint](../concepts/domain-governance-lineage-and-authz.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Schemas, APIs e Integridade:** [JSON Schema (Draft 2020-12)](https://json-schema.org/) · [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259) · [NIST FIPS 180-4 — SHA-256 (`sourceHash`)](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)
+- **HTTP, Privacidade e Contraste Ontológico:** [RFC 9110 — HTTP Semantics (`Cache-Control`, `Vary`)](https://datatracker.ietf.org/doc/html/rfc9110) · [W3C OWL 2](https://www.w3.org/TR/owl2-overview/) / [W3C SKOS](https://www.w3.org/TR/skos-reference/) / [Schema.org](https://schema.org/) (referências conceituais — a Praxis adota propositalmente um grafo JSON versionado pragmático em vez de RDF/OWL) · LGPD (Lei nº 13.709/2018)

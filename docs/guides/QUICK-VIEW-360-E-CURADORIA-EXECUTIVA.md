@@ -41,16 +41,11 @@ Sem curadoria estrutural no backend, os cartões de inspeção rápida degeneram
 - **Vazamento silencioso de dados sensíveis:** um botão "Copiar resumo" construído só no frontend pode copiar um CPF ou dado restrito que deveria ter sido omitido *fail-closed* no servidor.
 
 ```mermaid
-flowchart LR
-    subgraph Backend["Backend Java (praxis-metadata-starter)"]
-        A["ResponseDTO + Controller\n@ResourceIdentity + @UISchema\n@ResourceReference + @MicroVisualization\n@DomainGovernance"] --> B["GET /{id}/surfaces/{surfaceId}/summary\nContextualSurfaceSummaryProjector\n+ visibleForAuthorities fail-closed\n+ sanitizeContextualSurfaceSummary"]
-        B --> C["ContextualSurfaceRead\nCache-Control: no-store\nsurfaceId + schemaPublication\ndata + destinations + _fieldAccess"]
-    end
-
-    subgraph Runtime["Runtime Angular (@praxisui/core + @praxisui/dialog)"]
-        C --> D["ResourceQuickViewService\nMescla x-ui.fieldAccess + _fieldAccess\nResolve @UiOption e microvisualizações\nSeleciona até 4 ações contextuais"]
-        D --> E["PraxisQuickViewOverlayComponent\nCabeçalho 3 níveis + badge de status\nCorpo sem overlap + badge LGPD\nCopiar linha / Copiar resumo / IA / Detalhe"]
-    end
+flowchart TB
+    A["Backend: ResponseDTO + Controller\n@ResourceIdentity + @UISchema\n@ResourceReference + @MicroVisualization\n@DomainGovernance"] --> B["Backend: GET /{id}/surfaces/{surfaceId}/summary\nContextualSurfaceSummaryProjector\n+ visibleForAuthorities fail-closed\n+ sanitizeContextualSurfaceSummary"]
+    B --> C["Resposta: ContextualSurfaceRead\nCache-Control: no-store\nsurfaceId + schemaPublication\ndata + destinations\n(+ _fieldAccess opcional do host/authz)"]
+    C --> D["Angular: ResourceQuickViewService\nMescla x-ui.fieldAccess + _fieldAccess\nResolve @UiOption e microvisualizações\nSeleciona até 4 ações contextuais"]
+    D --> E["Angular: PraxisQuickViewOverlayComponent\nCabeçalho 3 níveis + badge de status\nCorpo sem overlap + badge LGPD\nCopiar linha / Copiar resumo / IA / Detalhe"]
 ```
 
 > [!IMPORTANT]
@@ -521,10 +516,12 @@ Quando o runtime consulta `GET /api/workforce/employees/1042/surfaces/hero-profi
 }
 ```
 
+> **Nota sobre `_fieldAccess`:** `SurfaceCatalogService.readContextualSurface(...)` retorna `fieldAccess = null` por padrão (omitido na serialização por `@JsonInclude(NON_EMPTY)` em `ContextualSurfaceRead`). O bloco `_fieldAccess` acima ilustra um payload enriquecido pelo host ou pela camada `praxis-authz-*` via `ContextualSurfaceRead.withFieldAccess(...)`, com valores ilustrativos de `maskStrategy` e `reason`.
+
 Observe dois detalhes sutis produzidos automaticamente pelo `ContextualSurfaceSummaryProjector` sobre `EmployeeProfileDTO`:
 
 - **`departmentId` e `allocationTargetPercent`** estão marcados como `hidden = true`, mas **entram automaticamente em `data`** com o papel `FieldRole.COMPANION_VALUE` porque são referenciados, respectivamente, por `@ResourceReference(valueField = "departmentId")` e por `@MicroVisualization(targetExpr = "allocationTargetPercent")`.
-- **`taxId`** declara `visibleForAuthorities = {"ROLE_HR_READ", "ROLE_HR_ADMIN"}`: um usuário sem essas authorities recebe o mapa **sem a chave `taxId`** (*fail-closed*); um usuário com `ROLE_HR_READ` recebe o valor mascarado pelo `ContextualSurfaceFieldSanitizer` combinado com `_fieldAccess.taxId.masked = true`.
+- **`taxId`** declara `visibleForAuthorities = {"ROLE_HR_READ", "ROLE_HR_ADMIN"}`: um usuário sem essas authorities recebe o mapa **sem a chave `taxId`** (*fail-closed*); um usuário com `ROLE_HR_READ` recebe o valor mascarado pelo `ContextualSurfaceFieldSanitizer` (e `_fieldAccess.taxId.masked = true` quando o host/camada `praxis-authz-*` anexa `_fieldAccess` via `withFieldAccess(...)`).
 
 | Aspecto | Antes (ficha improvisada) | Depois (curadoria executiva canônica) |
 |---|---|---|
@@ -564,7 +561,7 @@ Observe dois detalhes sutis produzidos automaticamente pelo `ContextualSurfaceSu
 ### Pilar 3 — Tradução semântica obrigatória (`@UiOption` / `PraxisUiOptionEnum` vs. `OptionSource`)
 Nenhum campo exibido no Quick View, tabela ou gaveta 360° deve apresentar códigos técnicos crus:
 
-- **Domínios fechados estáveis:** declare `controlType = FieldControlType.SELECT` com `optionItems = {@UiOption(...)}` **ou** `optionEnum = MeuEnum.class` (mutuamente exclusivos; não use a string legada `options = "..."`). Redija `label` em *Sentence case* PT-BR preservando siglas (`CPF`, `CBO`, `LGPD`), curto (`<= 36` caracteres, verificado automaticamente em `PraxisUiOptionEnum`), sem ponto final e com `icon` em `snake_case` minúsculo. O `ResourceQuickViewService` traduz `rawValue -> option.label` tanto na tela quanto em `Copiar resumo`.
+- **Domínios fechados estáveis:** declare `controlType = FieldControlType.SELECT` com `optionItems = {@UiOption(...)}` **ou** `optionEnum = MeuEnum.class` (mutuamente exclusivos; não use a string legada `options = "..."`). Redija `label` em *Sentence case* PT-BR preservando siglas (`CPF`, `CBO`, `LGPD`), curto (`<= 36` caracteres, verificado automaticamente pelo `SemanticMetadataReviewer`), sem ponto final e com `icon` em `snake_case` minúsculo. O `ResourceQuickViewService` traduz `rawValue -> option.label` tanto na tela quanto em `Copiar resumo`.
 - **Catálogos dinâmicos ou entidades relacionadas:** exponha o campo humano resolvido (`departmentName`) com `@ResourceReference(...)` e vincule o campo de edição/filtro via `OptionSourceDescriptor` (veja [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.md)).
 
 ### Pilar 4 — Formatação numérica estrita (`NumericFormat.INTEGER`)
@@ -611,24 +608,29 @@ Expressões em `@CalculationMemory`, `@MicroVisualization` e `conditionalReadOnl
 
 ```mermaid
 sequenceDiagram
-    participant UI as ResourceQuickViewService\n(Angular)
-    participant Ctrl as AbstractResourceQueryController
-    participant Cat as SurfaceCatalogService
-    participant Fence as OpenApiDocumentService\n(Publication Fence)
-    participant Svc as BaseResourceQueryService\n+ Projector
+    participant UI as Angular<br/>QuickView
+    participant Ctrl as Query<br/>Controller
+    participant Cat as Surface<br/>Catalog
+    participant Fence as OpenAPI<br/>Fence
+    participant Svc as QueryService<br/>+ Projector
 
     UI->>Ctrl: GET /{id}/surfaces/{surfaceId}/summary
-    Ctrl->>Cat: readContextualSurface(resourceKey, id, surfaceId, reader)
+    Ctrl->>Cat: readContextualSurface(<br/>key, id, surfaceId, authorizedRead)
     Cat->>Fence: admitContextualReadPublication()
-    Note over Cat: Valida surface ITEM com contextualReadPath\ne requiredAuthorities antes do banco
-    Cat->>Svc: assertContextualSurfaceReadScope(surfaceId)\n(em memória, antes da transação JDBC)
-    Svc->>Svc: findById(id) + ContextualSurfaceSummaryProjector\n+ visibleForAuthorities fail-closed\n+ sanitizeContextualSurfaceSummary(...)
-    Cat->>Cat: materializeItemSurfaces (somente permitidas,\nsem capacidades de recursos filhos)
-    Cat->>Fence: fence.verify()
-    alt Publicação OpenAPI mudou durante a leitura
-        Fence-->>UI: 503 Service Unavailable\nGOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE
-    else Publicação consistente
-        Ctrl-->>UI: 200 OK (Cache-Control: no-store)\nContextualSurfaceRead (data + destinations + _fieldAccess)
+    Note over Cat: Valida surface ITEM (contextualReadPath<br/>e requiredAuthorities) antes do banco
+    Cat->>Ctrl: executa lambda authorizedRead
+    Ctrl->>Svc: assertContextualSurfaceReadScope(surfaceId)<br/>(em memória, antes do JDBC)
+    Svc->>Svc: findById + Projector<br/>+ visibleForAuthorities + sanitize
+    Cat->>Cat: materializeItemSurfaces<br/>(só permitidas, sem filhos)
+    alt Superfície indisponível após materialização
+        Cat-->>UI: 403 Forbidden<br/>(Contextual read unavailable)
+    else Superfície disponível
+        Cat->>Fence: fence.verify()
+        alt Publicação OpenAPI mudou
+            Fence-->>UI: 503 Service Unavailable<br/>GOVERNED_OPENAPI_PUBLICATION_UNAVAILABLE
+        else Publicação consistente
+            Ctrl-->>UI: 200 OK (Cache-Control: no-store)<br/>ContextualSurfaceRead (data + destinations,<br/>_fieldAccess opcional via withFieldAccess)
+        end
     end
 ```
 
@@ -726,9 +728,16 @@ Na execução de `plan.project(dto, principalAuthorities, sanitizer)`, proprieda
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 06 — Redação Semântica de Annotations para IA](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md) — convenções de texto, *Sentence case* e `@UISchema` para humanos e LLMs;
 - [Autoria de Metadados Semânticos](SEMANTIC-METADATA-AUTHORING.md) — `@UISchemaPreset`, `@MicroVisualization`, `@DomainGovernance` e `@DomainLineage`;
 - [ApiPaths e Option Sources](API-PATHS-E-OPTION-SOURCES.md) — `OptionSourceDescriptor`, `EntityLookupDescriptor.directoryBuilderFromDto(...)` e resolução de catálogos;
 - [Adoção de Disponibilidade Corporativa](ENTERPRISE-AVAILABILITY-ADOPTION.md) — `@UiSurface`, `ResourceStateSnapshotScope` e regras contextuais de disponibilidade;
 - [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md) — limpeza de chaves únicas com `@DraftCleared`;
-- [Conceito: Modelo Semântico de Recursos](../concepts/semantic-resource-model.md) — visão arquitetural completa do modelo semântico.
+- [Conceito: Modelo Semântico de Recursos](../concepts/semantic-resource-model.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos, HTTP e UI:** [OpenAPI Specification 3.0 (`x-ui.*`)](https://spec.openapis.org/oas/v3.0.3) · [RFC 9110 — HTTP Semantics (`Cache-Control: no-store`, `403`, `503`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259)
+- **Privacidade e Acessibilidade:** [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/) (status com ícone + texto, confirmação acessível de cópia) · LGPD (Lei nº 13.709/2018 — minimização e *privacy by default*)

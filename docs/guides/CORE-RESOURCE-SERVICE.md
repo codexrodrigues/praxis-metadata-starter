@@ -256,7 +256,7 @@ O executor de exportação é fornecido pela auto-configuração do starter (CSV
 - Chaves simples e compostas são convertidas pelo contrato canônico, e a resposta publica `metadata.effectiveScope`, `metadata.maxRows` e `metadata.truncated` (sem carregar a coleção inteira em memória para cortar depois).
 - `resolveExportSort` aceita `Sort`, strings `campo,asc|desc`, listas dessas strings e objetos `{property, direction}`; caminhos inválidos falham na execução JPA.
 - **`defaultExportFields()` vs. `exportFields()` vs. `governedExportFields()`:**
-  - `defaultExportFields()` seleciona propriedades anotadas com `@UISchema(tableHidden = false)` por `order`, inferindo data (`dd/MM/yyyy`), data/hora (`dd/MM/yyyy HH:mm`), moeda (`CURRENCY_INPUT`, sem inferir moeda de negócio) e rótulos de booleanos; `BigDecimal` isolado **não** é classificado automaticamente como moeda.
+  - `defaultExportFields()` seleciona propriedades anotadas com `@UISchema(tableHidden = false)` por `order` (quando `includeTableHiddenExportFieldsByDefault` é `true`, o serviço parte de `allExportableFields()` em vez de `defaultExportFields()`), inferindo data (`dd/MM/yyyy`), data/hora (`dd/MM/yyyy HH:mm`), moeda (`CURRENCY_INPUT`, sem inferir moeda de negócio) e rótulos de booleanos; `BigDecimal` isolado **não** é classificado automaticamente como moeda.
   - `exportFields()` é o hook de curadoria explícita (onde o host deve declarar moeda, locale e fuso quando houver significado de negócio; sem moeda explícita, usa-se a moeda do locale efetivo).
   - `governedExportFields()` reaplica as restrições de governança **mesmo sobre listas sobrescritas**: `@DomainGovernance(exportable = false)` e a tag `NON_EXPORTABLE` bloqueiam a exportação. O executor reconcilia os campos solicitados pelo cliente com essa allowlist, preservando o *value path* e a apresentação canônicos (`tableHidden` controla apenas a seleção padrão, nunca autorização).
 - **Travessia profunda e tipos opacos:** a governança percorre tipos genéricos em listas, mapas, arrays, `Optional` e objetos de valor (inclusive getters e subtipos concretos). Exportar um objeto pai inteiro é bloqueado se qualquer filho for restrito, mas um caminho explícito para um filho permitido continua válido. Tipos opacos (`Object`, mapas sem tipo, `JsonNode`, `@JsonAnyGetter`/`@JsonValue`) exigem projeção tipada de exportação, e serializadores customizados do host devem respeitar a mesma governança.
@@ -268,7 +268,7 @@ O executor de exportação é fornecido pela auto-configuração do starter (CSV
 - Quando uma expressão JSON Logic observa `draft`:
   - **`prepareCreateValidationDraft(CreateDTO dto, E candidate)`** pode hidratar o candidato novo e devolver uma projeção DTO autorizada;
   - **`prepareUpdateValidationDraft(ID id, E candidate, UpdateDTO dto)`** recebe uma cópia destacada (após verificação de acesso e `If-Match`), conservando o estado persistido em `entity`.
-- Os defaults preservam o request, e as regras são avaliadas **antes** dos hooks de negócio e do `save`. Os preparos **não podem** persistir, alterar entidades gerenciadas nem disparar efeitos colaterais.
+- Por padrão, `prepareCreateValidationDraft` retorna o próprio `dto`, enquanto `prepareUpdateValidationDraft` aplica o update na cópia destacada e retorna `toResponse(candidate)` (fazendo fallback para `dto` se `null`); as regras são avaliadas **antes** dos hooks de negócio e do `save`. Os preparos **não podem** persistir, alterar entidades gerenciadas nem disparar efeitos colaterais.
 - Escritas especializadas reaproveitam `validatePreparedCustomFieldsForUpdate(prepared, id, existing, dto)` e preservam os valores *read-only* retornados; a avaliação em lote usa a mesma preparação. Para raízes JSON Logic, omissão opcional e `CustomFieldValidationRules.validate`, consulte [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md).
 
 ---
@@ -277,32 +277,32 @@ O executor de exportação é fornecido pela auto-configuração do starter (CSV
 
 ```mermaid
 sequenceDiagram
-    participant C as Cliente HTTP\n(If-Match + Idempotency-Key)
-    participant Ctrl as AbstractResourceQueryController\nexecuteVersionedItemCommand
-    participant Store as JdbcResourceCommandReceiptStore\n(READ COMMITTED + Advisory Lock)
-    participant Svc as AbstractBaseResourceService\nexecuteVersionedMutation
-    participant DB as Banco Operacional
+    participant C as Cliente<br/>HTTP
+    participant Ctrl as Query<br/>Controller
+    participant Store as ReceiptStore<br/>(JDBC)
+    participant Svc as Resource<br/>Service
+    participant DB as Banco<br/>Operacional
 
-    C->>Ctrl: POST /{id}/actions/approve\nIf-Match: "7", Idempotency-Key: "k-123"
-    Ctrl->>Ctrl: Valida precondição vinculada ao ID\n(428 ausente / 400 inválida)
-    alt Idempotency-Key enviada sem store
+    C->>Ctrl: POST /{id}/actions/approve<br/>If-Match + Idempotency-Key
+    Ctrl->>Ctrl: Valida precondição e ID<br/>(428 ausente / 400 inválida<br/>ou Idempotency-Key em branco)
+    alt Idempotency-Key sem store
         Ctrl-->>C: 503 Service Unavailable
     else Store configurado
-        Ctrl->>Store: execute(identity, fingerprint, authorize, mutation)
-        Store->>DB: Verifica contexto JPA limpo + conexão READ COMMITTED\n+ pg_advisory_xact_lock(scopeHash)
-        Store->>Svc: authorize() -> findById(id) (acesso atual)
-        alt Recibo encontrado com mesmo fingerprint
-            Store-->>Ctrl: Replay (corpo + revisão históricos, sem reexecutar)
-            Ctrl-->>C: 200 OK (ETag histórico + Cache-Control: no-transform)
-        else Recibo encontrado com fingerprint diferente
+        Ctrl->>Store: execute(identity, fingerprint,<br/>authorize, mutation)
+        Store->>DB: Contexto JPA limpo + READ COMMITTED<br/>+ pg_advisory_xact_lock(scopeHash)
+        Store->>Svc: authorize() → findById(id)
+        alt Recibo com mesmo fingerprint
+            Store-->>Ctrl: Replay histórico<br/>(sem reexecutar mutação)
+            Ctrl-->>C: 200 OK (ETag histórico +<br/>Cache-Control: no-transform)
+        else Fingerprint diferente
             Store-->>C: 409 Conflict
         else Cache miss autorizado
-            Store->>Ctrl: GovernedResourceCommandExecutor (availability)
-            Ctrl->>Svc: executeVersionedMutation(id, precondition, mutator)
-            Svc->>DB: PESSIMISTIC_WRITE + acesso + compara @Version\n(412 Precondition Failed se obsoleta)
-            Svc->>DB: Mutação + validação @CustomFields + save/flush/refresh
-            Store->>DB: Grava recibo (mesma transação READ COMMITTED)
-            Ctrl-->>C: 200 OK (ETag forte novo + Cache-Control: no-transform)
+            Store->>Ctrl: GovernedResourceCommandExecutor<br/>(availability)
+            Ctrl->>Svc: executeVersionedMutation(<br/>id, precondition, mutator)
+            Svc->>DB: PESSIMISTIC_WRITE + acesso<br/>+ @Version (412 se obsoleta)
+            Svc->>DB: Mutação + @CustomFields<br/>+ save / flush / refresh
+            Store->>DB: Grava recibo<br/>(mesma tx READ COMMITTED)
+            Ctrl-->>C: 200 OK (novo ETag forte +<br/>Cache-Control: no-transform)
         end
     end
 ```
@@ -316,7 +316,7 @@ sequenceDiagram
   - Sem `EntityManager`, a porta de repositório continua utilizável, mas o adaptador do host deve fornecer sua própria garantia transacional.
 - **Comandos e intents (`executeVersionedMutation`):**
   - Implemente um método público `@Transactional` no serviço e delegue para `executeVersionedMutation(id, precondition, Consumer<E>)` ou `executeVersionedMutation(id, precondition, BiConsumer<E, E>)` (que entrega uma cópia anterior independente e a entidade atual).
-  - A cópia padrão (`snapshotBeforeMutation`) separa coleções, mapas, arrays aninhados, nós JSON, datas e `@Embeddable`, preservando ciclos. Associações *lazy* e objetos mutáveis não suportados falham antes do mutator; nesses casos, sobrescreva `snapshotBeforeMutation(E)` com uma cópia anterior independente e limitada ao domínio (sem inicializar grafos indiscriminadamente).
+  - A cópia padrão (`snapshotBeforeMutation`) separa coleções, mapas, arrays aninhados, nós JSON, datas e `@Embeddable`, preservando ciclos. Em campos anotados com associações JPA (`@ManyToOne`, `@OneToOne`, `@OneToMany`, `@ManyToMany` e `@ElementCollection`), proxies *lazy* não inicializados são copiados como `null` e associações inicializadas recebem cópia rasa; proxies Hibernate não inicializados fora dessas anotações, tipos mutáveis não suportados e grafos acima de `10.000` objetos falham antes do mutator — nesses casos, sobrescreva `snapshotBeforeMutation(E)` com uma cópia anterior independente e limitada ao domínio (sem inicializar grafos indiscriminadamente).
   - O helper **não** inventa um `UpdateDTO` nem dispara hooks de edição ordinária em nome de um comando de negócio.
   - Quando `@CustomFields` e o validador nativo estão configurados, o helper captura o estado anterior e valida a projeção DTO resultante antes do save final (`entity` = estado anterior autorizado; `draft` = projeção atual). Efeitos do callback devem participar da mesma transação para que uma rejeição reverta eventuais flushes intermediários.
 - **Intents parciais tipados (`PartialUpdateInput`):**
@@ -338,7 +338,7 @@ sequenceDiagram
 - Registre um bean `ResourceCommandIdempotencyStore`. A implementação PostgreSQL `JdbcResourceCommandReceiptStore` recebe `(JdbcTemplate, PlatformTransactionManager, ObjectMapper)` — ou um 4º argumento com o nome validado da tabela (inclusive qualificado por schema, no padrão `[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?`; default `praxis_resource_command_receipts`).
 - Instale explicitamente `classpath:db/praxis-command-receipts.sql` via migração do host (Flyway/Liquibase); o starter nunca cria tabelas nem aplica migrações automaticamente.
 - **Isolamento e atomicidade:**
-  - A chave de recibo (`ResourceCommandIdempotencyStore.Identity`, com `Idempotency-Key` de até 256 caracteres e não em branco) isola escopo confiável, ator autenticado, `resourceKey`, `resourceId`, `commandId` e `Idempotency-Key`. O fingerprint inclui `payload` e `If-Match`.
+  - A chave de recibo (`ResourceCommandIdempotencyStore.Identity`, com `Idempotency-Key` de até 256 caracteres e não em branco; um header não-nulo composto apenas por espaços lança `IllegalArgumentException` → `400 Bad Request` no controller em vez de ser ignorado ou retornar `503`) isola escopo confiável, ator autenticado, `resourceKey`, `resourceId`, `commandId` e `Idempotency-Key`. O fingerprint inclui `payload` e `If-Match`.
   - O construtor exige que o `JdbcTemplate` e o `PlatformTransactionManager` (JDBC ou JPA) apontem para o **mesmo objeto `DataSource`** e o mesmo banco; em execução, verifica que a conexão efetivamente vinculada é transacional, *writable* e está em `READ COMMITTED`.
   - Transações externas *read-only* ou com outro nível de isolamento são rejeitadas. Com JPA, um contexto de persistência sujo é rejeitado **antes** da consulta de autorização para impedir *autoflush* anterior à governança.
   - Um *advisory lock* transacional PostgreSQL serializa retries concorrentes antes do lock de domínio; mutação e gravação do recibo ocorrem na mesma transação `READ COMMITTED`.
@@ -422,6 +422,8 @@ sequenceDiagram
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) — criação de um recurso completo do zero;
 - [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — endpoints herdados e contratos de controller;
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — `/filter`, `/filter/cursor`, `/locate` e `@Filterable`;
@@ -429,4 +431,9 @@ sequenceDiagram
 - [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md) — validação de `@CustomFields` e erros `400`/`409`/`422`;
 - [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) — `assertItemAccessible(id)` e leitura contextual compacta;
 - [Adoção de Disponibilidade Corporativa](ENTERPRISE-AVAILABILITY-ADOPTION.md) — `ResourceStateSnapshot` e rules de availability;
-- [Especificação de Conformidade](../spec/CONFORMANCE.md) — matriz normativa de conformidade do starter.
+- [Especificação de Conformidade](../spec/CONFORMANCE.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **HTTP, Concorrência e Idempotência:** [RFC 9110 — HTTP Semantics (`ETag`, `If-Match`, `409`, `412`, `Cache-Control: no-transform`)](https://datatracker.ietf.org/doc/html/rfc9110) · [RFC 6585 (`428 Precondition Required`)](https://datatracker.ietf.org/doc/html/rfc6585) · [IETF Draft — `Idempotency-Key` HTTP Header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) · [RFC 4648 §5 — Base64url](https://datatracker.ietf.org/doc/html/rfc4648)
+- **Patch, Persistência e Arquitetura:** [RFC 7396 — JSON Merge Patch](https://datatracker.ietf.org/doc/html/rfc7396) (contraste com presença explícita em `PartialUpdateInput`) · [Jakarta Persistence (`@Version`, `PESSIMISTIC_WRITE`)](https://jakarta.ee/specifications/persistence/) · [Patterns of Enterprise Application Architecture (Optimistic/Pessimistic Offline Lock, Unit of Work)](https://martinfowler.com/eaaCatalog/)
