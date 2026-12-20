@@ -40,34 +40,23 @@ Quando esse cenário é resolvido com `Specification` ou JPQL manuais em cada en
 
 ### O que muda com `GenericFilterDTO` + `@Filterable` + `ResourceFilterAccessScope`
 
-No `praxis-metadata-starter`, você declara os critérios **uma única vez** no `GenericFilterDTO` com `@Filterable`, e o motor central cuida do resto:
+No `praxis-metadata-starter`, você declara os critérios **uma única vez** no `GenericFilterDTO` com `@Filterable` — aplicando o clássico **[Specification Pattern (DDD / Martin Fowler)](https://martinfowler.com/apsupp/spec.pdf)** sobre a **[Jakarta Persistence Criteria API](https://jakarta.ee/specifications/persistence/)** e publicando o contrato em **[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)** / **[JSON Schema](https://json-schema.org/)** —, e o motor central cuida do resto:
 
-- O **`RangePayloadNormalizer`** e o **`RelativePeriodPayloadNormalizer`** normalizam intervalos e presets relativos antes da desserialização, rejeitando formatos inválidos com `400` (`FILTER_PAYLOAD_INVALID`).
+- O **`RangePayloadNormalizer`** e o **`RelativePeriodPayloadNormalizer`** normalizam intervalos e presets relativos antes da desserialização, rejeitando formatos inválidos com `400` (`FILTER_PAYLOAD_INVALID`, conforme [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)).
 - O **`GenericSpecificationsBuilder`** gera `Specification` JPA *lazy*, reutiliza `LEFT JOIN`s, compila coleções em subqueries `EXISTS` (sem multiplicar linhas) e preserva *SARGability* temporal.
-- O **`resolveResourceFilterAccessScope()`** injeta o isolamento por tenant/unidade diretamente no SQL em **todas** as superfícies (`/filter`, `/filter/cursor`, `/locate`, `/all`, `/export`, `/options/filter` e `/stats/*`).
-- O **`FilterableIndexAdvisor`** audita seus filtros contra a entidade JPA e gera o DDL de índices B-Tree e GIN (`pg_trgm`) pronto para migração.
+- O **`resolveResourceFilterAccessScope()`** aplica *Row-Level Security* (defesa contra *Broken Object Level Authorization* — [OWASP API Security Top 10 API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)) injetando o isolamento por tenant/unidade diretamente no SQL em **todas** as superfícies (`/filter`, `/filter/cursor`, `/locate`, `/all`, `/export`, `/options/filter` e `/stats/*`).
+- O **`FilterableIndexAdvisor`** audita seus filtros contra a entidade JPA e gera o DDL de índices B-Tree e GIN (**[PostgreSQL `pg_trgm`](https://www.postgresql.org/docs/current/pgtrgm.html)**) pronto para migração.
 
 ### De onde o filtro sai e para onde vai
 
-```text
-JSON da requisição HTTP (POST /filter, /filter/cursor, /locate, /export, /options/filter, /stats/*)
-   │
-   ▼
-RangePayloadNormalizer + RelativePeriodPayloadNormalizer
-   ├── Canonicaliza [min, max], objetos {startDate, endDate}, "2025-Q1" e presets (last7, thisMonth...)
-   └── Rejeita payload inválido com 400 FILTER_PAYLOAD_INVALID
-   │
-   ▼
-GenericFilterDTO (@Filterable + herança via FilterFieldIntrospector)
-   │
-   ▼
-GenericSpecificationsBuilder + resolveResourceFilterAccessScope() + ResourceSortRegistry
-   ├── SQL lazy, reuso de LEFT JOIN, EXISTS para @OneToMany e comparações temporais SARGable
-   ├── Escopo obrigatório de acesso (tenant/unidade) aplicado no banco
-   └── Ordenação fail-closed + paginação offset (teto max-size=200) ou cursor determinístico
-   │
-   ▼
-Resposta paginada / CursorPage / Excel / Stats + Schema /schemas/filtered alinhado ao Angular e à IA
+```mermaid
+flowchart LR
+    REQ["Requisição HTTP (/filter, /filter/cursor, /locate, /export, /options/filter, /stats/*)"] --> NORM["RangePayloadNormalizer + RelativePeriodPayloadNormalizer"]
+    NORM -->|"Inválido"| ERR["400 FILTER_PAYLOAD_INVALID"]
+    NORM -->|"Canônico"| DTO["GenericFilterDTO (@Filterable + FilterFieldIntrospector)"]
+    DTO --> SPEC["GenericSpecificationsBuilder + ResourceFilterAccessScope (RLS) + ResourceSortRegistry"]
+    SPEC --> SQL["SQL SARGable + EXISTS (@OneToMany) + Offset (teto 200) ou Cursor"]
+    SQL --> OUT["Page / CursorPage / Export / Stats + /schemas/filtered"]
 ```
 
 Por isso a regra central deste guia é:
@@ -528,10 +517,19 @@ Use esta lista ao revisar um PR que crie ou evolua um `GenericFilterDTO`:
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
+- [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Ordenação Padrão e `ResourceSortRegistry`](ORDEM-PADRAO.md)
 - [Guia Prático — Anotações Tipadas de Metadados `x-ui`](TYPED-XUI-ANNOTATIONS-GUIDE.md)
 - [API Paths e Option Sources](API-PATHS-E-OPTION-SOURCES.md)
 - [Endpoint de Options (`/options/filter` e `/options/by-ids`)](OPTIONS-ENDPOINT.md)
+- [Views Somente Leitura](READ-ONLY-VIEWS.md)
 - [Exportação de Coleções (*Collection Export*)](COLLECTION-EXPORT.md)
 - [Adoção Corporativa de Disponibilidade (*Enterprise Availability*)](ENTERPRISE-AVAILABILITY-ADOPTION.md)
-- [Core Resource Service](CORE-RESOURCE-SERVICE.md)
+- [Core Resource Service](CORE-RESOURCE-SERVICE.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Consulta, Persistência e Índices:** [Specification Pattern (Martin Fowler / DDD)](https://martinfowler.com/apsupp/spec.pdf) · [Jakarta Persistence Criteria API](https://jakarta.ee/specifications/persistence/) · [PostgreSQL Trigram Indexes (`pg_trgm`)](https://www.postgresql.org/docs/current/pgtrgm.html)
+- **Contratos, HTTP e Segurança:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 9110 — HTTP Semantics](https://datatracker.ietf.org/doc/html/rfc9110) · [OWASP API Security Top 10 — API1:2023 (BOLA)](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
