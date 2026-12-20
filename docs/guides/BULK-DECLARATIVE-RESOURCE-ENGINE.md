@@ -22,7 +22,7 @@
 
 O motor declarativo de operações em lote compõe o protocolo canônico com `AbstractBulkGovernedResourceController`, `JpaResourceBulkEngine` e `AbstractBaseResourceService.bulkDomainAdapter`. O host declara recursos, DTOs, políticas e infraestrutura — sem precisar repetir o parser HTTP nem as nove rotas de ciclo de vida.
 
-Esta composição atende `SYNC`/`PER_ITEM`, nos três modos de negócio (`BulkMode`), mantendo o kernel durável como autoridade única de propostas, quotas, `READY`, *fencing*, recibos, replay e cancelamento:
+Esta composição atende `SYNC`/`PER_ITEM`, nos três modos de negócio (`BulkMode`), apoiada em padrões abertos (**[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)**, **[JSON Schema](https://json-schema.org/)**, **[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)** `ETag` forte por item em `expectedVersion`/`observedVersion` — alinhado ao `If-Match`/`412` do `PUT` unitário e mapeado para `TARGET_VERSION_CONFLICT` / `BULK_VERSION_CONFLICT` no envelope do lote —, **[IETF Draft `Idempotency-Key`](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)**, **HATEOAS** e isolamento SQL `REPEATABLE_READ` na captura de avaliação e leituras consistentes) e, nos modos de atualização de campos (`UNIFORM_UPDATE` e `PER_ITEM_UPDATE`), na admissão contextual de mutações (`ResourceMutationContext` / `validateUpdate` — veja [Admissão Contextual de Mutações de Recurso](RESOURCE-MUTATION-ADMISSION.md)), mantendo o kernel durável como autoridade única de propostas, quotas, `READY`, *fencing*, recibos, replay e cancelamento:
 
 ```mermaid
 sequenceDiagram
@@ -516,10 +516,18 @@ Regras obrigatórias:
 
 ## Referências
 
+### Documentação Interna da Praxis Platform
+
 - [Persistência Protegida de Propostas (`BULK-PROPOSAL-STORAGE.md`)](../spec/BULK-PROPOSAL-STORAGE.md)
-- [Admissão de Mutações de Recurso (`RESOURCE-MUTATION-ADMISSION.md`)](RESOURCE-MUTATION-ADMISSION.md)
+- [Admissão Contextual de Mutações de Recurso (`RESOURCE-MUTATION-ADMISSION.md`)](RESOURCE-MUTATION-ADMISSION.md)
 - [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 - [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
 - [Adoção de Duplicate-Draft](DUPLICATE-DRAFT-ADOPTION.md)
+- [Conceito: Operações em Lote Governadas](../concepts/governed-bulk-operations.md) · [Hub de Conceitos Fundamentais](../concepts/index.md)
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Contratos e Schemas:** [OpenAPI Specification 3.0](https://spec.openapis.org/oas/v3.0.3) · [JSON Schema](https://json-schema.org/) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259)
+- **HTTP, Concorrência, Idempotência e Hipermídia:** [RFC 9110 — HTTP Semantics (`ETag` por item em `expectedVersion`/`observedVersion`; `If-Match`/`412` no `PUT` unitário `UPDATE_SOURCE`; `409` em conflitos)](https://datatracker.ietf.org/doc/html/rfc9110) · [IETF Draft — `Idempotency-Key` HTTP Header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) · [Richardson Maturity Model / HATEOAS](https://martinfowler.com/articles/richardsonMaturityModel.html) · [Jakarta Persistence (`PESSIMISTIC_WRITE`)](https://jakarta.ee/specifications/persistence/)
 
 > **Escopo:** este guia descreve os contratos publicados do motor declarativo de operações em lote. Provisionamento de infraestrutura remota, publicação de pacotes Maven, execução assíncrona via worker dedicado e composição transacional avançada seguem os documentos específicos do SDK.

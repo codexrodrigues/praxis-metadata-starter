@@ -107,8 +107,8 @@ flowchart LR
 - [ ] `GET /{resource}/capabilities` anuncia `export` somente quando o serviço suporta exportação.
 - [ ] Metadados de `export` publicam formatos, escopos, limites e suporte assíncrono coerentes com o recurso.
 - [ ] `POST /{resource}/export` respeita filtros, seleção, página atual e allowlist de campos exportáveis.
-- [ ] O limite efetivo do servidor é aplicado mesmo quando o cliente solicita `maxRows` maior.
-- [ ] Resultado truncado publica os headers `X-Export-Truncated`, `X-Export-Max-Rows`, `X-Export-Candidate-Row-Count` e `X-Export-Warnings`.
+- [ ] Solicitar `maxRows` menor que `1` ou acima do teto `maxExportRows(format)` do servidor é rejeitado *fail-closed* com `400 Bad Request` (sem *clamping* silencioso); quando `maxRows` é omitido ou válido e há mais linhas candidatas do que o limite efetivo (em `CURRENT_PAGE`, apenas quando `pagination.pageSize > windowSize`), o resultado é truncado com segurança.
+- [ ] Em respostas `200 OK` inline truncadas do fluxo padrão com os 3 engines nativos, o controller publica `X-Export-Row-Count`, `X-Export-Truncated`, `X-Export-Max-Rows` e `X-Export-Warnings` (em engines customizados ou overrides, `X-Export-Row-Count`, `X-Export-Truncated` e `X-Export-Max-Rows` dependem de `rowCount` e `metadata` retornados no resultado; `X-Export-Candidate-Row-Count` é publicado apenas quando `candidateRows` está em `metadata`); em respostas JSON (`200 OK` link pronto ou `202 Accepted` *deferred*), esses dados vão no corpo JSON.
 - [ ] Solicitar qualquer campo não suportado/não exportável retorna `400 Bad Request` (*fail-closed*).
 - [ ] Exportações CSV e Excel protegem valores contra *formula injection*.
 

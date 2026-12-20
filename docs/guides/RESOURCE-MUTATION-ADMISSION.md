@@ -33,17 +33,26 @@ Sem um contexto de admissão produzido pelo próprio servidor, quatro defeitos s
 3. **Inconsistência de data civil no meio de um lote:** um lote de exclusão ou confirmação iniciado às `23:59:59` cruza a meia-noite no fuso de negócio; metade dos itens é avaliada com a data de ontem e a outra metade com a data de hoje.
 4. **Regra aprovada na prévia que ficou obsoleta na confirmação:** um fato externo ou o conjunto de políticas mudou entre a criação da proposta de lote e sua confirmação, mas a fotografia do registro não incluía a evidência da decisão avaliada.
 
+#### Fluxo 1 — Admissão em `DIRECT` e `Bulk EVALUATION`
+
 ```mermaid
 flowchart TB
-    Start["Entrada de Mutação\nPOST / PUT / DELETE / Bulk Evaluation / Bulk Confirmation"] --> Prep["1. Preparação\nbeforeCreate / beforeUpdate / beforeDelete\nHidrata candidato, valida referências e escopo"]
-    Prep --> Admit["2. Admissão Contextual (Somente Leitura)\nvalidateCreate / validateUpdate / validateDelete\nRecebe ResourceMutationContext gerado pelo servidor"]
-    Admit --> Decision{"Admissão\naprovada?"}
-    Decision -- "Não (rejeição)" --> Rollback["Reverte transação\nNenhum efeito persistido"]
-    Decision -- "Sim (Bulk EVALUATION)" --> Facts["Salva evidência JsonNode\nem Candidate.facts\n+ discardEvaluationState()"]
-    Decision -- "Sim (DIRECT ou CONFIRMATION)" --> Check{"Bulk\nCONFIRMATION?"}
-    Check -- "Sim" --> Compare["Reavalia e compara\nevidência protegida sob lock"]
-    Check -- "Não" --> Persist["3. Persistência + after* hooks\nCommit transacional"]
-    Compare --> Persist
+    Start["Entrada: DIRECT (POST / PUT / DELETE)\nou Bulk EVALUATION\n(UNIFORM_UPDATE / PER_ITEM_UPDATE)"] --> Prep["1. Preparação\nbeforeCreate / beforeUpdate / beforeDelete\nHidrata candidato, valida referências e escopo"]
+    Prep --> Admit["2. Admissão Contextual (somente leitura)\nvalidateCreate / validateUpdate / validateDelete\nRecebe ResourceMutationContext do servidor"]
+    Admit --> Decision{"Admissão aprovada?"}
+    Decision -- "Não" --> Rej["DIRECT: reverte transação (sem efeito)\nBulk EVALUATION: marca alvo BLOCKED\n+ discardEvaluationState()\n(não aborta demais alvos)"]
+    Decision -- "Sim" --> Ok["DIRECT: persiste + after* hooks + commit\nBulk EVALUATION: salva Candidate.facts\ne plan + discardEvaluationState()"]
+```
+
+#### Fluxo 2 — Reavaliação e integridade em `Bulk CONFIRMATION` (`UNIFORM_UPDATE` / `PER_ITEM_UPDATE`)
+
+```mermaid
+flowchart TB
+    Gov["1. Governança comum (JpaResourceBulkEngine)\nDivergiu → STOP\n(COMMON_GOVERNANCE_CHANGED)"] --> Lock["2. Lock + fail-fast de versão (adaptador JPA)\nAdquire PESSIMISTIC_WRITE e checa\nobserved == expected\nDivergiu → TARGET_VERSION_CONFLICT\nantes de beforeUpdate / validateUpdate"]
+    Lock --> Reeval["3. Reavaliação no adapter\n(no adaptador JPA: snapshot candidate sob lock\ncom beforeUpdate + validateUpdate)\nRejeitado → CONFLICT / DENIED / INVALID\nsem persistir domínio"]
+    Reeval --> Check{"4. Rechecagem no motor\n(todos os adapters)\nobservedVersion, facts e plan íntegros?"}
+    Check -- "Divergiu" --> Conflict["Rejeita alvo sem persistir domínio\nversão → TARGET_VERSION_CONFLICT\nfacts/plan → TARGET_DEPENDENCY_CHANGED"]
+    Check -- "Íntegro" --> Persist["5. Persistência via domain.update()\n(no adaptador JPA: sob lock com beforeUpdate /\nvalidateUpdate / save / afterUpdate) + commit"]
 ```
 
 > [!IMPORTANT]
@@ -290,8 +299,15 @@ O construtor compacto de `ResourceMutationContext` rejeita com `IllegalArgumentE
 
 ## Relação com os demais guias
 
+### Documentação Interna da Praxis Platform
+
 - [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md) — integração com `praxis-rules-engine` e envelopes `409`/`422`;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — `AbstractBaseResourceService`, locks e comandos versionados;
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md) — propostas duráveis, modos de lote e diagnósticos públicos;
 - [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — criação e evolução de recursos canônicos;
-- [Status de Lote e Release Candidates](../technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md) — histórico técnico dos cortes de operações em lote.
+- [Status de Lote e Release Candidates](../technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).
+
+### Padrões Abertos e Referências de Mercado Adotados neste Guia
+
+- **Persistência, Tempo e JSON:** [Jakarta Persistence (`EntityManager` / `PESSIMISTIC_WRITE`)](https://jakarta.ee/specifications/persistence/) · [ISO 8601 / RFC 3339 (`Instant`)](https://datatracker.ietf.org/doc/html/rfc3339) + [IANA TZDB / RFC 9557 (`ZoneId`)](https://datatracker.ietf.org/doc/html/rfc9557) · [RFC 8259 — JSON](https://datatracker.ietf.org/doc/html/rfc8259)
+- **HTTP e Segurança:** [RFC 9110 — HTTP Semantics (`409`, `412`, `422`)](https://datatracker.ietf.org/doc/html/rfc9110) · [OWASP API Security Top 10](https://owasp.org/API-Security/)
