@@ -193,10 +193,10 @@ sequenceDiagram
     participant Op as "Operação real"
     participant Schema as "/schemas/filtered"
 
-    UX->>Catalog: "Descobrir surfaces do recurso"
-    Catalog-->>UX: "Metadados semânticos da surface"
-    UX->>Schema: "Resolver schema estrutural canônico"
-    UX->>Op: "Executar a operação HTTP associada"
+    UX->>Catalog: Descobrir surfaces do recurso
+    Catalog-->>UX: Metadados semânticos da surface
+    UX->>Schema: Resolver schema estrutural canônico
+    UX->>Op: Executar a operação HTTP associada
 ```
 
 ### Os 6 valores canônicos de `SurfaceKind` (e `SurfaceScope`)
@@ -431,11 +431,11 @@ sequenceDiagram
     participant Surfaces as "SurfaceCatalogService"
     participant Actions as "ActionCatalogService"
 
-    Client->>Capability: "GET /{resource}/{id}/capabilities"
-    Capability->>Ops: "Resolver operações canônicas e availability"
-    Capability->>Surfaces: "Resolver surfaces contextuais"
-    Capability->>Actions: "Resolver actions contextuais"
-    Capability-->>Client: "CapabilitySnapshot agregado"
+    Client->>Capability: GET /{resource}/{id}/capabilities
+    Capability->>Ops: Resolver operações canônicas e availability
+    Capability->>Surfaces: Resolver surfaces contextuais
+    Capability->>Actions: Resolver actions contextuais
+    Capability-->>Client: CapabilitySnapshot agregado
 ```
 
 ### Exemplo real do JSON publicado por `GET /{resource}/{id}/capabilities`

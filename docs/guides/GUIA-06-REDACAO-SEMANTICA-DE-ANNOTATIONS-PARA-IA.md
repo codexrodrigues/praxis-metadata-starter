@@ -1470,6 +1470,7 @@ Para decidir quais filtros e recursos criar, use o
 - Consulte o [Hub de Conceitos Fundamentais](../concepts/index.md) e [Ontologia de Domínio e Grounding AI-Native](../concepts/ai-native-domain-ontology-and-grounding.md) para entender como `@Schema`, `@DomainGovernance` e `@DomainLineage` alimentam `/schemas/domain`.
 - Use este Guia 06 para escrever os textos que tornam esse contrato legível por humanos, LLMs e consumidores documentais.
 - Use o [Guia 07](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) para escolher quais endpoints herdados sobrescrever no controller e evitar armadilhas de Spring MVC, Springdoc, `@UiSurface` e bulking.
+- Use o [Guia 08](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md) para modelar determinações reativas (`@ReactiveDetermination`) que dependem de `operationId` estável e contratos de DTO sem ambiguidade.
 
 ### Padrões Abertos e Referências de Mercado Adotados neste Guia
 

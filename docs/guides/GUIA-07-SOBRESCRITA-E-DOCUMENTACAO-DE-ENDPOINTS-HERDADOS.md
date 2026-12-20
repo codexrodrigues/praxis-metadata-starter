@@ -27,7 +27,8 @@ flowchart LR
     SUB["Controller do Recurso (@Override + @Operation + @UiSurface)"] --> MERGE
     MERGE --> DOC["/v3/api-docs/{grupo}"]
     DOC --> CAT["/schemas/filtered, /schemas/catalog e /schemas/domain"]
-    SUB --> SURF["/schemas/surfaces e /capabilities"]
+    MERGE --> SURF["/schemas/surfaces e /capabilities"]
+    DOC --> SURF
 ```
 
 | Superfície da plataforma | O que acontece sem sobrescrita | O que muda com sobrescrita de domínio |
