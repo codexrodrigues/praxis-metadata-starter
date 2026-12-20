@@ -250,7 +250,7 @@ Em vez de fazer você reescrever paginação, filtros dinâmicos, exportação, 
 flowchart LR
     HTTP["Requisicao HTTP"] --> CTRL["Controller (@ApiResource)"]
     CTRL --> SVC["Service (Regras, Specs, Stats, ETag)"]
-    SVC --> MAP["ResourceMapper (Fronteira Entity <-> DTO)"]
+    SVC --> MAP["ResourceMapper (Fronteira Entity ↔ DTO)"]
     SVC --> REPO["BaseResourceRepository (Spring Data JPA)"]
     REPO --> DB["Banco de Dados"]
 ```

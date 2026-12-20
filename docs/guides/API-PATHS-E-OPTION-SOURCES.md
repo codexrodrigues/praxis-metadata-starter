@@ -52,9 +52,9 @@ A plataforma combina uma **convenção limpa no host Java** com o **contrato pub
 ```mermaid
 flowchart LR
     AP["final class ApiPaths (constantes de compilação no host)"] --> RES["@ApiResource (resourceKey + caminho relativo RFC 3986)"]
-    AP --> DESC["OptionSourceDescriptor -> OptionSourceRuntimeContract (filterEndpoint + byIdsEndpoint)"]
+    AP --> DESC["OptionSourceDescriptor → OptionSourceRuntimeContract (filterEndpoint + byIdsEndpoint)"]
     AP --> UI["@UISchema(preset = ENTITY_LOOKUP, endpoint = ...)"]
-    DESC --> PROJ["ApiDocsController -> FilteredSchemaProjectionService (OptionSourceRegistry)"]
+    DESC --> PROJ["ApiDocsController → FilteredSchemaProjectionService (OptionSourceRegistry)"]
     UI --> PROJ
     PROJ --> XUI["x-ui.optionSource em /schemas/filtered (OpenAPI 3.0 + JSON Schema)"]
     XUI --> ANG["Runtime Angular (@praxisui/dynamic-form, @praxisui/table) — sem concatenar URLs"]

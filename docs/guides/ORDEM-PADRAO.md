@@ -49,7 +49,7 @@ flowchart LR
     S --> R
 
     R --> UI["/schemas/filtered (response)\nResourceSortabilitySchemaEnricher\nPublica x-ui.sortable = true/false\n(Cache-Control: max-age=0, must-revalidate, public + ETag)"]
-    R --> Q["Execução Runtime\n/filter, /filter/cursor, /locate, /export\nLEFT JOIN sort para associações opcionais\nInválido -> 400 INVALID_SORT_FIELD"]
+    R --> Q["Execução Runtime\n/filter, /filter/cursor, /locate, /export\nLEFT JOIN sort para associações opcionais\nInválido → 400 INVALID_SORT_FIELD"]
 ```
 
 > [!IMPORTANT]
