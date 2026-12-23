@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.praxisplatform.uischema.configuration.OpenApiUiSchemaAutoConfiguration;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.stats.StatsCapability;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -16,6 +17,8 @@ import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -455,6 +458,203 @@ class MvcCanonicalCapabilityResolverTest {
         assertFalse(resolver.resolve("/internal/health").get("byId"));
     }
 
+    @Test
+    void refreshesSnapshotOnSameSizeMappingReplacement() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Method stubMethod = VisibleController.class.getDeclaredMethod("getById");
+        HandlerMethod handlerMethod = new HandlerMethod(new VisibleController(), stubMethod);
+
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                handlerMethod
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                mock(OpenApiDocumentService.class),
+                null
+        );
+
+        assertTrue(resolver.resolve("/employees").get("byId"));
+        assertFalse(resolver.resolve("/employees").get("create"));
+
+        handlers.clear();
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                handlerMethod
+        );
+
+        Map<String, Boolean> updated = resolver.resolve("/employees");
+        assertFalse(updated.get("byId"));
+        assertTrue(updated.get("create"));
+    }
+
+    @Test
+    void clearsSnapshotWhenMappingsBecomeEmptyAndRebuildsOnSameSizeReRegistration() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Method stubMethod = VisibleController.class.getDeclaredMethod("getById");
+        HandlerMethod handlerMethod = new HandlerMethod(new VisibleController(), stubMethod);
+
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                handlerMethod
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        JsonNode openApiFallbackDoc = buildOpenApiDocument(Map.of(
+                "/employees/filter", Set.of("POST")
+        ));
+        OpenApiDocumentService openApiService = staticOpenApi("workforce", openApiFallbackDoc);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                openApiService,
+                null
+        );
+
+        assertTrue(resolver.resolve("/employees").get("byId"));
+        assertFalse(resolver.resolve("/employees").get("create"));
+        assertFalse(resolver.resolve("/employees").get("filter"));
+
+        handlers.clear();
+        Map<String, Boolean> fallbackIndicators = resolver.resolve("/employees");
+        assertFalse(fallbackIndicators.get("byId"));
+        assertTrue(fallbackIndicators.get("filter"));
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                handlerMethod
+        );
+
+        Map<String, Boolean> rebuiltIndicators = resolver.resolve("/employees");
+        assertFalse(rebuiltIndicators.get("byId"));
+        assertFalse(rebuiltIndicators.get("filter"));
+        assertTrue(rebuiltIndicators.get("create"));
+    }
+
+    @Test
+    void normalizesEscapedBracesWhitespaceAndActionSuffixesInMvcRegexPatterns() {
+        assertEquals(
+                "/api/items/{id}",
+                MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{id:foo\\{bar}")
+        );
+        assertEquals(
+                "/api/items/{id}",
+                MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{ id : [0-9]+ }")
+        );
+        assertEquals(
+                "/api/items/{employeeId}",
+                MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{employeeId:[0-9]+}")
+        );
+        assertEquals(
+                "/api/items/{id}:approve",
+                MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{id:[0-9]+}:approve")
+        );
+
+        Map<String, Set<String>> mvcMappings = new LinkedHashMap<>();
+        mvcMappings.put("/api/items/{employeeId:[0-9]+}", Set.of("GET", "DELETE"));
+        mvcMappings.put("/api/items/{id:[0-9]+}:approve", Set.of("PATCH"));
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mvcMappings),
+                mock(OpenApiDocumentService.class),
+                null
+        );
+
+        Map<String, Boolean> indicators = resolver.resolve("/api/items");
+        assertFalse(indicators.get("byId"));
+        assertTrue(indicators.get("delete"));
+        assertFalse(indicators.get("update"));
+    }
+
+    @Test
+    void excludesInterfaceMetaAnnotatedAndGenericBridgedHiddenMethods() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+
+        Method visibleGet = VisibleController.class.getDeclaredMethod("getById");
+        Method interfaceHiddenMethod = InterfaceHiddenImpl.class.getMethod("deleteViaInterface");
+        Method interfaceHiddenTypeMethod = HiddenInterfaceImpl.class.getMethod("createViaHiddenInterface");
+        Method metaHiddenMethod = MetaHiddenController.class.getDeclaredMethod("metaHiddenPatch");
+        Method genericBridgeMethod = GenericSubController.class.getMethod("updateEntity", Object.class);
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                new HandlerMethod(new VisibleController(), visibleGet)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.DELETE).build(),
+                new HandlerMethod(new InterfaceHiddenImpl(), interfaceHiddenMethod)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                new HandlerMethod(new HiddenInterfaceImpl(), interfaceHiddenTypeMethod)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.PATCH).build(),
+                new HandlerMethod(new MetaHiddenController(), metaHiddenMethod)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.PUT).build(),
+                new HandlerMethod(new GenericSubController(), genericBridgeMethod)
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                mock(OpenApiDocumentService.class),
+                null
+        );
+
+        Map<String, Boolean> indicators = resolver.resolve("/employees");
+        assertTrue(indicators.get("byId"));
+        assertFalse(indicators.get("delete"));
+        assertFalse(indicators.get("create"));
+        assertFalse(indicators.get("update"));
+    }
+
+    @Test
+    void honorsWildcardExcludedPathsAndRootPrefix() {
+        Map<String, Set<String>> mappings = new LinkedHashMap<>();
+        mappings.put("/employees/{id}", Set.of("GET"));
+        mappings.put("/internal", Set.of("POST"));
+        mappings.put("/internal/health/{id}", Set.of("GET"));
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mappings),
+                mock(OpenApiDocumentService.class),
+                null,
+                Set.of("/internal/**")
+        );
+
+        assertTrue(resolver.resolve("/employees").get("byId"));
+        assertFalse(resolver.resolve("/internal").get("create"));
+        assertFalse(resolver.resolve("/internal/health").get("byId"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void autoConfigurationFallsBackToOpenApiWhenMultipleNonPrimaryHandlerMappingsExist() {
+        ObjectProvider<RequestMappingHandlerMapping> primaryProvider = mock(ObjectProvider.class);
+        ObjectProvider<RequestMappingHandlerMapping> allProvider = mock(ObjectProvider.class);
+        when(primaryProvider.getIfAvailable()).thenReturn(null);
+        when(allProvider.getIfUnique()).thenReturn(null);
+
+        CanonicalCapabilityResolver resolver = new OpenApiUiSchemaAutoConfiguration()
+                .canonicalCapabilityResolver(
+                        primaryProvider,
+                        allProvider,
+                        mock(OpenApiDocumentService.class),
+                        null
+                );
+
+        assertInstanceOf(OpenApiCanonicalCapabilityResolver.class, resolver);
+        verify(allProvider, times(1)).getIfUnique();
+    }
+
     private RequestMappingHandlerMapping mockHandlerMapping(Map<String, Set<String>> methodsByPath) {
         RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
@@ -538,5 +738,44 @@ class MvcCanonicalCapabilityResolverTest {
 
         @Operation(hidden = true)
         void operationHiddenPatch() {}
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Hidden
+    @interface MetaHidden {}
+
+    interface HiddenMethodApi {
+        @Hidden
+        void deleteViaInterface();
+    }
+
+    static class InterfaceHiddenImpl implements HiddenMethodApi {
+        @Override
+        public void deleteViaInterface() {}
+    }
+
+    @Hidden
+    interface HiddenTypeApi {
+        void createViaHiddenInterface();
+    }
+
+    static class HiddenInterfaceImpl implements HiddenTypeApi {
+        @Override
+        public void createViaHiddenInterface() {}
+    }
+
+    static class MetaHiddenController {
+        @MetaHidden
+        void metaHiddenPatch() {}
+    }
+
+    static abstract class GenericBaseController<T> {
+        public abstract void updateEntity(T payload);
+    }
+
+    static class GenericSubController extends GenericBaseController<String> {
+        @Override
+        @Operation(hidden = true)
+        public void updateEntity(String payload) {}
     }
 }
