@@ -141,11 +141,16 @@ class ZeroBoilerplateMetadataContractsTest {
         RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
         Method getAllMethod = RichProjectController.class.getMethod("listProjects");
+        Method createMethod = RichProjectController.class.getMethod("createProject");
         Method relatedTasksMethod = RichProjectController.class.getMethod("relatedTasks", Long.class);
         Method duplicateManualMethod = RichProjectController.class.getMethod("manualDocs", Long.class);
         handlers.put(
                 RequestMappingInfo.paths("/api/catalog/rich-projects").methods(RequestMethod.GET).build(),
                 new HandlerMethod(controller, getAllMethod)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/api/catalog/rich-projects").methods(RequestMethod.POST).build(),
+                new HandlerMethod(controller, createMethod)
         );
         handlers.put(
                 RequestMappingInfo.paths("/api/catalog/rich-projects/{id}/tasks").methods(RequestMethod.GET).build(),
@@ -277,12 +282,54 @@ class ZeroBoilerplateMetadataContractsTest {
         assertEquals(5_242_880L, fileAttachment.get("maxFileSizeBytes"));
         assertEquals(Boolean.TRUE, fileAttachment.get("multiple"));
 
-        // Negative: request schema strips response-only drawer & kpiBand
+        // Negative: request schema strips response-only drawer & kpiBand, but preserves form-level fileAttachment
         FilteredSchemaProjectionResult requestResult = projectionService.project(new FilteredSchemaProjectionRequest(
                 "/api/catalog/rich-projects", null, "post", false, "request", null, null, null));
         Map<String, Object> requestXUi = (Map<String, Object>) requestResult.schema().get("x-ui");
         assertFalse(requestXUi.containsKey("drawer"));
         assertFalse(requestXUi.containsKey("kpiBand"));
+        assertNotNull(requestXUi.get("fileAttachment"), "Form request schema should retain class-level @UiFileAttachment");
+
+        // Verify defaultSort participates in X-Schema-Hash / ETag
+        RichProjectController altSortController = new RichProjectController(Sort.by(Sort.Order.asc("createdAt")));
+        RequestMappingHandlerMapping altMapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> altHandlers = new LinkedHashMap<>();
+        altHandlers.put(
+                RequestMappingInfo.paths("/api/catalog/rich-projects").methods(RequestMethod.GET).build(),
+                new HandlerMethod(altSortController, getAllMethod)
+        );
+        altHandlers.put(
+                RequestMappingInfo.paths("/api/catalog/rich-projects/{id}/tasks").methods(RequestMethod.GET).build(),
+                new HandlerMethod(altSortController, relatedTasksMethod)
+        );
+        altHandlers.put(
+                RequestMappingInfo.paths("/api/catalog/rich-projects/{id}/documents").methods(RequestMethod.GET).build(),
+                new HandlerMethod(altSortController, duplicateManualMethod)
+        );
+        when(altMapping.getHandlerMethods()).thenReturn(altHandlers);
+        FilteredSchemaProjectionService altProjectionService = new FilteredSchemaProjectionService(
+                objectMapper,
+                null,
+                docService,
+                new OpenApiCanonicalOperationResolver(docService, null),
+                new FilteredSchemaReferenceResolver(),
+                new OpenApiCanonicalCapabilityResolver(docService),
+                () -> null,
+                null,
+                null,
+                null,
+                new ApiResourceIdentityResolver(altMapping),
+                null,
+                null,
+                new ResourceSortabilitySchemaEnricher(altMapping, null),
+                null
+        );
+        FilteredSchemaProjectionResult altResponseResult = altProjectionService.project(new FilteredSchemaProjectionRequest(
+                "/api/catalog/rich-projects", null, "get", false, "response", null, null, null));
+        assertNotEquals(responseResult.schemaHash(), altResponseResult.schemaHash(),
+                "Changing defaultSort must change X-Schema-Hash");
+        assertNotEquals(responseResult.eTag(), altResponseResult.eTag(),
+                "Changing defaultSort must change ETag");
     }
 
     @Test
@@ -541,6 +588,9 @@ class ZeroBoilerplateMetadataContractsTest {
 
         @GetMapping
         public ResponseEntity<RestApiResponse<List<ProjectDetailDTO>>> listProjects() { return null; }
+
+        @org.springframework.web.bind.annotation.PostMapping
+        public ResponseEntity<RestApiResponse<ProjectDetailDTO>> createProject() { return null; }
 
         @GetMapping("/{id}/tasks")
         @UiSurface(

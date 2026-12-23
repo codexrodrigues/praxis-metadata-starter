@@ -340,6 +340,38 @@ public class ApiResourceIdentityResolver {
         });
     }
 
+    /**
+     * Retorna todas as chaves semanticas ({@code resourceKey}) registradas em controllers
+     * {@link ApiResource} do {@link RequestMappingHandlerMapping}, em ordem deterministica.
+     */
+    public Set<String> allResourceKeys() {
+        HandlerIndex index = currentIndex();
+        if (index == null || index.controllerByKey().isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(new java.util.TreeSet<>(index.controllerByKey().keySet()));
+    }
+
+    /**
+     * Resolve o path base canonico de um recurso a partir do seu {@code resourceKey}.
+     */
+    public Optional<String> resolveResourcePathByKey(String resourceKey) {
+        return findApiResourceByKey(null, resourceKey)
+                .flatMap(ApiResourceIdentityResolver::firstDeclaredPath)
+                .map(ApiResourceIdentityResolver::normalize);
+    }
+
+    /**
+     * Resolve o {@code @ApiGroup} declarado no controller associado ao {@code resourceKey}.
+     */
+    public Optional<String> resolveGroupByKey(String resourceKey) {
+        return findControllerTypeByKey(null, resourceKey)
+                .map(type -> AnnotationUtils.findAnnotation(type, org.praxisplatform.uischema.annotation.ApiGroup.class))
+                .map(org.praxisplatform.uischema.annotation.ApiGroup::value)
+                .filter(StringUtils::hasText)
+                .map(String::trim);
+    }
+
     private Class<?> resolveResponseDtoForHandler(HandlerMethod handler, Class<?> userType) {
         Method targetMethod = resolveTargetMethod(handler.getMethod(), userType);
         return resolveResponseDtoClass(ResolvableType.forMethodReturnType(targetMethod, userType));

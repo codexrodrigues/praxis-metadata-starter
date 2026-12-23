@@ -108,6 +108,9 @@ class CatalogResourcesAndRuleSetsIndexContractTest {
 
         ResponseEntity<DomainCatalogController.CatalogResponse> response = controller.getResourceCatalog(null);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getHeaders().getCacheControl());
+        assertTrue(response.getHeaders().getCacheControl().contains("private"));
+        assertTrue(response.getHeaders().getVary().contains("X-Tenant"));
         DomainCatalogController.CatalogResponse body = response.getBody();
         assertNotNull(body);
         assertFalse(body.getEndpoints().isEmpty(), "Legacy endpoints array must remain populated");
@@ -278,6 +281,100 @@ class CatalogResourcesAndRuleSetsIndexContractTest {
         assertNotNull(empty);
         assertEquals(0, empty.total());
         assertTrue(empty.rulesets().isEmpty());
+    }
+
+    @Test
+    void lambdaRuleSetProviderFallbackEnumeratesGlobalRuleSetsAndIsolatesTenants() throws Exception {
+        // Simulates praxis-config-starter lambda provider that implements only findRuleSets(resourceKey, tenantId)
+        java.util.concurrent.atomic.AtomicReference<String> activeTenant = new java.util.concurrent.atomic.AtomicReference<>("tenant-alpha");
+        DomainRuleSetDescriptor tenantAlphaRule = DomainRuleSetDescriptor.of(
+                "logistics.shipments",
+                jsonLogicRuleSet("logistics", "shipments", "logistics.shipments.create", "CREATE", OverridePolicy.PARAMETERIZABLE),
+                "Regra Tenant Alpha",
+                "Ativa apenas no tenant alpha",
+                List.of(),
+                Map.of()
+        );
+        DomainRuleSetCatalogProvider lambdaProvider = (resourceKey, tenantId) ->
+                ("logistics.shipments".equals(resourceKey) && "tenant-alpha".equals(tenantId))
+                        ? List.of(tenantAlphaRule)
+                        : List.of();
+
+        RequestMappingHandlerMapping handlerMapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> mappings = new LinkedHashMap<>();
+        ShipmentsController shipments = new ShipmentsController();
+        InventoryItemsController inventory = new InventoryItemsController();
+        mappings.put(RequestMappingInfo.paths("/api/logistics/shipments/filter").methods(RequestMethod.POST).build(),
+                new HandlerMethod(shipments, ShipmentsController.class.getMethod("filter")));
+        mappings.put(RequestMappingInfo.paths("/api/inventory/items/filter").methods(RequestMethod.POST).build(),
+                new HandlerMethod(inventory, InventoryItemsController.class.getMethod("filter")));
+        when(handlerMapping.getHandlerMethods()).thenReturn(mappings);
+
+        var identityResolver = new org.praxisplatform.uischema.schema.ApiResourceIdentityResolver(handlerMapping);
+        var emptySurfaces = new SurfaceDefinitionRegistry() {
+            @Override public List<SurfaceDefinition> findByResourceKey(String rk) { return List.of(); }
+            @Override public List<SurfaceDefinition> findByGroup(String group) { return List.of(); }
+        };
+        var emptyActions = new ActionDefinitionRegistry() {
+            @Override public List<org.praxisplatform.uischema.action.ActionDefinition> findByResourceKey(String rk) { return List.of(); }
+            @Override public List<org.praxisplatform.uischema.action.ActionDefinition> findByGroup(String group) { return List.of(); }
+        };
+
+        SemanticDomainCatalogService service = new SemanticDomainCatalogService(
+                emptyActions,
+                emptySurfaces,
+                OptionSourceRegistry.builder().build(),
+                null,
+                null,
+                Clock.systemUTC(),
+                "demo",
+                "Demo",
+                "1.0.0",
+                null,
+                null,
+                () -> java.util.Optional.ofNullable(activeTenant.get()),
+                lambdaProvider,
+                null,
+                null,
+                null
+        );
+        service.setApiResourceIdentityResolver(identityResolver);
+        SemanticDomainCatalogController domainController = new SemanticDomainCatalogController(service);
+
+        // Tenant alpha sees the global RuleSet even via lambda provider and empty surface/action registries
+        DomainRuleSetIndexResponse alphaIndex = domainController.listRuleSets(null, null, null).getBody();
+        assertNotNull(alphaIndex);
+        assertEquals(1, alphaIndex.total());
+        assertEquals("logistics.shipments", alphaIndex.rulesets().get(0).resourceKey());
+        assertEquals("/api/logistics/shipments", alphaIndex.rulesets().get(0).resourcePath());
+        assertEquals("logistics", alphaIndex.rulesets().get(0).groupKey());
+
+        // Tenant beta sees zero RuleSets (strict tenant isolation)
+        activeTenant.set("tenant-beta");
+        DomainRuleSetIndexResponse betaIndex = domainController.listRuleSets(null, null, null).getBody();
+        assertNotNull(betaIndex);
+        assertEquals(0, betaIndex.total());
+
+        // Same tenant isolation on GET /schemas/catalog/resources with lambda fallback
+        DomainCatalogController catalogController = new DomainCatalogController();
+        ReflectionTestUtils.setField(catalogController, "objectMapper", objectMapper);
+        ReflectionTestUtils.setField(catalogController, "schemaReferenceResolver", new FilteredSchemaReferenceResolver());
+        ReflectionTestUtils.setField(catalogController, "excludedPathsRaw", "");
+        ReflectionTestUtils.setField(catalogController, "handlerMapping", handlerMapping);
+        ReflectionTestUtils.setField(catalogController, "domainRuleSetCatalogProvider", lambdaProvider);
+        ReflectionTestUtils.setField(catalogController, "resourceTenantContextResolver",
+                (org.praxisplatform.uischema.customfields.ResourceTenantContextResolver) () -> java.util.Optional.ofNullable(activeTenant.get()));
+        catalogController.initExcludedPaths();
+
+        activeTenant.set("tenant-alpha");
+        var alphaCatalog = catalogController.getResourceCatalog(null);
+        assertTrue(alphaCatalog.getBody().getResources().stream()
+                .filter(r -> "logistics.shipments".equals(r.getResourceKey())).findFirst().orElseThrow().isHasRuleSets());
+
+        activeTenant.set("tenant-beta");
+        var betaCatalog = catalogController.getResourceCatalog(null);
+        assertFalse(betaCatalog.getBody().getResources().stream()
+                .filter(r -> "logistics.shipments".equals(r.getResourceKey())).findFirst().orElseThrow().isHasRuleSets());
     }
 
     private static SurfaceDefinition dummySurface(String resourceKey, String resourcePath, String group) {

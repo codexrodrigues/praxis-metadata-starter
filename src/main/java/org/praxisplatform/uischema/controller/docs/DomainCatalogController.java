@@ -306,6 +306,7 @@ public class DomainCatalogController {
         String tenantId = resourceTenantContextResolver != null
                 ? resourceTenantContextResolver.resolveTenant().orElse(null)
                 : null;
+        Set<String> preloadedRuleSetKeys = preloadRuleSetResourceKeys(tenantId);
         List<EndpointSummary> endpoints = new ArrayList<>();
         List<ResourceManifest> manifests = new ArrayList<>(orderedResources.size());
         for (ResourceDiscoveryEntry entry : orderedResources) {
@@ -319,7 +320,7 @@ public class DomainCatalogController {
                     ? FilteredSchemaProjection.readOnly(null, capabilities)
                     : null;
             endpoints.addAll(projectLightweightResourceEndpoints(entry, capabilities, readOnly));
-            boolean hasRuleSets = resolveHasRuleSets(entry, tenantId);
+            boolean hasRuleSets = resolveHasRuleSets(entry, tenantId, preloadedRuleSetKeys);
             manifests.add(new ResourceManifest(
                     entry.resourceKey(),
                     entry.resourcePath(),
@@ -335,12 +336,47 @@ public class DomainCatalogController {
 
         String responseGroup = normalizedGroupFilter != null ? normalizedGroupFilter : "resources";
         ResourceVisual responseVisual = normalizedGroupFilter != null ? groupVisuals.get(normalizedGroupFilter) : null;
-        return ResponseEntity.ok(new CatalogResponse(responseGroup, responseVisual, endpoints, manifests));
+        CatalogResponse responseBody = new CatalogResponse(responseGroup, responseVisual, endpoints, manifests);
+        if (domainRuleSetCatalogProvider != null || tenantId != null) {
+            return ResponseEntity.ok()
+                    .cacheControl(org.springframework.http.CacheControl.noCache().cachePrivate())
+                    .varyBy("X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID")
+                    .body(responseBody);
+        }
+        return ResponseEntity.ok(responseBody);
     }
 
-    private boolean resolveHasRuleSets(ResourceDiscoveryEntry entry, String tenantId) {
+    private Set<String> preloadRuleSetResourceKeys(String tenantId) {
+        if (domainRuleSetCatalogProvider == null) {
+            return null;
+        }
+        var all = domainRuleSetCatalogProvider.findAllRuleSets(tenantId);
+        if (all == null || all.isEmpty()) {
+            return null;
+        }
+        Set<String> keys = new LinkedHashSet<>();
+        for (var descriptor : all) {
+            if (descriptor != null && StringUtils.hasText(descriptor.resourceKey())) {
+                keys.add(descriptor.resourceKey().trim());
+            }
+        }
+        return keys;
+    }
+
+    private boolean resolveHasRuleSets(
+            ResourceDiscoveryEntry entry,
+            String tenantId,
+            Set<String> preloadedRuleSetKeys
+    ) {
         if (domainRuleSetCatalogProvider == null || entry == null) {
             return false;
+        }
+        if (preloadedRuleSetKeys != null) {
+            if (StringUtils.hasText(entry.resourceKey()) && preloadedRuleSetKeys.contains(entry.resourceKey())) {
+                return true;
+            }
+            return StringUtils.hasText(entry.governedByResourceKey())
+                    && preloadedRuleSetKeys.contains(entry.governedByResourceKey());
         }
         if (StringUtils.hasText(entry.resourceKey())) {
             var direct = domainRuleSetCatalogProvider.findRuleSets(entry.resourceKey(), tenantId);

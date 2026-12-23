@@ -90,6 +90,7 @@ public class SemanticDomainCatalogService {
     private final ReactiveDeterminationCatalogSource determinationCatalogSource;
     private final org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver apiResourceQuickFilterResolver;
     private final VerifiedAnalyticalRecipeResolver verifiedAnalyticalRecipeResolver;
+    private volatile org.praxisplatform.uischema.schema.ApiResourceIdentityResolver apiResourceIdentityResolver;
     private final Clock clock;
     private final String serviceKey;
     private final String serviceName;
@@ -262,6 +263,17 @@ public class SemanticDomainCatalogService {
         catalogCache.setMaxEntries(maxEntries);
     }
 
+    /**
+     * Injeta opcionalmente {@link org.praxisplatform.uischema.schema.ApiResourceIdentityResolver}
+     * para enumeracao fallback de {@code resourceKey}s em {@code GET /schemas/domain/rulesets}
+     * quando o {@link DomainRuleSetCatalogProvider} do host nao sobrescrever {@code findAllRuleSets}.
+     */
+    public void setApiResourceIdentityResolver(
+            org.praxisplatform.uischema.schema.ApiResourceIdentityResolver apiResourceIdentityResolver
+    ) {
+        this.apiResourceIdentityResolver = apiResourceIdentityResolver;
+    }
+
     int catalogCacheSize() {
         return catalogCache.size();
     }
@@ -293,29 +305,32 @@ public class SemanticDomainCatalogService {
             List<DomainRuleSetDescriptor> all = safe(domainRuleSetCatalogProvider.findAllRuleSets(tenant));
             if (!all.isEmpty()) {
                 rawDescriptors = all;
-            } else if (normalizedGroup != null) {
-                Set<String> groupResourceKeys = new LinkedHashSet<>();
-                if (surfaceDefinitionRegistry != null) {
-                    safe(surfaceDefinitionRegistry.findByGroup(normalizedGroup)).forEach(s -> {
-                        if (StringUtils.hasText(s.resourceKey())) {
-                            groupResourceKeys.add(s.resourceKey().trim());
-                        }
-                    });
+            } else {
+                Set<String> candidateResourceKeys = new LinkedHashSet<>();
+                if (normalizedGroup != null) {
+                    if (surfaceDefinitionRegistry != null) {
+                        safe(surfaceDefinitionRegistry.findByGroup(normalizedGroup)).forEach(s -> {
+                            if (StringUtils.hasText(s.resourceKey())) {
+                                candidateResourceKeys.add(s.resourceKey().trim());
+                            }
+                        });
+                    }
+                    if (actionDefinitionRegistry != null) {
+                        safe(actionDefinitionRegistry.findByGroup(normalizedGroup)).forEach(a -> {
+                            if (StringUtils.hasText(a.resourceKey())) {
+                                candidateResourceKeys.add(a.resourceKey().trim());
+                            }
+                        });
+                    }
                 }
-                if (actionDefinitionRegistry != null) {
-                    safe(actionDefinitionRegistry.findByGroup(normalizedGroup)).forEach(a -> {
-                        if (StringUtils.hasText(a.resourceKey())) {
-                            groupResourceKeys.add(a.resourceKey().trim());
-                        }
-                    });
+                if (apiResourceIdentityResolver != null) {
+                    candidateResourceKeys.addAll(apiResourceIdentityResolver.allResourceKeys());
                 }
                 List<DomainRuleSetDescriptor> collected = new ArrayList<>();
-                for (String rk : groupResourceKeys) {
+                for (String rk : candidateResourceKeys) {
                     collected.addAll(safe(domainRuleSetCatalogProvider.findRuleSets(rk, tenant)));
                 }
                 rawDescriptors = collected;
-            } else {
-                rawDescriptors = List.of();
             }
         }
 
@@ -388,6 +403,9 @@ public class SemanticDomainCatalogService {
                 }
             }
         }
+        if (apiResourceIdentityResolver != null) {
+            return apiResourceIdentityResolver.resolveResourcePathByKey(resourceKey).orElse(null);
+        }
         return null;
     }
 
@@ -404,6 +422,12 @@ public class SemanticDomainCatalogService {
                 if (action != null && StringUtils.hasText(action.group())) {
                     return action.group().trim();
                 }
+            }
+        }
+        if (apiResourceIdentityResolver != null) {
+            String resolvedGroup = apiResourceIdentityResolver.resolveGroupByKey(resourceKey).orElse(null);
+            if (resolvedGroup != null) {
+                return resolvedGroup;
             }
         }
         RuleSetRef ref = descriptor.ruleSetDefinition().ref();
@@ -2032,15 +2056,28 @@ public class SemanticDomainCatalogService {
                 && StringUtils.hasText(relatedResource.childResourceKey());
         String relatedChildKey = hasRelatedChild ? relatedResource.childResourceKey().trim() : null;
 
+        List<Map<String, Object>> relatedFilterBindings = hasRelatedChild && !relatedResource.filterBindings().isEmpty()
+                ? relatedResource.filterBindings().stream()
+                        .map(binding -> mapOfNonNull(
+                                "sourceField", binding.sourceField(),
+                                "targetFilterField", binding.targetFilterField(),
+                                "operator", binding.operator(),
+                                "required", binding.required()
+                        ))
+                        .toList()
+                : null;
+
         Map<String, Object> surfaceMetadata = mapOfNonNull(
                 "surfaceId", surface.id(),
                 "kind", surface.kind() != null ? surface.kind().name() : null,
                 "scope", surface.scope() != null ? surface.scope().name() : null,
                 "intent", surface.intent(),
                 "resourceKey", surface.resourceKey(),
+                "primary", surface.primary(),
                 "relatedChildResourceKey", relatedChildKey,
                 "relatedChildResourcePath", hasRelatedChild ? blankToNull(relatedResource.childResourcePath()) : null,
                 "relatedChildParentField", hasRelatedChild ? blankToNull(relatedResource.childParentField()) : null,
+                "relatedFilterBindings", relatedFilterBindings,
                 "legalPurpose", blankToNull(surface.legalPurpose()),
                 "legalBasisRef", blankToNull(surface.legalBasisRef())
         );

@@ -1511,6 +1511,7 @@ public class OpenApiUiSchemaAutoConfiguration {
             ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver> quickFilterResolverProvider,
             ObjectProvider<org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver> verifiedAnalyticalRecipeResolverProvider,
             ObjectProvider<org.praxisplatform.uischema.controller.docs.OpenApiDocsSupport> openApiDocsSupportProvider,
+            ObjectProvider<org.praxisplatform.uischema.schema.ApiResourceIdentityResolver> apiResourceIdentityResolverProvider,
             @Value("${praxis.openapi.application-group.enabled:true}") boolean applicationGroupEnabled,
             @Value("${praxis.domain-catalog.cache.max-entries:512}") int maxCatalogCacheEntries
     ) {
@@ -1533,6 +1534,7 @@ public class OpenApiUiSchemaAutoConfiguration {
                 verifiedAnalyticalRecipeResolverProvider.getIfAvailable()
         );
         service.setMaxCatalogCacheEntries(maxCatalogCacheEntries);
+        service.setApiResourceIdentityResolver(apiResourceIdentityResolverProvider.getIfAvailable());
         org.praxisplatform.uischema.controller.docs.OpenApiDocsSupport docsSupport =
                 openApiDocsSupportProvider.getIfAvailable();
         service.setApplicationGroupAvailableSupplier(docsSupport != null

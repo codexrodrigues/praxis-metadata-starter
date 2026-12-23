@@ -903,6 +903,12 @@ public class FilteredSchemaProjectionService {
         if (isNonFormEndpoint) {
             xUiMap.remove("formLayout");
         } else {
+            if ("request".equalsIgnoreCase(schemaType) && apiResourceIdentityResolver != null && !xUiMap.containsKey("fileAttachment")) {
+                var requestFileAttachment = apiResourceIdentityResolver.resolveFileAttachment(canonicalPath, normalizedOperation);
+                if (requestFileAttachment.isPresent()) {
+                    xUiMap.put("fileAttachment", requestFileAttachment.get());
+                }
+            }
             Optional<Map<String, Object>> methodFormLayout = apiResourceIdentityResolver == null
                     ? Optional.empty()
                     : apiResourceIdentityResolver.resolveMethodFormLayout(canonicalPath, normalizedOperation, schemaType);
