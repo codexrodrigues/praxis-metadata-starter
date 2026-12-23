@@ -10,6 +10,24 @@
     "idFieldMessage": { "type": "string" },
     "readOnly": { "type": "boolean" },
     "resourceKey": { "type": "string", "minLength": 1 },
+    "governedByResourceKey": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "icon": { "type": "string", "minLength": 1 },
+    "visualTone": { "type": "string", "minLength": 1 },
+    "defaultSort": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "direction"],
+        "properties": {
+          "field": { "type": "string", "minLength": 1 },
+          "direction": { "type": "string", "enum": ["asc", "desc"] }
+        }
+      }
+    },
     "identity": {
       "type": "object",
       "additionalProperties": false,
@@ -89,7 +107,8 @@
         "statsInference": { "type": "boolean" },
         "statsAnomalies": { "type": "boolean" },
         "statsSimulation": { "type": "boolean" },
-        "statsCounterfactual": { "type": "boolean" }
+        "statsCounterfactual": { "type": "boolean" },
+        "customFields": { "type": "boolean" }
       }
     }
   },

@@ -260,6 +260,9 @@ public class OpenApiCanonicalCapabilityResolver implements CanonicalCapabilityRe
                 && lookup.hasOperation(basePath + "/stats/hierarchy", "post"));
         capabilities.put("statsFlow", structural.statsFlow()
                 && lookup.hasOperation(basePath + "/stats/flow", "post"));
+        if (structural.customFields()) {
+            capabilities.put("customFields", true);
+        }
         return Map.copyOf(capabilities);
     }
 

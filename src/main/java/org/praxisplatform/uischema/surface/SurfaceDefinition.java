@@ -36,8 +36,38 @@ public record SurfaceDefinition(
         RelatedResourceSurface relatedResource,
         String legalPurpose,
         String legalBasisRef,
-        String contextualReadPath
+        String contextualReadPath,
+        Boolean primary
 ) {
+    public SurfaceDefinition(
+            String id,
+            String resourceKey,
+            String resourcePath,
+            String group,
+            SurfaceKind kind,
+            SurfaceScope scope,
+            String title,
+            String description,
+            String intent,
+            String icon,
+            String schemaType,
+            SurfaceResponseCardinality responseCardinality,
+            CanonicalOperationRef operation,
+            CanonicalSchemaRef schema,
+            int order,
+            List<String> requiredAuthorities,
+            List<String> allowedStates,
+            List<String> tags,
+            RelatedResourceSurface relatedResource,
+            String legalPurpose,
+            String legalBasisRef,
+            String contextualReadPath
+    ) {
+        this(id, resourceKey, resourcePath, group, kind, scope, title, description, intent, icon, schemaType,
+                responseCardinality, operation, schema, order, requiredAuthorities, allowedStates, tags,
+                relatedResource, legalPurpose, legalBasisRef, contextualReadPath, null);
+    }
+
     public SurfaceDefinition(
         String id,
         String resourceKey,
@@ -61,13 +91,14 @@ public record SurfaceDefinition(
         String legalPurpose,
         String legalBasisRef
     ) {
-        this(id, resourceKey, resourcePath, group, kind, scope, title, description, intent, icon, schemaType, responseCardinality, operation, schema, order, requiredAuthorities, allowedStates, tags, relatedResource, legalPurpose, legalBasisRef, null);
+        this(id, resourceKey, resourcePath, group, kind, scope, title, description, intent, icon, schemaType, responseCardinality, operation, schema, order, requiredAuthorities, allowedStates, tags, relatedResource, legalPurpose, legalBasisRef, null, null);
     }
 
     public SurfaceDefinition {
         icon = icon != null && !icon.isBlank() ? icon.trim() : null;
         legalPurpose = legalPurpose != null && !legalPurpose.isBlank() ? legalPurpose.trim() : null;
         legalBasisRef = legalBasisRef != null && !legalBasisRef.isBlank() ? legalBasisRef.trim() : null;
+        primary = Boolean.TRUE.equals(primary) ? Boolean.TRUE : null;
     }
 
     public SurfaceDefinition(

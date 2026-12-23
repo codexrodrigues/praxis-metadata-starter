@@ -363,6 +363,16 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
         return service == null ? java.util.Optional.empty() : service.isPropertySortable(propertyName);
     }
 
+    /** Ponte Java usada pelo enriquecedor estrutural para emitir {@code x-ui.resource.defaultSort} em {@code /schemas/filtered}. */
+    public Sort resolveDefaultSort() {
+        BaseResourceQueryService<ResponseDTO, ID, FD> service = getService();
+        if (service == null) {
+            return Sort.unsorted();
+        }
+        Sort defaultSort = service.getDefaultSort();
+        return defaultSort == null ? Sort.unsorted() : defaultSort;
+    }
+
     protected abstract ID getResponseId(ResponseDTO dto);
 
     @SuppressWarnings("unchecked")

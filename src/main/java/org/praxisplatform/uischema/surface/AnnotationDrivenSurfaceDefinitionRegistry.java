@@ -255,7 +255,8 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
                         : null,
                 StringUtils.hasText(surface.legalBasisRef()) ? surface.legalBasisRef().trim() : null,
                 contextualReadPath(
-                        resource, surface, operationRef, responseCardinality, relatedResource, handlerMethod, handlerMethods)
+                        resource, surface, operationRef, responseCardinality, relatedResource, handlerMethod, handlerMethods),
+                surface.primary() ? Boolean.TRUE : null
         );
     }
 
@@ -389,6 +390,16 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
     }
 
     private RelatedResourceSurface relatedResource(ResourceDescriptor resource, UiSurface surface) {
+        List<RelatedFilterBinding> filterBindings = surface.relatedFilterBindings() == null
+                ? List.of()
+                : Arrays.stream(surface.relatedFilterBindings())
+                        .map(binding -> new RelatedFilterBinding(
+                                binding.sourceField(),
+                                binding.targetFilterField(),
+                                binding.operator(),
+                                binding.required() ? Boolean.TRUE : null
+                        ))
+                        .toList();
         RelatedResourceSurface related = new RelatedResourceSurface(
                 resource.resourceKey(),
                 surface.relatedParentIdPathVariable(),
@@ -397,7 +408,8 @@ public class AnnotationDrivenSurfaceDefinitionRegistry implements SurfaceDefinit
                 surface.relatedChildParentField(),
                 surface.relatedSelectable(),
                 surface.relatedSelectionKeyField(),
-                List.copyOf(Arrays.asList(surface.relatedChildOperations()))
+                List.copyOf(Arrays.asList(surface.relatedChildOperations())),
+                filterBindings
         );
         return related.present() ? related : null;
     }

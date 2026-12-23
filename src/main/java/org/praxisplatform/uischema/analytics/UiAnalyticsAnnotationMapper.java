@@ -1,6 +1,7 @@
 package org.praxisplatform.uischema.analytics;
 
 import org.praxisplatform.uischema.annotation.AnalyticsDimensionBinding;
+import org.praxisplatform.uischema.annotation.AnalyticsDrilldownLevel;
 import org.praxisplatform.uischema.annotation.AnalyticsComparisonPeriodBinding;
 import org.praxisplatform.uischema.annotation.AnalyticsGranularity;
 import org.praxisplatform.uischema.annotation.AnalyticsMetricBinding;
@@ -391,8 +392,12 @@ public class UiAnalyticsAnnotationMapper {
 
     private Map<String, Object> buildInteractions(AnalyticsProjection projection) {
         Map<String, Object> interactions = new LinkedHashMap<>();
-        if (projection.drillDown()) {
+        List<Map<String, Object>> drilldownLevels = buildDrilldownLevels(projection.drilldownLevels());
+        if (projection.drillDown() || !drilldownLevels.isEmpty()) {
             interactions.put("drillDown", true);
+        }
+        if (!drilldownLevels.isEmpty()) {
+            interactions.put("drilldownLevels", drilldownLevels);
         }
         if (projection.pointSelection()) {
             interactions.put("pointSelection", true);
@@ -405,6 +410,39 @@ public class UiAnalyticsAnnotationMapper {
             interactions.put("recordOpen", recordOpen);
         }
         return interactions;
+    }
+
+    private List<Map<String, Object>> buildDrilldownLevels(AnalyticsDrilldownLevel[] levels) {
+        if (levels == null || levels.length == 0) {
+            return List.of();
+        }
+        List<Map<String, Object>> result = new ArrayList<>(levels.length);
+        for (AnalyticsDrilldownLevel level : levels) {
+            if (level == null || level.field().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Analytics drilldownLevels require a non-blank field on every declared level.");
+            }
+            if (!level.keyFilterField().isEmpty() && level.keyFilterField().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Analytics drilldownLevels[].keyFilterField must name a public request field when declared.");
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("field", level.field().trim());
+            if (!level.keyFilterField().isBlank()) {
+                item.put("keyFilterField", level.keyFilterField().trim());
+            }
+            if (!level.label().isBlank()) {
+                item.put("label", level.label().trim());
+            }
+            if (level.operation() != null) {
+                item.put("operation", level.operation().wireValue());
+            }
+            if (!level.chartKind().isBlank()) {
+                item.put("chartKind", level.chartKind().trim());
+            }
+            result.add(item);
+        }
+        return result;
     }
 
     private Map<String, Object> buildRecordOpen(AnalyticsRecordOpen recordOpen) {

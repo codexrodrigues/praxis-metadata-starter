@@ -717,12 +717,17 @@ public class FilteredSchemaProjectionService {
         if (componentXUiMap.containsKey("contextBinding")) {
             xUiMap.putIfAbsent("contextBinding", componentXUiMap.get("contextBinding"));
         }
+        if (componentXUiMap.containsKey("fileAttachment")) {
+            xUiMap.putIfAbsent("fileAttachment", componentXUiMap.get("fileAttachment"));
+        }
         if (!"response".equalsIgnoreCase(schemaType)) {
             xUiMap.remove("hierarchy");
             xUiMap.remove("calculationMemory");
             xUiMap.remove("progression");
             xUiMap.remove("timeline");
             xUiMap.remove("schedule");
+            xUiMap.remove("drawer");
+            xUiMap.remove("kpiBand");
         } else {
             if (componentCalculationMemory != null) {
                 xUiMap.putIfAbsent("calculationMemory", componentCalculationMemory);
@@ -735,6 +740,12 @@ public class FilteredSchemaProjectionService {
             }
             if (componentXUiMap.containsKey("schedule")) {
                 xUiMap.putIfAbsent("schedule", componentXUiMap.get("schedule"));
+            }
+            if (componentXUiMap.containsKey("drawer")) {
+                xUiMap.putIfAbsent("drawer", componentXUiMap.get("drawer"));
+            }
+            if (componentXUiMap.containsKey("kpiBand")) {
+                xUiMap.putIfAbsent("kpiBand", componentXUiMap.get("kpiBand"));
             }
         }
 
@@ -806,6 +817,18 @@ public class FilteredSchemaProjectionService {
             var relationshipGraph = apiResourceIdentityResolver.resolveRelationshipGraph(canonicalPath, normalizedOperation);
             if (relationshipGraph.isPresent()) {
                 xUiMap.put("relationshipGraph", relationshipGraph.get());
+            }
+            var drawer = apiResourceIdentityResolver.resolveDrawer(canonicalPath, normalizedOperation);
+            if (drawer.isPresent()) {
+                xUiMap.put("drawer", drawer.get());
+            }
+            var kpiBand = apiResourceIdentityResolver.resolveKpiBand(canonicalPath, normalizedOperation);
+            if (kpiBand.isPresent()) {
+                xUiMap.put("kpiBand", kpiBand.get());
+            }
+            var fileAttachment = apiResourceIdentityResolver.resolveFileAttachment(canonicalPath, normalizedOperation);
+            if (fileAttachment.isPresent()) {
+                xUiMap.put("fileAttachment", fileAttachment.get());
             }
             Optional<Map<String, Object>> resolvedIdentity = apiResourceIdentityResolver.resolve(
                     basePath,
@@ -924,6 +947,7 @@ public class FilteredSchemaProjectionService {
                 && (isCollectionGetResponse
                         || isCollectionFilterResponse
                         || "get".equalsIgnoreCase(normalizedOperation));
+        schemaMap.put(X_UI, xUiMap);
         if (resourceSortabilitySchemaEnricher != null && isResourceItemOrCollectionResponse) {
             resourceSortabilitySchemaEnricher.enrich(schemaMap, effectiveSchemaBasePath, schemaType);
         }
@@ -959,7 +983,6 @@ public class FilteredSchemaProjectionService {
                 xUiMap.put(REACTIVE_DETERMINATIONS, determinations);
             }
         }
-        schemaMap.put(X_UI, xUiMap);
 
         CanonicalSchemaRef schemaRef = schemaReferenceResolver.resolve(
                 canonicalPath,

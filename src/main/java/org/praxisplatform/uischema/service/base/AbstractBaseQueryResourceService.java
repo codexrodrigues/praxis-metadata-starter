@@ -351,6 +351,7 @@ public abstract class AbstractBaseQueryResourceService<
                 hierarchy ? statsConfig.hierarchy() : StatsSupportMode.DISABLED,
                 flow ? statsConfig.flow() : StatsSupportMode.DISABLED
         );
+        boolean customFields = supportsCustomFields();
         return new ResourceStructuralCapabilities(
                 true,
                 optionSources,
@@ -367,6 +368,7 @@ public abstract class AbstractBaseQueryResourceService<
                 export,
                 BaseResourceQueryService.super.getStructuralCapabilities().duplicateDraft(),
                 supportsCursorPagination(),
+                customFields,
                 (statsInfrastructure || inference || anomalies || simulation || counterfactual)
                         ? StatsCapability.from(
                                 registry,
@@ -380,6 +382,15 @@ public abstract class AbstractBaseQueryResourceService<
                         : StatsCapability.empty(),
                 getCollectionExportCapability().orElse(null)
         );
+    }
+
+    /**
+     * Indica se o recurso declara suporte estrutural a {@code @CustomFields} na entidade ou no
+     * {@code ResponseDTO}, alimentando {@code capabilities.customFields}.
+     */
+    protected boolean supportsCustomFields() {
+        return org.praxisplatform.uischema.customfields.CustomFieldSupport.property(getEntityClass()).isPresent()
+                || org.praxisplatform.uischema.customfields.CustomFieldSupport.property(getResponseType()).isPresent();
     }
 
     private StatsSupportConfig resolveStatsSupportConfig(@Nullable StatsFieldRegistry precomputedRegistry) {

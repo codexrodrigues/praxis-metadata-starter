@@ -274,7 +274,8 @@ public class SurfaceCatalogService {
                 projection == null ? resolveRelatedResource(definition) : projection.related().get(definition),
                 effectiveLegalPurpose,
                 effectiveLegalBasis,
-                definition.contextualReadPath()
+                definition.contextualReadPath(),
+                definition.primary()
         );
     }
 
@@ -328,7 +329,8 @@ public class SurfaceCatalogService {
                 related.childParentField(),
                 related.selectable(),
                 related.selectionKeyField(),
-                supportedOperations
+                supportedOperations,
+                related.filterBindings()
         );
     }
 

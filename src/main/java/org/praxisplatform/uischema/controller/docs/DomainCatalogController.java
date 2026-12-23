@@ -14,6 +14,8 @@ import org.praxisplatform.uischema.capability.OpenApiCanonicalCapabilityResolver
 import org.praxisplatform.uischema.capability.ResourceStructuralCapabilities;
 import org.praxisplatform.uischema.capability.ResourceStructuralCapabilityResolver;
 import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
+import org.praxisplatform.uischema.customfields.ResourceTenantContextResolver;
+import org.praxisplatform.uischema.domain.DomainRuleSetCatalogProvider;
 import org.praxisplatform.uischema.openapi.CanonicalOperationResolver;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentReaders;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
@@ -113,6 +115,12 @@ public class DomainCatalogController {
     @Autowired(required = false)
     @Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping handlerMapping;
+
+    @Autowired(required = false)
+    private DomainRuleSetCatalogProvider domainRuleSetCatalogProvider;
+
+    @Autowired(required = false)
+    private ResourceTenantContextResolver resourceTenantContextResolver;
 
     private volatile ResourceDiscoverySnapshot resourceDiscoverySnapshot;
 
@@ -281,6 +289,7 @@ public class DomainCatalogController {
             return ResponseEntity.ok(new CatalogResponse(
                     normalizedGroupFilter != null ? normalizedGroupFilter : "resources",
                     null,
+                    List.of(),
                     List.of()
             ));
         }
@@ -294,7 +303,11 @@ public class DomainCatalogController {
                 .sorted(Comparator.comparing(ResourceDiscoveryEntry::resourcePath))
                 .toList();
 
+        String tenantId = resourceTenantContextResolver != null
+                ? resourceTenantContextResolver.resolveTenant().orElse(null)
+                : null;
         List<EndpointSummary> endpoints = new ArrayList<>();
+        List<ResourceManifest> manifests = new ArrayList<>(orderedResources.size());
         for (ResourceDiscoveryEntry entry : orderedResources) {
             ResourceStructuralCapabilities structural = resolveStructuralCapabilities(entry);
             Map<String, Boolean> capabilities = OpenApiCanonicalCapabilityResolver.resolveIndicatorsFromOperations(
@@ -306,11 +319,40 @@ public class DomainCatalogController {
                     ? FilteredSchemaProjection.readOnly(null, capabilities)
                     : null;
             endpoints.addAll(projectLightweightResourceEndpoints(entry, capabilities, readOnly));
+            boolean hasRuleSets = resolveHasRuleSets(entry, tenantId);
+            manifests.add(new ResourceManifest(
+                    entry.resourceKey(),
+                    entry.resourcePath(),
+                    entry.groupName(),
+                    entry.visual(),
+                    entry.groupVisual(),
+                    readOnly,
+                    capabilities,
+                    hasRuleSets,
+                    entry.governedByResourceKey()
+            ));
         }
 
         String responseGroup = normalizedGroupFilter != null ? normalizedGroupFilter : "resources";
         ResourceVisual responseVisual = normalizedGroupFilter != null ? groupVisuals.get(normalizedGroupFilter) : null;
-        return ResponseEntity.ok(new CatalogResponse(responseGroup, responseVisual, endpoints));
+        return ResponseEntity.ok(new CatalogResponse(responseGroup, responseVisual, endpoints, manifests));
+    }
+
+    private boolean resolveHasRuleSets(ResourceDiscoveryEntry entry, String tenantId) {
+        if (domainRuleSetCatalogProvider == null || entry == null) {
+            return false;
+        }
+        if (StringUtils.hasText(entry.resourceKey())) {
+            var direct = domainRuleSetCatalogProvider.findRuleSets(entry.resourceKey(), tenantId);
+            if (direct != null && !direct.isEmpty()) {
+                return true;
+            }
+        }
+        if (StringUtils.hasText(entry.governedByResourceKey())) {
+            var governed = domainRuleSetCatalogProvider.findRuleSets(entry.governedByResourceKey(), tenantId);
+            return governed != null && !governed.isEmpty();
+        }
+        return false;
     }
 
     private ResourceDiscoverySnapshot getResourceDiscoverySnapshot() {
@@ -401,6 +443,7 @@ public class DomainCatalogController {
                         groupName,
                         visual,
                         groupVisual(apiGroup, apiResource),
+                        blankToNull(apiResource.governedByResourceKey()),
                         handlerMethod.getBean(),
                         Set.copyOf(classTags),
                         new LinkedHashMap<>(),
@@ -469,6 +512,7 @@ public class DomainCatalogController {
                     raw.groupName(),
                     raw.visual(),
                     raw.groupVisual(),
+                    raw.governedByResourceKey(),
                     raw.controllerBean(),
                     raw.classTags(),
                     Map.copyOf(frozenMethodsByPath),
@@ -741,6 +785,7 @@ public class DomainCatalogController {
             String groupName,
             ResourceVisual visual,
             ResourceVisual groupVisual,
+            String governedByResourceKey,
             Object controllerBean,
             Set<String> classTags,
             Map<String, Set<String>> methodsByPath,
@@ -1392,11 +1437,23 @@ public class DomainCatalogController {
         private final String group;
         private final ResourceVisual groupVisual;
         private final List<EndpointSummary> endpoints;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final List<ResourceManifest> resources;
 
         public CatalogResponse(String group, ResourceVisual groupVisual, List<EndpointSummary> endpoints) {
+            this(group, groupVisual, endpoints, null);
+        }
+
+        public CatalogResponse(
+                String group,
+                ResourceVisual groupVisual,
+                List<EndpointSummary> endpoints,
+                List<ResourceManifest> resources
+        ) {
             this.group = group;
             this.groupVisual = groupVisual;
             this.endpoints = endpoints;
+            this.resources = resources != null ? List.copyOf(resources) : null;
         }
 
         public String getGroup() {
@@ -1409,6 +1466,92 @@ public class DomainCatalogController {
 
         public List<EndpointSummary> getEndpoints() {
             return endpoints;
+        }
+
+        public List<ResourceManifest> getResources() {
+            return resources;
+        }
+    }
+
+    /**
+     * Manifesto compacto por recurso publicado aditivamente em {@code GET /schemas/catalog/resources}.
+     */
+    public static class ResourceManifest {
+        private final String resourceKey;
+        private final String resourcePath;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final String resourceGroup;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final ResourceVisual visual;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final ResourceVisual groupVisual;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final Boolean readOnly;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final Map<String, Boolean> capabilities;
+        private final boolean hasRuleSets;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private final String governedByResourceKey;
+
+        public ResourceManifest(
+                String resourceKey,
+                String resourcePath,
+                String resourceGroup,
+                ResourceVisual visual,
+                ResourceVisual groupVisual,
+                Boolean readOnly,
+                Map<String, Boolean> capabilities,
+                boolean hasRuleSets,
+                String governedByResourceKey
+        ) {
+            this.resourceKey = resourceKey;
+            this.resourcePath = resourcePath;
+            this.resourceGroup = resourceGroup;
+            this.visual = visual;
+            this.groupVisual = groupVisual;
+            this.readOnly = readOnly;
+            this.capabilities = capabilities != null && !capabilities.isEmpty()
+                    ? Map.copyOf(capabilities)
+                    : null;
+            this.hasRuleSets = hasRuleSets;
+            this.governedByResourceKey = governedByResourceKey;
+        }
+
+        public String getResourceKey() {
+            return resourceKey;
+        }
+
+        public String getResourcePath() {
+            return resourcePath;
+        }
+
+        public String getResourceGroup() {
+            return resourceGroup;
+        }
+
+        public ResourceVisual getVisual() {
+            return visual != null && visual.isEmpty() ? null : visual;
+        }
+
+        public ResourceVisual getGroupVisual() {
+            return groupVisual != null && groupVisual.isEmpty() ? null : groupVisual;
+        }
+
+        public Boolean getReadOnly() {
+            return readOnly;
+        }
+
+        public Map<String, Boolean> getCapabilities() {
+            return capabilities;
+        }
+
+        @com.fasterxml.jackson.annotation.JsonProperty("hasRuleSets")
+        public boolean isHasRuleSets() {
+            return hasRuleSets;
+        }
+
+        public String getGovernedByResourceKey() {
+            return governedByResourceKey;
         }
     }
 

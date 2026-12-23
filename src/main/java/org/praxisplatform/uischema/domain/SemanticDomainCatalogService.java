@@ -275,6 +275,214 @@ public class SemanticDomainCatalogService {
     }
 
     /**
+     * Retorna o indice global compacto de {@code RuleSetDefinition}s publicados pelo host,
+     * opcionalmente filtrado por {@code groupFilter} e/ou {@code resourceKeyFilter}.
+     */
+    public DomainRuleSetIndexResponse listRuleSets(String groupFilter, String resourceKeyFilter) {
+        if (domainRuleSetCatalogProvider == null) {
+            return DomainRuleSetIndexResponse.of(List.of());
+        }
+        String normalizedGroup = blankToNull(groupFilter);
+        String normalizedResource = blankToNull(resourceKeyFilter);
+        String tenant = tenantContextResolver != null ? tenantContextResolver.resolveTenant().orElse(null) : null;
+
+        List<DomainRuleSetDescriptor> rawDescriptors;
+        if (normalizedResource != null) {
+            rawDescriptors = safe(domainRuleSetCatalogProvider.findRuleSets(normalizedResource, tenant));
+        } else {
+            List<DomainRuleSetDescriptor> all = safe(domainRuleSetCatalogProvider.findAllRuleSets(tenant));
+            if (!all.isEmpty()) {
+                rawDescriptors = all;
+            } else if (normalizedGroup != null) {
+                Set<String> groupResourceKeys = new LinkedHashSet<>();
+                if (surfaceDefinitionRegistry != null) {
+                    safe(surfaceDefinitionRegistry.findByGroup(normalizedGroup)).forEach(s -> {
+                        if (StringUtils.hasText(s.resourceKey())) {
+                            groupResourceKeys.add(s.resourceKey().trim());
+                        }
+                    });
+                }
+                if (actionDefinitionRegistry != null) {
+                    safe(actionDefinitionRegistry.findByGroup(normalizedGroup)).forEach(a -> {
+                        if (StringUtils.hasText(a.resourceKey())) {
+                            groupResourceKeys.add(a.resourceKey().trim());
+                        }
+                    });
+                }
+                List<DomainRuleSetDescriptor> collected = new ArrayList<>();
+                for (String rk : groupResourceKeys) {
+                    collected.addAll(safe(domainRuleSetCatalogProvider.findRuleSets(rk, tenant)));
+                }
+                rawDescriptors = collected;
+            } else {
+                rawDescriptors = List.of();
+            }
+        }
+
+        if (rawDescriptors.isEmpty()) {
+            return DomainRuleSetIndexResponse.of(List.of());
+        }
+
+        Map<String, String> resourcePathCache = new HashMap<>();
+        Map<String, String> groupKeyCache = new HashMap<>();
+        Map<String, DomainRuleSetIndexResponse.RuleSetIndexItem> byIdentity = new LinkedHashMap<>();
+
+        for (DomainRuleSetDescriptor descriptor : rawDescriptors) {
+            if (descriptor == null || descriptor.ruleSetDefinition() == null) {
+                continue;
+            }
+            String resourceKey = blankToNull(descriptor.resourceKey());
+            if (resourceKey == null) {
+                continue;
+            }
+            if (normalizedResource != null && !normalizedResource.equals(resourceKey)) {
+                continue;
+            }
+            String resourcePath = resourcePathCache.computeIfAbsent(resourceKey, this::resolveIndexedResourcePath);
+            String groupKey = groupKeyCache.computeIfAbsent(resourceKey, rk -> resolveIndexedGroupKey(rk, descriptor));
+            if (normalizedGroup != null && !matchesRuleSetGroup(normalizedGroup, groupKey, resourceKey, descriptor)) {
+                continue;
+            }
+            String ruleSetKey = descriptor.ruleSetKey();
+            String operationKey = descriptor.operationKey();
+            String identityKey = resourceKey + "::" + ruleSetKey + "::" + operationKey;
+            if (byIdentity.containsKey(identityKey)) {
+                continue;
+            }
+            String kind = classifyRuleSetKind(descriptor.ruleSetDefinition());
+            boolean studioEditable = isRuleSetStudioEditable(descriptor.ruleSetDefinition());
+            String title = resolveRuleSetTitle(descriptor);
+            byIdentity.put(identityKey, new DomainRuleSetIndexResponse.RuleSetIndexItem(
+                    resourceKey,
+                    resourcePath,
+                    ruleSetKey,
+                    operationKey,
+                    kind,
+                    studioEditable,
+                    title,
+                    groupKey
+            ));
+        }
+
+        List<DomainRuleSetIndexResponse.RuleSetIndexItem> ordered = byIdentity.values().stream()
+                .sorted(Comparator
+                        .comparing(DomainRuleSetIndexResponse.RuleSetIndexItem::resourceKey, Comparator.nullsLast(String::compareTo))
+                        .thenComparing(DomainRuleSetIndexResponse.RuleSetIndexItem::ruleSetKey, Comparator.nullsLast(String::compareTo))
+                        .thenComparing(DomainRuleSetIndexResponse.RuleSetIndexItem::operationKey, Comparator.nullsLast(String::compareTo)))
+                .toList();
+        return DomainRuleSetIndexResponse.of(ordered);
+    }
+
+    private String resolveIndexedResourcePath(String resourceKey) {
+        if (surfaceDefinitionRegistry != null) {
+            for (SurfaceDefinition surface : safe(surfaceDefinitionRegistry.findByResourceKey(resourceKey))) {
+                if (surface != null && StringUtils.hasText(surface.resourcePath())) {
+                    return surface.resourcePath().trim();
+                }
+            }
+        }
+        if (actionDefinitionRegistry != null) {
+            for (ActionDefinition action : safe(actionDefinitionRegistry.findByResourceKey(resourceKey))) {
+                if (action != null && StringUtils.hasText(action.resourcePath())) {
+                    return action.resourcePath().trim();
+                }
+            }
+        }
+        return null;
+    }
+
+    private String resolveIndexedGroupKey(String resourceKey, DomainRuleSetDescriptor descriptor) {
+        if (surfaceDefinitionRegistry != null) {
+            for (SurfaceDefinition surface : safe(surfaceDefinitionRegistry.findByResourceKey(resourceKey))) {
+                if (surface != null && StringUtils.hasText(surface.group())) {
+                    return surface.group().trim();
+                }
+            }
+        }
+        if (actionDefinitionRegistry != null) {
+            for (ActionDefinition action : safe(actionDefinitionRegistry.findByResourceKey(resourceKey))) {
+                if (action != null && StringUtils.hasText(action.group())) {
+                    return action.group().trim();
+                }
+            }
+        }
+        RuleSetRef ref = descriptor.ruleSetDefinition().ref();
+        if (ref != null && StringUtils.hasText(ref.domainKey())) {
+            return ref.domainKey().trim();
+        }
+        int dot = resourceKey.indexOf('.');
+        return dot > 0 ? resourceKey.substring(0, dot) : null;
+    }
+
+    private boolean matchesRuleSetGroup(
+            String groupFilter,
+            String groupKey,
+            String resourceKey,
+            DomainRuleSetDescriptor descriptor
+    ) {
+        if (groupFilter.equals(groupKey)) {
+            return true;
+        }
+        RuleSetRef ref = descriptor.ruleSetDefinition().ref();
+        if (ref != null && groupFilter.equals(blankToNull(ref.domainKey()))) {
+            return true;
+        }
+        int dot = resourceKey.indexOf('.');
+        return dot > 0 && groupFilter.equals(resourceKey.substring(0, dot));
+    }
+
+    private static String classifyRuleSetKind(RuleSetDefinition definition) {
+        boolean hasJsonLogic = false;
+        boolean hasJava = false;
+        List<DecisionBinding> bindings = definition.bindings() == null ? List.of() : definition.bindings();
+        for (DecisionBinding binding : bindings) {
+            if (binding == null || !binding.enabled() || binding.executor() == null || binding.executor().type() == null) {
+                continue;
+            }
+            if (binding.executor().type() == org.praxisplatform.rules.contract.RuleExecutorType.JSON_LOGIC) {
+                hasJsonLogic = true;
+            } else if (binding.executor().type() == org.praxisplatform.rules.contract.RuleExecutorType.JAVA) {
+                hasJava = true;
+            }
+        }
+        if (hasJsonLogic && hasJava) {
+            return "hybrid";
+        }
+        if (hasJsonLogic) {
+            return "json-logic";
+        }
+        if (hasJava) {
+            return "java";
+        }
+        return "declarative";
+    }
+
+    private static boolean isRuleSetStudioEditable(RuleSetDefinition definition) {
+        List<DecisionSlot> slots = definition.slots() == null ? List.of() : definition.slots();
+        for (DecisionSlot slot : slots) {
+            if (slot == null) {
+                continue;
+            }
+            if (slot.parameterTemplate() != null) {
+                return true;
+            }
+            if (slot.overridePolicy() != null
+                    && slot.overridePolicy() != org.praxisplatform.rules.contract.OverridePolicy.FORBIDDEN) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String resolveRuleSetTitle(DomainRuleSetDescriptor descriptor) {
+        if (descriptor.ruleSetDocumentation() != null
+                && StringUtils.hasText(descriptor.ruleSetDocumentation().title())) {
+            return descriptor.ruleSetDocumentation().title().trim();
+        }
+        return descriptor.label();
+    }
+
+    /**
      * Builds the semantic domain catalog for a resource in strict mode: requires an
      * {@link OpenApiDocumentService}, resolves group documents via
      * {@link OpenApiDocumentService#getDocumentForGroupStrict(String)} without fallback, and
