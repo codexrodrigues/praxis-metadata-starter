@@ -1120,18 +1120,14 @@ public class OpenApiUiSchemaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public CanonicalCapabilityResolver canonicalCapabilityResolver(
+            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
+            ObjectProvider<RequestMappingHandlerMapping> primaryHandlerMappingProvider,
             ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMappingProvider,
-            ApplicationContext applicationContext,
             OpenApiDocumentService openApiDocumentService,
             ResourceStructuralCapabilityResolver resourceStructuralCapabilityResolver
     ) {
-        RequestMappingHandlerMapping handlerMapping = null;
-        if (applicationContext != null && applicationContext.containsBean("requestMappingHandlerMapping")) {
-            Object candidate = applicationContext.getBean("requestMappingHandlerMapping");
-            if (candidate instanceof RequestMappingHandlerMapping mapping) {
-                handlerMapping = mapping;
-            }
-        }
+        RequestMappingHandlerMapping handlerMapping =
+                primaryHandlerMappingProvider != null ? primaryHandlerMappingProvider.getIfAvailable() : null;
         if (handlerMapping == null && requestMappingHandlerMappingProvider != null) {
             handlerMapping = requestMappingHandlerMappingProvider.getIfUnique();
         }

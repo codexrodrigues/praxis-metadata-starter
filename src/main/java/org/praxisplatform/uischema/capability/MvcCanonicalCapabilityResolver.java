@@ -2,6 +2,7 @@ package org.praxisplatform.uischema.capability;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.util.ClassUtils;
@@ -31,8 +32,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Overloads accepting a {@link JsonNode} OpenAPI document always delegate directly to
  * {@link OpenApiCanonicalCapabilityResolver} to preserve governed-publication parity.
  *
- * <p>Mappings annotated with {@link Hidden} (on the handler method or its controller class) and
- * mappings without explicit {@link RequestMethod} declarations are excluded from the MVC snapshot.
+ * <p>Mappings annotated with {@link Hidden} (on the handler method, inherited method, or its
+ * controller class), mappings with {@link Operation#hidden()} set to {@code true}, excluded paths,
+ * and mappings without explicit {@link RequestMethod} declarations are excluded from the MVC
+ * snapshot. The snapshot automatically refreshes whenever the handler mapping size changes.
  * If the handler mapping yields no operations (for example, an unpopulated mock in tests), calls
  * fall back to {@link OpenApiCanonicalCapabilityResolver} without caching the empty snapshot.
  */
@@ -43,8 +46,14 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
     private final RequestMappingHandlerMapping handlerMapping;
     private final ResourceStructuralCapabilityResolver structuralCapabilityResolver;
     private final OpenApiCanonicalCapabilityResolver openApiFallback;
+    private final Set<String> excludedPaths;
     private final Map<String, CachedPathCapabilities> cacheByPath = new ConcurrentHashMap<>();
-    private volatile Map<String, Set<String>> methodsByPathSnapshot;
+    private volatile MethodsSnapshot methodsSnapshot;
+
+    private record MethodsSnapshot(
+            int rawMappingCount,
+            Map<String, Set<String>> methodsByPath
+    ) {}
 
     private record CachedPathCapabilities(
             ResourceStructuralCapabilities structural,
@@ -58,6 +67,15 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
             OpenApiDocumentService openApiDocumentService,
             ResourceStructuralCapabilityResolver structuralCapabilityResolver
     ) {
+        this(handlerMapping, openApiDocumentService, structuralCapabilityResolver, Set.of());
+    }
+
+    public MvcCanonicalCapabilityResolver(
+            RequestMappingHandlerMapping handlerMapping,
+            OpenApiDocumentService openApiDocumentService,
+            ResourceStructuralCapabilityResolver structuralCapabilityResolver,
+            Set<String> excludedPaths
+    ) {
         this.handlerMapping = Objects.requireNonNull(handlerMapping, "handlerMapping");
         this.structuralCapabilityResolver = structuralCapabilityResolver == null
                 ? new NoOpResourceStructuralCapabilityResolver()
@@ -66,6 +84,17 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
                 openApiDocumentService,
                 this.structuralCapabilityResolver
         );
+        if (excludedPaths == null || excludedPaths.isEmpty()) {
+            this.excludedPaths = Set.of();
+        } else {
+            Set<String> normalized = new HashSet<>();
+            for (String path : excludedPaths) {
+                if (StringUtils.hasText(path)) {
+                    normalized.add(OpenApiCanonicalCapabilityResolver.normalizeStaticPath(path));
+                }
+            }
+            this.excludedPaths = Set.copyOf(normalized);
+        }
     }
 
     @Override
@@ -135,18 +164,24 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
     }
 
     private Map<String, Set<String>> resolveMethodsByPath() {
-        Map<String, Set<String>> existing = methodsByPathSnapshot;
-        if (existing != null && !existing.isEmpty()) {
-            return existing;
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
+        if (handlerMethods == null || handlerMethods.isEmpty()) {
+            return Map.of();
+        }
+        int mappingCount = handlerMethods.size();
+        MethodsSnapshot existing = methodsSnapshot;
+        if (existing != null && existing.rawMappingCount() == mappingCount) {
+            return existing.methodsByPath();
         }
         synchronized (this) {
-            Map<String, Set<String>> current = methodsByPathSnapshot;
-            if (current != null && !current.isEmpty()) {
-                return current;
-            }
-            Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
+            handlerMethods = handlerMapping.getHandlerMethods();
             if (handlerMethods == null || handlerMethods.isEmpty()) {
                 return Map.of();
+            }
+            mappingCount = handlerMethods.size();
+            MethodsSnapshot current = methodsSnapshot;
+            if (current != null && current.rawMappingCount() == mappingCount) {
+                return current.methodsByPath();
             }
             Map<String, Set<String>> built = new LinkedHashMap<>();
             for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMethods.entrySet()) {
@@ -167,7 +202,12 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
                     if (!StringUtils.hasText(pattern)) {
                         continue;
                     }
-                    String normalized = OpenApiCanonicalCapabilityResolver.normalizeStaticPath(pattern);
+                    String normalized = OpenApiCanonicalCapabilityResolver.normalizeStaticPath(
+                            normalizeMvcPattern(pattern)
+                    );
+                    if (isExcluded(normalized)) {
+                        continue;
+                    }
                     Set<String> target = built.computeIfAbsent(normalized, ignored -> new HashSet<>());
                     for (RequestMethod method : methods) {
                         if (method != null) {
@@ -184,22 +224,79 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
                 immutable.put(entry.getKey(), Set.copyOf(entry.getValue()));
             }
             Map<String, Set<String>> snapshot = Collections.unmodifiableMap(immutable);
-            methodsByPathSnapshot = snapshot;
+            if (current != null) {
+                cacheByPath.clear();
+            }
+            methodsSnapshot = new MethodsSnapshot(mappingCount, snapshot);
             return snapshot;
         }
+    }
+
+    private boolean isExcluded(String normalizedPath) {
+        if (excludedPaths.isEmpty()) {
+            return false;
+        }
+        for (String excluded : excludedPaths) {
+            if (normalizedPath.equals(excluded) || normalizedPath.startsWith(excluded + "/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String normalizeMvcPattern(String pattern) {
+        if (!StringUtils.hasText(pattern) || pattern.indexOf(':') < 0) {
+            return pattern;
+        }
+        StringBuilder out = new StringBuilder(pattern.length());
+        int i = 0;
+        int len = pattern.length();
+        while (i < len) {
+            char ch = pattern.charAt(i);
+            if (ch == '{') {
+                int depth = 1;
+                int colonIndex = -1;
+                int j = i + 1;
+                while (j < len && depth > 0) {
+                    char inner = pattern.charAt(j);
+                    if (inner == '{') {
+                        depth++;
+                    } else if (inner == '}') {
+                        depth--;
+                    } else if (inner == ':' && depth == 1 && colonIndex < 0) {
+                        colonIndex = j;
+                    }
+                    j++;
+                }
+                if (depth == 0 && colonIndex > i + 1) {
+                    out.append(pattern, i, colonIndex).append('}');
+                } else {
+                    out.append(pattern, i, j);
+                }
+                i = j;
+            } else {
+                out.append(ch);
+                i++;
+            }
+        }
+        return out.toString();
     }
 
     private static boolean isHidden(HandlerMethod handlerMethod) {
         if (handlerMethod == null) {
             return false;
         }
-        if (AnnotatedElementUtils.hasAnnotation(handlerMethod.getMethod(), Hidden.class)) {
+        if (AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getMethod(), Hidden.class) != null) {
+            return true;
+        }
+        Operation operation = AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getMethod(), Operation.class);
+        if (operation != null && operation.hidden()) {
             return true;
         }
         Class<?> beanType = handlerMethod.getBeanType();
         if (beanType == null) {
             return false;
         }
-        return AnnotatedElementUtils.hasAnnotation(ClassUtils.getUserClass(beanType), Hidden.class);
+        return AnnotatedElementUtils.findMergedAnnotation(ClassUtils.getUserClass(beanType), Hidden.class) != null;
     }
 }

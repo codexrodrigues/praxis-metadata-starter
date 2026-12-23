@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.v3.oas.annotations.Hidden;
+import io.swagger.v3.oas.annotations.Operation;
 import org.junit.jupiter.api.Test;
 import org.praxisplatform.uischema.configuration.OpenApiUiSchemaAutoConfiguration;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
@@ -338,6 +339,122 @@ class MvcCanonicalCapabilityResolverTest {
                 .run(context -> assertSame(custom, context.getBean(CanonicalCapabilityResolver.class)));
     }
 
+    @Test
+    void excludesOperationHiddenAndInheritedHiddenMethodsFromMvcSnapshot() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+
+        Method visibleGet = SubVisibleController.class.getMethod("getById");
+        Method inheritedHiddenDelete = SubVisibleController.class.getMethod("inheritedHiddenDelete");
+        Method opHiddenPatch = SubVisibleController.class.getDeclaredMethod("operationHiddenPatch");
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                new HandlerMethod(new SubVisibleController(), visibleGet)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.DELETE).build(),
+                new HandlerMethod(new SubVisibleController(), inheritedHiddenDelete)
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.PATCH).build(),
+                new HandlerMethod(new SubVisibleController(), opHiddenPatch)
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                mock(OpenApiDocumentService.class),
+                null
+        );
+
+        Map<String, Boolean> indicators = resolver.resolve("/employees");
+        assertTrue(indicators.get("byId"));
+        assertFalse(indicators.get("delete"));
+        assertFalse(indicators.get("update"));
+    }
+
+    @Test
+    void normalizesMvcRegexPathVariablesToMatchOpenApiParity() {
+        Map<String, Set<String>> mvcMappings = new LinkedHashMap<>();
+        mvcMappings.put("/api/items/{id:[0-9]+}", Set.of("GET", "DELETE"));
+        mvcMappings.put("/api/items/{id:[0-9]{1,6}}/duplicate-draft", Set.of("POST"));
+        mvcMappings.put("/api/items/{id:\\d+}/profile", Set.of("PATCH"));
+
+        assertEquals("/api/items/{id}", MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{id:[0-9]+}"));
+        assertEquals(
+                "/api/items/{id}/duplicate-draft",
+                MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{id:[0-9]{1,6}}/duplicate-draft")
+        );
+        assertEquals(
+                "/api/items/{id}/profile",
+                MvcCanonicalCapabilityResolver.normalizeMvcPattern("/api/items/{id:\\d+}/profile")
+        );
+
+        ResourceStructuralCapabilities structural = new ResourceStructuralCapabilities(
+                true, true, true, true, true, true, true, true, true, true, true, true, false, true, true,
+                StatsCapability.empty(), null
+        );
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mvcMappings),
+                mock(OpenApiDocumentService.class),
+                ignored -> structural
+        );
+
+        Map<String, Boolean> indicators = resolver.resolve("/api/items");
+        assertTrue(indicators.get("byId"));
+        assertTrue(indicators.get("delete"));
+        assertTrue(indicators.get("update"));
+        assertTrue(indicators.get("duplicate-draft"));
+    }
+
+    @Test
+    void refreshesSnapshotAndClearsPathCacheWhenHandlerMappingSizeChanges() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Method stubMethod = VisibleController.class.getDeclaredMethod("getById");
+        HandlerMethod handlerMethod = new HandlerMethod(new VisibleController(), stubMethod);
+
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                handlerMethod
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                mock(OpenApiDocumentService.class),
+                null
+        );
+
+        assertTrue(resolver.resolve("/employees").get("byId"));
+        assertFalse(resolver.resolve("/employees").get("create"));
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                handlerMethod
+        );
+
+        assertTrue(resolver.resolve("/employees").get("create"));
+    }
+
+    @Test
+    void honorsExcludedPathsInFourArgConstructor() {
+        Map<String, Set<String>> mappings = new LinkedHashMap<>();
+        mappings.put("/employees/{id}", Set.of("GET", "DELETE"));
+        mappings.put("/internal/health/{id}", Set.of("GET"));
+
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mappings),
+                mock(OpenApiDocumentService.class),
+                null,
+                Set.of("/internal")
+        );
+
+        assertTrue(resolver.resolve("/employees").get("byId"));
+        assertFalse(resolver.resolve("/internal/health").get("byId"));
+    }
+
     private RequestMappingHandlerMapping mockHandlerMapping(Map<String, Set<String>> methodsByPath) {
         RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
         Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
@@ -406,5 +523,20 @@ class MvcCanonicalCapabilityResolverTest {
     @Hidden
     static class HiddenController {
         void hiddenCreate() {}
+    }
+
+    static class BaseHiddenMethodController {
+        public void getById() {}
+
+        @Hidden
+        public void inheritedHiddenDelete() {}
+    }
+
+    static class SubVisibleController extends BaseHiddenMethodController {
+        @Override
+        public void inheritedHiddenDelete() {}
+
+        @Operation(hidden = true)
+        void operationHiddenPatch() {}
     }
 }
