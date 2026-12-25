@@ -1,7 +1,9 @@
 package org.praxisplatform.uischema.controller.docs;
 
 import org.praxisplatform.uischema.domain.DomainCatalogResponse;
+import org.praxisplatform.uischema.domain.DomainRuleSetIndexResponse;
 import org.praxisplatform.uischema.domain.SemanticDomainCatalogService;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -74,7 +76,33 @@ public class SemanticDomainCatalogController {
                 : (hasResource
                         ? semanticDomainCatalogService.findByResourceKey(resolvedResourceKey)
                         : semanticDomainCatalogService.findByGroup(group));
-        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noCache().cachePrivate())
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate())
+                .varyBy("X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID").body(response);
+    }
+
+    /**
+     * Retorna o indice global leve de RuleSets publicados pelo host, opcionalmente filtrado por
+     * {@code group} ou {@code resource}/{@code resourceKey}.
+     */
+    @GetMapping("/rulesets")
+    public ResponseEntity<DomainRuleSetIndexResponse> listRuleSets(
+            @RequestParam(name = "group", required = false) String group,
+            @RequestParam(name = "resource", required = false) String resourceKey,
+            @RequestParam(name = "resourceKey", required = false) String resourceKeyAlias
+    ) {
+        if (StringUtils.hasText(resourceKey)
+                && StringUtils.hasText(resourceKeyAlias)
+                && !resourceKey.equals(resourceKeyAlias)) {
+            throw new ResponseStatusException(
+                    BAD_REQUEST,
+                    "'resource' and 'resourceKey' must match when both are provided."
+            );
+        }
+        String resolvedResourceKey = StringUtils.hasText(resourceKey) ? resourceKey.trim()
+                : (StringUtils.hasText(resourceKeyAlias) ? resourceKeyAlias.trim() : null);
+        String resolvedGroup = StringUtils.hasText(group) ? group.trim() : null;
+        DomainRuleSetIndexResponse response = semanticDomainCatalogService.listRuleSets(resolvedGroup, resolvedResourceKey);
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate())
                 .varyBy("X-Tenant", "X-Tenant-ID", "X-Tenant-Realm", "X-Organization-ID").body(response);
     }
 }

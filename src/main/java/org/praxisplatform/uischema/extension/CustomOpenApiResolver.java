@@ -238,6 +238,30 @@ public class CustomOpenApiResolver extends ModelResolver {
                     getUIExtensionMap(schema).put(FieldConfigProperties.RELATIONSHIP_GRAPH.getValue(), graphMap);
                 }
             }
+            var uiDrawer = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(
+                    rawClass, org.praxisplatform.uischema.annotation.UiDrawer.class);
+            if (uiDrawer != null) {
+                Map<String, Object> drawerMap = serializeUiDrawer(uiDrawer);
+                if (!drawerMap.isEmpty()) {
+                    getUIExtensionMap(schema).put("drawer", drawerMap);
+                }
+            }
+            var uiKpiBand = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(
+                    rawClass, org.praxisplatform.uischema.annotation.UiKpiBand.class);
+            if (uiKpiBand != null) {
+                Map<String, Object> kpiBandMap = serializeUiKpiBand(uiKpiBand);
+                if (!kpiBandMap.isEmpty()) {
+                    getUIExtensionMap(schema).put("kpiBand", kpiBandMap);
+                }
+            }
+            var uiFileAttachment = org.springframework.core.annotation.AnnotatedElementUtils.findMergedAnnotation(
+                    rawClass, org.praxisplatform.uischema.annotation.UiFileAttachment.class);
+            if (uiFileAttachment != null) {
+                Map<String, Object> fileAttachmentMap = serializeUiFileAttachment(uiFileAttachment);
+                if (!fileAttachmentMap.isEmpty()) {
+                    getUIExtensionMap(schema).put(FieldConfigProperties.FILE_ATTACHMENT.getValue(), fileAttachmentMap);
+                }
+            }
         }
         if (isOpenapi31() || schema == null || annotatedType == null || annotatedType.getType() == null
                 || !Boolean.TRUE.equals(schema.getNullable()) || schema.get$ref() != null
@@ -363,6 +387,8 @@ public class CustomOpenApiResolver extends ModelResolver {
             applyUiPresentation(property, annotations);
             applyUiDateRange(property, annotations);
             applyUiInlineOverlay(property, annotations);
+            applyUiFileAttachment(property, annotations);
+            applyUiFileBinding(property, annotations);
             applyUiWhen(property, annotations, null);
             applyResourceReference(property, annotations);
         }
@@ -462,6 +488,8 @@ public class CustomOpenApiResolver extends ModelResolver {
         applyUiPresentation(property, annotations);
         applyUiDateRange(property, annotations);
         applyUiInlineOverlay(property, annotations);
+        applyUiFileAttachment(property, annotations);
+        applyUiFileBinding(property, annotations);
         Set<UiConditionEffect> uiWhenEffects = applyUiWhen(property, annotations, annotation);
 
         // === ETAPA 4.5: Semântica canônica de apresentação de valor ===
@@ -2087,10 +2115,13 @@ public class CustomOpenApiResolver extends ModelResolver {
         String numericFormat = asTrimmedString(uiExtension.get(FieldConfigProperties.NUMERIC_FORMAT.getValue()));
         boolean isYearFormat = "year".equalsIgnoreCase(numericFormat)
                 || (annotation != null && annotation.numericFormat() == NumericFormat.YEAR);
-        if (isYearFormat && "number".equals(resolvedType)) {
+        boolean useGroupingDisabled = Boolean.FALSE.equals(uiExtension.get(FieldConfigProperties.USE_GROUPING.getValue()));
+        if ("number".equals(resolvedType) && (isYearFormat || useGroupingDisabled)) {
             Map<String, Object> numberConfig = new LinkedHashMap<>();
             numberConfig.put("useGrouping", false);
-            numberConfig.put("defaultPrecision", 0);
+            if (isYearFormat) {
+                numberConfig.put("defaultPrecision", 0);
+            }
             valuePresentation.put("number", numberConfig);
         }
         uiExtension.put(FieldConfigProperties.VALUE_PRESENTATION.getValue(), valuePresentation);
@@ -2122,6 +2153,10 @@ public class CustomOpenApiResolver extends ModelResolver {
             return "currency";
         }
         if ("year".equalsIgnoreCase(numericFormat)) {
+            return "number";
+        }
+        if (Boolean.FALSE.equals(uiExtension.get(FieldConfigProperties.USE_GROUPING.getValue()))
+                && ("integer".equalsIgnoreCase(openApiType) || "number".equalsIgnoreCase(openApiType))) {
             return "number";
         }
 
@@ -2425,6 +2460,9 @@ public class CustomOpenApiResolver extends ModelResolver {
             Boolean allowNegative = format.allowNegative().toBoolean();
             if (allowNegative != null) {
                 formatUpdates.put(FieldConfigProperties.ALLOW_NEGATIVE.getValue(), allowNegative);
+            }
+            if (!format.useGrouping()) {
+                formatUpdates.put(FieldConfigProperties.USE_GROUPING.getValue(), false);
             }
         }
 
@@ -4400,5 +4438,274 @@ public class CustomOpenApiResolver extends ModelResolver {
         if (org.springframework.util.StringUtils.hasText(value)) {
             target.put(key, value.trim());
         }
+    }
+
+    private void applyUiFileAttachment(Schema<?> property, Annotation[] annotations) {
+        List<org.praxisplatform.uischema.annotation.UiFileAttachment> attachments =
+                ResolverUtils.getAnnotationsInPrecedenceOrder(
+                        org.praxisplatform.uischema.annotation.UiFileAttachment.class, annotations);
+        if (attachments.isEmpty()) {
+            return;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>();
+        for (org.praxisplatform.uischema.annotation.UiFileAttachment attachment : attachments) {
+            merged.putAll(serializeUiFileAttachment(attachment));
+        }
+        if (merged.isEmpty()) {
+            return;
+        }
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (property.getName() != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, property.getName());
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
+        }
+        uiExtension.put(FieldConfigProperties.FILE_ATTACHMENT.getValue(), java.util.Collections.unmodifiableMap(merged));
+    }
+
+    private void applyUiFileBinding(Schema<?> property, Annotation[] annotations) {
+        List<org.praxisplatform.uischema.annotation.UiFileBinding> bindings =
+                ResolverUtils.getAnnotationsInPrecedenceOrder(
+                        org.praxisplatform.uischema.annotation.UiFileBinding.class, annotations);
+        if (bindings.isEmpty()) {
+            return;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>();
+        for (org.praxisplatform.uischema.annotation.UiFileBinding binding : bindings) {
+            merged.putAll(serializeUiFileBinding(binding));
+        }
+        if (merged.isEmpty()) {
+            return;
+        }
+        Map<String, Object> uiExtension = getUIExtensionMap(property);
+        if (property.getName() != null) {
+            OpenApiUiUtils.populateUiName(uiExtension, property.getName());
+            OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
+        }
+        uiExtension.put(FieldConfigProperties.FILE_BINDING.getValue(), java.util.Collections.unmodifiableMap(merged));
+    }
+
+    public static Map<String, Object> serializeUiDrawer(
+            org.praxisplatform.uischema.annotation.UiDrawer drawer
+    ) {
+        if (drawer == null) {
+            return Map.of();
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        putText(map, "title", drawer.title());
+        putText(map, "subtitleField", drawer.subtitleField());
+        putText(map, "width", drawer.width());
+        Boolean showQuickView = drawer.showQuickView() != null ? drawer.showQuickView().toBoolean() : null;
+        if (showQuickView != null) {
+            map.put("showQuickView", showQuickView);
+        }
+        org.praxisplatform.uischema.annotation.DrawerRelation[] relations = drawer.relations();
+        if (relations != null && relations.length > 0) {
+            List<Map<String, Object>> serializedRelations = new ArrayList<>(relations.length);
+            for (org.praxisplatform.uischema.annotation.DrawerRelation relation : relations) {
+                serializedRelations.add(serializeDrawerRelation(relation));
+            }
+            map.put("relations", List.copyOf(serializedRelations));
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static Map<String, Object> serializeDrawerRelation(
+            org.praxisplatform.uischema.annotation.DrawerRelation relation
+    ) {
+        if (relation == null
+                || !org.springframework.util.StringUtils.hasText(relation.title())
+                || !org.springframework.util.StringUtils.hasText(relation.resourcePath())) {
+            throw new IllegalArgumentException(
+                    "@DrawerRelation requires non-blank title and resourcePath.");
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        if (org.springframework.util.StringUtils.hasText(relation.id())) {
+            map.put("id", relation.id().trim());
+        }
+        map.put("title", relation.title().trim());
+        putText(map, "resourceKey", relation.resourceKey());
+        map.put("resourcePath", relation.resourcePath().trim());
+        putText(map, "parentField", relation.parentField());
+        List<Map<String, Object>> bindings = serializeFilterBindings(relation.filterBindings());
+        if (!bindings.isEmpty()) {
+            map.put("filterBindings", bindings);
+        }
+        putText(map, "icon", relation.icon());
+        if (relation.order() != 0) {
+            map.put("order", relation.order());
+        }
+        if (relation.primary()) {
+            map.put("primary", true);
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static List<Map<String, Object>> serializeFilterBindings(
+            org.praxisplatform.uischema.annotation.FilterBinding[] bindings
+    ) {
+        if (bindings == null || bindings.length == 0) {
+            return List.of();
+        }
+        List<Map<String, Object>> result = new ArrayList<>(bindings.length);
+        for (org.praxisplatform.uischema.annotation.FilterBinding binding : bindings) {
+            result.add(serializeFilterBinding(binding));
+        }
+        return List.copyOf(result);
+    }
+
+    public static Map<String, Object> serializeFilterBinding(
+            org.praxisplatform.uischema.annotation.FilterBinding binding
+    ) {
+        if (binding == null
+                || !org.springframework.util.StringUtils.hasText(binding.sourceField())
+                || !org.springframework.util.StringUtils.hasText(binding.targetFilterField())) {
+            throw new IllegalArgumentException(
+                    "@FilterBinding requires non-blank sourceField and targetFilterField.");
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("sourceField", binding.sourceField().trim());
+        map.put("targetFilterField", binding.targetFilterField().trim());
+        putText(map, "operator", binding.operator());
+        if (binding.required()) {
+            map.put("required", true);
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static Map<String, Object> serializeUiKpiBand(
+            org.praxisplatform.uischema.annotation.UiKpiBand kpiBand
+    ) {
+        if (kpiBand == null) {
+            return Map.of();
+        }
+        org.praxisplatform.uischema.annotation.UiKpiBandItem[] items = kpiBand.items();
+        if (items == null || items.length == 0) {
+            throw new IllegalArgumentException("@UiKpiBand requires at least one @UiKpiBandItem.");
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        putText(map, "title", kpiBand.title());
+        List<Map<String, Object>> serializedItems = new ArrayList<>(items.length);
+        java.util.Set<String> seenIds = new java.util.LinkedHashSet<>();
+        for (org.praxisplatform.uischema.annotation.UiKpiBandItem item : items) {
+            if (item == null
+                    || !org.springframework.util.StringUtils.hasText(item.id())
+                    || !org.springframework.util.StringUtils.hasText(item.label())) {
+                throw new IllegalArgumentException("@UiKpiBandItem requires non-blank id and label.");
+            }
+            String id = item.id().trim();
+            if (!seenIds.add(id)) {
+                throw new IllegalArgumentException("Duplicate @UiKpiBandItem id: " + id);
+            }
+            org.praxisplatform.uischema.annotation.KpiAggregation aggregation = item.aggregation() == null
+                    ? org.praxisplatform.uischema.annotation.KpiAggregation.COUNT
+                    : item.aggregation();
+            if (aggregation == org.praxisplatform.uischema.annotation.KpiAggregation.SUM
+                    && !org.springframework.util.StringUtils.hasText(item.field())) {
+                throw new IllegalArgumentException(
+                        "@UiKpiBandItem '" + id + "' with aggregation SUM requires a non-blank field.");
+            }
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("id", id);
+            entry.put("label", item.label().trim());
+            entry.put("aggregation", aggregation.wireValue());
+            putText(entry, "field", item.field());
+            putText(entry, "keyFilterField", item.keyFilterField());
+            putText(entry, "filterValue", item.filterValue());
+            putText(entry, "icon", item.icon());
+            putText(entry, "tone", item.tone());
+            putText(entry, "format", item.format());
+            if (item.order() != 0) {
+                entry.put("order", item.order());
+            }
+            serializedItems.add(java.util.Collections.unmodifiableMap(entry));
+        }
+        map.put("items", List.copyOf(serializedItems));
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static Map<String, Object> serializeUiFileAttachment(
+            org.praxisplatform.uischema.annotation.UiFileAttachment attachment
+    ) {
+        if (attachment == null) {
+            return Map.of();
+        }
+        if (attachment.maxFileSizeBytes() < -1L) {
+            throw new IllegalArgumentException(
+                    "@UiFileAttachment.maxFileSizeBytes must be -1 (unset) or >= 0 (got " + attachment.maxFileSizeBytes() + ").");
+        }
+        if (attachment.maxFiles() < -1) {
+            throw new IllegalArgumentException(
+                    "@UiFileAttachment.maxFiles must be -1 (unset) or >= 0 (got " + attachment.maxFiles() + ").");
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        putText(map, "resourcePath", attachment.resourcePath());
+        putText(map, "category", attachment.category());
+        List<String> mimeTypes = normalizeStringArray(attachment.acceptedMimeTypes());
+        if (!mimeTypes.isEmpty()) {
+            map.put("acceptedMimeTypes", mimeTypes);
+        }
+        if (attachment.maxFileSizeBytes() >= 0L) {
+            map.put("maxFileSizeBytes", attachment.maxFileSizeBytes());
+        }
+        if (attachment.maxFiles() >= 0) {
+            map.put("maxFiles", attachment.maxFiles());
+        }
+        Boolean multiple = attachment.multiple() != null ? attachment.multiple().toBoolean() : null;
+        if (multiple != null) {
+            map.put("multiple", multiple);
+        }
+        Boolean allowPreview = attachment.allowPreview() != null ? attachment.allowPreview().toBoolean() : null;
+        if (allowPreview != null) {
+            map.put("allowPreview", allowPreview);
+        }
+        Boolean allowDownload = attachment.allowDownload() != null ? attachment.allowDownload().toBoolean() : null;
+        if (allowDownload != null) {
+            map.put("allowDownload", allowDownload);
+        }
+        Boolean allowDelete = attachment.allowDelete() != null ? attachment.allowDelete().toBoolean() : null;
+        if (allowDelete != null) {
+            map.put("allowDelete", allowDelete);
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    public static Map<String, Object> serializeUiFileBinding(
+            org.praxisplatform.uischema.annotation.UiFileBinding binding
+    ) {
+        if (binding == null) {
+            return Map.of();
+        }
+        if (binding.maxFileSizeBytes() < -1L) {
+            throw new IllegalArgumentException(
+                    "@UiFileBinding.maxFileSizeBytes must be -1 (unset) or >= 0 (got " + binding.maxFileSizeBytes() + ").");
+        }
+        Map<String, Object> map = new LinkedHashMap<>();
+        putText(map, "fileIdField", binding.fileIdField());
+        putText(map, "fileNameField", binding.fileNameField());
+        putText(map, "mimeTypeField", binding.mimeTypeField());
+        putText(map, "fileSizeField", binding.fileSizeField());
+        putText(map, "uploadEndpoint", binding.uploadEndpoint());
+        putText(map, "downloadEndpointTemplate", binding.downloadEndpointTemplate());
+        List<String> mimeTypes = normalizeStringArray(binding.acceptedMimeTypes());
+        if (!mimeTypes.isEmpty()) {
+            map.put("acceptedMimeTypes", mimeTypes);
+        }
+        if (binding.maxFileSizeBytes() >= 0L) {
+            map.put("maxFileSizeBytes", binding.maxFileSizeBytes());
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
+    private static List<String> normalizeStringArray(String[] values) {
+        if (values == null || values.length == 0) {
+            return List.of();
+        }
+        List<String> normalized = new ArrayList<>();
+        for (String value : values) {
+            if (org.springframework.util.StringUtils.hasText(value)) {
+                normalized.add(value.trim());
+            }
+        }
+        return normalized.isEmpty() ? List.of() : List.copyOf(normalized);
     }
 }

@@ -391,9 +391,29 @@
       "additionalProperties": false,
       "properties": {
         "drillDown": { "type": "boolean" },
+        "drilldownLevels": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/drilldownLevel" }
+        },
         "pointSelection": { "type": "boolean" },
         "crossFilter": { "type": "boolean" },
         "recordOpen": { "$ref": "#/$defs/recordOpen" }
+      }
+    },
+    "drilldownLevel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field"],
+      "properties": {
+        "field": { "type": "string", "minLength": 1 },
+        "keyFilterField": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "operation": {
+          "type": "string",
+          "enum": ["group-by", "timeseries", "distribution", "comparison", "hierarchy", "flow", "inference", "anomalies", "simulation", "counterfactual"]
+        },
+        "chartKind": { "type": "string", "minLength": 1 }
       }
     },
     "recordOpen": {

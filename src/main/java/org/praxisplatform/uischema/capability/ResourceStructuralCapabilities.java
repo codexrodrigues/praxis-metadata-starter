@@ -32,6 +32,7 @@ public record ResourceStructuralCapabilities(
         boolean export,
         boolean duplicateDraft,
         boolean cursorPagination,
+        boolean customFields,
         StatsCapability stats,
         CollectionExportCapability exportCapability
 ) {
@@ -41,6 +42,47 @@ public record ResourceStructuralCapabilities(
         if (!export) {
             exportCapability = null;
         }
+    }
+
+    public ResourceStructuralCapabilities(
+            boolean options,
+            boolean optionSources,
+            boolean statsGroupBy,
+            boolean statsTimeSeries,
+            boolean statsDistribution,
+            boolean statsComparison,
+            boolean statsInference,
+            boolean statsAnomalies,
+            boolean statsSimulation,
+            boolean statsCounterfactual,
+            boolean statsHierarchy,
+            boolean statsFlow,
+            boolean export,
+            boolean duplicateDraft,
+            boolean cursorPagination,
+            StatsCapability stats,
+            CollectionExportCapability exportCapability
+    ) {
+        this(
+                options,
+                optionSources,
+                statsGroupBy,
+                statsTimeSeries,
+                statsDistribution,
+                statsComparison,
+                statsInference,
+                statsAnomalies,
+                statsSimulation,
+                statsCounterfactual,
+                statsHierarchy,
+                statsFlow,
+                export,
+                duplicateDraft,
+                cursorPagination,
+                false,
+                stats,
+                exportCapability
+        );
     }
 
     public ResourceStructuralCapabilities(

@@ -104,6 +104,12 @@ public @interface AnalyticsProjection {
     /** Habilita navegacao de drill-down hierarquico a partir dos buckets desta projecao. */
     boolean drillDown() default false;
 
+    /**
+     * Niveis ordenados de drill-down analitico publicados em
+     * {@code x-ui.analytics.projections[].interactions.drilldownLevels}. Omitido quando vazio.
+     */
+    AnalyticsDrilldownLevel[] drilldownLevels() default {};
+
     /** Habilita selecao pontual de elementos/buckets no runtime consumidor. */
     boolean pointSelection() default false;
 

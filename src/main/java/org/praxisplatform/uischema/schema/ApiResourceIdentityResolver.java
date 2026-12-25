@@ -204,6 +204,174 @@ public class ApiResourceIdentityResolver {
         });
     }
 
+    public Optional<Map<String, Object>> resolveDrawer(String canonicalPath, String httpMethod) {
+        HandlerIndex index = currentIndex();
+        return findHandlerMethod(index, canonicalPath, httpMethod).flatMap(handler -> {
+            Class<?> userType = resolveUserControllerType(handler);
+            Class<?> dto = resolveResponseDtoForHandler(handler, userType);
+            var annotation = findDtoOrControllerAnnotation(
+                    dto, handler, userType, org.praxisplatform.uischema.annotation.UiDrawer.class);
+            if (annotation == null) {
+                return Optional.empty();
+            }
+            Map<String, Object> serialized = new LinkedHashMap<>(
+                    org.praxisplatform.uischema.extension.CustomOpenApiResolver.serializeUiDrawer(annotation));
+            if (annotation.includeRelatedSurfaces()) {
+                List<Map<String, Object>> mergedRelations = mergeDrawerRelationsWithRelatedSurfaces(
+                        serialized.get("relations"),
+                        index,
+                        userType
+                );
+                if (!mergedRelations.isEmpty()) {
+                    serialized.put("relations", mergedRelations);
+                }
+            }
+            return serialized.isEmpty() ? Optional.empty() : Optional.of(Collections.unmodifiableMap(serialized));
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> mergeDrawerRelationsWithRelatedSurfaces(
+            Object existingRelationsObj,
+            HandlerIndex index,
+            Class<?> controllerType
+    ) {
+        List<Map<String, Object>> merged = new ArrayList<>();
+        Set<String> seenIds = new LinkedHashSet<>();
+        Set<String> seenPaths = new LinkedHashSet<>();
+        if (existingRelationsObj instanceof Collection<?> existing) {
+            for (Object item : existing) {
+                if (item instanceof Map<?, ?> map) {
+                    Map<String, Object> typed = (Map<String, Object>) map;
+                    merged.add(typed);
+                    if (typed.get("id") instanceof String id && StringUtils.hasText(id)) {
+                        seenIds.add(id.trim());
+                    }
+                    if (typed.get("resourcePath") instanceof String path && StringUtils.hasText(path)) {
+                        seenPaths.add(normalize(path));
+                    }
+                }
+            }
+        }
+        if (index == null || controllerType == null) {
+            return merged.isEmpty() ? List.of() : List.copyOf(merged);
+        }
+        List<HandlerMethod> controllerHandlers = index.handlersByControllerType().getOrDefault(controllerType, List.of());
+        List<UiSurface> relatedSurfaces = new ArrayList<>();
+        for (HandlerMethod method : controllerHandlers) {
+            Method targetMethod = resolveTargetMethod(method.getMethod(), controllerType);
+            UiSurface surface = findUiSurfaceAnnotation(method, targetMethod);
+            if (surface != null && StringUtils.hasText(surface.relatedChildResourcePath())) {
+                relatedSurfaces.add(surface);
+            }
+        }
+        relatedSurfaces.sort(java.util.Comparator
+                .comparingInt(UiSurface::order)
+                .thenComparing(UiSurface::id, java.util.Comparator.nullsLast(String::compareTo)));
+
+        for (UiSurface surface : relatedSurfaces) {
+            String surfaceId = StringUtils.hasText(surface.id()) ? surface.id().trim() : null;
+            String childPath = normalize(surface.relatedChildResourcePath());
+            if ((surfaceId != null && seenIds.contains(surfaceId)) || seenPaths.contains(childPath)) {
+                continue;
+            }
+            Map<String, Object> relation = new LinkedHashMap<>();
+            if (surfaceId != null) {
+                relation.put("id", surfaceId);
+                seenIds.add(surfaceId);
+            }
+            if (StringUtils.hasText(surface.title())) {
+                relation.put("title", surface.title().trim());
+            }
+            if (StringUtils.hasText(surface.relatedChildResourceKey())) {
+                relation.put("resourceKey", surface.relatedChildResourceKey().trim());
+            }
+            relation.put("resourcePath", childPath);
+            seenPaths.add(childPath);
+            if (StringUtils.hasText(surface.relatedChildParentField())) {
+                relation.put("parentField", surface.relatedChildParentField().trim());
+            }
+            List<Map<String, Object>> filterBindings =
+                    org.praxisplatform.uischema.extension.CustomOpenApiResolver.serializeFilterBindings(
+                            surface.relatedFilterBindings());
+            if (!filterBindings.isEmpty()) {
+                relation.put("filterBindings", filterBindings);
+            }
+            if (StringUtils.hasText(surface.icon())) {
+                relation.put("icon", surface.icon().trim());
+            }
+            if (surface.order() != 0) {
+                relation.put("order", surface.order());
+            }
+            if (surface.primary()) {
+                relation.put("primary", true);
+            }
+            relation.put("sourceSurfaceId", surfaceId);
+            merged.add(Collections.unmodifiableMap(relation));
+        }
+        return merged.isEmpty() ? List.of() : List.copyOf(merged);
+    }
+
+    public Optional<Map<String, Object>> resolveKpiBand(String canonicalPath, String httpMethod) {
+        return findHandlerMethod(canonicalPath, httpMethod).flatMap(handler -> {
+            Class<?> userType = resolveUserControllerType(handler);
+            Class<?> dto = resolveResponseDtoForHandler(handler, userType);
+            var annotation = findDtoOrControllerAnnotation(
+                    dto, handler, userType, org.praxisplatform.uischema.annotation.UiKpiBand.class);
+            if (annotation == null) {
+                return Optional.empty();
+            }
+            Map<String, Object> map = org.praxisplatform.uischema.extension.CustomOpenApiResolver.serializeUiKpiBand(annotation);
+            return map.isEmpty() ? Optional.empty() : Optional.of(map);
+        });
+    }
+
+    public Optional<Map<String, Object>> resolveFileAttachment(String canonicalPath, String httpMethod) {
+        return findHandlerMethod(canonicalPath, httpMethod).flatMap(handler -> {
+            Class<?> userType = resolveUserControllerType(handler);
+            Class<?> dto = resolveResponseDtoForHandler(handler, userType);
+            var annotation = findDtoOrControllerAnnotation(
+                    dto, handler, userType, org.praxisplatform.uischema.annotation.UiFileAttachment.class);
+            if (annotation == null) {
+                return Optional.empty();
+            }
+            Map<String, Object> map = org.praxisplatform.uischema.extension.CustomOpenApiResolver.serializeUiFileAttachment(annotation);
+            return map.isEmpty() ? Optional.empty() : Optional.of(map);
+        });
+    }
+
+    /**
+     * Retorna todas as chaves semanticas ({@code resourceKey}) registradas em controllers
+     * {@link ApiResource} do {@link RequestMappingHandlerMapping}, em ordem deterministica.
+     */
+    public Set<String> allResourceKeys() {
+        HandlerIndex index = currentIndex();
+        if (index == null || index.controllerByKey().isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(new java.util.TreeSet<>(index.controllerByKey().keySet()));
+    }
+
+    /**
+     * Resolve o path base canonico de um recurso a partir do seu {@code resourceKey}.
+     */
+    public Optional<String> resolveResourcePathByKey(String resourceKey) {
+        return findApiResourceByKey(null, resourceKey)
+                .flatMap(ApiResourceIdentityResolver::firstDeclaredPath)
+                .map(ApiResourceIdentityResolver::normalize);
+    }
+
+    /**
+     * Resolve o {@code @ApiGroup} declarado no controller associado ao {@code resourceKey}.
+     */
+    public Optional<String> resolveGroupByKey(String resourceKey) {
+        return findControllerTypeByKey(null, resourceKey)
+                .map(type -> AnnotationUtils.findAnnotation(type, org.praxisplatform.uischema.annotation.ApiGroup.class))
+                .map(org.praxisplatform.uischema.annotation.ApiGroup::value)
+                .filter(StringUtils::hasText)
+                .map(String::trim);
+    }
+
     private Class<?> resolveResponseDtoForHandler(HandlerMethod handler, Class<?> userType) {
         Method targetMethod = resolveTargetMethod(handler.getMethod(), userType);
         return resolveResponseDtoClass(ResolvableType.forMethodReturnType(targetMethod, userType));
@@ -900,6 +1068,7 @@ public class ApiResourceIdentityResolver {
         putIfPresent(result, "description", resource.description().trim());
         putIfPresent(result, "icon", resource.icon().trim());
         putIfPresent(result, "visualTone", resource.visualTone().trim());
+        putIfPresent(result, "governedByResourceKey", resource.governedByResourceKey().trim());
         return result;
     }
 

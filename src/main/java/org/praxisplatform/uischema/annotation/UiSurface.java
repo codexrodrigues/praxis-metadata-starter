@@ -135,6 +135,18 @@ public @interface UiSurface {
     RelatedResourceChildOperation[] relatedChildOperations() default {};
 
     /**
+     * Vinculos declarativos de filtragem entre campos do registro pai e o {@code FilterDTO}
+     * do recurso relacionado. Omitido quando vazio.
+     */
+    FilterBinding[] relatedFilterBindings() default {};
+
+    /**
+     * Indica se esta surface deve ser tratada como primaria/destaque no contexto do recurso
+     * (por exemplo, aba inicial em drawers ou superficie padrao de detalhe). Omitido quando {@code false}.
+     */
+    boolean primary() default false;
+
+    /**
      * Canonical GET path of the authorized compact read for this item surface.
      * Empty when the host does not publish a compact read.
      */

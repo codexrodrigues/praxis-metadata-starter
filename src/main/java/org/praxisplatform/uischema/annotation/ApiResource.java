@@ -117,6 +117,15 @@ public @interface ApiResource {
     String resourceKey();
 
     /**
+     * Chave semantica opcional do recurso principal que governa regras, politicas ou dominio
+     * compartilhados com este recurso (ex.: projecao especializada ou visao derivada governada
+     * pelos RuleSets do recurso canonico pai). Omitido em {@code x-ui.resource} quando vazio.
+     *
+     * @return {@code resourceKey} do recurso governante, ou vazio quando autogovernado
+     */
+    String governedByResourceKey() default "";
+
+    /**
      * Titulo humano opcional do recurso para superficies de discovery e cockpits.
      *
      * <p>

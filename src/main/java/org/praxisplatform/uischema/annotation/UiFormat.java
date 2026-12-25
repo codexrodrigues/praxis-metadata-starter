@@ -70,4 +70,12 @@ public @interface UiFormat {
      * Publicado em {@code x-ui.allowNegative}.
      */
     UiBoolean allowNegative() default UiBoolean.AUTO;
+
+    /**
+     * Controla o uso de separador de milhares na formatacao numerica.
+     * Quando {@code false} (ex.: anos, codigos numericos, matriculas), publica
+     * {@code x-ui.useGrouping = false} (e alinha {@code valuePresentation.number.useGrouping = false}
+     * em campos numericos). Quando {@code true} (padrao), a chave e omitida para retrocompatibilidade.
+     */
+    boolean useGrouping() default true;
 }

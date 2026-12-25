@@ -562,7 +562,8 @@ public final class FilterFieldMetadataInheritanceSupport {
             FieldConfigProperties.DECIMAL_PLACES.getValue(),
             FieldConfigProperties.CURRENCY_POSITION.getValue(),
             FieldConfigProperties.SHOW_CURRENCY_SYMBOL.getValue(),
-            FieldConfigProperties.ALLOW_NEGATIVE.getValue()
+            FieldConfigProperties.ALLOW_NEGATIVE.getValue(),
+            FieldConfigProperties.USE_GROUPING.getValue()
     );
 
     private static final List<String> INHERITABLE_TEMPORAL_FORMAT_KEYS = List.of(

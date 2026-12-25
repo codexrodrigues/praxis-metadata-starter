@@ -353,8 +353,14 @@ public enum FieldConfigProperties {
     DECIMAL_PLACES("decimalPlaces"),
     /** Permite valores negativos em campos monetários/numéricos ({@code x-ui.allowNegative}) */
     ALLOW_NEGATIVE("allowNegative"),
+    /** Controla o uso de separador de milhares em campos numéricos ({@code x-ui.useGrouping}) */
+    USE_GROUPING("useGrouping"),
     /** Padrão ou preset de exibição para campos temporais e faixas ({@code x-ui.displayFormat}) */
     DISPLAY_FORMAT("displayFormat"),
+    /** Metadados de anexo de arquivos ({@code x-ui.fileAttachment}) */
+    FILE_ATTACHMENT("fileAttachment"),
+    /** Vínculo de campo com metadados e endpoints de arquivo ({@code x-ui.fileBinding}) */
+    FILE_BINDING("fileBinding"),
 
     // ----------------------------------------------------------
     // 15. Área de Texto e Conteúdo Editorial

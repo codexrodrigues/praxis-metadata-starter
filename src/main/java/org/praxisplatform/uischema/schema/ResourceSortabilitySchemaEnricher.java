@@ -3,20 +3,25 @@ package org.praxisplatform.uischema.schema;
 import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationContext;
+import org.springframework.data.domain.Sort;
 import org.springframework.util.StringUtils;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Authoritatively aligns {@code x-ui.sortable} in {@code /schemas/filtered} response schemas with
- * the backing resource's structural sort contract ({@code ResourceSortRegistry}).
+ * Authoritatively aligns {@code x-ui.sortable} and {@code x-ui.resource.defaultSort} in
+ * {@code /schemas/filtered} response schemas with the backing resource's structural sort contract
+ * ({@code ResourceSortRegistry}, {@code @DefaultSortColumn} and {@code getDefaultSort()}).
  *
  * <p>Operates strictly on static structural metadata ({@code Entity} + {@code ResponseDTO} +
  * {@code FilterDTO} + service sort aliases) so responses remain deterministic and safe for
@@ -30,7 +35,9 @@ public class ResourceSortabilitySchemaEnricher {
     private static final Pattern PATH_VARIABLE_SEGMENT = Pattern.compile("/\\{[^/}]+\\}");
     private static final String PROPERTIES = "properties";
     private static final String X_UI = "x-ui";
+    private static final String RESOURCE = "resource";
     private static final String SORTABLE = "sortable";
+    private static final String DEFAULT_SORT = "defaultSort";
 
     private final RequestMappingHandlerMapping handlerMapping;
     private final ApplicationContext applicationContext;
@@ -54,34 +61,74 @@ public class ResourceSortabilitySchemaEnricher {
             return;
         }
         Object rawProperties = schemaMap.get(PROPERTIES);
-        if (!(rawProperties instanceof Map<?, ?> propertiesMap)) {
+        if (rawProperties instanceof Map<?, ?> propertiesMap) {
+            for (Map.Entry<?, ?> entry : propertiesMap.entrySet()) {
+                if (!(entry.getKey() instanceof String propName) || !StringUtils.hasText(propName)) {
+                    continue;
+                }
+                if (!(entry.getValue() instanceof Map<?, ?> rawPropertySchema)) {
+                    continue;
+                }
+                Optional<Boolean> sortableOpt = controller.resolvePropertySortability(propName);
+                Map<String, Object> propertySchema = (Map<String, Object>) rawPropertySchema;
+                Object rawXUi = propertySchema.get(X_UI);
+                Map<String, Object> xUi;
+                if (rawXUi instanceof Map<?, ?> existingXUi) {
+                    xUi = new LinkedHashMap<>((Map<String, Object>) existingXUi);
+                } else {
+                    xUi = new LinkedHashMap<>();
+                }
+                if (sortableOpt.isPresent()) {
+                    xUi.put(SORTABLE, sortableOpt.get());
+                    propertySchema.put(X_UI, xUi);
+                } else if (Boolean.TRUE.equals(xUi.get("customField"))) {
+                    // Dynamic custom fields are not registered in ResourceSortRegistry; keep schema aligned with runtime
+                    xUi.put(SORTABLE, false);
+                    propertySchema.put(X_UI, xUi);
+                }
+            }
+        }
+        enrichDefaultSort(schemaMap, controller);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void enrichDefaultSort(Map<String, Object> schemaMap, AbstractResourceQueryController<?, ?, ?> controller) {
+        Sort defaultSort = controller.resolveDefaultSort();
+        if (defaultSort == null || defaultSort.isUnsorted()) {
             return;
         }
-        for (Map.Entry<?, ?> entry : propertiesMap.entrySet()) {
-            if (!(entry.getKey() instanceof String propName) || !StringUtils.hasText(propName)) {
+        List<Map<String, Object>> sortEntries = new ArrayList<>();
+        for (Sort.Order order : defaultSort) {
+            if (order == null || !StringUtils.hasText(order.getProperty())) {
                 continue;
             }
-            if (!(entry.getValue() instanceof Map<?, ?> rawPropertySchema)) {
-                continue;
-            }
-            Optional<Boolean> sortableOpt = controller.resolvePropertySortability(propName);
-            Map<String, Object> propertySchema = (Map<String, Object>) rawPropertySchema;
-            Object rawXUi = propertySchema.get(X_UI);
-            Map<String, Object> xUi;
-            if (rawXUi instanceof Map<?, ?> existingXUi) {
-                xUi = new LinkedHashMap<>((Map<String, Object>) existingXUi);
-            } else {
-                xUi = new LinkedHashMap<>();
-            }
-            if (sortableOpt.isPresent()) {
-                xUi.put(SORTABLE, sortableOpt.get());
-                propertySchema.put(X_UI, xUi);
-            } else if (Boolean.TRUE.equals(xUi.get("customField"))) {
-                // Dynamic custom fields are not registered in ResourceSortRegistry; keep schema aligned with runtime
-                xUi.put(SORTABLE, false);
-                propertySchema.put(X_UI, xUi);
-            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("field", order.getProperty().trim());
+            item.put("direction", order.getDirection() == null
+                    ? "asc"
+                    : order.getDirection().name().toLowerCase(Locale.ROOT));
+            sortEntries.add(item);
         }
+        if (sortEntries.isEmpty()) {
+            return;
+        }
+        Map<String, Object> rootXUi;
+        Object rawRootXUi = schemaMap.get(X_UI);
+        if (rawRootXUi instanceof Map<?, ?> existingRootXUi) {
+            rootXUi = (Map<String, Object>) existingRootXUi;
+        } else {
+            rootXUi = new LinkedHashMap<>();
+            schemaMap.put(X_UI, rootXUi);
+        }
+        Map<String, Object> resourceMeta;
+        Object rawResource = rootXUi.get(RESOURCE);
+        if (rawResource instanceof Map<?, ?> existingResource) {
+            resourceMeta = (Map<String, Object>) existingResource;
+        } else {
+            resourceMeta = new LinkedHashMap<>();
+            rootXUi.put(RESOURCE, resourceMeta);
+        }
+        resourceMeta.put(DEFAULT_SORT, List.copyOf(sortEntries));
     }
 
     private AbstractResourceQueryController<?, ?, ?> resolveController(String basePath) {

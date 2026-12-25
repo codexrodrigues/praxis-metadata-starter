@@ -16,6 +16,15 @@ public interface DomainRuleSetCatalogProvider {
 
     List<DomainRuleSetDescriptor> findRuleSets(String resourceKey, String tenantId);
 
+    /**
+     * Retorna todos os {@link DomainRuleSetDescriptor}s conhecidos para o tenant informado,
+     * alimentando o indice global {@code GET /schemas/domain/rulesets} sem exigir enumeracao
+     * previa de cada {@code resourceKey}.
+     */
+    default List<DomainRuleSetDescriptor> findAllRuleSets(String tenantId) {
+        return List.of();
+    }
+
     static DomainRuleSetCatalogProvider empty() {
         return (resourceKey, tenantId) -> List.of();
     }
@@ -67,8 +76,18 @@ public interface DomainRuleSetCatalogProvider {
             return empty();
         }
         List<DomainRuleSetDescriptor> descriptors = List.copyOf(byKey.values());
-        return (resourceKey, tenantId) -> descriptors.stream()
-                .filter(d -> d.resourceKey().equals(resourceKey))
-                .toList();
+        return new DomainRuleSetCatalogProvider() {
+            @Override
+            public List<DomainRuleSetDescriptor> findRuleSets(String resourceKey, String tenantId) {
+                return descriptors.stream()
+                        .filter(d -> d.resourceKey().equals(resourceKey))
+                        .toList();
+            }
+
+            @Override
+            public List<DomainRuleSetDescriptor> findAllRuleSets(String tenantId) {
+                return descriptors;
+            }
+        };
     }
 }
