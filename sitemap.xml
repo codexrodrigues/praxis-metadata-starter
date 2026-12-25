@@ -400,6 +400,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticsDimensionBinding.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticsDrilldownLevel.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/AnalyticsGranularity.html</loc>
   </url>
   <url>
@@ -511,6 +514,12 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/DraftCleared.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/DrawerRelation.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FilterBinding.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FilterCriterion.html</loc>
   </url>
   <url>
@@ -530,6 +539,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FormLayoutTabsAppearance.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/KpiAggregation.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/LayoutMode.html</loc>
@@ -643,6 +655,15 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiDateRangePreset.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiDrawer.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiFileAttachment.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiFileBinding.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiFormLayout.html</loc>
   </url>
   <url>
@@ -650,6 +671,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiInlineOverlay.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiKpiBand.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiKpiBandItem.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/UiOption.html</loc>
@@ -722,6 +749,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticsDimensionBinding.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticsDrilldownLevel.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/AnalyticsGranularity.html</loc>
@@ -835,6 +865,12 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/DraftCleared.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/DrawerRelation.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FilterBinding.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FilterCriterion.html</loc>
   </url>
   <url>
@@ -854,6 +890,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FormLayoutTabsAppearance.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/KpiAggregation.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/LayoutMode.html</loc>
@@ -967,6 +1006,15 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiDateRangePreset.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiDrawer.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiFileAttachment.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiFileBinding.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiFormLayout.html</loc>
   </url>
   <url>
@@ -974,6 +1022,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiInlineOverlay.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiKpiBand.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiKpiBandItem.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/UiOption.html</loc>
@@ -2656,6 +2710,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/controller/docs/DomainCatalogController.RelationSummary.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/controller/docs/DomainCatalogController.ResourceManifest.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/controller/docs/DomainCatalogController.ResourceVisual.html</loc>
   </url>
   <url>
@@ -2699,6 +2756,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/controller/docs/class-use/DomainCatalogController.RelationSummary.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/controller/docs/class-use/DomainCatalogController.ResourceManifest.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/controller/docs/class-use/DomainCatalogController.ResourceVisual.html</loc>
@@ -2995,6 +3055,12 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/DomainRuleSetDescriptorContributor.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/DomainRuleSetIndexResponse.RuleSetIndexItem.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/DomainRuleSetIndexResponse.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/ReactiveDeterminationCatalogSource.CompiledForm.html</loc>
   </url>
   <url>
@@ -3056,6 +3122,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/class-use/DomainRuleSetDescriptorContributor.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/class-use/DomainRuleSetIndexResponse.RuleSetIndexItem.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/class-use/DomainRuleSetIndexResponse.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/domain/class-use/ReactiveDeterminationCatalogSource.CompiledForm.html</loc>
@@ -5545,6 +5617,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/surface/DefaultSurfaceAvailabilityEvaluator.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/surface/RelatedFilterBinding.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/surface/RelatedResourceChildOperation.html</loc>
   </url>
   <url>
@@ -5633,6 +5708,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/surface/class-use/DefaultSurfaceAvailabilityEvaluator.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/surface/class-use/RelatedFilterBinding.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/surface/class-use/RelatedResourceChildOperation.html</loc>

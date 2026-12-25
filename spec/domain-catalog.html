@@ -368,8 +368,12 @@ request/response</li>
 <li><code>/schemas/catalog</code>: catalogo documental e operacional
 detalhado (baseado em OpenAPI)</li>
 <li><code>/schemas/catalog/resources</code>: projecao leve de discovery
-de recursos e operacoes canonicas (derivada de Spring MVC +
-<code>@ApiResource</code> + capacidades estruturais, sem gerar
+de recursos (<code>endpoints</code> + manifesto compacto
+<code>resources[]</code> com <code>resourceKey</code>,
+<code>resourcePath</code>, <code>visual</code>,
+<code>groupVisual</code>, <code>readOnly</code>,
+<code>capabilities</code> e <code>hasRuleSets</code>, derivada de Spring
+MVC + <code>@ApiResource</code> + capacidades estruturais, sem gerar
 documentos OpenAPI)</li>
 <li><code>/schemas/actions</code>: discovery semantico de comandos de
 negocio</li>
@@ -377,6 +381,13 @@ negocio</li>
 de UI</li>
 <li><code>/schemas/domain</code>: vocabulario, aliases, bindings,
 evidencias e governanca de dominio</li>
+<li><code>/schemas/domain/rulesets</code>: indice global leve de
+<code>RuleSetDefinition</code>s publicados (<code>resourceKey</code>,
+<code>resourcePath</code>, <code>ruleSetKey</code>,
+<code>operationKey</code>, <code>kind</code>,
+<code>studioEditable</code>, <code>title</code>, <code>groupKey</code>),
+com filtros opcionais por <code>group</code> e
+<code>resource</code>/<code>resourceKey</code></li>
 </ul>
 <h2 id="versao">Versao</h2>
 <p>O schema atual publicado pelo starter e

@@ -465,6 +465,7 @@
     "thousandSeparator": { "type": "string" },
     "decimalSeparator": { "type": "string" },
     "allowNegative": { "type": "boolean" },
+    "useGrouping": { "type": "boolean" },
     "inputMinLabel": { "type": "string" },
     "inputMaxLabel": { "type": "string" },
     "inputExactLabel": { "type": "string" },
@@ -955,6 +956,43 @@
     "allowedFileTypes": { "type": ["array", "string"] },
     "fileTypeMessage": { "type": "string" },
     "maxFileSize": { "type": "number", "minimum": 0 },
+    "fileAttachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resourcePath": { "type": "string", "minLength": 1 },
+        "category": { "type": "string", "minLength": 1 },
+        "acceptedMimeTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "maxFileSizeBytes": { "type": "integer", "minimum": 0 },
+        "maxFiles": { "type": "integer", "minimum": 0 },
+        "multiple": { "type": "boolean" },
+        "allowPreview": { "type": "boolean" },
+        "allowDownload": { "type": "boolean" },
+        "allowDelete": { "type": "boolean" }
+      }
+    },
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fileIdField": { "type": "string", "minLength": 1 },
+        "fileNameField": { "type": "string", "minLength": 1 },
+        "mimeTypeField": { "type": "string", "minLength": 1 },
+        "fileSizeField": { "type": "string", "minLength": 1 },
+        "uploadEndpoint": { "type": "string", "minLength": 1 },
+        "downloadEndpointTemplate": { "type": "string", "minLength": 1 },
+        "acceptedMimeTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "maxFileSizeBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
     "customValidator": { "type": "string" },
     "asyncValidator": { "type": "string" },
     "minWords": {
