@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.capability.hiddenpkg.PackageHiddenController;
 import org.praxisplatform.uischema.configuration.OpenApiUiSchemaAutoConfiguration;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.stats.StatsCapability;
@@ -636,8 +637,93 @@ class MvcCanonicalCapabilityResolverTest {
     }
 
     @Test
+    void allHiddenMappingsDoNotLeakThroughOpenApiFallback() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                new HandlerMethod(new HiddenController(), HiddenController.class.getDeclaredMethod("hiddenCreate"))
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.DELETE).build(),
+                new HandlerMethod(new VisibleController(), VisibleController.class.getDeclaredMethod("hiddenDelete"))
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                new HandlerMethod(new SubVisibleController(), SubVisibleController.class.getDeclaredMethod("operationHiddenPatch"))
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.PUT).build(),
+                new HandlerMethod(new GenericSubController(), GenericSubController.class.getDeclaredMethod("updateEntity", String.class))
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        OpenApiDocumentService openApiService = mock(OpenApiDocumentService.class);
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                openApiService,
+                null
+        );
+
+        Map<String, Boolean> capabilities = resolver.resolve("/employees");
+        assertFalse(capabilities.get("byId"));
+        assertFalse(capabilities.get("delete"));
+        assertFalse(capabilities.get("create"));
+        assertFalse(capabilities.get("update"));
+        verifyNoInteractions(openApiService);
+    }
+
+    @Test
+    void rootExcludedPathDoesNotLeakThroughOpenApiFallback() {
+        Map<String, Set<String>> mappings = new LinkedHashMap<>();
+        mappings.put("/employees/{id}", Set.of("GET"));
+
+        OpenApiDocumentService openApiService = mock(OpenApiDocumentService.class);
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mockHandlerMapping(mappings),
+                openApiService,
+                null,
+                Set.of("/")
+        );
+
+        assertFalse(resolver.resolve("/employees").get("byId"));
+        verifyNoInteractions(openApiService);
+    }
+
+    @Test
+    void excludesControllersInHiddenPackage() throws Exception {
+        RequestMappingHandlerMapping mapping = mock(RequestMappingHandlerMapping.class);
+        Map<RequestMappingInfo, HandlerMethod> handlers = new LinkedHashMap<>();
+
+        handlers.put(
+                RequestMappingInfo.paths("/employees").methods(RequestMethod.POST).build(),
+                new HandlerMethod(new VisibleController(), VisibleController.class.getDeclaredMethod("getById"))
+        );
+        handlers.put(
+                RequestMappingInfo.paths("/employees/{id}").methods(RequestMethod.GET).build(),
+                new HandlerMethod(new PackageHiddenController(), PackageHiddenController.class.getDeclaredMethod("getById"))
+        );
+        when(mapping.getHandlerMethods()).thenReturn(handlers);
+
+        OpenApiDocumentService openApiService = mock(OpenApiDocumentService.class);
+        CanonicalCapabilityResolver resolver = new MvcCanonicalCapabilityResolver(
+                mapping,
+                openApiService,
+                null
+        );
+
+        Map<String, Boolean> capabilities = resolver.resolve("/employees");
+        assertTrue(capabilities.get("create"));
+        assertFalse(capabilities.get("byId"));
+        verifyNoInteractions(openApiService);
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
-    void autoConfigurationFallsBackToOpenApiWhenMultipleNonPrimaryHandlerMappingsExist() {
+    // Unit-tests the factory method's lazy ObjectProvider fallback in isolation,
+    // not full Spring context startup with multiple RequestMappingHandlerMapping beans.
+    void canonicalCapabilityResolverFactoryFallsBackToOpenApiWhenProvidersReturnNull() {
         ObjectProvider<RequestMappingHandlerMapping> primaryProvider = mock(ObjectProvider.class);
         ObjectProvider<RequestMappingHandlerMapping> allProvider = mock(ObjectProvider.class);
         when(primaryProvider.getIfAvailable()).thenReturn(null);

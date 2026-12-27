@@ -36,12 +36,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link OpenApiCanonicalCapabilityResolver} to preserve governed-publication parity.
  *
  * <p>Mappings annotated with {@link Hidden} (on the handler method, inherited/bridged/interface
- * method, meta-annotation, controller class, or package), mappings with {@link Operation#hidden()}
+ * method, meta-annotation, controller class, or package via a {@link Hidden} meta-annotation), mappings with {@link Operation#hidden()}
  * set to {@code true}, excluded paths (exact prefixes or Ant wildcards), and mappings without
  * explicit {@link RequestMethod} declarations are excluded from the MVC snapshot. The snapshot
  * automatically refreshes whenever the handler mapping keys or values change.
- * If the handler mapping yields no operations (for example, an unpopulated mock in tests), calls
- * fall back to {@link OpenApiCanonicalCapabilityResolver} without caching the empty snapshot.
+ * If the handler mapping itself is empty (for example, an unpopulated mock in tests), calls fall
+ * back to {@link OpenApiCanonicalCapabilityResolver} without caching. If the handler mapping is
+ * non-empty but every route is hidden or excluded, an empty MVC snapshot is cached so excluded
+ * operations never leak through OpenAPI fallback.
  */
 public final class MvcCanonicalCapabilityResolver implements CanonicalCapabilityResolver {
 
@@ -254,10 +256,6 @@ public final class MvcCanonicalCapabilityResolver implements CanonicalCapability
                         }
                     }
                 }
-            }
-            if (built.isEmpty()) {
-                methodsSnapshot = null;
-                return null;
             }
             Map<String, Set<String>> immutable = new LinkedHashMap<>(built.size());
             for (Map.Entry<String, Set<String>> entry : built.entrySet()) {
