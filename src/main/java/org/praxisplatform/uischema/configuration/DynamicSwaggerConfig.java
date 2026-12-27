@@ -69,6 +69,9 @@ public class DynamicSwaggerConfig {
     @Autowired
     private ConfigurableListableBeanFactory beanFactory;
 
+    @Autowired(required = false)
+    private org.springframework.core.env.Environment environment;
+
     private RequestMappingHandlerMapping handlerMapping;
 
     @Autowired(required = false)
@@ -142,10 +145,26 @@ public class DynamicSwaggerConfig {
         if (this.handlerMapping != null) {
             return this.handlerMapping;
         }
-        if (beanFactory instanceof DefaultSingletonBeanRegistry registry
-                && (registry.isSingletonCurrentlyInCreation("requestMappingHandlerMapping")
-                        || (!registry.containsSingleton("requestMappingHandlerMapping")
-                                && beanFactory.containsBeanDefinition("eagerDynamicSwaggerConfigPostProcessor")))) {
+        if (beanFactory != null) {
+            PraxisRequestMappingHandlerMappingResolver.ResolutionOutcome outcome =
+                    PraxisRequestMappingHandlerMappingResolver.inspect(beanFactory, environment);
+            if (outcome.status() == PraxisRequestMappingHandlerMappingResolver.ResolutionStatus.RESOLVED) {
+                String targetName = outcome.selectedBeanName();
+                if (beanFactory instanceof DefaultSingletonBeanRegistry registry
+                        && beanFactory.containsBeanDefinition(targetName)
+                        && (registry.isSingletonCurrentlyInCreation(targetName)
+                                || (!registry.containsSingleton(targetName)
+                                        && beanFactory.containsBeanDefinition("eagerDynamicSwaggerConfigPostProcessor")))) {
+                    return null;
+                }
+                this.handlerMapping = beanFactory.getBean(targetName, RequestMappingHandlerMapping.class);
+                return this.handlerMapping;
+            }
+            if (outcome.status() == PraxisRequestMappingHandlerMappingResolver.ResolutionStatus.ABSENT
+                    && handlerMappingProvider != null) {
+                this.handlerMapping = handlerMappingProvider.getIfAvailable();
+                return this.handlerMapping;
+            }
             return null;
         }
         if (handlerMappingProvider != null) {

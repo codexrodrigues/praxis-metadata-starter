@@ -13,6 +13,7 @@ import org.praxisplatform.uischema.capability.CanonicalCapabilityResolver;
 import org.praxisplatform.uischema.capability.OpenApiCanonicalCapabilityResolver;
 import org.praxisplatform.uischema.capability.ResourceStructuralCapabilities;
 import org.praxisplatform.uischema.capability.ResourceStructuralCapabilityResolver;
+import org.praxisplatform.uischema.configuration.PraxisRequestMappingHandlerMappingResolver;
 import org.praxisplatform.uischema.controller.base.AbstractResourceQueryController;
 import org.praxisplatform.uischema.customfields.ResourceTenantContextResolver;
 import org.praxisplatform.uischema.domain.DomainRuleSetCatalogProvider;
@@ -23,6 +24,7 @@ import org.praxisplatform.uischema.schema.FilteredSchemaProjection;
 import org.praxisplatform.uischema.schema.SchemaReferenceResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -112,9 +114,15 @@ public class DomainCatalogController {
     @Autowired(required = false)
     private ResourceStructuralCapabilityResolver structuralCapabilityResolver;
 
+    // Retained for direct field injection in unit tests via ReflectionTestUtils.
+    private RequestMappingHandlerMapping handlerMapping;
+
+    @Autowired(required = false)
+    private PraxisRequestMappingHandlerMappingResolver handlerMappingResolver;
+
     @Autowired(required = false)
     @Qualifier("requestMappingHandlerMapping")
-    private RequestMappingHandlerMapping handlerMapping;
+    private ObjectProvider<RequestMappingHandlerMapping> fallbackHandlerMappingProvider;
 
     @Autowired(required = false)
     private DomainRuleSetCatalogProvider domainRuleSetCatalogProvider;
@@ -285,7 +293,8 @@ public class DomainCatalogController {
             @RequestParam(name = "group", required = false) String group
     ) {
         String normalizedGroupFilter = StringUtils.hasText(group) ? group.trim() : null;
-        if (handlerMapping == null) {
+        RequestMappingHandlerMapping effectiveMapping = effectiveHandlerMapping();
+        if (effectiveMapping == null) {
             return ResponseEntity.ok(new CatalogResponse(
                     normalizedGroupFilter != null ? normalizedGroupFilter : "resources",
                     null,
@@ -294,7 +303,7 @@ public class DomainCatalogController {
             ));
         }
 
-        ResourceDiscoverySnapshot snapshot = getResourceDiscoverySnapshot();
+        ResourceDiscoverySnapshot snapshot = getResourceDiscoverySnapshot(effectiveMapping);
         Map<String, ResourceDiscoveryEntry> resourcesByPath = snapshot.resourcesByPath();
         Map<String, ResourceVisual> groupVisuals = snapshot.groupVisuals();
 
@@ -391,13 +400,23 @@ public class DomainCatalogController {
         return false;
     }
 
-    private ResourceDiscoverySnapshot getResourceDiscoverySnapshot() {
-        Map<RequestMappingInfo, HandlerMethod> handlerMethods = handlerMapping.getHandlerMethods();
+    private RequestMappingHandlerMapping effectiveHandlerMapping() {
+        if (handlerMapping != null) {
+            return handlerMapping;
+        }
+        if (handlerMappingResolver != null) {
+            return handlerMappingResolver.resolveOptional();
+        }
+        return fallbackHandlerMappingProvider != null ? fallbackHandlerMappingProvider.getIfAvailable() : null;
+    }
+
+    private ResourceDiscoverySnapshot getResourceDiscoverySnapshot(RequestMappingHandlerMapping effectiveMapping) {
+        Map<RequestMappingInfo, HandlerMethod> handlerMethods = effectiveMapping.getHandlerMethods();
         int mappingCount = handlerMethods.size();
         Set<String> currentExcluded = excludedPaths;
         ResourceDiscoverySnapshot cached = resourceDiscoverySnapshot;
         if (cached != null
-                && cached.handlerMappingRef() == handlerMapping
+                && cached.handlerMappingRef() == effectiveMapping
                 && cached.mappingCount() == mappingCount
                 && cached.excludedPathsSnapshot().equals(currentExcluded)) {
             return cached;
@@ -413,7 +432,7 @@ public class DomainCatalogController {
             }
         }
         ResourceDiscoverySnapshot built = new ResourceDiscoverySnapshot(
-                handlerMapping,
+                effectiveMapping,
                 mappingCount,
                 Set.copyOf(currentExcluded),
                 Map.copyOf(resourcesByPath),
@@ -869,11 +888,12 @@ public class DomainCatalogController {
     }
 
     private List<ResourceMetadata> resourceMetadata() {
-        if (handlerMapping == null) {
+        RequestMappingHandlerMapping effectiveMapping = effectiveHandlerMapping();
+        if (effectiveMapping == null) {
             return List.of();
         }
         Map<String, ResourceMetadata> byPath = new LinkedHashMap<>();
-        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMapping.getHandlerMethods().entrySet()) {
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : effectiveMapping.getHandlerMethods().entrySet()) {
             Class<?> controllerClass = entry.getValue().getBeanType();
             ApiResource apiResource = org.springframework.core.annotation.AnnotationUtils.findAnnotation(controllerClass, ApiResource.class);
             if (apiResource == null) {

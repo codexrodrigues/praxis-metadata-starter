@@ -107,18 +107,22 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.context.EnvironmentAware;
 import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.OrderUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.core.annotation.Order;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -162,8 +166,55 @@ import java.util.concurrent.atomic.AtomicReference;
  * A narrativa arquitetural maior fica no documento tecnico da lane, nao nesta classe de bootstrap.
  * </p>
  */
-@AutoConfiguration(after = JacksonAutoConfiguration.class)
+@AutoConfiguration(
+        after = {JacksonAutoConfiguration.class, WebMvcAutoConfiguration.class},
+        afterName = "org.springframework.boot.actuate.autoconfigure.endpoint.web.servlet.WebMvcEndpointManagementContextConfiguration"
+)
 public class OpenApiUiSchemaAutoConfiguration {
+
+    /**
+     * Publishes the central fail-closed resolver for the MVC {@link RequestMappingHandlerMapping}
+     * shared across metadata discovery, OpenAPI enrichment, capabilities, and dynamic grouping.
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    PraxisRequestMappingHandlerMappingResolver praxisRequestMappingHandlerMappingResolver(
+            ConfigurableListableBeanFactory beanFactory,
+            Environment environment
+    ) {
+        PraxisRequestMappingHandlerMappingResolver resolver =
+                new PraxisRequestMappingHandlerMappingResolver(beanFactory, environment);
+        resolver.validateUnambiguousConfiguration();
+        return resolver;
+    }
+
+    /**
+     * Validates MVC handler-mapping resolution after all auto-configurations register bean definitions
+     * and before singleton instantiation, ensuring ambiguity or invalid-selector diagnostics are not
+     * masked by unrelated downstream {@code NoSuchBeanDefinitionException} failures.
+     */
+    @Bean
+    @ConditionalOnMissingBean(name = "praxisRequestMappingHandlerMappingValidationPostProcessor")
+    static BeanFactoryPostProcessor praxisRequestMappingHandlerMappingValidationPostProcessor() {
+        return new RequestMappingHandlerMappingValidationPostProcessor();
+    }
+
+    private static final class RequestMappingHandlerMappingValidationPostProcessor
+            implements BeanFactoryPostProcessor, EnvironmentAware {
+
+        private Environment environment;
+
+        @Override
+        public void setEnvironment(Environment environment) {
+            this.environment = environment;
+        }
+
+        @Override
+        public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) {
+            new PraxisRequestMappingHandlerMappingResolver(beanFactory, environment)
+                    .validateUnambiguousConfiguration();
+        }
+    }
     /**
      * Publica o {@link RestTemplate} usado para fetch interno de documentos OpenAPI.
      */
@@ -257,42 +308,42 @@ public class OpenApiUiSchemaAutoConfiguration {
      * Publishes the canonical boundary used by parent projections to materialize child resources.
      */
     @Bean
-    @ConditionalOnBean(RequestMappingHandlerMapping.class)
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(ResourceRepresentationMaterializer.class)
     public ResourceRepresentationMaterializer resourceRepresentationMaterializer(
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ApplicationContext applicationContext
     ) {
         return new AnnotationDrivenResourceRepresentationMaterializer(
-                requestMappingHandlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 applicationContext
         );
     }
 
     @Bean
-    @ConditionalOnBean(RequestMappingHandlerMapping.class)
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(RelatedResourceResponseSchemaCustomizer.class)
     public RelatedResourceResponseSchemaCustomizer relatedResourceResponseSchemaCustomizer(
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             CanonicalOperationResolver canonicalOperationResolver
     ) {
         return new RelatedResourceResponseSchemaCustomizer(
-                requestMappingHandlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 canonicalOperationResolver
         );
     }
 
     @Bean
-    @ConditionalOnBean(RequestMappingHandlerMapping.class)
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(name = "uiAnalyticsOpenApiCustomizer")
     public GlobalOpenApiCustomizer uiAnalyticsOpenApiCustomizer(
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             CanonicalOperationResolver canonicalOperationResolver,
             UiAnalyticsAnnotationMapper uiAnalyticsAnnotationMapper,
             ObjectProvider<org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver> recipeResolverProvider
     ) {
         return new UiAnalyticsOpenApiCustomizer(
-                requestMappingHandlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 canonicalOperationResolver,
                 uiAnalyticsAnnotationMapper,
                 recipeResolverProvider.getIfAvailable()
@@ -300,11 +351,12 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(RequestMappingHandlerMapping.class)
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(name = "filterSchemaInheritanceOpenApiCustomizer")
     public GlobalOpenApiCustomizer filterSchemaInheritanceOpenApiCustomizer(
-            RequestMappingHandlerMapping requestMappingHandlerMapping
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver
     ) {
+        RequestMappingHandlerMapping requestMappingHandlerMapping = handlerMappingResolver.resolveRequired();
         record FilterInheritanceSnapshot(
                 org.springframework.web.method.HandlerMethod[] handlers,
                 Map<Class<?>, Class<?>> mapping
@@ -312,7 +364,10 @@ public class OpenApiUiSchemaAutoConfiguration {
         final Object cacheLock = new Object();
         final AtomicReference<FilterInheritanceSnapshot> cachedSnapshot = new AtomicReference<>();
         return openApi -> {
-            if (openApi == null || openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+            if (requestMappingHandlerMapping == null
+                    || openApi == null
+                    || openApi.getComponents() == null
+                    || openApi.getComponents().getSchemas() == null) {
                 return;
             }
             @SuppressWarnings("rawtypes")
@@ -830,12 +885,28 @@ public class OpenApiUiSchemaAutoConfiguration {
     @ConditionalOnMissingBean
     public CanonicalOperationResolver canonicalOperationResolver(
             OpenApiDocumentService openApiDocumentService,
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             BulkResourceOperationBindings bulkResourceOperationBindings,
             ObjectProvider<GroupedOpenApi> groupedOpenApis,
             @Autowired(required = false) ConfigurableListableBeanFactory beanFactory,
             @Value("${praxis.openapi.bulk-identity-verification-scope:ALL_PUBLISHED_GROUPS}")
+            String bulkIdentityVerificationScope
+    ) {
+        return createCanonicalOperationResolver(
+                openApiDocumentService,
+                handlerMappingResolver.resolveOptional(),
+                bulkResourceOperationBindings,
+                groupedOpenApis,
+                beanFactory,
+                bulkIdentityVerificationScope);
+    }
+
+    private CanonicalOperationResolver createCanonicalOperationResolver(
+            OpenApiDocumentService openApiDocumentService,
+            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            BulkResourceOperationBindings bulkResourceOperationBindings,
+            ObjectProvider<GroupedOpenApi> groupedOpenApis,
+            ConfigurableListableBeanFactory beanFactory,
             String bulkIdentityVerificationScope
     ) {
         GroupedOpenApiSnapshotSupplier snapshotSupplier = new GroupedOpenApiSnapshotSupplier(
@@ -862,7 +933,7 @@ public class OpenApiUiSchemaAutoConfiguration {
             ObjectProvider<GroupedOpenApi> groupedOpenApis,
             String bulkIdentityVerificationScope
     ) {
-        return canonicalOperationResolver(
+        return createCanonicalOperationResolver(
                 openApiDocumentService,
                 requestMappingHandlerMapping,
                 bulkResourceOperationBindings,
@@ -881,7 +952,7 @@ public class OpenApiUiSchemaAutoConfiguration {
             BulkResourceOperationBindings bulkResourceOperationBindings,
             ObjectProvider<GroupedOpenApi> groupedOpenApis
     ) {
-        return canonicalOperationResolver(
+        return createCanonicalOperationResolver(
                 openApiDocumentService,
                 requestMappingHandlerMapping,
                 bulkResourceOperationBindings,
@@ -1030,9 +1101,8 @@ public class OpenApiUiSchemaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public BulkResourceOperationBindings bulkResourceOperationBindings(
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-            RequestMappingHandlerMapping requestMappingHandlerMapping) {
-        return BulkResourceOperationBindings.from(requestMappingHandlerMapping);
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver) {
+        return BulkResourceOperationBindings.from(handlerMappingResolver.resolveOptional());
     }
 
     /** Applies the same immutable bulk binding used by the canonical resolver to OpenAPI output. */
@@ -1060,12 +1130,11 @@ public class OpenApiUiSchemaAutoConfiguration {
     @ConditionalOnMissingBean(org.praxisplatform.uischema.determination.AnnotationDrivenReactiveDeterminationDefinitionProvider.class)
     public org.praxisplatform.uischema.determination.AnnotationDrivenReactiveDeterminationDefinitionProvider
             annotationDrivenReactiveDeterminationDefinitionProvider(
-                    @org.springframework.beans.factory.annotation.Autowired(required = false)
-                    RequestMappingHandlerMapping requestMappingHandlerMapping,
+                    PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
                     ApplicationContext applicationContext
             ) {
         return new org.praxisplatform.uischema.determination.AnnotationDrivenReactiveDeterminationDefinitionProvider(
-                requestMappingHandlerMapping,
+                handlerMappingResolver.resolveOptional(),
                 applicationContext
         );
     }
@@ -1104,10 +1173,10 @@ public class OpenApiUiSchemaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public ResourceStructuralCapabilityResolver resourceStructuralCapabilityResolver(
-            @org.springframework.beans.factory.annotation.Autowired(required = false)
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ApplicationContext applicationContext
     ) {
+        RequestMappingHandlerMapping requestMappingHandlerMapping = handlerMappingResolver.resolveOptional();
         if (requestMappingHandlerMapping == null) {
             return new org.praxisplatform.uischema.capability.NoOpResourceStructuralCapabilityResolver();
         }
@@ -1120,17 +1189,11 @@ public class OpenApiUiSchemaAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public CanonicalCapabilityResolver canonicalCapabilityResolver(
-            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
-            ObjectProvider<RequestMappingHandlerMapping> primaryHandlerMappingProvider,
-            ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMappingProvider,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             OpenApiDocumentService openApiDocumentService,
             ResourceStructuralCapabilityResolver resourceStructuralCapabilityResolver
     ) {
-        RequestMappingHandlerMapping handlerMapping =
-                primaryHandlerMappingProvider != null ? primaryHandlerMappingProvider.getIfAvailable() : null;
-        if (handlerMapping == null && requestMappingHandlerMappingProvider != null) {
-            handlerMapping = requestMappingHandlerMappingProvider.getIfUnique();
-        }
+        RequestMappingHandlerMapping handlerMapping = handlerMappingResolver.resolveOptional();
         if (handlerMapping != null) {
             return new MvcCanonicalCapabilityResolver(
                     handlerMapping,
@@ -1218,17 +1281,17 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(RequestMappingHandlerMapping.class)
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean
     public SurfaceDefinitionRegistry surfaceDefinitionRegistry(
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ApplicationContext applicationContext,
             CanonicalOperationResolver canonicalOperationResolver,
             SchemaReferenceResolver schemaReferenceResolver,
             @Value("${praxis.metadata.validation.surface-workflow-conflict:WARN}") AnnotationConflictMode conflictMode
     ) {
         return new AnnotationDrivenSurfaceDefinitionRegistry(
-                requestMappingHandlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 applicationContext,
                 canonicalOperationResolver,
                 schemaReferenceResolver,
@@ -1293,10 +1356,10 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(RequestMappingHandlerMapping.class)
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean
     public ActionDefinitionRegistry actionDefinitionRegistry(
-            RequestMappingHandlerMapping requestMappingHandlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ApplicationContext applicationContext,
             CanonicalOperationResolver canonicalOperationResolver,
             SchemaReferenceResolver schemaReferenceResolver,
@@ -1304,7 +1367,7 @@ public class OpenApiUiSchemaAutoConfiguration {
             @Value("${praxis.metadata.validation.workflow-action-shape:WARN}") AnnotationConflictMode workflowActionShapeMode
     ) {
         return new AnnotationDrivenActionDefinitionRegistry(
-                requestMappingHandlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 applicationContext,
                 canonicalOperationResolver,
                 schemaReferenceResolver,
@@ -1353,35 +1416,34 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(name = "requestMappingHandlerMapping")
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(org.praxisplatform.uischema.schema.ApiResourceIdentityResolver.class)
     public org.praxisplatform.uischema.schema.ApiResourceIdentityResolver apiResourceIdentityResolver(
-            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
-            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping) {
-        return new org.praxisplatform.uischema.schema.ApiResourceIdentityResolver(handlerMapping);
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver) {
+        return new org.praxisplatform.uischema.schema.ApiResourceIdentityResolver(
+                handlerMappingResolver.resolveRequired());
     }
 
     @Bean
-    @ConditionalOnBean(name = "requestMappingHandlerMapping")
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher.class)
     public org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher resourceSortabilitySchemaEnricher(
-            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
-            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ApplicationContext applicationContext) {
-        return new org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher(handlerMapping, applicationContext);
+        return new org.praxisplatform.uischema.schema.ResourceSortabilitySchemaEnricher(
+                handlerMappingResolver.resolveRequired(), applicationContext);
     }
 
     @Bean
-    @ConditionalOnBean(name = "requestMappingHandlerMapping")
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver.class)
     public org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver verifiedAnalyticalRecipeResolver(
-            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
-            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ObjectProvider<ObjectMapper> objectMapperProvider,
             ApplicationContext applicationContext,
             ObjectProvider<java.util.List<org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeProvider>> recipeProviders) {
         return new org.praxisplatform.uischema.analytics.VerifiedAnalyticalRecipeResolver(
-                handlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 objectMapperProvider.getIfUnique(),
                 applicationContext,
                 recipeProviders.getIfAvailable(java.util.List::of)
@@ -1389,15 +1451,14 @@ public class OpenApiUiSchemaAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnBean(name = "requestMappingHandlerMapping")
+    @Conditional(OnResolvableRequestMappingHandlerMappingCondition.class)
     @ConditionalOnMissingBean(org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver.class)
     public org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver apiResourceQuickFilterResolver(
-            @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
-            org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping handlerMapping,
+            PraxisRequestMappingHandlerMappingResolver handlerMappingResolver,
             ObjectProvider<ObjectMapper> objectMapperProvider,
             ApplicationContext applicationContext) {
         return new org.praxisplatform.uischema.schema.ApiResourceQuickFilterResolver(
-                handlerMapping,
+                handlerMappingResolver.resolveRequired(),
                 objectMapperProvider.getIfUnique(),
                 applicationContext
         );

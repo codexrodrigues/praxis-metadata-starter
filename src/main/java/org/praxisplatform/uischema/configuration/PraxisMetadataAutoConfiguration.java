@@ -69,20 +69,38 @@ public class PraxisMetadataAutoConfiguration {
         return () -> ResourceVersionScope.GLOBAL;
     }
 
+    /**
+     * Compatibility overload preserved for direct invocations outside Spring container wiring.
+     */
+    public static org.springframework.beans.factory.config.BeanPostProcessor eagerDynamicSwaggerConfigPostProcessor(
+            org.springframework.beans.factory.ObjectProvider<DynamicSwaggerConfig> dynamicSwaggerConfigProvider
+    ) {
+        return eagerDynamicSwaggerConfigPostProcessor(dynamicSwaggerConfigProvider, null, null);
+    }
+
     @Bean
     @ConditionalOnMissingBean(name = "eagerDynamicSwaggerConfigPostProcessor")
     public static org.springframework.beans.factory.config.BeanPostProcessor eagerDynamicSwaggerConfigPostProcessor(
-            org.springframework.beans.factory.ObjectProvider<DynamicSwaggerConfig> dynamicSwaggerConfigProvider
+            org.springframework.beans.factory.ObjectProvider<DynamicSwaggerConfig> dynamicSwaggerConfigProvider,
+            org.springframework.beans.factory.config.ConfigurableListableBeanFactory beanFactory,
+            org.springframework.core.env.Environment environment
     ) {
         return new org.springframework.beans.factory.config.BeanPostProcessor() {
             @Override
             public Object postProcessAfterInitialization(Object bean, String beanName) {
-                if ("requestMappingHandlerMapping".equals(beanName)) {
-                    if (bean instanceof org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping mapping) {
+                if (bean instanceof org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping mapping) {
+                    if (beanFactory != null) {
+                        PraxisRequestMappingHandlerMappingResolver.ResolutionOutcome outcome =
+                                PraxisRequestMappingHandlerMappingResolver.inspect(beanFactory, environment);
+                        if (outcome.status() == PraxisRequestMappingHandlerMappingResolver.ResolutionStatus.RESOLVED
+                                && beanName.equals(outcome.selectedBeanName())) {
+                            dynamicSwaggerConfigProvider.ifAvailable(config -> config.createDynamicGroups(mapping));
+                        }
+                    } else if (PraxisRequestMappingHandlerMappingResolver.CANONICAL_BEAN_NAME.equals(beanName)) {
                         dynamicSwaggerConfigProvider.ifAvailable(config -> config.createDynamicGroups(mapping));
-                    } else {
-                        dynamicSwaggerConfigProvider.ifAvailable(ignored -> { });
                     }
+                } else if (PraxisRequestMappingHandlerMappingResolver.CANONICAL_BEAN_NAME.equals(beanName)) {
+                    dynamicSwaggerConfigProvider.ifAvailable(ignored -> { });
                 }
                 return bean;
             }
