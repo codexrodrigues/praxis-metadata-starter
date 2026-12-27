@@ -10,7 +10,6 @@ import org.praxisplatform.uischema.capability.hiddenpkg.PackageHiddenController;
 import org.praxisplatform.uischema.configuration.OpenApiUiSchemaAutoConfiguration;
 import org.praxisplatform.uischema.openapi.OpenApiDocumentService;
 import org.praxisplatform.uischema.stats.StatsCapability;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -720,25 +719,14 @@ class MvcCanonicalCapabilityResolverTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    // Unit-tests the factory method's lazy ObjectProvider fallback in isolation,
-    // not full Spring context startup with multiple RequestMappingHandlerMapping beans.
-    void canonicalCapabilityResolverFactoryFallsBackToOpenApiWhenProvidersReturnNull() {
-        ObjectProvider<RequestMappingHandlerMapping> primaryProvider = mock(ObjectProvider.class);
-        ObjectProvider<RequestMappingHandlerMapping> allProvider = mock(ObjectProvider.class);
-        when(primaryProvider.getIfAvailable()).thenReturn(null);
-        when(allProvider.getIfUnique()).thenReturn(null);
-
-        CanonicalCapabilityResolver resolver = new OpenApiUiSchemaAutoConfiguration()
-                .canonicalCapabilityResolver(
-                        primaryProvider,
-                        allProvider,
-                        mock(OpenApiDocumentService.class),
-                        null
-                );
-
-        assertInstanceOf(OpenApiCanonicalCapabilityResolver.class, resolver);
-        verify(allProvider, times(1)).getIfUnique();
+    void canonicalCapabilityResolverFallsBackToOpenApiWhenNoHandlerMappingExists() {
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(OpenApiUiSchemaAutoConfiguration.class))
+                .withBean(OpenApiDocumentService.class, () -> mock(OpenApiDocumentService.class))
+                .run(context -> {
+                    CanonicalCapabilityResolver resolver = context.getBean(CanonicalCapabilityResolver.class);
+                    assertInstanceOf(OpenApiCanonicalCapabilityResolver.class, resolver);
+                });
     }
 
     private RequestMappingHandlerMapping mockHandlerMapping(Map<String, Set<String>> methodsByPath) {
