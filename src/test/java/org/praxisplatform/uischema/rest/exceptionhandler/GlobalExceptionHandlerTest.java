@@ -6,7 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.EOFException;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.praxisplatform.uischema.bulk.BulkAuthorizationDeniedException;
+import org.praxisplatform.uischema.bulk.BulkGuardDecision;
 import org.praxisplatform.uischema.bulk.BulkProtocolPayloadException;
 import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException;
 import org.springframework.mock.http.MockHttpInputMessage;
@@ -597,6 +601,121 @@ class GlobalExceptionHandlerTest {
         assertEquals(ErrorCategory.SYSTEM, body.getErrors().get(0).getCategory());
         assertEquals("RESOURCE_NOT_FOUND", body.getErrors().get(0).getCode());
         assertEquals("/payroll-view", body.getErrors().get(0).getInstance().toString());
+    }
+
+    @Test
+    void shouldNormalizeBulkObligationChallengeAndFlattenAuthorizationMetadata() {
+        WebRequest request = webRequest("/api/workforce/employees/bulk/update/confirm");
+        Map<String, Object> metadata = Map.of(
+                "decisionPointKey", "workforce.employees.bulk",
+                "barrier", "CONFIRMATION",
+                "serviceKey", "workforce-api",
+                "resourceKey", "workforce.employees",
+                "targetIdentity", "101",
+                "failureCodes", List.of("AUTHZ_OBLIGATION_REQUIRE_APPROVAL"),
+                "requiredObligations", List.of(Map.of(
+                        "type", "REQUIRE_APPROVAL",
+                        "parameters", Map.of(
+                                "schemaVersion", "praxis.authz.require-approval/v1",
+                                "approverRoles", List.of("ROLE_HR_APPROVER"),
+                                "minApprovers", 1,
+                                "maxReceiptAgeSeconds", 900,
+                                "distinctFromCaller", true
+                        )
+                ))
+        );
+        BulkAuthorizationDeniedException ex = BulkAuthorizationDeniedException.fromDecision(
+                BulkGuardDecision.denied("AUTHZ_BULK_OBLIGATION_REQUIRED", metadata),
+                "CONFIRMATION"
+        );
+
+        var response = handler.handleBulkAuthorizationDenied(ex, request);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        RestApiResponse<Object> body = response.getBody();
+        assertNotNull(body);
+        assertEquals("failure", body.getStatus());
+        assertEquals(1, body.getErrors().size());
+
+        var problem = body.getErrors().getFirst();
+        assertEquals(HttpStatus.FORBIDDEN.value(), problem.getStatus());
+        assertEquals(ErrorCategory.SECURITY, problem.getCategory());
+        assertEquals("AUTHZ_OBLIGATION_REQUIRED", problem.getCode());
+
+        Map<String, Object> props = problem.getProperties();
+        assertEquals("workforce.employees.bulk", props.get("decisionPointKey"));
+        assertEquals("CONFIRMATION", props.get("barrier"));
+        assertEquals("workforce-api", props.get("serviceKey"));
+        assertEquals("workforce.employees", props.get("resourceKey"));
+        assertEquals("101", props.get("targetIdentity"));
+        assertEquals("CONFIRMATION", props.get("phase"));
+        assertEquals("AUTHZ_BULK_OBLIGATION_REQUIRED", props.get("reasonCode"));
+        assertEquals("AUTHZ_OBLIGATION_REQUIRE_APPROVAL", props.get("failureCode"));
+        assertEquals(
+                List.of("AUTHZ_OBLIGATION_REQUIRE_APPROVAL", "AUTHZ_BULK_OBLIGATION_REQUIRED"),
+                props.get("failureCodes")
+        );
+        assertNotNull(props.get("requiredObligations"));
+        assertFalse(props.containsKey("details"));
+    }
+
+    @Test
+    void shouldNormalizeCodeWhenRequiredObligationsPresentEvenWithCustomBulkReasonCode() {
+        WebRequest request = webRequest("/api/workforce/employees/bulk/update/evaluation");
+        BulkAuthorizationDeniedException ex = BulkAuthorizationDeniedException.fromDecision(
+                BulkGuardDecision.denied(
+                        "AUTHZ_CUSTOM_BULK_CHALLENGE",
+                        Map.of(
+                                "decisionPointKey", "workforce.employees.bulk",
+                                "requiredObligations", List.of(Map.of("type", "REQUIRE_JUSTIFICATION"))
+                        )
+                ),
+                "PROPOSAL_ADMISSION"
+        );
+
+        var response = handler.handleBulkAuthorizationDenied(ex, request);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        RestApiResponse<Object> body = response.getBody();
+        assertNotNull(body);
+        var problem = body.getErrors().getFirst();
+        assertEquals("AUTHZ_OBLIGATION_REQUIRED", problem.getCode());
+        assertEquals("AUTHZ_CUSTOM_BULK_CHALLENGE", problem.getProperties().get("reasonCode"));
+        assertEquals("PROPOSAL_ADMISSION", problem.getProperties().get("phase"));
+    }
+
+    @Test
+    void shouldKeepOriginalCodeForNonObligationBulkDenialAndFilterUnallowlistedMetadata() {
+        WebRequest request = webRequest("/api/workforce/employees/bulk/update/confirm");
+        BulkAuthorizationDeniedException ex = BulkAuthorizationDeniedException.fromDecision(
+                BulkGuardDecision.denied(
+                        "AUTHZ_BULK_POLICY_DENIED",
+                        Map.of(
+                                "decisionPointKey", "workforce.employees.bulk",
+                                "serviceKey", "workforce-api",
+                                "resourceKey", "workforce.employees",
+                                "internalRule", "secret-policy-clause"
+                        )
+                ),
+                "CONFIRMATION"
+        );
+
+        var response = handler.handleBulkAuthorizationDenied(ex, request);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        RestApiResponse<Object> body = response.getBody();
+        assertNotNull(body);
+        var problem = body.getErrors().getFirst();
+        assertEquals(ErrorCategory.SECURITY, problem.getCategory());
+        assertEquals("AUTHZ_BULK_POLICY_DENIED", problem.getCode());
+        assertEquals("workforce.employees.bulk", problem.getProperties().get("decisionPointKey"));
+        assertEquals("workforce-api", problem.getProperties().get("serviceKey"));
+        assertEquals("workforce.employees", problem.getProperties().get("resourceKey"));
+        assertEquals("CONFIRMATION", problem.getProperties().get("phase"));
+        assertFalse(problem.getProperties().containsKey("internalRule"));
+        assertFalse(problem.getProperties().containsKey("requiredObligations"));
+        assertFalse(problem.getProperties().containsKey("reasonCode"));
+        assertFalse(problem.getProperties().toString().contains("secret-policy-clause"));
     }
 
     private WebRequest webRequest(String uri) {

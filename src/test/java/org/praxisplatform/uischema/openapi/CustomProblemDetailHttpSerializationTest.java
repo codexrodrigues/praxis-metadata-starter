@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.praxisplatform.uischema.bulk.BulkAuthorizationDeniedException;
+import org.praxisplatform.uischema.bulk.BulkGuardDecision;
 import org.praxisplatform.uischema.command.ResourceCommandErrorCategory;
 import org.praxisplatform.uischema.command.ResourceCommandExecutionResult;
 import org.praxisplatform.uischema.command.ResourceCommandHttpResponseAdapter;
@@ -89,6 +91,37 @@ class CustomProblemDetailHttpSerializationTest {
         assertThat(problem.has("properties")).isFalse();
     }
 
+    @Test
+    void bulkAuthorizationObligationSerializesFlatChallengeMetadataOnErrorsZero() throws Exception {
+        String raw = mockMvc.perform(get("/problem-wire/bulk-obligation").header("X-Request-ID", "bulk-wire-1"))
+                .andExpect(status().isForbidden()).andReturn().getResponse().getContentAsString();
+        JsonNode body = strictTree(raw);
+        assertThat(body.path("status").asText()).isEqualTo("failure");
+        assertThat(body.path("errors").size()).isEqualTo(1);
+        JsonNode problem = body.path("errors").get(0);
+        assertThat(problem.path("status").asInt()).isEqualTo(403);
+        assertThat(problem.path("code").asText()).isEqualTo("AUTHZ_OBLIGATION_REQUIRED");
+        assertThat(problem.path("category").asText()).isEqualTo("SECURITY");
+        assertThat(problem.path("traceId").asText()).isEqualTo("bulk-wire-1");
+        assertThat(problem.path("decisionPointKey").asText()).isEqualTo("workforce.employees.bulk");
+        assertThat(problem.path("barrier").asText()).isEqualTo("CONFIRMATION");
+        assertThat(problem.path("serviceKey").asText()).isEqualTo("workforce-api");
+        assertThat(problem.path("resourceKey").asText()).isEqualTo("workforce.employees");
+        assertThat(problem.path("targetIdentity").asText()).isEqualTo("101");
+        assertThat(problem.path("phase").asText()).isEqualTo("CONFIRMATION");
+        assertThat(problem.path("reasonCode").asText()).isEqualTo("AUTHZ_BULK_OBLIGATION_REQUIRED");
+        assertThat(problem.path("failureCode").asText()).isEqualTo("AUTHZ_OBLIGATION_REQUIRE_APPROVAL");
+        assertThat(problem.path("failureCodes").size()).isEqualTo(2);
+        assertThat(problem.path("failureCodes").get(0).asText()).isEqualTo("AUTHZ_OBLIGATION_REQUIRE_APPROVAL");
+        assertThat(problem.path("failureCodes").get(1).asText()).isEqualTo("AUTHZ_BULK_OBLIGATION_REQUIRED");
+        assertThat(problem.path("requiredObligations").size()).isEqualTo(1);
+        assertThat(problem.path("requiredObligations").get(0).path("type").asText()).isEqualTo("REQUIRE_APPROVAL");
+        assertThat(problem.path("requiredObligations").get(0).path("parameters").path("schemaVersion").asText())
+                .isEqualTo("praxis.authz.require-approval/v1");
+        assertThat(problem.has("properties")).isFalse();
+        assertThat(problem.has("details")).isFalse();
+    }
+
     private JsonNode strictTree(String json) throws Exception {
         try (JsonParser parser = mapper.createParser(json)) {
             parser.enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
@@ -119,6 +152,30 @@ class CustomProblemDetailHttpSerializationTest {
                         ResourceOperationFailureKind.CONFLICT_DUPLICATE, "PUBLIC_DUPLICATE", "Public duplicate.",
                         "name"), privateCause);
                 case "unavailable" -> new GovernedOpenApiPublicationUnavailableException(privateCause);
+                case "bulk-obligation" -> BulkAuthorizationDeniedException.fromDecision(
+                        BulkGuardDecision.denied(
+                                "AUTHZ_BULK_OBLIGATION_REQUIRED",
+                                Map.of(
+                                        "decisionPointKey", "workforce.employees.bulk",
+                                        "barrier", "CONFIRMATION",
+                                        "serviceKey", "workforce-api",
+                                        "resourceKey", "workforce.employees",
+                                        "targetIdentity", "101",
+                                        "failureCodes", List.of("AUTHZ_OBLIGATION_REQUIRE_APPROVAL"),
+                                        "requiredObligations", List.of(Map.of(
+                                                "type", "REQUIRE_APPROVAL",
+                                                "parameters", Map.of(
+                                                        "schemaVersion", "praxis.authz.require-approval/v1",
+                                                        "approverRoles", List.of("ROLE_HR_APPROVER"),
+                                                        "minApprovers", 1,
+                                                        "maxReceiptAgeSeconds", 900,
+                                                        "distinctFromCaller", true
+                                                )
+                                        ))
+                                )
+                        ),
+                        "CONFIRMATION"
+                );
                 default -> privateCause;
             };
         }

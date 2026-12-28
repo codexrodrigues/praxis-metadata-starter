@@ -43,7 +43,14 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.praxisplatform.rules.violation.PraxisRuleViolationException;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Tratamento global e consistente de excecoes REST.
@@ -82,6 +89,8 @@ public class GlobalExceptionHandler {
     private static final String ERROR_CODE_DATA_INTEGRITY_VIOLATION = "DATA_INTEGRITY_VIOLATION";
     private static final String ERROR_CODE_INTERNAL_SERVER_ERROR = "INTERNAL_SERVER_ERROR";
     private static final String ERROR_CODE_ENTITY_NOT_FOUND = "RESOURCE_NOT_FOUND";
+    private static final String ERROR_CODE_AUTHZ_OBLIGATION_REQUIRED = "AUTHZ_OBLIGATION_REQUIRED";
+    private static final String ERROR_CODE_AUTHZ_BULK_OBLIGATION_REQUIRED = "AUTHZ_BULK_OBLIGATION_REQUIRED";
 
     /** Preserves the five-state outcome and public slot provenance in the canonical RFC 7807 envelope. */
     @ExceptionHandler(PraxisRuleViolationException.class)
@@ -298,7 +307,65 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.praxisplatform.uischema.bulk.BulkAuthorizationDeniedException.class)
     public ResponseEntity<RestApiResponse<Object>> handleBulkAuthorizationDenied(
             org.praxisplatform.uischema.bulk.BulkAuthorizationDeniedException ex, WebRequest request) {
-        return buildStatusResponse(ex.httpStatus(), ex.getMessage(), request, ex.reasonCode());
+        HttpStatus status = ex.httpStatus();
+        String responseMessage = normalize(ex.getMessage());
+        if (responseMessage == null) {
+            responseMessage = defaultResponseMessage(status);
+        }
+
+        CustomProblemDetail customProblemDetail = new CustomProblemDetail(responseMessage);
+        customProblemDetail.setStatus(status);
+        customProblemDetail.setTitle(defaultProblemTitle(status));
+        customProblemDetail.setType(URI.create(defaultProblemType(status)));
+        customProblemDetail.setInstance(instanceUri(request));
+        customProblemDetail.setCategory(resolveCategory(status));
+
+        Map<String, Object> metadata = ex.metadata() != null ? ex.metadata() : Map.of();
+        List<Object> requiredObligations = copyNonEmptyList(metadata.get("requiredObligations"));
+        boolean obligationChallenge = status == HttpStatus.FORBIDDEN && (!requiredObligations.isEmpty()
+                || ERROR_CODE_AUTHZ_BULK_OBLIGATION_REQUIRED.equals(ex.reasonCode())
+                || ERROR_CODE_AUTHZ_OBLIGATION_REQUIRED.equals(ex.reasonCode()));
+        String effectiveCode = obligationChallenge
+                ? ERROR_CODE_AUTHZ_OBLIGATION_REQUIRED
+                : ex.reasonCode();
+        enrichErrorDetails(customProblemDetail, request, effectiveCode);
+
+        copyScalarExtensionIfPresent(customProblemDetail, "decisionPointKey", metadata.get("decisionPointKey"));
+        copyScalarExtensionIfPresent(customProblemDetail, "barrier", metadata.get("barrier"));
+        copyScalarExtensionIfPresent(customProblemDetail, "serviceKey", metadata.get("serviceKey"));
+        copyScalarExtensionIfPresent(customProblemDetail, "resourceKey", metadata.get("resourceKey"));
+        copyScalarExtensionIfPresent(customProblemDetail, "targetIdentity", metadata.get("targetIdentity"));
+        copyScalarExtensionIfPresent(customProblemDetail, "targetRecordId", metadata.get("targetRecordId"));
+        copyScalarExtensionIfPresent(customProblemDetail, "phase", ex.phase());
+
+        if (!requiredObligations.isEmpty()) {
+            customProblemDetail.setProperty("requiredObligations", requiredObligations);
+        }
+
+        List<String> failureCodes = extractFailureCodes(metadata.get("failureCodes"), metadata.get("failureCode"));
+        if (obligationChallenge && ERROR_CODE_AUTHZ_BULK_OBLIGATION_REQUIRED.equals(ex.reasonCode())
+                && !failureCodes.contains(ERROR_CODE_AUTHZ_BULK_OBLIGATION_REQUIRED)) {
+            List<String> augmented = new ArrayList<>(failureCodes.size() + 1);
+            augmented.addAll(failureCodes);
+            augmented.add(ERROR_CODE_AUTHZ_BULK_OBLIGATION_REQUIRED);
+            failureCodes = List.copyOf(augmented);
+        }
+        if (!failureCodes.isEmpty()) {
+            customProblemDetail.setProperty("failureCodes", failureCodes);
+            customProblemDetail.setProperty("failureCode", failureCodes.getFirst());
+        }
+        if (obligationChallenge && normalize(ex.reasonCode()) != null) {
+            customProblemDetail.setProperty("reasonCode", ex.reasonCode());
+        }
+
+        RestApiResponse<Object> response = RestApiResponse
+                .builder()
+                .status(RestApiResponseStatus.FAILURE)
+                .message(responseMessage)
+                .errors(List.of(customProblemDetail))
+                .build();
+
+        return ResponseEntity.status(status).body(response);
     }
 
     /** Fallback envelope translation when analytical runtime exceptions escape without starter advice. */
@@ -931,6 +998,62 @@ public class GlobalExceptionHandler {
             return description;
         }
         return description.substring(index + prefix.length());
+    }
+
+    private void copyScalarExtensionIfPresent(CustomProblemDetail detail, String propertyName, Object rawValue) {
+        if (detail == null || propertyName == null || rawValue == null) {
+            return;
+        }
+        if (!(rawValue instanceof CharSequence
+                || rawValue instanceof Number
+                || rawValue instanceof Boolean
+                || rawValue instanceof UUID
+                || rawValue instanceof Enum<?>)) {
+            return;
+        }
+        String normalized = normalize(String.valueOf(rawValue));
+        if (normalized != null) {
+            detail.setProperty(propertyName, normalized);
+        }
+    }
+
+    private List<Object> copyNonEmptyList(Object rawValue) {
+        if (!(rawValue instanceof Collection<?> collection) || collection.isEmpty()) {
+            return List.of();
+        }
+        List<Object> copied = new ArrayList<>(collection.size());
+        for (Object item : collection) {
+            if (item != null) {
+                copied.add(item);
+            }
+        }
+        return copied.isEmpty() ? List.of() : List.copyOf(copied);
+    }
+
+    private List<String> extractFailureCodes(Object rawFailureCodes, Object rawFailureCode) {
+        Set<String> ordered = new LinkedHashSet<>();
+        if (rawFailureCodes instanceof Collection<?> collection) {
+            for (Object item : collection) {
+                if (item != null) {
+                    String normalized = normalize(String.valueOf(item));
+                    if (normalized != null) {
+                        ordered.add(normalized);
+                    }
+                }
+            }
+        } else if (rawFailureCodes instanceof CharSequence cs) {
+            String normalized = normalize(cs.toString());
+            if (normalized != null) {
+                ordered.add(normalized);
+            }
+        }
+        if (rawFailureCode instanceof CharSequence cs) {
+            String normalized = normalize(cs.toString());
+            if (normalized != null) {
+                ordered.add(normalized);
+            }
+        }
+        return ordered.isEmpty() ? List.of() : List.copyOf(ordered);
     }
 
     private String normalize(String value) {
