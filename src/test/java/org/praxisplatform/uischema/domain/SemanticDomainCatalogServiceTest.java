@@ -475,6 +475,10 @@ class SemanticDomainCatalogServiceTest {
                                                                                         )
                                                                                 )
                                                                         )
+                                                                ), Map.of(
+                                                                        "id", "employee-admission-comparison",
+                                                                        "intent", "comparison",
+                                                                        "source", Map.of("kind", "praxis.stats", "operation", "comparison")
                                                                 ))
                                                         )
                                                 ),
@@ -584,6 +588,22 @@ class SemanticDomainCatalogServiceTest {
         );
 
         DomainCatalogResponse catalog = service.findByGroup("workforce");
+
+        var schema = com.networknt.schema.JsonSchemaFactory
+                .getInstance(com.networknt.schema.SpecVersion.VersionFlag.V202012)
+                .getSchema(getClass().getResourceAsStream("/contracts/domain-catalog-v0.2.schema.json"));
+        assertThat(schema.validate(new ObjectMapper().valueToTree(catalog))).isEmpty();
+        assertThat(catalog.nodes())
+                .filteredOn(node -> "workforce.radar-ferias-prescricao.stats.projection.employee-admission-comparison".equals(node.nodeKey()))
+                .singleElement().satisfies(node -> {
+                    assertThat(node.tags()).containsExactly("stats", "analytics", "analytics-projection", "comparison");
+                    assertThat(node.metadata()).containsEntry("intent", "comparison")
+                            .containsEntry("sourceOperation", "comparison");
+                });
+        assertThat(catalog.nodes())
+                .filteredOn(node -> "workforce.radar-ferias-prescricao.stats.projection.saldo-por-situacao".equals(node.nodeKey()))
+                .singleElement().satisfies(node -> assertThat(node.tags())
+                        .containsExactly("stats", "analytics", "analytics-projection", "risk", "group-by"));
 
         assertThat(catalog.edges())
                 .extracting(
