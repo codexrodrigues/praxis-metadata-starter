@@ -9,6 +9,7 @@ import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
 import org.praxisplatform.uischema.constants.ApiPaths;
+import org.praxisplatform.uischema.concurrency.PraxisConcurrencyProperties;
 import org.praxisplatform.uischema.concurrency.ResourceVersionEtagService;
 import org.praxisplatform.uischema.concurrency.ResourceVersionScope;
 import org.praxisplatform.uischema.concurrency.ResourceVersionScopeProvider;
@@ -18,10 +19,12 @@ import org.springdoc.core.customizers.GlobalOpenApiCustomizer;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationExcludeFilter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
@@ -45,6 +48,7 @@ import java.util.Set;
  */
 // Group definitions must exist when Springdoc decides whether its OpenAPI builder is per group.
 @AutoConfiguration(before = SpringDocConfiguration.class)
+@EnableConfigurationProperties(PraxisConcurrencyProperties.class)
 @ComponentScan(basePackages = {
     "org.praxisplatform.uischema.controller.cockpit",
     "org.praxisplatform.uischema.controller.docs",
@@ -58,9 +62,13 @@ public class PraxisMetadataAutoConfiguration {
     @Bean
     @ConditionalOnProperty(prefix = "praxis.resource-version.etag", name = "secret")
     public ResourceVersionEtagService resourceVersionEtagService(
-            @org.springframework.beans.factory.annotation.Value("${praxis.resource-version.etag.secret}") String secret
+            @org.springframework.beans.factory.annotation.Value("${praxis.resource-version.etag.secret}") String secret,
+            ObjectProvider<PraxisConcurrencyProperties> concurrencyPropertiesProvider
     ) {
-        return new ResourceVersionEtagService(secret);
+        boolean acceptEdgeWeakened = concurrencyPropertiesProvider
+                .getIfAvailable(PraxisConcurrencyProperties::new)
+                .isAcceptEdgeWeakenedStrongEtag();
+        return new ResourceVersionEtagService(secret, acceptEdgeWeakened);
     }
 
     @Bean

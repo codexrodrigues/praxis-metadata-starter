@@ -586,20 +586,7 @@ public class OpenApiUiSchemaAutoConfiguration {
             ObjectProvider<BaseResourceQueryService<?, ?, ?>> queryServices,
             ObjectProvider<org.praxisplatform.uischema.options.OptionSourceRegistryContributor> contributors
     ) {
-        java.util.List<OptionSourceRegistry> registries = new java.util.ArrayList<>();
-        queryServices.orderedStream()
-                .map(this::resolveRegistryForAggregation)
-                .filter(registry -> registry != null && !registry.isEmpty())
-                .forEach(registries::add);
-        OptionSourceRegistry.Builder contributorBuilder = OptionSourceRegistry.builder();
-        contributors.orderedStream().forEach(c -> c.contribute(contributorBuilder));
-        OptionSourceRegistry contributed = contributorBuilder.build();
-        if (contributed != null && !contributed.isEmpty()) {
-            registries.add(contributed);
-        }
-        return registries.isEmpty()
-                ? OptionSourceRegistry.empty()
-                : OptionSourceRegistry.merge(registries.toArray(OptionSourceRegistry[]::new));
+        return OptionSourceRegistryAutoConfiguration.assembleRegistry(queryServices, contributors);
     }
 
     @Bean

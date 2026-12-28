@@ -65,6 +65,19 @@ public interface BaseResourceQueryService<ResponseDTO, ID, FilterDTO extends Gen
         return org.praxisplatform.uischema.customfields.CustomFieldSupport.resourceKey(getClass(), getClass().getSimpleName());
     }
 
+    /**
+     * Reports whether this service can produce a {@link org.praxisplatform.uischema.capability.ResourceStateSnapshot}
+     * without requiring {@code ClassValue} or reflection scanning in callers or host base classes.
+     *
+     * <p>Defaults to {@code true} for custom interface implementations to preserve backward compatibility.
+     * {@link AbstractBaseQueryResourceService} overrides this to honor {@code supportsResourceStateSnapshot()}
+     * as well as legacy {@code toResourceStateSnapshot}/{@code findResourceStateSnapshot}/{@code @ResourceState}
+     * declarations.</p>
+     */
+    default boolean isResourceStateSnapshotSupported() {
+        return true;
+    }
+
     /** Optional state snapshot, resolved inside the service's item-authorization boundary. */
     default Optional<org.praxisplatform.uischema.capability.ResourceStateSnapshot> findResourceStateSnapshot(ID id) {
         return Optional.empty();

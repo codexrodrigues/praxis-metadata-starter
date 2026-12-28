@@ -16,6 +16,7 @@ public final class ResourceVersionUpdatePrecondition<ID> {
     private final String resourceKey;
     private final ID resourceId;
     private final ResourceVersionScope scope;
+    private final boolean acceptEdgeWeakened;
 
     public ResourceVersionUpdatePrecondition(
             ResourceVersionEtagService etags,
@@ -33,11 +34,24 @@ public final class ResourceVersionUpdatePrecondition<ID> {
             String resourceKey,
             ID resourceId
     ) {
+        this(etags, ifMatch, scope, resourceKey, resourceId,
+                Objects.requireNonNull(etags, "etags must not be null").isAcceptEdgeWeakenedStrongEtag());
+    }
+
+    public ResourceVersionUpdatePrecondition(
+            ResourceVersionEtagService etags,
+            String ifMatch,
+            ResourceVersionScope scope,
+            String resourceKey,
+            ID resourceId,
+            boolean acceptEdgeWeakened
+    ) {
         this.etags = Objects.requireNonNull(etags, "etags must not be null");
         this.ifMatch = ifMatch;
         this.scope = Objects.requireNonNull(scope, "scope must not be null");
         this.resourceKey = Objects.requireNonNull(resourceKey, "resourceKey must not be null");
         this.resourceId = Objects.requireNonNull(resourceId, "resourceId must not be null");
+        this.acceptEdgeWeakened = acceptEdgeWeakened;
     }
 
     /** Rejects a precondition accidentally bound to a different item before applying any mutation. */
@@ -48,6 +62,7 @@ public final class ResourceVersionUpdatePrecondition<ID> {
 
     /** Validates the bound header against the version read under the command transaction. */
     public void requireMatch(long currentVersion) {
-        ResourceVersionPreconditions.requireMatch(etags, ifMatch, scope, resourceKey, resourceId, currentVersion);
+        ResourceVersionPreconditions.requireMatch(
+                etags, ifMatch, scope, resourceKey, resourceId, currentVersion, acceptEdgeWeakened);
     }
 }

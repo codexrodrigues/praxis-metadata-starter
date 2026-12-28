@@ -15,12 +15,16 @@ import org.praxisplatform.uischema.annotation.ResourceState;
 import org.praxisplatform.uischema.bulk.BulkDomainCommandAdapter;
 import org.praxisplatform.uischema.bulk.BulkDomainResourceAdapter;
 import org.praxisplatform.uischema.bulk.BulkMode;
+import org.praxisplatform.uischema.concurrency.PraxisConcurrencyProperties;
 import org.praxisplatform.uischema.concurrency.ResourceRepresentationResult;
+import org.praxisplatform.uischema.concurrency.ResourceVersionEtagService;
+import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException;
+import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditions;
+import org.praxisplatform.uischema.concurrency.ResourceVersionScope;
 import org.praxisplatform.uischema.concurrency.ResourceVersionUpdatePrecondition;
 import java.util.function.Consumer;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
-import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException;
 import org.praxisplatform.uischema.filter.dto.GenericFilterDTO;
 import org.praxisplatform.uischema.filter.specification.GenericSpecificationsBuilder;
 import org.praxisplatform.uischema.governance.AccessMode;
@@ -83,6 +87,75 @@ public abstract class AbstractBaseResourceService<
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private org.praxisplatform.uischema.customfields.ResourceTenantContextResolver resourceTenantContextResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.beans.factory.ObjectProvider<CustomFieldInactiveKeyResolver> customFieldInactiveKeyResolverProvider;
+
+    private volatile CustomFieldInactiveKeyResolver manualCustomFieldInactiveKeyResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PraxisConcurrencyProperties praxisConcurrencyProperties;
+
+    /**
+     * Registers a {@link CustomFieldInactiveKeyResolver} programmatically for tests or
+     * non-Spring hosts. Passing {@code null} clears the manual resolver.
+     *
+     * @param resolver optional inactive custom-field key resolver
+     */
+    public void configureCustomFieldInactiveKeyResolver(CustomFieldInactiveKeyResolver resolver) {
+        this.manualCustomFieldInactiveKeyResolver = resolver;
+    }
+
+    /**
+     * Resolves inactive custom-field keys for the current resource and tenant without
+     * using {@code ThreadLocal} state.
+     *
+     * @param context current mutation context
+     * @return immutable set of inactive custom-field keys
+     */
+    protected Set<String> resolveInactiveCustomFieldKeys(ResourceMutationContext context) {
+        CustomFieldInactiveKeyResolver resolver = manualCustomFieldInactiveKeyResolver;
+        if (resolver == null && customFieldInactiveKeyResolverProvider != null) {
+            resolver = customFieldInactiveKeyResolverProvider.getIfAvailable();
+        }
+        if (resolver == null) {
+            return Set.of();
+        }
+        String tenantId = resourceTenantContextResolver == null
+                ? null
+                : resourceTenantContextResolver.resolveTenant().orElse(null);
+        Set<String> resolved = resolver.resolveInactiveKeys(resolveResourceKey(), tenantId);
+        return resolved == null || resolved.isEmpty() ? Set.of() : Set.copyOf(resolved);
+    }
+
+    private ResourceMutationContext enrichMutationContext(ResourceMutationContext context) {
+        Set<String> resolved = resolveInactiveCustomFieldKeys(context);
+        if (resolved.isEmpty()) {
+            return context;
+        }
+        if (context.inactiveCustomFieldKeys().isEmpty()) {
+            return context.withInactiveCustomFieldKeys(resolved);
+        }
+        Set<String> merged = new LinkedHashSet<>(context.inactiveCustomFieldKeys());
+        merged.addAll(resolved);
+        return context.withInactiveCustomFieldKeys(merged);
+    }
+
+    private boolean acceptEdgeWeakenedStrongEtag(ResourceVersionEtagService etags) {
+        return (etags != null && etags.isAcceptEdgeWeakenedStrongEtag())
+                || (praxisConcurrencyProperties != null && praxisConcurrencyProperties.isAcceptEdgeWeakenedStrongEtag());
+    }
+
+    private String normalizeVersionToken(String candidate, boolean acceptEdgeWeakened) {
+        if (!acceptEdgeWeakened) {
+            return candidate;
+        }
+        try {
+            return ResourceVersionPreconditions.normalizeCandidate(candidate, true);
+        } catch (ResourceVersionPreconditionException invalid) {
+            return candidate;
+        }
+    }
 
     private static final Object BULK_CONFIRMATION_TX_KEY = new Object();
 
@@ -204,10 +277,36 @@ public abstract class AbstractBaseResourceService<
         return Set.of();
     }
 
+    /**
+     * Extra custom-field keys whose existing JSONB state must be preserved across entity mapping on update,
+     * merging {@link #preservedCustomFieldKeysOnUpdate(Object, Object)} with explicit
+     * {@link ResourceMutationContext#inactiveCustomFieldKeys()}.
+     */
+    protected Set<String> preservedCustomFieldKeysOnUpdate(E existing, UpdateDTO dto, ResourceMutationContext context) {
+        Set<String> base = preservedCustomFieldKeysOnUpdate(existing, dto);
+        Set<String> inactive = context == null ? Set.of() : context.inactiveCustomFieldKeys();
+        if (inactive.isEmpty()) {
+            return base == null ? Set.of() : base;
+        }
+        if (base == null || base.isEmpty()) {
+            return inactive;
+        }
+        Set<String> combined = new LinkedHashSet<>(base);
+        combined.addAll(inactive);
+        return Set.copyOf(combined);
+    }
+
     /** Shared by ordinary, versioned and bulk writes using one captured definition/input snapshot. */
     protected final Set<String> validatePreparedCustomFieldsForUpdate(
             org.praxisplatform.uischema.customfields.CustomFieldValidator.PreparedValidation prepared,
             ID id, E existing, UpdateDTO dto) {
+        return validatePreparedCustomFieldsForUpdate(prepared, id, existing, dto, ResourceMutationContext.update());
+    }
+
+    /** Context-aware overload preserving explicit inactive custom-field keys from {@link ResourceMutationContext}. */
+    protected final Set<String> validatePreparedCustomFieldsForUpdate(
+            org.praxisplatform.uischema.customfields.CustomFieldValidator.PreparedValidation prepared,
+            ID id, E existing, UpdateDTO dto, ResourceMutationContext context) {
         Set<String> readOnlyKeys;
         if (!prepared.requiresDraft()) {
             readOnlyKeys = prepared.validateForUpdate(existing);
@@ -217,7 +316,7 @@ public abstract class AbstractBaseResourceService<
             requireCleanVersionedContext();
             readOnlyKeys = prepared.validateForUpdate(existing, draft);
         }
-        Set<String> extraPreserved = preservedCustomFieldKeysOnUpdate(existing, dto);
+        Set<String> extraPreserved = preservedCustomFieldKeysOnUpdate(existing, dto, context);
         if (extraPreserved == null || extraPreserved.isEmpty()) {
             return readOnlyKeys;
         }
@@ -243,7 +342,8 @@ public abstract class AbstractBaseResourceService<
         }
         beforeCreate(dto, entity);
         enforceCreateInitialState(dto, entity);
-        validateCreate(ResourceMutationContext.create(), dto, entity);
+        ResourceMutationContext mutationContext = enrichMutationContext(ResourceMutationContext.create());
+        validateCreate(mutationContext, dto, entity);
         if (coalesceNullCustomFieldsContainer()) {
             org.praxisplatform.uischema.customfields.CustomFieldSupport.ensureInitializedContainer(entity);
         }
@@ -281,10 +381,11 @@ public abstract class AbstractBaseResourceService<
         E existing = findEntityById(id);
         enforceEntityAccessAllowed(existing, AccessMode.WRITE);
         enforcePutMutableState(existing);
-        Set<String> readOnlyKeys = validatePreparedCustomFieldsForUpdate(customFields, id, existing, dto);
+        ResourceMutationContext mutationContext = enrichMutationContext(ResourceMutationContext.update());
+        Set<String> readOnlyKeys = validatePreparedCustomFieldsForUpdate(customFields, id, existing, dto, mutationContext);
         E previousSnapshot = snapshotBeforeMutationIfObserved(existing);
         beforeUpdate(id, existing, dto);
-        validateUpdate(ResourceMutationContext.update(), id, existing, dto);
+        validateUpdate(mutationContext, id, existing, dto);
         // Domain hooks own server-side decisions. Protect their result from the request mapper.
         var readOnlyValues = org.praxisplatform.uischema.customfields.CustomFieldSupport.snapshotReadOnlyValues(existing, readOnlyKeys);
         applyResourceUpdate(id, existing, dto);
@@ -292,7 +393,7 @@ public abstract class AbstractBaseResourceService<
         if (coalesceNullCustomFieldsContainer()) {
             org.praxisplatform.uischema.customfields.CustomFieldSupport.ensureInitializedContainer(existing);
         }
-        MutationContext governanceCtx = buildUpdateGovernanceContext(existing, ResourceMutationContext.update(), dto);
+        MutationContext governanceCtx = buildUpdateGovernanceContext(existing, mutationContext, dto);
         invokeBeforeMutation(governanceCtx, existing, previousSnapshot);
         E saved = refreshManaged(getRepository().save(existing));
         afterUpdate(id, saved, dto);
@@ -337,23 +438,24 @@ public abstract class AbstractBaseResourceService<
             ResourceVersionUpdatePrecondition<ID> precondition, ResourceMutationContext context) {
         requirePrecondition(precondition);
         requireCleanVersionedContext();
+        ResourceMutationContext effectiveContext = enrichMutationContext(context);
         var customFields = prepareCustomFields(dto, "request");
         E existing = findEntityForMutation(id);
         precondition.requireMatch(id, requireEntityVersion(existing));
-        if (!isPartialIntentExecution() && context.bulkMode() != BulkMode.DOMAIN_COMMAND) {
+        if (!isPartialIntentExecution() && effectiveContext.bulkMode() != BulkMode.DOMAIN_COMMAND) {
             enforcePutMutableState(existing);
         }
-        Set<String> readOnlyKeys = validatePreparedCustomFieldsForUpdate(customFields, id, existing, dto);
+        Set<String> readOnlyKeys = validatePreparedCustomFieldsForUpdate(customFields, id, existing, dto, effectiveContext);
         E previousSnapshot = snapshotBeforeMutationIfObserved(existing);
         beforeUpdate(id, existing, dto);
-        validateUpdate(context, id, existing, dto);
+        validateUpdate(effectiveContext, id, existing, dto);
         var readOnlyValues = org.praxisplatform.uischema.customfields.CustomFieldSupport.snapshotReadOnlyValues(existing, readOnlyKeys);
         applyResourceUpdate(id, existing, dto);
         org.praxisplatform.uischema.customfields.CustomFieldSupport.restoreReadOnlyValues(existing, readOnlyKeys, readOnlyValues);
         if (coalesceNullCustomFieldsContainer()) {
             org.praxisplatform.uischema.customfields.CustomFieldSupport.ensureInitializedContainer(existing);
         }
-        MutationContext governanceCtx = buildUpdateGovernanceContext(existing, context, dto);
+        MutationContext governanceCtx = buildUpdateGovernanceContext(existing, effectiveContext, dto);
         invokeBeforeMutation(governanceCtx, existing, previousSnapshot);
         E saved = refreshManaged(getRepository().save(existing));
         afterUpdate(id, saved, dto);
@@ -362,7 +464,7 @@ public abstract class AbstractBaseResourceService<
             saved = refreshManaged(saved);
         }
         invokeAfterMutationBeforeCommit(governanceCtx, saved);
-        String surfaceOrOperation = isPartialIntentExecution() ? "patch" : (context.bulkMode() != null ? "bulkUpdate" : "update");
+        String surfaceOrOperation = isPartialIntentExecution() ? "patch" : (effectiveContext.bulkMode() != null ? "bulkUpdate" : "update");
         ResourceRepresentationResult<ResponseDTO> result = toResourceRepresentation(saved, surfaceOrOperation);
         result.requirePersistedVersion();
         return result;
@@ -718,8 +820,14 @@ public abstract class AbstractBaseResourceService<
                     existing = findEntityById(id);
                     enforceEntityAccessAllowed(existing, AccessMode.WRITE);
                 }
-                String observed = version(id, existing);
-                if (!observed.equals(expected)) throw org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException.stale();
+                long currentVersion = requireEntityVersion(existing);
+                ResourceVersionScope currentScope = Objects.requireNonNull(scope.get());
+                String observed = etags.create(currentScope, resolveResourceKey(), id, currentVersion);
+                boolean acceptEdgeWeakened = acceptEdgeWeakenedStrongEtag(etags);
+                ResourceVersionPreconditions.requireMatch(
+                        etags, expected, currentScope, resolveResourceKey(), id, currentVersion, acceptEdgeWeakened);
+                String normalizedExpected = normalizeVersionToken(expected, acceptEdgeWeakened);
+                ResourceMutationContext effectiveContext = enrichMutationContext(context);
                 E candidate = snapshotBeforeMutation(existing);
                 var current = mapper.<com.fasterxml.jackson.databind.node.ObjectNode>valueToTree(toBulkUpdate(candidate, projectionMapper, updateType));
                 var plan = org.praxisplatform.uischema.bulk.BulkFieldChanges.applyTo(current, changes,
@@ -742,9 +850,9 @@ public abstract class AbstractBaseResourceService<
                     throw invalid;
                 }
                 validateBulkCandidate(dto);
-                Set<String> readOnlyKeys = validatePreparedCustomFieldsForUpdate(prepareCustomFields(dto, "request"), id, existing, dto);
+                Set<String> readOnlyKeys = validatePreparedCustomFieldsForUpdate(prepareCustomFields(dto, "request"), id, existing, dto, effectiveContext);
                 beforeUpdate(id, candidate, dto);
-                var admissionEvidence = validateUpdate(context, id, candidate, dto);
+                var admissionEvidence = validateUpdate(effectiveContext, id, candidate, dto);
                 // A domain hook may hydrate request values. Validate and capture those exact decisions.
                 validateBulkCandidate(dto);
                 applyResourceUpdate(id, candidate, dto);
@@ -753,8 +861,8 @@ public abstract class AbstractBaseResourceService<
                 }
                 if (!getResourceGovernanceInterceptors().isEmpty()) {
                     E previousSnapshot = snapshotBeforeMutation(existing);
-                    MutationContext governanceCtx = buildUpdateGovernanceContext(existing, context, dto);
-                    boolean dryRun = context.stage() != ResourceMutationContext.Stage.CONFIRMATION;
+                    MutationContext governanceCtx = buildUpdateGovernanceContext(existing, effectiveContext, dto);
+                    boolean dryRun = effectiveContext.stage() != ResourceMutationContext.Stage.CONFIRMATION;
                     invokeVerifyBulkCandidateMutation(governanceCtx, candidate, previousSnapshot, dryRun);
                 }
                 requireCleanVersionedContext();
@@ -792,11 +900,11 @@ public abstract class AbstractBaseResourceService<
                     ((com.fasterxml.jackson.databind.node.ObjectNode) facts).set("admission", admissionEvidence.deepCopy());
                 }
                 com.fasterxml.jackson.databind.JsonNode planNode = mapper.valueToTree(dto);
-                if (context.stage() == ResourceMutationContext.Stage.CONFIRMATION) {
+                if (effectiveContext.stage() == ResourceMutationContext.Stage.CONFIRMATION) {
                     Object txToken = currentBulkConfirmationTransactionToken();
                     if (txToken != null) {
                         preparedConfirmation.set(new PreparedConfirmation<>(
-                                txToken, id, observed, planNode, context, existing, candidate, dto, readOnlyKeys));
+                                txToken, id, normalizedExpected, planNode, effectiveContext, existing, candidate, dto, readOnlyKeys));
                     }
                 }
                 return new Candidate(observed, facts, planNode);
@@ -849,16 +957,19 @@ public abstract class AbstractBaseResourceService<
                 if (context.stage() != ResourceMutationContext.Stage.CONFIRMATION) throw new IllegalArgumentException("Confirmation context required");
                 requireCleanVersionedContext();
                 if (getEntityManager() == null) throw new IllegalStateException("JPA bulk mutation requires an EntityManager");
+                ResourceMutationContext effectiveContext = enrichMutationContext(context);
+                boolean acceptEdgeWeakened = acceptEdgeWeakenedStrongEtag(etags);
+                String normalizedExpected = normalizeVersionToken(expected, acceptEdgeWeakened);
                 var precondition = new ResourceVersionUpdatePrecondition<>(etags, expected,
-                        Objects.requireNonNull(scope.get()), resolveResourceKey(), id);
+                        Objects.requireNonNull(scope.get()), resolveResourceKey(), id, acceptEdgeWeakened);
                 Object txToken = currentBulkConfirmationTransactionToken();
                 if (prepared != null
                         && txToken != null
                         && txToken.equals(prepared.transactionToken())
                         && Objects.equals(id, prepared.id())
-                        && Objects.equals(expected, prepared.expectedVersion())
+                        && Objects.equals(normalizedExpected, prepared.expectedVersion())
                         && sameBulkPlan(plan, prepared.plan())
-                        && Objects.equals(context, prepared.context())) {
+                        && Objects.equals(effectiveContext, prepared.context())) {
                     E existing;
                     if (prepared.lockedEntity() != null
                             && getEntityManager().contains(prepared.lockedEntity())
@@ -879,11 +990,11 @@ public abstract class AbstractBaseResourceService<
                     UpdateDTO dto = prepared.dto();
                     Set<String> readOnlyKeys = prepared.readOnlyKeys();
                     E previousSnapshot = snapshotBeforeMutationIfObserved(existing);
-                    MutationContext governanceCtx = buildUpdateGovernanceContext(existing, context, dto);
+                    MutationContext governanceCtx = buildUpdateGovernanceContext(existing, effectiveContext, dto);
                     prevalidatedBulkConfirmationCandidate.set(prepared.validatedCandidate());
                     try {
                         beforeUpdate(id, existing, dto);
-                        validateUpdate(context, id, existing, dto);
+                        validateUpdate(effectiveContext, id, existing, dto);
                         var readOnlyValues = org.praxisplatform.uischema.customfields.CustomFieldSupport.snapshotReadOnlyValues(existing, readOnlyKeys);
                         applyResourceUpdate(id, existing, dto);
                         org.praxisplatform.uischema.customfields.CustomFieldSupport.restoreReadOnlyValues(existing, readOnlyKeys, readOnlyValues);
@@ -913,7 +1024,7 @@ public abstract class AbstractBaseResourceService<
                     enforceEntityAccessAllowed(unproxyEntity(locked), AccessMode.WRITE);
                 }
                 ResourceRepresentationResult<ResponseDTO> result = AbstractBaseResourceService.this.updateWithContext(
-                        id, updateMapper.convertValue(plan, updateType), precondition, context);
+                        id, updateMapper.convertValue(plan, updateType), precondition, effectiveContext);
                 if (txToken != null) {
                     certifiedVersion.set(new CertifiedVersion<>(txToken, id,
                             etags.create(Objects.requireNonNull(scope.get()), resolveResourceKey(), id, result.requirePersistedVersion())));
@@ -983,7 +1094,7 @@ public abstract class AbstractBaseResourceService<
                 resolveMutationStateSnapshotIfObserved(entity)
         );
         beforeDelete(id, entity);
-        validateDelete(ResourceMutationContext.delete(), id, entity);
+        validateDelete(enrichMutationContext(ResourceMutationContext.delete()), id, entity);
         invokeBeforeMutation(governanceCtx, entity, previousSnapshot);
         getRepository().delete(entity);
         afterDelete(id, entity);
@@ -1012,7 +1123,7 @@ public abstract class AbstractBaseResourceService<
                 )).toList()
                 : List.of();
         beforeDeleteAllById(distinctIds);
-        var admissionContext = ResourceMutationContext.deleteBatch();
+        var admissionContext = enrichMutationContext(ResourceMutationContext.deleteBatch());
         for (int index = 0; index < entities.size(); index++) {
             E entity = entities.get(index);
             ID id = distinctIds.get(index);
@@ -1396,10 +1507,11 @@ public abstract class AbstractBaseResourceService<
             ) {
                 E existing = findEntityById(id);
                 enforceEntityAccessAllowed(existing, AccessMode.WRITE);
-                String observed = etags.create(Objects.requireNonNull(scope.get()), resolveResourceKey(), id, requireEntityVersion(existing));
-                if (!observed.equals(expectedVersion)) {
-                    throw ResourceVersionPreconditionException.stale();
-                }
+                long currentVersion = requireEntityVersion(existing);
+                ResourceVersionScope currentScope = Objects.requireNonNull(scope.get());
+                String observed = etags.create(currentScope, resolveResourceKey(), id, currentVersion);
+                ResourceVersionPreconditions.requireMatch(
+                        etags, expectedVersion, currentScope, resolveResourceKey(), id, currentVersion, acceptEdgeWeakenedStrongEtag(etags));
                 E candidate = snapshotBeforeMutation(existing);
                 com.fasterxml.jackson.databind.JsonNode facts = mapper.valueToTree(getResourceMapper().toResponse(candidate));
                 com.fasterxml.jackson.databind.JsonNode plan = evaluateBulkDomainCommandCandidate(id, candidate, parameters);
@@ -1417,7 +1529,7 @@ public abstract class AbstractBaseResourceService<
             ) {
                 requireCleanVersionedContext();
                 var precondition = new ResourceVersionUpdatePrecondition<>(etags, expectedVersion,
-                        Objects.requireNonNull(scope.get()), resolveResourceKey(), id);
+                        Objects.requireNonNull(scope.get()), resolveResourceKey(), id, acceptEdgeWeakenedStrongEtag(etags));
                 E existing = findEntityForMutation(id, AccessMode.WRITE);
                 precondition.requireMatch(id, requireEntityVersion(existing));
                 E previousSnapshot = snapshotBeforeMutationIfObserved(existing);

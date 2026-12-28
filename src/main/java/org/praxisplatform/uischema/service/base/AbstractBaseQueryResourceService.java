@@ -28,6 +28,7 @@ import org.praxisplatform.uischema.options.OptionSourceRegistry;
 import org.praxisplatform.uischema.options.UnknownOptionSourceException;
 import org.praxisplatform.uischema.options.service.OptionSourceOperation;
 import org.praxisplatform.uischema.options.service.OptionSourceQueryExecutor;
+import org.praxisplatform.uischema.spi.PraxisContributorComposer;
 import org.praxisplatform.uischema.repository.base.BaseCrudRepository;
 import org.praxisplatform.uischema.rest.exceptionhandler.exception.InvalidSortParameterException;
 import org.praxisplatform.uischema.service.base.annotation.DefaultSortColumn;
@@ -560,6 +561,14 @@ public abstract class AbstractBaseQueryResourceService<
 
     @Autowired(required = false)
     private ObjectProvider<ScopedBatchReferenceHydrator> scopedBatchReferenceHydratorProvider;
+
+    @Autowired(required = false)
+    private ObjectProvider<ResourceReadFactsEnricher<?>> resourceReadFactsEnricherProvider;
+
+    @Autowired(required = false)
+    private org.springframework.beans.factory.config.ConfigurableListableBeanFactory readFactsBeanFactory;
+
+    private volatile List<ResourceReadFactsEnricher<ResponseDTO>> manualReadFactsEnrichers = List.of();
 
     @Autowired(required = false)
     private ObjectProvider<ResourceGovernanceInterceptor> resourceGovernanceInterceptorProvider;
@@ -1209,6 +1218,75 @@ public abstract class AbstractBaseQueryResourceService<
         }
     };
 
+    private static final ClassValue<Boolean> OVERRIDES_TO_RESOURCE_STATE_SNAPSHOT = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> current = org.springframework.util.ClassUtils.getUserClass(type);
+                    current != null && current != AbstractBaseQueryResourceService.class;
+                    current = current.getSuperclass()) {
+                if (isGeneratedProxyOrMockClass(current)) {
+                    continue;
+                }
+                for (Method method : current.getDeclaredMethods()) {
+                    if ("toResourceStateSnapshot".equals(method.getName())
+                            && method.getParameterCount() == 1
+                            && !method.isBridge()
+                            && !method.isSynthetic()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+    };
+
+    private static final ClassValue<Boolean> HAS_RESOURCE_STATE_ANNOTATION = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            if (type == null) {
+                return false;
+            }
+            for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
+                for (Field field : current.getDeclaredFields()) {
+                    if (AnnotatedElementUtils.hasAnnotation(field, ResourceState.class)) {
+                        return true;
+                    }
+                }
+            }
+            for (Method method : type.getMethods()) {
+                if (method.getParameterCount() == 0
+                        && !method.isBridge()
+                        && !method.isSynthetic()
+                        && AnnotatedElementUtils.hasAnnotation(method, ResourceState.class)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
+
+    /**
+     * Explicit capability hook declaring whether this service exposes a domain
+     * {@link ResourceStateSnapshot} without requiring {@code ClassValue} or reflection
+     * scanning of concrete subclasses in host base services.
+     *
+     * <p>Returns {@code false} by default. Concrete services that provide domain state
+     * snapshots should override this method to return {@code true}.</p>
+     *
+     * @return {@code true} when this service explicitly supports domain state snapshots
+     */
+    protected boolean supportsResourceStateSnapshot() {
+        return false;
+    }
+
+    @Override
+    public boolean isResourceStateSnapshotSupported() {
+        return supportsResourceStateSnapshot()
+                || OVERRIDES_TO_RESOURCE_STATE_SNAPSHOT.get(getClass())
+                || OVERRIDES_FIND_RESOURCE_STATE_SNAPSHOT.get(getClass())
+                || (entityClass != null && HAS_RESOURCE_STATE_ANNOTATION.get(entityClass));
+    }
+
     /**
      * Indicates whether the snapshot computed during {@link #findById(Object)} or
      * {@link #assertItemAccessible(Object)} is semantically equivalent to calling
@@ -1307,9 +1385,161 @@ public abstract class AbstractBaseQueryResourceService<
         return hydrator != null ? hydrator.hydrate(responses) : responses;
     }
 
+    /**
+     * Registers programmatic {@link ResourceReadFactsEnricher} instances for tests or
+     * non-Spring hosts. Passing {@code null} clears manual enrichers.
+     *
+     * @param enrichers ordered enrichers to invoke on response DTOs
+     */
+    protected final void configureResourceReadFactsEnrichers(List<ResourceReadFactsEnricher<ResponseDTO>> enrichers) {
+        this.manualReadFactsEnrichers = enrichers == null ? List.of() : List.copyOf(enrichers);
+    }
+
+    private record ResolvedReadFactsEnricher(ResourceReadFactsEnricher<?> enricher, Class<?> targetType) {
+    }
+
+    /**
+     * Applies all applicable ordered {@link ResourceReadFactsEnricher} hooks to a single
+     * response DTO after {@link #enrichResponses(List)} and before governance decoration.
+     *
+     * @param response materialized response DTO
+     * @return enriched response DTO (or {@code null} if {@code response} was {@code null})
+     */
+    protected ResponseDTO applyReadFactsEnrichers(ResponseDTO response) {
+        if (response == null) {
+            return null;
+        }
+        List<ResolvedReadFactsEnricher> resolved = resolveApplicableReadFactsEnrichers();
+        if (resolved.isEmpty()) {
+            return response;
+        }
+        return applyResolvedReadFactsEnrichers(getResourceKey(), resolved, response);
+    }
+
+    /**
+     * Applies all applicable ordered {@link ResourceReadFactsEnricher} hooks to a batch of
+     * response DTOs, resolving enrichers and their generic target types only once per batch.
+     *
+     * @param responses materialized response DTO batch
+     * @return enriched response DTO list
+     */
+    protected List<ResponseDTO> applyReadFactsEnrichers(List<ResponseDTO> responses) {
+        if (responses == null) {
+            return List.of();
+        }
+        if (responses.isEmpty()) {
+            return responses;
+        }
+        List<ResolvedReadFactsEnricher> resolved = resolveApplicableReadFactsEnrichers();
+        if (resolved.isEmpty()) {
+            return responses;
+        }
+        String resourceKey = getResourceKey();
+        List<ResponseDTO> enriched = new ArrayList<>(responses.size());
+        for (ResponseDTO item : responses) {
+            enriched.add(item == null ? null : applyResolvedReadFactsEnrichers(resourceKey, resolved, item));
+        }
+        return enriched;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private ResponseDTO applyResolvedReadFactsEnrichers(
+            String resourceKey,
+            List<ResolvedReadFactsEnricher> resolved,
+            ResponseDTO response
+    ) {
+        ResponseDTO current = response;
+        for (ResolvedReadFactsEnricher entry : resolved) {
+            Class<?> targetType = entry.targetType();
+            if (targetType != null && targetType != Object.class && !targetType.isInstance(current)) {
+                continue;
+            }
+            ResourceReadFactsEnricher enricher = entry.enricher();
+            ResponseDTO enriched = (ResponseDTO) enricher.enrich(resourceKey, current);
+            current = Objects.requireNonNull(
+                    enriched,
+                    "ResourceReadFactsEnricher " + enricher.getClass().getName() + " must not return null."
+            );
+        }
+        return current;
+    }
+
+    private List<ResolvedReadFactsEnricher> resolveApplicableReadFactsEnrichers() {
+        List<ResourceReadFactsEnricher<?>> enrichers = resolveOrderedReadFactsEnrichers();
+        if (enrichers.isEmpty()) {
+            return List.of();
+        }
+        Map<Object, Class<?>> targetTypes = resolveReadFactsBeanTargetTypes();
+        List<ResourceReadFactsEnricher<ResponseDTO>> manual = manualReadFactsEnrichers;
+        List<ResolvedReadFactsEnricher> resolved = new ArrayList<>(enrichers.size());
+        for (ResourceReadFactsEnricher<?> enricher : enrichers) {
+            Class<?> targetType = targetTypes.get(enricher);
+            if (targetType == null && !containsByIdentity(manual, enricher)) {
+                targetType = org.springframework.core.ResolvableType
+                        .forClass(org.springframework.aop.support.AopUtils.getTargetClass(enricher))
+                        .as(ResourceReadFactsEnricher.class)
+                        .getGeneric(0)
+                        .resolve();
+            }
+            resolved.add(new ResolvedReadFactsEnricher(enricher, targetType));
+        }
+        return resolved;
+    }
+
+    private static boolean containsByIdentity(List<?> items, Object target) {
+        for (Object item : items) {
+            if (item == target) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private List<ResourceReadFactsEnricher<?>> resolveOrderedReadFactsEnrichers() {
+        ObjectProvider<ResourceReadFactsEnricher<?>> provider = resourceReadFactsEnricherProvider;
+        List<ResourceReadFactsEnricher<ResponseDTO>> manual = manualReadFactsEnrichers;
+        if (provider == null && manual.isEmpty()) {
+            return List.of();
+        }
+        return PraxisContributorComposer.composeOrdered(
+                provider,
+                (Collection<ResourceReadFactsEnricher<?>>) (Collection) manual
+        );
+    }
+
+    private Map<Object, Class<?>> resolveReadFactsBeanTargetTypes() {
+        org.springframework.beans.factory.config.ConfigurableListableBeanFactory bf = readFactsBeanFactory;
+        if (bf == null) {
+            return Map.of();
+        }
+        Map<Object, Class<?>> map = new java.util.IdentityHashMap<>();
+        String[] names = bf.getBeanNamesForType(ResourceReadFactsEnricher.class, false, false);
+        for (String name : names) {
+            if (!bf.containsBeanDefinition(name) && !bf.containsSingleton(name)) {
+                continue;
+            }
+            Class<?> targetType = null;
+            if (bf.containsBeanDefinition(name)) {
+                targetType = bf.getBeanDefinition(name).getResolvableType()
+                        .as(ResourceReadFactsEnricher.class)
+                        .getGeneric(0)
+                        .resolve();
+            }
+            Object bean = bf.containsSingleton(name) ? bf.getSingleton(name) : null;
+            if (bean != null && targetType != null) {
+                map.put(bean, targetType);
+            }
+        }
+        return map;
+    }
+
     protected final ResponseDTO enrichSingleResponse(ResponseDTO response) {
-        if (response != null) enrichResponses(List.of(response));
-        return response;
+        if (response == null) {
+            return null;
+        }
+        enrichResponses(List.of(response));
+        return applyReadFactsEnrichers(response);
     }
 
     /** Resolves a selected proxy before field-based mapping, authorization or state snapshots. */
@@ -1330,6 +1560,7 @@ public abstract class AbstractBaseQueryResourceService<
                 .map(getResourceMapper()::toResponse)
                 .collect(Collectors.toCollection(ArrayList::new));
         enrichResponses(responses);
+        responses = applyReadFactsEnrichers(responses);
         return applyResponsesGovernance(unproxied, responses, surfaceOrOperation);
     }
 
@@ -1380,6 +1611,9 @@ public abstract class AbstractBaseQueryResourceService<
     @Override
     @Transactional(readOnly = true)
     public Optional<ResourceStateSnapshot> findResourceStateSnapshot(ID id) {
+        if (!isResourceStateSnapshotSupported()) {
+            return Optional.empty();
+        }
         return org.praxisplatform.uischema.capability.ResourceStateSnapshotScope.findSeededServiceSnapshot(this, id)
                 .orElseGet(() -> {
                     try {
@@ -4597,7 +4831,7 @@ public abstract class AbstractBaseQueryResourceService<
     }
 
     private Optional<ResourceStateSnapshot> resolveEffectiveStateSnapshot(E entity) {
-        if (entity == null) {
+        if (entity == null || !isResourceStateSnapshotSupported()) {
             return Optional.empty();
         }
         Optional<ResourceStateSnapshot> custom = toResourceStateSnapshot(entity);

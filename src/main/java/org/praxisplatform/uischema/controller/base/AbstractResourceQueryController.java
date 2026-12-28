@@ -27,8 +27,10 @@ import org.praxisplatform.uischema.schema.DomainLineageResolver;
 import org.praxisplatform.uischema.schema.DomainSchemaGovernance;
 import org.praxisplatform.uischema.capability.AvailabilityDecision;
 import org.praxisplatform.uischema.capability.CapabilityService;
+import org.praxisplatform.uischema.concurrency.PraxisConcurrencyProperties;
 import org.praxisplatform.uischema.concurrency.ResourceVersionEtagService;
 import org.praxisplatform.uischema.concurrency.ResourceRepresentationResult;
+import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditionException;
 import org.praxisplatform.uischema.concurrency.ResourceVersionPreconditions;
 import org.praxisplatform.uischema.concurrency.ResourceVersionUpdatePrecondition;
 import org.praxisplatform.uischema.concurrency.ResourceVersionScope;
@@ -295,6 +297,9 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
 
     @Autowired(required = false)
     private ResourceVersionScopeProvider resourceVersionScopeProvider;
+
+    @Autowired(required = false)
+    private PraxisConcurrencyProperties praxisConcurrencyProperties;
 
     @Autowired(required = false)
     private VerifiedAnalyticalRecipeResolver verifiedAnalyticalRecipeResolver;
@@ -2434,7 +2439,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             ObjectMapper mapper = objectMapper != null ? objectMapper : new ObjectMapper().findAndRegisterModules();
             Map<String, Object> fingerprint = new LinkedHashMap<>();
             fingerprint.put("payload", payload);
-            fingerprint.put("ifMatch", ifMatch);
+            fingerprint.put("ifMatch", normalizeIfMatchForFingerprint(ifMatch));
             return resourceCommandIdempotencyStore.execute(identity, ResourceCommandFingerprint.of(mapper, fingerprint),
                     responseType, () -> getService().findById(id), execute);
         }
@@ -2796,7 +2801,13 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             );
         }
         ResourceVersionPreconditions.requireMatch(
-                resourceVersionEtagService, ifMatch, resourceVersionScope(), getResourceKey(), id, version.getAsLong());
+                resourceVersionEtagService,
+                ifMatch,
+                resourceVersionScope(),
+                getResourceKey(),
+                id,
+                version.getAsLong(),
+                acceptEdgeWeakenedStrongEtag());
     }
 
     /**
@@ -2810,7 +2821,28 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             );
         }
         return new ResourceVersionUpdatePrecondition<>(
-                resourceVersionEtagService, ifMatch, resourceVersionScope(), getResourceKey(), id);
+                resourceVersionEtagService,
+                ifMatch,
+                resourceVersionScope(),
+                getResourceKey(),
+                id,
+                acceptEdgeWeakenedStrongEtag());
+    }
+
+    private boolean acceptEdgeWeakenedStrongEtag() {
+        return (resourceVersionEtagService != null && resourceVersionEtagService.isAcceptEdgeWeakenedStrongEtag())
+                || (praxisConcurrencyProperties != null && praxisConcurrencyProperties.isAcceptEdgeWeakenedStrongEtag());
+    }
+
+    private String normalizeIfMatchForFingerprint(String ifMatch) {
+        if (!acceptEdgeWeakenedStrongEtag()) {
+            return ifMatch;
+        }
+        try {
+            return ResourceVersionPreconditions.normalizeCandidate(ifMatch, true);
+        } catch (ResourceVersionPreconditionException invalid) {
+            return ifMatch;
+        }
     }
 
     private ResourceVersionScope resourceVersionScope() {
