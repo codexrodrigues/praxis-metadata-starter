@@ -55,6 +55,7 @@ org.praxisplatform.uischema.security
 org.praxisplatform.uischema.service
 org.praxisplatform.uischema.service.base
 org.praxisplatform.uischema.service.base.annotation
+org.praxisplatform.uischema.spi
 org.praxisplatform.uischema.stats
 org.praxisplatform.uischema.stats.dto
 org.praxisplatform.uischema.stats.service

@@ -2464,6 +2464,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/command/package-use.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/concurrency/PraxisConcurrencyProperties.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/concurrency/ResourceRepresentationResult.html</loc>
   </url>
   <url>
@@ -2483,6 +2486,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/concurrency/ResourceVersionUpdatePrecondition.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/concurrency/class-use/PraxisConcurrencyProperties.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/concurrency/class-use/ResourceRepresentationResult.html</loc>
@@ -2530,10 +2536,16 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/OpenApiWriterAutoConfiguration.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/OptionSourceRegistryAutoConfiguration.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/PraxisBulkWebAutoConfiguration.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/PraxisMetadataAutoConfiguration.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/PraxisRequestMappingHandlerMappingResolver.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/class-use/BulkOperationLifecycleAutoConfiguration.html</loc>
@@ -2551,10 +2563,16 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/class-use/OpenApiWriterAutoConfiguration.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/class-use/OptionSourceRegistryAutoConfiguration.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/class-use/PraxisBulkWebAutoConfiguration.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/class-use/PraxisMetadataAutoConfiguration.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/class-use/PraxisRequestMappingHandlerMappingResolver.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/configuration/package-summary.html</loc>
@@ -4102,6 +4120,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/options/OptionSourceByIdsRequest.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/options/OptionSourceContributionPhase.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/options/OptionSourceDescriptor.html</loc>
   </url>
   <url>
@@ -4205,6 +4226,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/options/class-use/OptionSourceByIdsRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/options/class-use/OptionSourceContributionPhase.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/options/class-use/OptionSourceDescriptor.html</loc>
@@ -4963,6 +4987,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/CollectionInvalidSortPolicy.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/CustomFieldInactiveKeyResolver.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/DuplicateDraftResourceCommandService.html</loc>
   </url>
   <url>
@@ -4994,6 +5021,9 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/ResourceMutationContext.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/ResourceReadFactsEnricher.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/ResourceSortRegistry.SortTarget.html</loc>
@@ -5071,6 +5101,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/class-use/CollectionInvalidSortPolicy.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/class-use/CustomFieldInactiveKeyResolver.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/class-use/DuplicateDraftResourceCommandService.html</loc>
   </url>
   <url>
@@ -5104,6 +5137,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/class-use/ResourceMutationContext.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/class-use/ResourceReadFactsEnricher.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/base/class-use/ResourceSortRegistry.SortTarget.html</loc>
   </url>
   <url>
@@ -5135,6 +5171,21 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/service/package-use.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/spi/PraxisContributorComposer.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/spi/class-use/PraxisContributorComposer.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/spi/package-summary.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/spi/package-tree.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/spi/package-use.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/stats/ComparisonPeriodMode.html</loc>
