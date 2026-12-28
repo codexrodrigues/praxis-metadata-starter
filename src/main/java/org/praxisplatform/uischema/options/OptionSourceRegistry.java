@@ -72,6 +72,24 @@ public final class OptionSourceRegistry {
     }
 
     /**
+     * Cria um builder estrito que rejeita chaves duplicadas para a mesma classe de recurso.
+     *
+     * @return builder estrito do registry
+     */
+    public static Builder strictBuilder() {
+        return new Builder(true);
+    }
+
+    /**
+     * Retorna o mapa imutavel de descritores indexados por classe de recurso e chave canonica.
+     *
+     * @return visao imutavel dos descritores agrupados por recurso
+     */
+    public Map<Class<?>, Map<String, OptionSourceDescriptor>> descriptorsByResource() {
+        return descriptorsByResource;
+    }
+
+    /**
      * Combina varios registries em uma unica visao imutavel.
      *
      * @param registries registries a combinar
@@ -233,6 +251,15 @@ public final class OptionSourceRegistry {
     public static final class Builder {
 
         private final Map<Class<?>, Map<String, OptionSourceDescriptor>> descriptorsByResource = new LinkedHashMap<>();
+        private final boolean failOnDuplicate;
+
+        private Builder() {
+            this(false);
+        }
+
+        private Builder(boolean failOnDuplicate) {
+            this.failOnDuplicate = failOnDuplicate;
+        }
 
         /**
          * Adiciona uma option-source ao builder para uma classe de recurso.
@@ -245,9 +272,14 @@ public final class OptionSourceRegistry {
             if (resourceClass == null || descriptor == null || descriptor.key() == null || descriptor.key().isBlank()) {
                 return this;
             }
-            descriptorsByResource
-                    .computeIfAbsent(resourceClass, ignored -> new LinkedHashMap<>())
-                    .put(descriptor.key(), descriptor);
+            Map<String, OptionSourceDescriptor> byKey = descriptorsByResource
+                    .computeIfAbsent(resourceClass, ignored -> new LinkedHashMap<>());
+            String key = descriptor.key().trim();
+            if (failOnDuplicate && byKey.containsKey(key)) {
+                throw new IllegalStateException(
+                        "Duplicate option-source key '" + key + "' for resource " + resourceClass.getName() + ".");
+            }
+            byKey.put(key, descriptor);
             return this;
         }
 

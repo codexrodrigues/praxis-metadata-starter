@@ -4,6 +4,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.util.Base64;
 
 /**
@@ -16,12 +17,22 @@ public final class ResourceVersionEtagService {
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private final SecretKeySpec secretKey;
+    private final boolean acceptEdgeWeakenedStrongEtag;
 
     public ResourceVersionEtagService(String secret) {
+        this(secret, false);
+    }
+
+    public ResourceVersionEtagService(String secret, boolean acceptEdgeWeakenedStrongEtag) {
         if (secret == null || secret.isBlank()) {
             throw new IllegalArgumentException("Resource version ETag secret must not be blank.");
         }
         this.secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM);
+        this.acceptEdgeWeakenedStrongEtag = acceptEdgeWeakenedStrongEtag;
+    }
+
+    public boolean isAcceptEdgeWeakenedStrongEtag() {
+        return acceptEdgeWeakenedStrongEtag;
     }
 
     public String create(String resourceKey, Object resourceId, long version) {
@@ -51,7 +62,24 @@ public final class ResourceVersionEtagService {
             Object resourceId,
             long version
     ) {
-        return candidate != null && create(scope, resourceKey, resourceId, version).equals(candidate.trim());
+        if (candidate == null) {
+            return false;
+        }
+        String normalized;
+        if (acceptEdgeWeakenedStrongEtag) {
+            try {
+                normalized = ResourceVersionPreconditions.normalizeCandidate(candidate, true);
+            } catch (ResourceVersionPreconditionException invalid) {
+                return false;
+            }
+        } else {
+            normalized = candidate.trim();
+        }
+        String expected = create(scope, resourceKey, resourceId, version);
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8),
+                normalized.getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     private byte[] sign(String payload) {

@@ -27,6 +27,11 @@ public class ResourceServiceDelegatingStateSnapshotProvider implements ResourceS
         if (candidates.isEmpty()) return Optional.empty();
         if (candidates.size() > 1) throw new IllegalStateException("Ambiguous resource state services: " + resourceKey);
         BaseResourceQueryService service = candidates.getFirst();
+        Class<?> targetClass = org.springframework.aop.framework.AopProxyUtils.ultimateTargetClass(service);
+        if (org.praxisplatform.uischema.service.base.AbstractBaseQueryResourceService.class.isAssignableFrom(targetClass)
+                && !service.isResourceStateSnapshotSupported()) {
+            return Optional.empty();
+        }
         Class<?> idType = ResolvableType.forClass(org.springframework.aop.support.AopUtils.getTargetClass(service))
                 .as(BaseResourceQueryService.class).getGeneric(1).resolve();
         if (idType == null) throw new IllegalStateException("Resource state service must declare its identity type");
