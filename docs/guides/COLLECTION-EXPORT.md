@@ -53,7 +53,7 @@ flowchart TB
     UI["@praxisui/table ou @praxisui/list\nPOST /{resource}/export\n(CollectionExportRequest)"] --> CTRL["AbstractResourceQueryController\nChama service.exportCollection(request)"]
     CTRL --> SVC["Fluxo padrão: AbstractBaseQueryResourceService\n(@Transactional readOnly = true)\n1. supportsCollectionExport (501)\n   e 1 ≤ maxRows ≤ maxExportRows (400)\n2. authorizeExport(...) (403)"]
     CTRL -. "Override de\nexportCollection()" .-> SHORT["Override no service\n(pode pular passos 1–7 se não delegar a super)\nDespacho do controller pelo resultado:\n• null → 501 Not Implemented\n• DEFERRED → 202 Accepted JSON\n• COMPLETED + downloadUrl (content vazio)\n  → 200 OK JSON\n• demais COMPLETED → 200 OK inline\n(headers X-Export-* e X-Data-Version condicionais)"]
-    SVC --> QRY["3. Resolve scope + ResourceFilterAccessScope (RLS)\n   + ResourceSortRegistry (fail-closed)\n4. Lê janela de windowSize + 1 entidades"]
+    SVC --> QRY["3. Resolve scope + ResourceFilterAccessScope (escopo de dados)\n   + ResourceSortRegistry (fail-closed)\n4. Lê janela de windowSize + 1 entidades"]
     QRY --> ENF["5. enforceEntitiesAccessAllowed(\n   entities, AccessMode.EXPORT) (403)\n6. Detecta truncamento, projeta DTOs\n   e resolve governedExportFields()\n   (@DomainGovernance + custom fields)"]
     ENF --> EXEC["7. DefaultCollectionExportExecutor\nReconcilia fields vs. allowlist (400)\ne seleciona o 1º CollectionExportEngine\nque suporta o formato (400 se ausente)"]
 ```
@@ -102,7 +102,7 @@ No fluxo padrão, o serviço resolve em memória até `windowSize` linhas (`maxR
 
 Compare um endpoint artesanal de exportação CSV com o modelo governado do starter.
 
-### Antes (anti-padrão — sem RLS, vulnerável a *formula injection* e sem limite)
+### Antes (anti-padrão — sem escopo de dados, vulnerável a *formula injection* e sem limite)
 
 ```java
 // Anti-padrão ilustrativo — não crie endpoints manuais de CSV fora do contrato do starter
@@ -278,7 +278,7 @@ O payload `CollectionExportRequest<FilterDTO>` preserva todo o estado da consult
 
 - **`format`:** formato solicitado (`csv`, `json`, `excel` — padrão `csv` quando omitido);
 - **`scope`:** `auto` (padrão: resolve para `selected` se houver `selectedKeys` ou `allMatchingSelected = true`; caso contrário, `filtered`), `selected`, `filtered`, `currentPage` ou `all`;
-  - Em `selected`, `selection` é obrigatório: com `allMatchingSelected = true`, aplica `effectiveSpecification` (filtros + RLS) excluindo `excludedKeys`; caso contrário, aplica `accessSpecification` (RLS) + `selectedKeys` excluindo `excludedKeys`.
+  - Em `selected`, `selection` é obrigatório: com `allMatchingSelected = true`, aplica `effectiveSpecification` (filtros + escopo de dados) excluindo `excludedKeys`; caso contrário, aplica `accessSpecification` (escopo de dados) + `selectedKeys` excluindo `excludedKeys`.
   - Em `currentPage`, `pagination.pageSize` deve ser positivo e `<= maxExportRows(format)`; `X-Export-Truncated` só fica `true` quando `pageSize > windowSize` (existir página seguinte na coleção não sinaliza truncamento).
 - **`selection`:** `{ mode, keyField, selectedKeys, allMatchingSelected, excludedKeys }`;
 - **`fields`:** lista opcional de `CollectionExportField` solicitados pelo cliente (reconciliada contra a allowlist do recurso);

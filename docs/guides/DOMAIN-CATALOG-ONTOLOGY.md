@@ -90,7 +90,7 @@ flowchart TB
 | **2. Camada de Conhecimento** | `praxis-config-starter` (`domain_knowledge_*` + RAG derivado) | Versionada por *change set* / curadoria | Vocabulário vivo (`semanticOwner`, `steward`, `businessGlossary`, sinônimos); o RAG é **materialização derivada** (`PENDING → PUBLISHING → PUBLISHED / FAILED`), nunca a fonte da verdade |
 | **3. Federação Multi-Serviço** | `praxis-config-starter` (`domain-federation-v0.1`) | Governada / read-only para agentes | Resolve qual serviço é dono de cada *bounded context* e qual contrato liga contextos diferentes |
 | **4. Definição de Regra / Política** | `praxis-config-starter` (`DomainRuleDefinition`) + Policy Studio | Versionada (rascunho → revisão → publicação) | Captura intenção reutilizável referenciando nós da ontologia — nós da ontologia **nunca** se tornam regras executáveis |
-| **5. Artefato Executável** | `praxis-rules-engine` (`PublishedRuleSnapshot`) ou `praxis-authz-*` (OPA/Rego v1) | Imutável por versão ativa / rollout | Executa de fato em runtime (`422`/`409`, `403`, RLS, mascaramento LGPD) e volta a alimentar `/schemas/domain` |
+| **5. Artefato Executável** | `praxis-rules-engine` (`PublishedRuleSnapshot`) ou `praxis-authz-*` (OPA/Rego v1) | Imutável por versão ativa / rollout | Executa de fato em runtime (`422`/`409`, `403`, escopo de dados, mascaramento LGPD) e volta a alimentar `/schemas/domain` |
 
 ---
 
@@ -177,7 +177,7 @@ Na Praxis Platform, a palavra **"fato"** aparece em **três papéis distintos e 
 
 3) FactContract / PapFact (praxis-authz-contracts / praxis-authz-starter)
    └── "Fato de AUTORIZAÇÃO e PRIVACIDADE (decisionKind = AUTHORIZATION / OPA)"
-       Usado no pipeline PEP de 15 etapas (ACCESS, DATA_SCOPE/RLS, FIELD_USE, FIELD_WRITE, MASK)
+       Usado no pipeline PEP de 15 etapas (ACCESS, DATA_SCOPE, FIELD_USE, FIELD_WRITE, MASK)
        e na trilha PAP do Policy Studio (/api/praxis/config/authz/pap/**).
 ```
 
@@ -187,7 +187,7 @@ Na Praxis Platform, a palavra **"fato"** aparece em **três papéis distintos e 
 |---|---|---|---|
 | **Trilha** | Semântica / Leitura / IA | `decisionKind = BUSINESS` | `decisionKind = AUTHORIZATION` |
 | **Onde aparece** | `/schemas/domain`, Gaveta do Inspetor (Lente 1) e Assistente de IA | Execução no `praxis-rules-engine` e autoria no Rules Studio | Compilação OPA Rego v1 e PAP do Policy Studio |
-| **Propósito** | Explicar fatos certificados derivados sem o LLM tentar "adivinhar" | Alimentar expressões JSON Logic determinísticas sem I/O | Avaliar permissões, filtros RLS (`DataScopePlan`) e mascaramento LGPD |
+| **Propósito** | Explicar fatos certificados derivados sem o LLM tentar "adivinhar" | Alimentar expressões JSON Logic determinísticas sem I/O | Avaliar permissões, escopo de dados (`DataScopePlan`) e mascaramento LGPD |
 | **Contrato-chave** | `authority`, `evaluationPhase`, `missingValuePolicy`, `scope`, `clientOverridable = false` | Raízes `draft`, `current`, `<conceito>` (via `ConceptRootBinding`), `neighborhood`, `context` | `factPath`, `valueType`, `searchQueryable`, `supportedOperators`, `attributeId` |
 
 > **Atenção às 8 raízes estruturais reservadas:** na validação de `DomainRuleSetDescriptor`, o starter reserva **8 nomes estruturais** que **nunca** podem receber `ConceptRootBinding`: `draft`, `current`, `neighborhood`, `context`, `tenant`, `facts`, `derived` e `scope`. Qualquer outra raiz referenciada pela regra (como `titular`, `substituto`, `employee`, `department`) é tratada como **raiz de conceito** e exige `ConceptRootBinding` explícito.
@@ -208,7 +208,7 @@ flowchart TB
     SURF -- "ingestão" --> CFG["/api/praxis/config/domain-catalog/**\n(Release Store + Knowledge + RAG derivado)"]
     SURF --> DRAWER["Angular: Gaveta 'Regras de Negócio'\nPraxisDecisionInspectorService\n(3 Lentes: Business · Capabilities · Governance)"]
     CFG --> AI["Angular: Assistente de IA (@praxisui/ai)\nContext Pack + Knowledge + TurnScopedPiiVault"]
-    AUTH --> STUDIO["Praxis Policy Studio (Workstation 4-Olhos)\n• Trilha BUSINESS (Rules Studio · sandbox · promoção)\n• Trilha AUTHORIZATION (PAP / OPA · RLS · LGPD)"]
+    AUTH --> STUDIO["Praxis Policy Studio (Workstation 4-Olhos)\n• Trilha BUSINESS (Rules Studio · sandbox · promoção)\n• Trilha AUTHORIZATION (PAP / OPA · escopo de dados · LGPD)"]
     DRAWER -. "deep-link contextual" .-> STUDIO
     STUDIO -- "PublishedRuleSnapshot" --> BRIDGE["MetadataDomainRuleSetCatalogBridgeSupport\n(funde RuleFamily + snapshot do tenant)"]
     BRIDGE -- "atualiza /schemas/domain" --> SURF

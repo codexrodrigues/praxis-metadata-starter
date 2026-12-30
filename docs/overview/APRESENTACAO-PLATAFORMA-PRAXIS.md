@@ -516,7 +516,7 @@ flowchart TB
     subgraph app["Fronteira da aplicação corporativa (Java 21 / Spring Boot 3.5)"]
         p1["Plano 1 · praxis-metadata-starter<br/>Controladores base, x-ui, /schemas/*, lote, exportação"]
         p3["Plano 3 · praxis-rules-engine<br/>JSON Logic + BigDecimal"]
-        p4["Plano 4 · praxis-authz-* + OPA/Rego<br/>15 etapas + SQL RLS + 7 máscaras"]
+        p4["Plano 4 · praxis-authz-* + OPA/Rego<br/>15 etapas + escopo de dados + 7 máscaras"]
     end
     subgraph ctrl["Fronteira de controle e IA"]
         p5["Plano 5 · praxis-config-starter<br/>ui_user_config, MCP, barreira LGPD"]
@@ -656,7 +656,7 @@ Lista de verificação completa publicada em [`GUIA-00-BLUEPRINT-COMPLETO-RECURS
 | **Propriedade e portabilidade do código** | **Total** — Java 21 / Spring Boot + Angular padrão em Git próprio | Baixa — formatos proprietários e dependência de licença contínua | Limitada a extensões dentro do fornecedor | Total — porém com alto custo de código repetitivo |
 | **Contrato único (tela, API e IA)** | **Sim** — OpenAPI + `x-ui` + `/schemas/domain` + `/capabilities` | Parcial (voltado só à própria tela fechada) | Parcial e fragmentado por módulo | Raro — normalmente duplicado entre equipes |
 | **Lote em 2 fases, rascunho e `PATCH` parcial** | **Nativos** ao estender os controladores base | Exige montagem manual por tela | Varia muito por tela | Construído manualmente em cada módulo |
-| **Regras de negócio e autorização LGPD** | **Separadas e determinísticas** (`JSON Logic`, OPA/Rego, SQL RLS) | Presas ao fluxo proprietário | Presas às regras internas do pacote | Espalhadas em serviços e filtros manuais |
+| **Regras de negócio e autorização LGPD** | **Separadas e determinísticas** (`JSON Logic`, OPA/Rego, escopo de dados em SQL) | Presas ao fluxo proprietário | Presas às regras internas do pacote | Espalhadas em serviços e filtros manuais |
 | **Estatísticas e IA com rigor contábil** | **`BigDecimal` + *k*-anonimato + motor de regras** antes de sugerir | Assistentes genéricos acoplados | Módulos adicionais caros e fechados | Integração artesanal com alto risco |
 
 > **Resumo para decisão arquitetural:** A Praxis combina **velocidade de plataforma declarativa** com **soberania total de código-fonte, padrões abertos e controle rigoroso de segurança**.

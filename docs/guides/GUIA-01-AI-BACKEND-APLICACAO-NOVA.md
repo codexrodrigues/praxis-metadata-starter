@@ -1030,7 +1030,7 @@ Quando o domínio exigir regras de negócio próprias, **não reescreva as opera
 | Validar invariantes de negócio (`409`/`422`) antes de persistir | `validateCreate(...)`, `validateUpdate(...)`, `validateDelete(...)` |
 | Executar lógica antes ou depois de criar, atualizar ou excluir | `beforeCreate` / `afterCreate`, `beforeUpdate` / `afterUpdate`, `beforeDelete` / `afterDelete`, `beforeDeleteAllById` / `afterDeleteAllById` |
 | Enriquecer DTOs de resposta após o mapeamento (campos derivados/agregados) | `enrichResponses(List<ResponseDTO>)` e `enrichSingleResponse(ResponseDTO)` |
-| Restringir registros por tenant, unidade ou perfil no servidor (RLS) | `resolveResourceFilterAccessScope()` |
+| Restringir registros por tenant, unidade ou perfil no servidor (escopo de dados) | `resolveResourceFilterAccessScope()` |
 | Ajustar ordenação padrão ou mapear aliases de ordenação | `getDefaultSort()` e `getSortPropertyAliases()` |
 | Registrar fontes de opções adicionais, analytics ou colunas de exportação | `getOptionSourceRegistry()`, `getStatsFieldRegistry()`, `getStatsSupportConfig()`, `exportFields()`, `getDatasetVersion()` |
 
