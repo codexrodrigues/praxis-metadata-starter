@@ -1,0 +1,33 @@
+{
+  "label": "Foto cadastral",
+  "name": "photoFileId",
+  "type": "text",
+  "controlType": "upload",
+  "fileAttachment": {
+    "resourcePath": "/api/files",
+    "category": "profile-photo",
+    "acceptedMimeTypes": ["image/jpeg", "image/png"],
+    "maxFileSizeBytes": 2097152,
+    "maxFiles": 1,
+    "multiple": false,
+    "allowPreview": true,
+    "allowDownload": true,
+    "allowDelete": true,
+    "previewMode": "avatar",
+    "valueMode": "id",
+    "stagingMode": "on-submit"
+  },
+  "fileBinding": {
+    "fileIdField": "photoFileId",
+    "fileNameField": "photoFileName",
+    "mimeTypeField": "photoMimeType",
+    "fileSizeField": "photoFileSize",
+    "uploadEndpoint": "/api/files/upload",
+    "downloadEndpointTemplate": "/api/people/{id}/photo/content",
+    "acceptedMimeTypes": ["image/jpeg", "image/png"],
+    "maxFileSizeBytes": 2097152,
+    "previewMode": "avatar",
+    "valueMode": "id",
+    "stagingMode": "on-submit"
+  }
+}

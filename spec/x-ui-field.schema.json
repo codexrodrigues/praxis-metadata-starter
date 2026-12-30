@@ -972,7 +972,10 @@
         "multiple": { "type": "boolean" },
         "allowPreview": { "type": "boolean" },
         "allowDownload": { "type": "boolean" },
-        "allowDelete": { "type": "boolean" }
+        "allowDelete": { "type": "boolean" },
+        "previewMode": { "type": "string", "enum": ["avatar", "image", "document"] },
+        "valueMode": { "type": "string", "enum": ["id", "metadata", "id[]", "metadata[]"] },
+        "stagingMode": { "type": "string", "enum": ["on-select", "on-submit"] }
       }
     },
     "fileBinding": {
@@ -990,7 +993,10 @@
           "minItems": 1,
           "items": { "type": "string", "minLength": 1 }
         },
-        "maxFileSizeBytes": { "type": "integer", "minimum": 0 }
+        "maxFileSizeBytes": { "type": "integer", "minimum": 0 },
+        "previewMode": { "type": "string", "enum": ["avatar", "image", "document"] },
+        "valueMode": { "type": "string", "enum": ["id", "metadata", "id[]", "metadata[]"] },
+        "stagingMode": { "type": "string", "enum": ["on-select", "on-submit"] }
       }
     },
     "customValidator": { "type": "string" },

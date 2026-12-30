@@ -1,0 +1,9 @@
+{
+  "executionMode": "SYNC",
+  "items": [
+    {
+      "clientItemId": "   ",
+      "payload": "not-an-object"
+    }
+  ]
+}

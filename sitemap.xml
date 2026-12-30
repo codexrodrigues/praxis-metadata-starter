@@ -517,6 +517,15 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/DrawerRelation.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FilePreviewMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FileStagingMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FileValueMode.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/FilterBinding.html</loc>
   </url>
   <url>
@@ -868,6 +877,15 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/DrawerRelation.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FilePreviewMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FileStagingMode.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FileValueMode.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/annotation/class-use/FilterBinding.html</loc>
   </url>
   <url>
@@ -1177,6 +1195,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/AnnotationDrivenBulkDescriptorDiscovery.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/BulkApprovalPolicy.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/BulkAtomicAdmission.html</loc>
   </url>
   <url>
@@ -1280,6 +1301,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/BulkControllerOperationIds.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/BulkCreateEvaluationRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/BulkCreateItem.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/BulkDiscoveryUnavailableException.html</loc>
@@ -1660,6 +1687,9 @@
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/AnnotationDrivenBulkDescriptorDiscovery.html</loc>
   </url>
   <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/BulkApprovalPolicy.html</loc>
+  </url>
+  <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/BulkAtomicAdmission.html</loc>
   </url>
   <url>
@@ -1763,6 +1793,12 @@
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/BulkControllerOperationIds.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/BulkCreateEvaluationRequest.html</loc>
+  </url>
+  <url>
+    <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/BulkCreateItem.html</loc>
   </url>
   <url>
     <loc>https://codexrodrigues.github.io/praxis-metadata-starter/apidocs/org/praxisplatform/uischema/bulk/class-use/BulkDiscoveryUnavailableException.html</loc>
