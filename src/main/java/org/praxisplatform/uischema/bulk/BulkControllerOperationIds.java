@@ -7,9 +7,25 @@ import org.praxisplatform.uischema.annotation.BulkOperation;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.method.HandlerMethod;
 
-/** Canonical identities for the four reusable update handlers, namespaced by semantic resourceKey. */
+/** Canonical identities for reusable bulk update and opt-in create handlers, namespaced by semantic resourceKey. */
 public final class BulkControllerOperationIds {
     private BulkControllerOperationIds() { }
+
+    public static String createConfirmationId(Class<?> controller) {
+        var explicitIds = java.util.Arrays.stream(controller.getMethods())
+                .filter(method -> {
+                    var declaration = AnnotatedElementUtils.findMergedAnnotation(method, BulkResourceOperation.class);
+                    return declaration != null && declaration.value() == BulkResourceOperation.Role.CREATE_CONFIRMATION;
+                })
+                .map(method -> AnnotatedElementUtils.findMergedAnnotation(method, Operation.class))
+                .filter(java.util.Objects::nonNull).map(Operation::operationId)
+                .filter(id -> !id.isBlank()).distinct().toList();
+        if (explicitIds.size() > 1) throw new IllegalStateException("Ambiguous bulk confirmation operation IDs");
+        if (!explicitIds.isEmpty()) return explicitIds.getFirst();
+        ApiResource resource = AnnotatedElementUtils.findMergedAnnotation(controller, ApiResource.class);
+        if (resource == null || resource.resourceKey().isBlank()) throw new IllegalStateException("Bulk @ApiResource is required");
+        return resource.resourceKey() + ".bulk.create";
+    }
 
     public static String updateConfirmationId(Class<?> controller, boolean items) {
         var role = items ? BulkResourceOperation.Role.ITEM_CONFIRMATION : BulkResourceOperation.Role.UNIFORM_CONFIRMATION;
@@ -40,6 +56,8 @@ public final class BulkControllerOperationIds {
             case UNIFORM_EVALUATION -> updateConfirmationId(handler.getBeanType(), false) + ".evaluate";
             case ITEM_CONFIRMATION -> updateConfirmationId(handler.getBeanType(), true);
             case ITEM_EVALUATION -> updateConfirmationId(handler.getBeanType(), true) + ".evaluate";
+            case CREATE_CONFIRMATION -> createConfirmationId(handler.getBeanType());
+            case CREATE_EVALUATION -> createConfirmationId(handler.getBeanType()) + ".evaluate";
             default -> null;
         };
     }

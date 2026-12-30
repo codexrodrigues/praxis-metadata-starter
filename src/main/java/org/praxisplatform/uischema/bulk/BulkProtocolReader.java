@@ -90,6 +90,24 @@ public final class BulkProtocolReader<WI, ID> {
         return new BulkItemEvaluationRequest<>(executionMode(root), result);
     }
 
+    public <C> BulkCreateEvaluationRequest<C> readCreate(byte[] body, Function<JsonNode, C> payloadReader) {
+        return readCreateNode(parse(body), payloadReader);
+    }
+
+    <C> BulkCreateEvaluationRequest<C> readCreateNode(JsonNode root, Function<JsonNode, C> payloadReader) {
+        fields(root, Set.of("executionMode", "items"));
+        Objects.requireNonNull(payloadReader, "payloadReader is required");
+        JsonNode items = array(root.get("items"), limits.maxTargets(), false);
+        List<BulkCreateItem<C>> result = new ArrayList<>(items.size());
+        for (JsonNode item : items) {
+            fields(item, Set.of("clientItemId", "payload"));
+            JsonNode payload = item.get("payload");
+            object(payload);
+            result.add(new BulkCreateItem<>(text(item.get("clientItemId")), payloadReader.apply(payload.deepCopy())));
+        }
+        return new BulkCreateEvaluationRequest<>(executionMode(root), result);
+    }
+
     public BulkConfirmationRequest readConfirmation(byte[] body) {
         JsonNode root = parse(body);
         fields(root, Set.of("proposalId"));

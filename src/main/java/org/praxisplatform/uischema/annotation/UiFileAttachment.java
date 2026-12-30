@@ -67,4 +67,19 @@ public @interface UiFileAttachment {
      * Indica se remocao de anexos e permitida.
      */
     UiBoolean allowDelete() default UiBoolean.AUTO;
+
+    /**
+     * Modo de pre-visualizacao inline do anexo ({@code avatar}, {@code image} ou {@code document}).
+     */
+    FilePreviewMode previewMode() default FilePreviewMode.AUTO;
+
+    /**
+     * Formato de valor esperado pelo controle consumidor ({@code id}, {@code metadata}, {@code id[]} ou {@code metadata[]}).
+     */
+    FileValueMode valueMode() default FileValueMode.AUTO;
+
+    /**
+     * Estrategia de staging do upload ({@code on-select} ou {@code on-submit}).
+     */
+    FileStagingMode stagingMode() default FileStagingMode.AUTO;
 }

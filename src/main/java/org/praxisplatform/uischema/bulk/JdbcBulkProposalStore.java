@@ -100,6 +100,7 @@ public final class JdbcBulkProposalStore {
                 || query && (admission == null || !matchesQueryAdmission(admission, proposal))
                 || !query && admission != null
                 || !query && proposal.snapshot().mode() != BulkMode.PER_ITEM_UPDATE
+                    && proposal.snapshot().mode() != BulkMode.BULK_CREATE
                     && !"EXPLICIT".equals(proposal.snapshot().intent().at("/selection/mode").asText()))
             throw new BulkProposalStorageException(BulkProposalStorageException.Reason.UNAVAILABLE);
         long began = System.nanoTime();

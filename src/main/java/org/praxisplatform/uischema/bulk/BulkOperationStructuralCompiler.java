@@ -209,6 +209,7 @@ final class BulkOperationStructuralCompiler {
                 || (binding.mode() == BulkMode.DOMAIN_COMMAND ? workflow == null : workflow != null)
                 || !binding.resourceKey().equals(resource.resourceKey())
                 || !binding.mode().equals(declaration.mode()) || binding.atomicity() != declaration.atomicity()
+                || binding.approvalPolicy() != declaration.approvalPolicy()
                 || !binding.evaluationOperationId().equals(BulkControllerOperationIds.evaluationId(binding.confirmationHandler(), declaration))) {
             throw invalid("Bulk binding no longer matches its canonical controller annotations");
         }
@@ -252,7 +253,7 @@ final class BulkOperationStructuralCompiler {
             throw invalid("All seven bulk operations must belong to one exact OpenAPI group");
         }
         CanonicalOperationRef updateReference = null;
-        if (binding.mode() != BulkMode.DOMAIN_COMMAND) {
+        if (binding.mode().requiresUpdateSource()) {
             HandlerMethod source = binding.updateSourceHandler().orElseThrow(() -> invalid("Unit update source is required"));
             String sourceId = binding.updateSourceOperationId().orElseThrow();
             if (!source.getBeanType().equals(binding.confirmationHandler().getBeanType())
@@ -353,7 +354,8 @@ final class BulkOperationStructuralCompiler {
                     filteredRequest, filteredResponse));
         }
         return new BulkOperationStructuralDescriptor(binding.resourceKey(), group, binding.mode(),
-                binding.atomicity(), action == null ? null : BulkOperationStructuralDescriptor.Action.from(action), update, operations);
+                binding.atomicity(), binding.approvalPolicy(),
+                action == null ? null : BulkOperationStructuralDescriptor.Action.from(action), update, operations);
     }
 
     private org.praxisplatform.uischema.schema.FilteredSchemaProjection.Resolved filteredProjection(

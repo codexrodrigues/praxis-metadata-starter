@@ -38,12 +38,15 @@ final class BulkOperationalDescriptorComposer {
         var wireSchema = codec.canonicalWireSchema();
         if (wireSchema == null) throw new IllegalArgumentException("Identity codec requires a wire schema");
         String identitySchemaPointer = canonicalPointer(provider.identitySchemaPointer());
-        if (structural.mode() != BulkMode.DOMAIN_COMMAND) {
+        if (structural.mode().requiresUpdateSource()) {
             String requiredPointer = structural.mode() == BulkMode.UNIFORM_UPDATE
                     ? "/properties/selection/properties/targets/items/properties/id"
                     : "/properties/items/items/properties/id";
             if (!requiredPointer.equals(identitySchemaPointer))
                 throw new IllegalArgumentException("Update identity pointer must identify its canonical target ID");
+        } else if (structural.mode() == BulkMode.BULK_CREATE) {
+            if (!"/properties/items/items/properties/clientItemId".equals(identitySchemaPointer))
+                throw new IllegalArgumentException("Bulk create identity pointer must identify its canonical clientItemId");
         }
         var evaluationSchema = structural.operation(BulkOperationStructuralDescriptor.Role.EVALUATION)
                 .requestSchema().orElseThrow(() -> new IllegalArgumentException("Evaluation request schema is required"))

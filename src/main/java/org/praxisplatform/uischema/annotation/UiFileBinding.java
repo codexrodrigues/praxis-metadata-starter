@@ -61,4 +61,20 @@ public @interface UiFileBinding {
      * Tamanho maximo permitido em bytes ({@code -1} omite).
      */
     long maxFileSizeBytes() default -1L;
+
+    /**
+     * Modo de pre-visualizacao inline do arquivo vinculado ({@code avatar}, {@code image} ou {@code document}).
+     */
+    FilePreviewMode previewMode() default FilePreviewMode.AUTO;
+
+    /**
+     * Formato de valor vinculado ao campo ({@code id}, {@code metadata}, {@code id[]} ou {@code metadata[]}).
+     * Quando {@link FileValueMode#AUTO} em campo {@code String}, resolve automaticamente para {@code "id"}.
+     */
+    FileValueMode valueMode() default FileValueMode.AUTO;
+
+    /**
+     * Estrategia de staging do upload ({@code on-select} ou {@code on-submit}).
+     */
+    FileStagingMode stagingMode() default FileStagingMode.AUTO;
 }

@@ -108,7 +108,7 @@ public final class BulkResourceOperationBindings {
                     String confirmationId = explicitOperationId(handler, explicitIdCache);
                     if (StringUtils.hasText(confirmationId)) {
                         orphanDeclaredIds.add(confirmationId);
-                        if (orphan.mode() == BulkMode.UNIFORM_UPDATE || orphan.mode() == BulkMode.PER_ITEM_UPDATE)
+                        if (orphan.mode() != null && orphan.mode() != BulkMode.DOMAIN_COMMAND)
                             orphanUpdateIds.add(confirmationId);
                     }
                     if (StringUtils.hasText(orphan.evaluationOperationId()))
@@ -148,7 +148,7 @@ public final class BulkResourceOperationBindings {
                 String confirmationId = explicitOperationId(action.handler, explicitIdCache);
                 if (StringUtils.hasText(confirmationId)) {
                     declaredIds.add(confirmationId);
-                    if (action.declaration.mode() == BulkMode.UNIFORM_UPDATE || action.declaration.mode() == BulkMode.PER_ITEM_UPDATE)
+                    if (action.declaration.mode() != null && action.declaration.mode() != BulkMode.DOMAIN_COMMAND)
                         declaredUpdateIds.add(confirmationId);
                 }
                 String evalId = BulkControllerOperationIds.evaluationId(action.handler, action.declaration);
@@ -356,7 +356,7 @@ public final class BulkResourceOperationBindings {
         }
         String updateId = candidate.declaration.updateSourceOperationId();
         boolean declaresUpdate = candidate.actions.stream().anyMatch(action ->
-                action.declaration.mode() == BulkMode.UNIFORM_UPDATE || action.declaration.mode() == BulkMode.PER_ITEM_UPDATE);
+                action.declaration.mode() != null && action.declaration.mode().requiresUpdateSource());
         if (!updateId.isEmpty() && !declaresUpdate)
             errors.add("updateSourceOperationId requires at least one declared bulk update mode");
         if (!updateId.isEmpty() && !isCanonicalText(updateId))
@@ -406,6 +406,7 @@ public final class BulkResourceOperationBindings {
                 errors.add("bulk atomicity must be ATOMIC or PER_ITEM");
             }
             if (action.declaration.mode() == null) errors.add("bulk mode is required");
+            if (action.declaration.approvalPolicy() == null) errors.add("bulk approvalPolicy is required");
 
             WorkflowAction workflow = AnnotatedElementUtils.findMergedAnnotation(confirmation.getMethod(),
                     WorkflowAction.class);
@@ -413,10 +414,12 @@ public final class BulkResourceOperationBindings {
                 if (workflow == null) errors.add("bulk confirmation handler must also declare @WorkflowAction");
                 else if (workflow.atomicity() != atomicity)
                     errors.add("@WorkflowAction atomicity must match @BulkOperation atomicity");
-            } else {
+            } else if (action.declaration.mode() != null && action.declaration.mode().requiresUpdateSource()) {
                 if (workflow != null) errors.add("bulk update confirmation must not declare @WorkflowAction");
                 if (!isCanonicalText(candidate.declaration.updateSourceOperationId()))
                     errors.add("bulk update requires a declared updateSourceOperationId");
+            } else if (action.declaration.mode() == BulkMode.BULK_CREATE) {
+                if (workflow != null) errors.add("bulk create confirmation must not declare @WorkflowAction");
             }
             if (AnnotatedElementUtils.hasAnnotation(confirmation.getBeanType(), Hidden.class)
                     || AnnotatedElementUtils.hasAnnotation(confirmation.getMethod(), Hidden.class)) {
@@ -507,7 +510,8 @@ public final class BulkResourceOperationBindings {
                     .findFirst().orElseThrow();
             return new BulkOperationBinding(resource.resourceKey(), confirmationId,
                     evalId, action.declaration.mode(),
-                    action.declaration.atomicity(), action.handler, evaluationHandler,
+                    action.declaration.atomicity(), action.declaration.approvalPolicy(),
+                    action.handler, evaluationHandler,
                     candidate.declaration.updateSourceOperationId().isEmpty() ? null : candidate.declaration.updateSourceOperationId(),
                     candidate.declaration.updateSourceOperationId().isEmpty() ? null
                             : candidate.roles.get(BulkResourceOperation.Role.UPDATE_SOURCE).getFirst().handler,

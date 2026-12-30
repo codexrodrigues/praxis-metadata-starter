@@ -27,12 +27,37 @@ public record BulkExecutionContract(
         ActionCollectionAtomicity atomicity,
         Limits limits,
         String parametersPointer,
-        EditableFields editableFields) {
+        EditableFields editableFields,
+        BulkApprovalPolicy approvalPolicy) {
+
+    /** Backward-compatible constructor defaulting {@code approvalPolicy} to {@link BulkApprovalPolicy#SINGLE_OWNER}. */
+    public BulkExecutionContract(
+            BulkMode mode,
+            Operation evaluationOperation,
+            Operation confirmationOperation,
+            Operation proposalOperation,
+            Operation proposalResultsOperation,
+            Operation executionOperation,
+            Operation resultsOperation,
+            Operation cancelOperation,
+            List<BulkSelectionMode> selectionModes,
+            List<BulkExecutionMode> executionModes,
+            ActionCollectionAtomicity atomicity,
+            Limits limits,
+            String parametersPointer,
+            EditableFields editableFields) {
+        this(mode, evaluationOperation, confirmationOperation, proposalOperation, proposalResultsOperation,
+                executionOperation, resultsOperation, cancelOperation, selectionModes, executionModes,
+                atomicity, limits, parametersPointer, editableFields, BulkApprovalPolicy.SINGLE_OWNER);
+    }
 
     public BulkExecutionContract {
         if (mode == null || (atomicity != ActionCollectionAtomicity.PER_ITEM
                 && atomicity != ActionCollectionAtomicity.ATOMIC))
             throw new IllegalArgumentException("This projection requires a mode and supported atomicity");
+        if (approvalPolicy == null) {
+            approvalPolicy = BulkApprovalPolicy.SINGLE_OWNER;
+        }
         Objects.requireNonNull(evaluationOperation, "evaluationOperation");
         Objects.requireNonNull(confirmationOperation, "confirmationOperation");
         Objects.requireNonNull(proposalOperation, "proposalOperation");
@@ -68,7 +93,12 @@ public record BulkExecutionContract(
                 || executionOperation.requestSchema() != null || resultsOperation.requestSchema() != null
                 || cancelOperation.requestSchema() != null)
             throw new IllegalArgumentException("Only evaluation and confirmation may have request schemas");
-        if (mode == BulkMode.DOMAIN_COMMAND ? editableFields != null : editableFields == null || parametersPointer != null)
+        boolean validContractShape = switch (mode) {
+            case DOMAIN_COMMAND -> editableFields == null;
+            case UNIFORM_UPDATE, PER_ITEM_UPDATE -> editableFields != null && parametersPointer == null;
+            case BULK_CREATE -> editableFields == null && parametersPointer == null;
+        };
+        if (!validContractShape)
             throw new IllegalArgumentException("Only updates require editable fields; only commands accept parameters");
         if (parametersPointer != null && !"/properties/parameters".equals(parametersPointer))
             throw new IllegalArgumentException("parametersPointer must identify the canonical parameters property");
@@ -83,6 +113,7 @@ public record BulkExecutionContract(
         String base = switch (Objects.requireNonNull(mode, "mode")) {
             case UNIFORM_UPDATE -> "bulk-update";
             case PER_ITEM_UPDATE -> "bulk-update-items";
+            case BULK_CREATE -> "bulk-create";
             case DOMAIN_COMMAND -> throw new IllegalArgumentException("Domain commands have no CRUD capability identity");
         };
         return switch (Objects.requireNonNull(atomicity, "atomicity")) {
@@ -137,7 +168,7 @@ public record BulkExecutionContract(
     static BulkExecutionContract from(BulkOperationalDescriptor descriptor) {
         var structural = descriptor.structural();
         var profile = descriptor.profile();
-        if (structural.mode() != BulkMode.DOMAIN_COMMAND) {
+        if (structural.mode().requiresUpdateSource()) {
             var fields = structural.update().editableFields().writableFields(structural.mode());
             var properties = structural.update().filteredRequest().evidence().path("resolvedSchema").path("properties");
             if (fields.stream().anyMatch(field -> !properties.has(field)))
@@ -163,10 +194,12 @@ public record BulkExecutionContract(
                 structural.atomicity(), new Limits(profile.maxTargets(), profile.maxRequestBytes(),
                         profile.proposalLifetime().toMillis(), profile.unitDeadline().toMillis()),
                 hasParameters ? "/properties/parameters" : null,
-                structural.mode() == BulkMode.DOMAIN_COMMAND ? null : new EditableFields(
+                structural.mode().requiresUpdateSource() ? new EditableFields(
                         structural.update().operation(), structural.update().filteredRequest().reference(),
                         structural.update().editableFields().writableFields(structural.mode()).stream().sorted().toList(),
-                        structural.update().editableFields().clearableFields(structural.mode()).stream().sorted().toList()));
+                        structural.update().editableFields().clearableFields(structural.mode()).stream().sorted().toList())
+                        : null,
+                structural.approvalPolicy());
     }
 
     private static Operation operation(BulkOperationStructuralDescriptor descriptor, BulkOperationStructuralDescriptor.Role role) {

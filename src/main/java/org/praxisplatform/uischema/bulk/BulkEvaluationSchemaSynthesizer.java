@@ -39,12 +39,14 @@ public final class BulkEvaluationSchemaSynthesizer {
                 parameter.getGenericParameterType(), handler.getBeanType()));
         // Hand-authored protocol schemas remain valid inputs to the existing kernel.
         if (type.toClass() != BulkUniformEvaluationRequest.class && type.toClass() != BulkItemEvaluationRequest.class
-                && type.toClass() != BulkCommandEvaluationRequest.class) return null;
+                && type.toClass() != BulkCommandEvaluationRequest.class && type.toClass() != BulkCreateEvaluationRequest.class)
+            return null;
         String resource = handler.getBeanType().getSimpleName().replaceFirst("Controller$", "");
         String suffix = switch (binding.mode()) {
             case UNIFORM_UPDATE -> "BulkUniformEvaluationRequest";
             case PER_ITEM_UPDATE -> "BulkItemEvaluationRequest";
             case DOMAIN_COMMAND -> "BulkCommandEvaluationRequest";
+            case BULK_CREATE -> "BulkCreateEvaluationRequest";
         };
         if (binding.mode() == BulkMode.DOMAIN_COMMAND && bindings.bulkOperations().stream()
                 .filter(other -> other.mode() == BulkMode.DOMAIN_COMMAND
@@ -120,15 +122,22 @@ public final class BulkEvaluationSchemaSynthesizer {
         var binding = evaluation.binding();
         var type = evaluation.type();
         var components = new Components();
-        Schema<?> id = BulkResourceTypes.identityCodec(
-                BulkResourceTypes.identityType(binding.evaluationHandler().getBeanType())).wireSchema();
         ObjectSchema request = object("executionMode");
         request.addProperty("executionMode", enumeration("SYNC", "ASYNC"));
-        if (binding.mode() == BulkMode.PER_ITEM_UPDATE) {
+        if (binding.mode() == BulkMode.BULK_CREATE) {
+            request.addProperty("items", array(object("clientItemId", "payload")
+                    .addProperty("clientItemId", BulkIdentityCodecs.strings().wireSchema())
+                    .addProperty("payload", domainSchema(components, mapper, type.getGeneric(0))), 1, 10000));
+            request.addRequiredItem("items");
+        } else if (binding.mode() == BulkMode.PER_ITEM_UPDATE) {
+            Schema<?> id = BulkResourceTypes.identityCodec(
+                    BulkResourceTypes.identityType(binding.evaluationHandler().getBeanType())).wireSchema();
             request.addProperty("items", array(object("id", "expectedVersion", "changes")
                     .addProperty("id", id).addProperty("expectedVersion", version()).addProperty("changes", changes()), 1, 10000));
             request.addRequiredItem("items");
         } else {
+            Schema<?> id = BulkResourceTypes.identityCodec(
+                    BulkResourceTypes.identityType(binding.evaluationHandler().getBeanType())).wireSchema();
             int filterIndex = binding.mode() == BulkMode.DOMAIN_COMMAND ? 2 : 1;
             var filter = type.getGeneric(filterIndex);
             boolean explicitOnly = filter.resolve() == Void.class;

@@ -31,7 +31,8 @@ public final class PraxisBulkProtocolHttpMessageConverter extends AbstractGeneri
 
     @Override protected boolean supports(Class<?> type) {
         return type == BulkUniformEvaluationRequest.class || type == BulkItemEvaluationRequest.class
-                || type == BulkCommandEvaluationRequest.class || type == BulkConfirmationRequest.class;
+                || type == BulkCommandEvaluationRequest.class || type == BulkCreateEvaluationRequest.class
+                || type == BulkConfirmationRequest.class;
     }
 
     @Override public boolean canRead(Type type, Class<?> context, MediaType media) {
@@ -49,6 +50,9 @@ public final class PraxisBulkProtocolHttpMessageConverter extends AbstractGeneri
             Class<?> raw = resolved.toClass();
             if (raw == BulkConfirmationRequest.class)
                 return new BulkProtocolReader<>(BulkIdentityCodecs.strings(), limits).readConfirmation(body);
+            if (raw == BulkCreateEvaluationRequest.class)
+                return new BulkProtocolReader<>(BulkIdentityCodecs.strings(), limits)
+                        .readCreate(body, node -> bind(node, resolved.getGeneric(0), false));
             if (context == null) throw new IllegalArgumentException("Bulk resource controller context is required");
             var codec = BulkResourceTypes.identityCodec(BulkResourceTypes.identityType(context));
             var reader = new BulkProtocolReader<>(codec, limits);

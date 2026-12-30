@@ -2,6 +2,7 @@ package org.praxisplatform.uischema.annotation;
 
 import org.junit.jupiter.api.Test;
 import org.praxisplatform.uischema.action.ActionCollectionAtomicity;
+import org.praxisplatform.uischema.bulk.BulkApprovalPolicy;
 import org.praxisplatform.uischema.bulk.BulkMode;
 
 import java.lang.annotation.ElementType;
@@ -26,8 +27,15 @@ class BulkOperationContractTest {
         assertEquals(java.util.Map.of(
                 "mode", BulkMode.class,
                 "evaluationOperationId", String.class,
-                "atomicity", ActionCollectionAtomicity.class), members);
-        for (var member : BulkOperation.class.getDeclaredMethods()) assertNull(member.getDefaultValue());
+                "atomicity", ActionCollectionAtomicity.class,
+                "approvalPolicy", BulkApprovalPolicy.class), members);
+        for (var member : BulkOperation.class.getDeclaredMethods()) {
+            if ("approvalPolicy".equals(member.getName())) {
+                assertEquals(BulkApprovalPolicy.SINGLE_OWNER, member.getDefaultValue());
+            } else {
+                assertNull(member.getDefaultValue());
+            }
+        }
         assertTrue(BulkOperation.class.isAnnotationPresent(java.lang.annotation.Documented.class));
     }
 }

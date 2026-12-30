@@ -93,9 +93,11 @@ public final class AnnotationDrivenBulkDescriptorDiscovery {
             if (service == null && !AbstractResourceQueryController.class.isAssignableFrom(controllerType)) {
                 continue;
             }
-            BulkIdentityCodec<?, ?> codec = service != null
-                    ? service.resolveBulkIdentityCodec()
-                    : resolveControllerIdentityCodec(controllerType);
+            BulkIdentityCodec<?, ?> codec = binding.mode() == BulkMode.BULK_CREATE
+                    ? BulkIdentityCodecs.strings()
+                    : (service != null
+                        ? service.resolveBulkIdentityCodec()
+                        : resolveControllerIdentityCodec(controllerType));
             if (codec == null) {
                 continue;
             }
@@ -178,9 +180,11 @@ public final class AnnotationDrivenBulkDescriptorDiscovery {
         String providerId = "praxis-annotation:" + binding.resourceKey() + ":"
                 + binding.mode().name().toLowerCase(Locale.ROOT);
         String revision = computeProviderRevision(binding, controllerType, codec);
-        String schemaPointer = binding.mode() == BulkMode.PER_ITEM_UPDATE
-                ? "/properties/items/items/properties/id"
-                : "/properties/selection/properties/targets/items/properties/id";
+        String schemaPointer = switch (binding.mode()) {
+            case PER_ITEM_UPDATE -> "/properties/items/items/properties/id";
+            case BULK_CREATE -> "/properties/items/items/properties/clientItemId";
+            case DOMAIN_COMMAND, UNIFORM_UPDATE -> "/properties/selection/properties/targets/items/properties/id";
+        };
         Set<BulkSelectionMode> selectionModes = binding.mode() == BulkMode.UNIFORM_UPDATE
                 ? EnumSet.of(BulkSelectionMode.EXPLICIT, BulkSelectionMode.QUERY)
                 : EnumSet.of(BulkSelectionMode.EXPLICIT);
@@ -248,6 +252,10 @@ public final class AnnotationDrivenBulkDescriptorDiscovery {
                     .append(binding.atomicity().name()).append('|')
                     .append(binding.updateSourceOperationId().orElse("")).append('|')
                     .append(codec.codecId());
+            if (binding.approvalPolicy() != BulkApprovalPolicy.SINGLE_OWNER
+                    || binding.mode() == BulkMode.BULK_CREATE) {
+                payload.append('|').append(binding.approvalPolicy().name());
+            }
             binding.protectedUpdateFields().stream().sorted()
                     .forEach(field -> payload.append('|').append(field));
             byte[] hash = digest.digest(payload.toString().getBytes(StandardCharsets.UTF_8));

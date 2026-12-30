@@ -82,6 +82,7 @@ final class BulkSnapshotStorageCodec {
             case DOMAIN_COMMAND -> BulkIntentSnapshot.command(context, codec,
                     reader.<JsonNode, JsonNode>readCommandNode(intent, JsonNode::deepCopy, JsonNode::deepCopy), JsonNode::deepCopy, JsonNode::deepCopy);
             case PER_ITEM_UPDATE -> BulkIntentSnapshot.items(context, codec, reader.readItemsNode(intent));
+            case BULK_CREATE -> BulkIntentSnapshot.create(context, codec, reader.<JsonNode>readCreateNode(intent, JsonNode::deepCopy), JsonNode::deepCopy);
         };
     }
 

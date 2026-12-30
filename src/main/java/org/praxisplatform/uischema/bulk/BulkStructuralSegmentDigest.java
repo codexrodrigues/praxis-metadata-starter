@@ -28,14 +28,22 @@ final class BulkStructuralSegmentDigest {
         Objects.requireNonNull(descriptor, "descriptor");
         var factory = JsonNodeFactory.instance;
         var root = factory.objectNode();
-        root.put("structureVersion", descriptor.mode() == BulkMode.DOMAIN_COMMAND
-                ? "praxis.bulk.structure/3" : "praxis.bulk.structure/4");
+        String structureVersion = switch (descriptor.mode()) {
+            case DOMAIN_COMMAND -> "praxis.bulk.structure/3";
+            case UNIFORM_UPDATE, PER_ITEM_UPDATE -> "praxis.bulk.structure/4";
+            case BULK_CREATE -> "praxis.bulk.structure/5";
+        };
+        root.put("structureVersion", structureVersion);
         root.put("resourceKey", descriptor.resourceKey());
         root.put("openApiGroup", descriptor.openApiGroup());
         root.put("mode", descriptor.mode().name());
         root.put("atomicity", descriptor.atomicity().name());
+        if (descriptor.approvalPolicy() != BulkApprovalPolicy.SINGLE_OWNER
+                || descriptor.mode() == BulkMode.BULK_CREATE) {
+            root.put("approvalPolicy", descriptor.approvalPolicy().name());
+        }
         if (descriptor.mode() == BulkMode.DOMAIN_COMMAND) root.set("action", action(descriptor.action()));
-        else root.set("update", update(descriptor.update()));
+        else if (descriptor.mode().requiresUpdateSource()) root.set("update", update(descriptor.update()));
         var operations = factory.arrayNode();
         for (var operation : descriptor.operations()) {
             var item = factory.objectNode();

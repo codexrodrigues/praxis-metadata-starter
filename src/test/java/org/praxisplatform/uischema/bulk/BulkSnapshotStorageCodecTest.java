@@ -39,6 +39,8 @@ class BulkSnapshotStorageCodecTest {
                     reader.<JsonNode, JsonNode>readCommand(bytes("{\"executionMode\":\"SYNC\","+selection+",\"parameters\":{\"amount\":"+number+",\"reason\":\"protected-customer-value\"}}"), JsonNode::deepCopy, JsonNode::deepCopy), JsonNode::deepCopy, JsonNode::deepCopy);
             case PER_ITEM_UPDATE -> BulkIntentSnapshot.items(context, codec,
                     reader.readItems(bytes("{\"executionMode\":\"SYNC\",\"items\":[{\"id\":"+id+",\"expectedVersion\":\"v1\","+changes+"}]}")));
+            case BULK_CREATE -> BulkIntentSnapshot.create(context, codec,
+                    reader.<JsonNode>readCreate(bytes("{\"executionMode\":\"SYNC\",\"items\":[{\"clientItemId\":\"row:0\",\"payload\":{\"amount\":"+number+"}}]}"), JsonNode::deepCopy), JsonNode::deepCopy);
         };
     }
     static byte[] bytes(String value) { return value.getBytes(StandardCharsets.UTF_8); }
@@ -77,6 +79,7 @@ class BulkSnapshotStorageCodecTest {
                 case DOMAIN_COMMAND -> "/parameters/amount";
                 case UNIFORM_UPDATE -> "/changes/0/value";
                 case PER_ITEM_UPDATE -> "/items/0/changes/0/value";
+                case BULK_CREATE -> "/items/0/payload/amount";
             };
             assertThat(restored.intent().at(pointer).decimalValue()).isEqualByComparingTo(new BigDecimal(number));
         }
