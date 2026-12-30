@@ -64,7 +64,11 @@
     },
     "BulkMode": {
       "type": "string",
-      "enum": ["DOMAIN_COMMAND", "UNIFORM_UPDATE", "PER_ITEM_UPDATE"]
+      "enum": ["DOMAIN_COMMAND", "UNIFORM_UPDATE", "PER_ITEM_UPDATE", "BULK_CREATE"]
+    },
+    "BulkApprovalPolicy": {
+      "type": "string",
+      "enum": ["SINGLE_OWNER", "FOUR_EYES"]
     },
     "FieldChange": {
       "oneOf": [
@@ -304,6 +308,29 @@
       "required": ["executionMode", "items"],
       "properties": { "executionMode": { "$ref": "#/$defs/ExecutionMode" }, "items": { "type": "array", "minItems": 1, "maxItems": 10000, "items": { "$ref": "#/$defs/UuidItemChange" } } }
     },
+    "BulkCreateItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clientItemId", "payload"],
+      "properties": {
+        "clientItemId": { "$ref": "#/$defs/NonBlankText" },
+        "payload": { "$ref": "#/$defs/DomainObjectBinding" }
+      }
+    },
+    "BulkCreateEvaluationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executionMode", "items"],
+      "properties": {
+        "executionMode": { "$ref": "#/$defs/ExecutionMode" },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": { "$ref": "#/$defs/BulkCreateItem" }
+        }
+      }
+    },
     "BulkConfirmationRequest": {
       "type": "object",
       "additionalProperties": false,
@@ -393,7 +420,8 @@
         "totals": { "$ref": "#/$defs/BulkProposalTotals" },
         "redactedIntent": { "$ref": "#/$defs/RedactedIntentBinding" },
         "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } },
-        "evidence": { "type": "array", "items": { "$ref": "#/$defs/BulkEvidenceReference" } }
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/BulkEvidenceReference" } },
+        "approvalPolicy": { "$ref": "#/$defs/BulkApprovalPolicy" }
       }
     },
     "BulkExecution": {
@@ -418,17 +446,17 @@
     "IntegerBulkItemResult": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "status", "diagnostics"],
-      "properties": { "id": { "$ref": "#/$defs/IntegerIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } } }
+      "properties": { "id": { "$ref": "#/$defs/IntegerIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } }, "createdId": { "$ref": "#/$defs/NonBlankText" } }
     },
     "LongBulkItemResult": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "status", "diagnostics"],
-      "properties": { "id": { "$ref": "#/$defs/LongIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } } }
+      "properties": { "id": { "$ref": "#/$defs/LongIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } }, "createdId": { "$ref": "#/$defs/NonBlankText" } }
     },
     "StringBulkItemResult": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "status", "diagnostics"],
-      "properties": { "id": { "$ref": "#/$defs/StringIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } } }
+      "properties": { "id": { "$ref": "#/$defs/StringIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } }, "createdId": { "$ref": "#/$defs/NonBlankText" } }
     },
     "BulkProposalItemDiagnostic": {
       "type": "object",
@@ -475,7 +503,7 @@
     "UuidBulkItemResult": {
       "type": "object", "additionalProperties": false,
       "required": ["id", "status", "diagnostics"],
-      "properties": { "id": { "$ref": "#/$defs/UuidIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } } }
+      "properties": { "id": { "$ref": "#/$defs/UuidIdentity" }, "status": { "$ref": "#/$defs/BulkItemStatus" }, "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/ResourceCommandMessage" } }, "createdId": { "$ref": "#/$defs/NonBlankText" } }
     }
   }
 }

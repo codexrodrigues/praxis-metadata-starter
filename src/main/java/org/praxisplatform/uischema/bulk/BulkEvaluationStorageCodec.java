@@ -151,7 +151,9 @@ final class BulkEvaluationStorageCodec {
                     || !text(root,"expiresAt").equals(proposal.expiresAt().toString())) throw invalid();
             JsonNode values = root.get("targets");
             if (!values.isArray() || values.isEmpty() || values.size()>10000) throw invalid();
-            var codec = BulkSnapshotStorageCodec.codec(proposal.snapshot().codecId());
+            var codec = proposal.snapshot().mode() == BulkMode.BULK_CREATE
+                    ? BulkIdentityCodecs.strings()
+                    : BulkSnapshotStorageCodec.codec(proposal.snapshot().codecId());
             var targets = new ArrayList<BulkTargetEvidence<?>>();
             for (var value : values) {
                 exact(value, typed ? Set.of("id", "expectedVersion", "observedVersion", "facts", "plan", "eligibility")

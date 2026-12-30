@@ -1363,8 +1363,12 @@ public class OpenApiUiUtils {
      *   <li>Nomes contendo "url", "link", "site" &rarr; {@link FieldControlType#URL_INPUT}</li>
      *   <li>Nomes contendo "cor", "color" &rarr; {@link FieldControlType#COLOR_INPUT}</li>
      *   <li>Nomes contendo "senha", "password" &rarr; {@link FieldControlType#PASSWORD}</li>
-     *   <li>Nomes contendo "imagem", "foto", "arquivo" &rarr; {@link FieldControlType#FILE_UPLOAD}</li>
      * </ul>
+     * <p>Controles de upload ({@link FieldControlType#FILE_UPLOAD}) nao sao inferidos apenas por
+     * substrings do nome do campo (como {@code file}, {@code arquivo}, {@code foto} ou {@code imagem}),
+     * evitando falsos positivos em campos textuais/metadados como {@code fileName}, {@code nomeArquivoOriginal}
+     * ou {@code profile}; use formatos OpenAPI binarios ({@code binary}/{@code byte}) ou
+     * {@code @UISchema(controlType = FieldControlType.FILE_UPLOAD)} com {@code @UiFileBinding}/{@code @UiFileAttachment}.</p>
      */
     public static String determineSmartControlTypeByFieldName(String fieldName) {
         if (fieldName == null || fieldName.isEmpty()) {
@@ -1401,13 +1405,6 @@ public class OpenApiUiUtils {
         } else if (normalizedFieldName.contains("data") || normalizedFieldName.contains("date")) {
             // Note: This also implies FieldDataType.DATE
             return FieldControlType.DATE_PICKER.getValue();
-        } else if (normalizedFieldName.contains("imagem") || normalizedFieldName.contains("foto") ||
-                normalizedFieldName.contains("image") || normalizedFieldName.contains("photo")) {
-            // Note: This also implies FieldDataType.FILE
-            return FieldControlType.FILE_UPLOAD.getValue();
-        } else if (normalizedFieldName.contains("arquivo") || normalizedFieldName.contains("file")) {
-            // Note: This also implies FieldDataType.FILE
-            return FieldControlType.FILE_UPLOAD.getValue();
         }
         return null; // No specific smart control type found by name
     }

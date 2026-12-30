@@ -1,0 +1,19 @@
+{
+  "executionMode": "SYNC",
+  "items": [
+    {
+      "clientItemId": "row:0",
+      "payload": {
+        "fullName": "Maria Silva",
+        "taxId": "12345678901"
+      }
+    },
+    {
+      "clientItemId": "row:1",
+      "payload": {
+        "fullName": "Joao Souza",
+        "taxId": "98765432100"
+      }
+    }
+  ]
+}

@@ -2718,13 +2718,14 @@ public final class JdbcBulkDurableExecution {
                 || (atomicity != ActionCollectionAtomicity.PER_ITEM && atomicity != ActionCollectionAtomicity.ATOMIC)
                 || (atomicity == ActionCollectionAtomicity.ATOMIC && evaluation.protocolVersion() != 2))
             throw failure(BulkDurableExecutionException.Reason.NOT_EXECUTABLE);
-        JsonNode targets = evaluation.proposal().snapshot().mode() == BulkMode.PER_ITEM_UPDATE
-                ? intent.get("items") : intent.at("/selection/targets");
+        BulkMode mode = evaluation.proposal().snapshot().mode();
+        boolean itemListMode = mode == BulkMode.PER_ITEM_UPDATE || mode == BulkMode.BULK_CREATE;
+        JsonNode targets = itemListMode ? intent.get("items") : intent.at("/selection/targets");
         boolean query = query(evaluation);
-        if (query && (evaluation.proposal().snapshot().mode() != BulkMode.UNIFORM_UPDATE
+        if (query && (mode != BulkMode.UNIFORM_UPDATE
                 || atomicity != ActionCollectionAtomicity.PER_ITEM))
             throw failure(BulkDurableExecutionException.Reason.NOT_EXECUTABLE);
-        if (!query && evaluation.proposal().snapshot().mode() != BulkMode.PER_ITEM_UPDATE
+        if (!query && !itemListMode
                 && !"EXPLICIT".equals(intent.at("/selection/mode").asText()))
             throw failure(BulkDurableExecutionException.Reason.NOT_EXECUTABLE);
         if (query) {

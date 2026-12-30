@@ -12,6 +12,7 @@ public final class BulkOperationBinding {
     private final String evaluationOperationId;
     private final BulkMode mode;
     private final ActionCollectionAtomicity atomicity;
+    private final BulkApprovalPolicy approvalPolicy;
     private final HandlerMethod confirmationHandler;
     private final HandlerMethod evaluationHandler;
     private final String updateSourceOperationId;
@@ -23,12 +24,22 @@ public final class BulkOperationBinding {
             HandlerMethod confirmationHandler, HandlerMethod evaluationHandler,
             String updateSourceOperationId, HandlerMethod updateSourceHandler,
             java.util.Set<String> protectedUpdateFields) {
+        this(resourceKey, confirmationOperationId, evaluationOperationId, mode, atomicity,
+                BulkApprovalPolicy.SINGLE_OWNER, confirmationHandler, evaluationHandler,
+                updateSourceOperationId, updateSourceHandler, protectedUpdateFields);
+    }
+
+    BulkOperationBinding(String resourceKey, String confirmationOperationId, String evaluationOperationId,
+            BulkMode mode, ActionCollectionAtomicity atomicity, BulkApprovalPolicy approvalPolicy,
+            HandlerMethod confirmationHandler, HandlerMethod evaluationHandler,
+            String updateSourceOperationId, HandlerMethod updateSourceHandler,
+            java.util.Set<String> protectedUpdateFields) {
         this.updateSourceOperationId = updateSourceOperationId;
         this.updateSourceHandler = updateSourceHandler;
         this.protectedUpdateFields = java.util.Set.copyOf(protectedUpdateFields);
         if ((updateSourceOperationId == null) != (updateSourceHandler == null))
             throw new IllegalArgumentException("Unit update identity and handler must be present together");
-        if (mode != BulkMode.DOMAIN_COMMAND && updateSourceHandler == null)
+        if (mode.requiresUpdateSource() && updateSourceHandler == null)
             throw new IllegalArgumentException("Bulk update requires its unit update source");
         if (updateSourceOperationId != null) canonical(updateSourceOperationId, "updateSourceOperationId");
         if (updateSourceHandler != null && !confirmationHandler.getBeanType().equals(updateSourceHandler.getBeanType()))
@@ -38,6 +49,7 @@ public final class BulkOperationBinding {
         this.evaluationOperationId = canonical(evaluationOperationId, "evaluationOperationId");
         this.mode = Objects.requireNonNull(mode, "mode");
         this.atomicity = Objects.requireNonNull(atomicity, "atomicity");
+        this.approvalPolicy = approvalPolicy == null ? BulkApprovalPolicy.SINGLE_OWNER : approvalPolicy;
         if (atomicity == ActionCollectionAtomicity.NOT_APPLICABLE)
             throw new IllegalArgumentException("Bulk operation atomicity must be ATOMIC or PER_ITEM");
         this.confirmationHandler = Objects.requireNonNull(confirmationHandler, "confirmationHandler");
@@ -53,6 +65,7 @@ public final class BulkOperationBinding {
     public String evaluationOperationId() { return evaluationOperationId; }
     public BulkMode mode() { return mode; }
     public ActionCollectionAtomicity atomicity() { return atomicity; }
+    public BulkApprovalPolicy approvalPolicy() { return approvalPolicy; }
     public HandlerMethod confirmationHandler() { return confirmationHandler; }
     public HandlerMethod evaluationHandler() { return evaluationHandler; }
 

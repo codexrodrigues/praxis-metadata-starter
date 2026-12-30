@@ -41,7 +41,8 @@ public record ResourceMutationContext(
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(stage, "stage");
         if (bulkMode == null && stage != Stage.DIRECT
-                || bulkMode != null && (stage == Stage.DIRECT || kind != Kind.UPDATE || collection)
+                || bulkMode != null && (stage == Stage.DIRECT || collection
+                        || (bulkMode == BulkMode.BULK_CREATE ? kind != Kind.CREATE : kind != Kind.UPDATE))
                 || bulkMode == BulkMode.DOMAIN_COMMAND || collection && kind != Kind.DELETE
                 || stage != Stage.DIRECT && referenceInstant == null) {
             throw new IllegalArgumentException("Invalid native mutation context");
@@ -57,13 +58,17 @@ public record ResourceMutationContext(
     public static ResourceMutationContext delete() { return new ResourceMutationContext(Kind.DELETE, Stage.DIRECT, null, false, null, Set.of()); }
     /** @return collection admission with one captured instant, shared by every target */
     public static ResourceMutationContext deleteBatch() { return new ResourceMutationContext(Kind.DELETE, Stage.DIRECT, null, true, Instant.now(), Set.of()); }
-    /** @param mode field-update mode @return proposal context */
+    /** @param mode bulk create or field-update mode @return proposal context */
     public static ResourceMutationContext bulkEvaluation(BulkMode mode, Instant referenceInstant) {
-        return new ResourceMutationContext(Kind.UPDATE, Stage.EVALUATION, Objects.requireNonNull(mode), false, referenceInstant, Set.of());
+        Objects.requireNonNull(mode);
+        Kind kind = mode == BulkMode.BULK_CREATE ? Kind.CREATE : Kind.UPDATE;
+        return new ResourceMutationContext(kind, Stage.EVALUATION, mode, false, referenceInstant, Set.of());
     }
-    /** @param mode field-update mode @return confirmation/revalidation context */
+    /** @param mode bulk create or field-update mode @return confirmation/revalidation context */
     public static ResourceMutationContext bulkConfirmation(BulkMode mode, Instant referenceInstant) {
-        return new ResourceMutationContext(Kind.UPDATE, Stage.CONFIRMATION, Objects.requireNonNull(mode), false, referenceInstant, Set.of());
+        Objects.requireNonNull(mode);
+        Kind kind = mode == BulkMode.BULK_CREATE ? Kind.CREATE : Kind.UPDATE;
+        return new ResourceMutationContext(kind, Stage.CONFIRMATION, mode, false, referenceInstant, Set.of());
     }
 
     /**

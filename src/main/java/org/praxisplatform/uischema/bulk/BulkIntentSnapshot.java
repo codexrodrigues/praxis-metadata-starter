@@ -87,6 +87,27 @@ public final class BulkIntentSnapshot {
         return new BulkIntentSnapshot(context, codec.codecId(), BulkMode.PER_ITEM_UPDATE, body);
     }
 
+    public static <C> BulkIntentSnapshot create(BulkFingerprintContext context,
+            BulkCreateEvaluationRequest<C> request, Function<C, JsonNode> payloadEncoder) {
+        return create(context, BulkIdentityCodecs.strings(), request, payloadEncoder);
+    }
+
+    public static <C, WI, ID> BulkIntentSnapshot create(BulkFingerprintContext context,
+            BulkIdentityCodec<WI, ID> codec, BulkCreateEvaluationRequest<C> request,
+            Function<C, JsonNode> payloadEncoder) {
+        Objects.requireNonNull(codec, "codec is required");
+        Objects.requireNonNull(request, "request is required");
+        bounded(request.items().size(), 10000);
+        var body = body(request.executionMode());
+        var items = body.putArray("items");
+        for (var item : request.items()) {
+            var node = items.addObject();
+            node.put("clientItemId", item.clientItemId());
+            node.set("payload", domain(item.payload(), payloadEncoder));
+        }
+        return new BulkIntentSnapshot(context, codec.codecId(), BulkMode.BULK_CREATE, body);
+    }
+
     private static ObjectNode body(BulkExecutionMode executionMode) {
         var body = JsonNodeFactory.instance.objectNode(); body.put("executionMode", executionMode.name()); return body;
     }

@@ -4473,6 +4473,9 @@ public class CustomOpenApiResolver extends ModelResolver {
         for (org.praxisplatform.uischema.annotation.UiFileBinding binding : bindings) {
             merged.putAll(serializeUiFileBinding(binding));
         }
+        if (!merged.containsKey("valueMode") && isStringFileBindingTarget(property)) {
+            merged.put("valueMode", org.praxisplatform.uischema.annotation.FileValueMode.ID.wireValue());
+        }
         if (merged.isEmpty()) {
             return;
         }
@@ -4482,6 +4485,14 @@ public class CustomOpenApiResolver extends ModelResolver {
             OpenApiUiUtils.populateUiLabel(uiExtension, property.getTitle(), property.getName());
         }
         uiExtension.put(FieldConfigProperties.FILE_BINDING.getValue(), java.util.Collections.unmodifiableMap(merged));
+    }
+
+    private boolean isStringFileBindingTarget(Schema<?> property) {
+        if (property == null || !"string".equals(schemaType(property))) {
+            return false;
+        }
+        String format = property.getFormat();
+        return !"binary".equals(format) && !"byte".equals(format);
     }
 
     public static Map<String, Object> serializeUiDrawer(
@@ -4666,6 +4677,15 @@ public class CustomOpenApiResolver extends ModelResolver {
         if (allowDelete != null) {
             map.put("allowDelete", allowDelete);
         }
+        if (attachment.previewMode() != null && attachment.previewMode().isExplicit()) {
+            map.put("previewMode", attachment.previewMode().wireValue());
+        }
+        if (attachment.valueMode() != null && attachment.valueMode().isExplicit()) {
+            map.put("valueMode", attachment.valueMode().wireValue());
+        }
+        if (attachment.stagingMode() != null && attachment.stagingMode().isExplicit()) {
+            map.put("stagingMode", attachment.stagingMode().wireValue());
+        }
         return java.util.Collections.unmodifiableMap(map);
     }
 
@@ -4692,6 +4712,15 @@ public class CustomOpenApiResolver extends ModelResolver {
         }
         if (binding.maxFileSizeBytes() >= 0L) {
             map.put("maxFileSizeBytes", binding.maxFileSizeBytes());
+        }
+        if (binding.previewMode() != null && binding.previewMode().isExplicit()) {
+            map.put("previewMode", binding.previewMode().wireValue());
+        }
+        if (binding.valueMode() != null && binding.valueMode().isExplicit()) {
+            map.put("valueMode", binding.valueMode().wireValue());
+        }
+        if (binding.stagingMode() != null && binding.stagingMode().isExplicit()) {
+            map.put("stagingMode", binding.stagingMode().wireValue());
         }
         return java.util.Collections.unmodifiableMap(map);
     }

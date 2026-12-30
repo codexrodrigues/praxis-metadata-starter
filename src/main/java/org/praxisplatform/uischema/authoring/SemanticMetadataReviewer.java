@@ -3948,16 +3948,16 @@ public class SemanticMetadataReviewer {
             return;
         }
         org.praxisplatform.uischema.bulk.BulkMode[] modes = bulkEditable.modes();
-        boolean hasDomainCommand = false;
+        boolean hasInvalidMode = false;
         if (modes != null) {
             for (org.praxisplatform.uischema.bulk.BulkMode mode : modes) {
-                if (mode == org.praxisplatform.uischema.bulk.BulkMode.DOMAIN_COMMAND) {
-                    hasDomainCommand = true;
+                if (mode == null || !mode.requiresUpdateSource()) {
+                    hasInvalidMode = true;
                     break;
                 }
             }
         }
-        if (modes == null || modes.length == 0 || hasDomainCommand) {
+        if (modes == null || modes.length == 0 || hasInvalidMode) {
             issues.add(new SemanticMetadataReviewIssue(
                     SemanticMetadataIssueSeverity.ERROR,
                     "bulk-editable-invalid-mode",

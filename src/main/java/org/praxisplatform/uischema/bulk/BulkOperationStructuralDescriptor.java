@@ -28,6 +28,7 @@ final class BulkOperationStructuralDescriptor {
     private final String openApiGroup;
     private final BulkMode mode;
     private final ActionCollectionAtomicity atomicity;
+    private final BulkApprovalPolicy approvalPolicy;
     private final Action action;
     private final Update update;
     private final List<Operation> operations;
@@ -35,18 +36,30 @@ final class BulkOperationStructuralDescriptor {
 
     BulkOperationStructuralDescriptor(String resourceKey, String openApiGroup, BulkMode mode,
             ActionCollectionAtomicity atomicity, Action action, List<Operation> operations) {
-        this(resourceKey, openApiGroup, mode, atomicity, action, null, operations);
+        this(resourceKey, openApiGroup, mode, atomicity, BulkApprovalPolicy.SINGLE_OWNER, action, null, operations);
     }
 
     BulkOperationStructuralDescriptor(String resourceKey, String openApiGroup, BulkMode mode,
             ActionCollectionAtomicity atomicity, Action action, Update update, List<Operation> operations) {
+        this(resourceKey, openApiGroup, mode, atomicity, BulkApprovalPolicy.SINGLE_OWNER, action, update, operations);
+    }
+
+    BulkOperationStructuralDescriptor(String resourceKey, String openApiGroup, BulkMode mode,
+            ActionCollectionAtomicity atomicity, BulkApprovalPolicy approvalPolicy,
+            Action action, Update update, List<Operation> operations) {
         this.resourceKey = requireText(resourceKey, "resourceKey");
         this.openApiGroup = requireText(openApiGroup, "openApiGroup");
         this.mode = Objects.requireNonNull(mode, "mode");
         this.atomicity = Objects.requireNonNull(atomicity, "atomicity");
+        this.approvalPolicy = approvalPolicy == null ? BulkApprovalPolicy.SINGLE_OWNER : approvalPolicy;
         this.action = action;
         this.update = update;
-        if (mode == BulkMode.DOMAIN_COMMAND ? action == null || update != null : action != null || update == null)
+        boolean validBranch = switch (mode) {
+            case DOMAIN_COMMAND -> action != null && update == null;
+            case UNIFORM_UPDATE, PER_ITEM_UPDATE -> action == null && update != null;
+            case BULK_CREATE -> action == null && update == null;
+        };
+        if (!validBranch)
             throw new IllegalArgumentException("Exactly the structural branch for the declared bulk mode is required");
         this.operations = List.copyOf(operations);
         if (this.operations.size() != Role.values().length) {
@@ -63,12 +76,13 @@ final class BulkOperationStructuralDescriptor {
     String openApiGroup() { return openApiGroup; }
     BulkMode mode() { return mode; }
     ActionCollectionAtomicity atomicity() { return atomicity; }
+    BulkApprovalPolicy approvalPolicy() { return approvalPolicy; }
     Action action() {
-        if (action == null) throw new IllegalStateException("Bulk update has no workflow action");
+        if (action == null) throw new IllegalStateException("Bulk mode " + mode + " has no workflow action");
         return action;
     }
     Update update() {
-        if (update == null) throw new IllegalStateException("Domain command has no unit update source");
+        if (update == null) throw new IllegalStateException("Bulk mode " + mode + " has no unit update source");
         return update;
     }
     List<Operation> operations() { return operations; }

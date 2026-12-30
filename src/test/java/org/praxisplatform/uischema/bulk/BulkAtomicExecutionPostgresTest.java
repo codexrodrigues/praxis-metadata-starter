@@ -1066,6 +1066,7 @@ class BulkAtomicExecutionPostgresTest {
                 case DOMAIN_COMMAND -> 0;
                 case UNIFORM_UPDATE -> intent.at("/changes/0/value").intValue();
                 case PER_ITEM_UPDATE -> intent.at("/items/" + unit.ordinal() + "/changes/0/value").intValue();
+                case BULK_CREATE -> intent.at("/items/" + unit.ordinal() + "/payload/value").intValue();
             };
             if (failLast && unit.ordinal() == set.units().size() - 1)
                 throw new IllegalStateException("injected last-target domain failure");
@@ -1271,6 +1272,11 @@ class BulkAtomicExecutionPostgresTest {
                             List.of(BulkFieldChange.set("value", JSON.numberNode(7)))), JsonNode::deepCopy);
             case PER_ITEM_UPDATE -> BulkIntentSnapshot.items(CONTEXT, BulkIdentityCodecs.strings(),
                     new BulkItemEvaluationRequest<>(BulkExecutionMode.SYNC, changes));
+            case BULK_CREATE -> BulkIntentSnapshot.create(CONTEXT, BulkIdentityCodecs.strings(),
+                    new BulkCreateEvaluationRequest<>(BulkExecutionMode.SYNC,
+                            targets.stream().map(target -> new BulkCreateItem<>(target.id(),
+                                    JSON.objectNode().put("value", Integer.parseInt(target.id()) * 10))).toList()),
+                    JsonNode::deepCopy);
         };
         Instant created = Instant.now().minusSeconds(5);
         var proposal = new BulkStoredProposal(UUID.randomUUID(), created, created.plusSeconds(600), snapshot,

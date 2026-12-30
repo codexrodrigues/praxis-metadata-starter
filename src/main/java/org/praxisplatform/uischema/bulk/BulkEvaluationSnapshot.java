@@ -53,15 +53,18 @@ public final class BulkEvaluationSnapshot {
         JsonNode intent = proposal.snapshot().intent();
         boolean query = proposal.snapshot().mode() == BulkMode.UNIFORM_UPDATE
                 && "QUERY".equals(intent.at("/selection/mode").asText());
-        JsonNode expected = proposal.snapshot().mode() == BulkMode.PER_ITEM_UPDATE ? intent.get("items") : intent.at("/selection/targets");
+        boolean createMode = proposal.snapshot().mode() == BulkMode.BULK_CREATE;
+        JsonNode expected = (proposal.snapshot().mode() == BulkMode.PER_ITEM_UPDATE || createMode)
+                ? intent.get("items") : intent.at("/selection/targets");
         if (!query && (expected == null || !expected.isArray() || expected.size() != targets.size())) throw invalid();
         var codec = BulkSnapshotStorageCodec.codec(proposal.snapshot().codecId());
+        var itemCodec = createMode ? BulkIdentityCodecs.strings() : codec;
         var byId = new HashMap<Object, BulkTargetEvidence<?>>();
         for (var target : targets) {
             Objects.requireNonNull(target, "target evidence");
             if (formatVersion == 2 && target.eligibility().isEmpty()) throw invalid();
             if (formatVersion == 1 && target.eligibility().isPresent()) throw invalid();
-            Object id = codec.readWire(wire(target.target().id()));
+            Object id = itemCodec.readWire(wire(target.target().id()));
             if (byId.put(id, target) != null) throw invalid();
         }
         if (query) {
@@ -74,9 +77,10 @@ public final class BulkEvaluationSnapshot {
         }
         var ordered = new ArrayList<BulkTargetEvidence<?>>(targets.size());
         for (var selected : expected) {
-            Object id = codec.readWire(selected.get("id"));
+            Object id = itemCodec.readWire(selected.get(createMode ? "clientItemId" : "id"));
             var evidence = byId.remove(id);
-            if (evidence == null || !evidence.target().expectedVersion().equals(selected.path("expectedVersion").asText())) throw invalid();
+            if (evidence == null || (!createMode
+                    && !evidence.target().expectedVersion().equals(selected.path("expectedVersion").asText()))) throw invalid();
             ordered.add(evidence);
         }
         if (!byId.isEmpty()) throw invalid();

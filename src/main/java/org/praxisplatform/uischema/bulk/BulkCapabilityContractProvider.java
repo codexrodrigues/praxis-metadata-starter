@@ -13,7 +13,10 @@ public interface BulkCapabilityContractProvider {
 
     /**
      * Returns CRUD bulk contracts keyed by canonical capability ID (for example
-     * {@code bulk-update} or {@code bulk-update-items}) for the supplied resource.
+     * {@code bulk-update}, {@code bulk-update-items}, or {@code bulk-create}) for the
+     * supplied resource. Modes without {@link BulkResourceOperation.Role#UPDATE_SOURCE}
+     * (such as {@link BulkMode#BULK_CREATE}) omit {@code editableFields} and project
+     * their declared {@link BulkApprovalPolicy}.
      */
     Map<String, BulkExecutionContract> resourceContracts(String resourceKey);
 

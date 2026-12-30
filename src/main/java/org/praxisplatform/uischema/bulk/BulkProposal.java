@@ -1,6 +1,7 @@
 package org.praxisplatform.uischema.bulk;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.praxisplatform.uischema.action.ActionCollectionAtomicity;
@@ -31,6 +32,25 @@ public final class BulkProposal {
     private final JsonNode redactedIntent;
     private final List<ResourceCommandMessage> diagnostics;
     private final List<BulkEvidenceReference> evidence;
+    private final BulkApprovalPolicy approvalPolicy;
+
+    public BulkProposal(
+            String proposalId,
+            CanonicalOperationRef operationRef,
+            BulkMode mode,
+            BulkExecutionMode executionMode,
+            ActionCollectionAtomicity atomicity,
+            BulkProposalStatus status,
+            Instant createdAt,
+            Instant expiresAt,
+            BulkProposalTotals totals,
+            JsonNode redactedIntent,
+            List<ResourceCommandMessage> diagnostics,
+            List<BulkEvidenceReference> evidence
+    ) {
+        this(proposalId, operationRef, mode, executionMode, atomicity, status, createdAt, expiresAt,
+                totals, redactedIntent, diagnostics, evidence, null);
+    }
 
     @JsonCreator
     public BulkProposal(
@@ -45,7 +65,8 @@ public final class BulkProposal {
             @JsonProperty("totals") BulkProposalTotals totals,
             @JsonProperty("redactedIntent") JsonNode redactedIntent,
             @JsonProperty("diagnostics") List<ResourceCommandMessage> diagnostics,
-            @JsonProperty("evidence") List<BulkEvidenceReference> evidence
+            @JsonProperty("evidence") List<BulkEvidenceReference> evidence,
+            @JsonProperty("approvalPolicy") BulkApprovalPolicy approvalPolicy
     ) {
         BulkResponseChecks.text(proposalId, "proposalId");
         this.proposalId = proposalId;
@@ -63,6 +84,7 @@ public final class BulkProposal {
         this.redactedIntent = BulkResponseChecks.redactedIntent(redactedIntent);
         this.diagnostics = BulkResponseChecks.diagnostics(diagnostics, status == BulkProposalStatus.BLOCKED);
         this.evidence = BulkResponseChecks.evidence(evidence);
+        this.approvalPolicy = approvalPolicy;
         validateStatus();
     }
 
@@ -112,6 +134,10 @@ public final class BulkProposal {
     @JsonProperty("evidence")
     public List<BulkEvidenceReference> evidence() { return evidence; }
 
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("approvalPolicy")
+    public BulkApprovalPolicy approvalPolicy() { return approvalPolicy; }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) return true;
@@ -120,13 +146,13 @@ public final class BulkProposal {
                 && executionMode == that.executionMode && atomicity == that.atomicity && status == that.status
                 && createdAt.equals(that.createdAt) && expiresAt.equals(that.expiresAt) && totals.equals(that.totals)
                 && redactedIntent.equals(that.redactedIntent) && diagnostics.equals(that.diagnostics)
-                && evidence.equals(that.evidence);
+                && evidence.equals(that.evidence) && approvalPolicy == that.approvalPolicy;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(proposalId, operationRef, mode, executionMode, atomicity, status, createdAt, expiresAt,
-                totals, redactedIntent, diagnostics, evidence);
+                totals, redactedIntent, diagnostics, evidence, approvalPolicy);
     }
 
     @Override

@@ -82,7 +82,7 @@ public final class BulkStoredProposal {
         if (!(asynchronous ? "ASYNC" : "SYNC").equals(intent.path("executionMode").asText())
                 || query && (snapshot.mode() != BulkMode.UNIFORM_UPDATE
                     || snapshot.context().atomicity() != org.praxisplatform.uischema.action.ActionCollectionAtomicity.PER_ITEM)
-                || snapshot.mode() != BulkMode.PER_ITEM_UPDATE && !query
+                || snapshot.mode() != BulkMode.PER_ITEM_UPDATE && snapshot.mode() != BulkMode.BULK_CREATE && !query
                     && !"EXPLICIT".equals(intent.path("selection").path("mode").asText())) {
             throw new IllegalArgumentException("Protected storage requires a supported SYNC selection");
         }
@@ -99,12 +99,14 @@ public final class BulkStoredProposal {
             return;
         }
         var canonicalCodec = BulkSnapshotStorageCodec.codec(snapshot.codecId());
-        JsonNode targets = snapshot.mode() == BulkMode.PER_ITEM_UPDATE
+        boolean createMode = snapshot.mode() == BulkMode.BULK_CREATE;
+        var itemCodec = createMode ? BulkIdentityCodecs.strings() : canonicalCodec;
+        JsonNode targets = (snapshot.mode() == BulkMode.PER_ITEM_UPDATE || createMode)
                 ? intent.path("items") : intent.path("selection").path("targets");
         if (!targets.isArray()) throw new IllegalArgumentException("Protected storage requires canonical wire identities");
         for (JsonNode target : targets) {
             try {
-                canonicalCodec.readWire(target.get("id"));
+                itemCodec.readWire(target.get(createMode ? "clientItemId" : "id"));
             } catch (IllegalArgumentException error) {
                 throw new IllegalArgumentException("Protected storage requires canonical wire identities");
             }

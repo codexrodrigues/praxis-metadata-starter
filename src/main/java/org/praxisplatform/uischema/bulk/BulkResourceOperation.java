@@ -21,9 +21,10 @@ public @interface BulkResourceOperation {
         CANCEL("POST"),
         /** Unit update source, never a bodyless lifecycle or protocol role. */
         UPDATE_SOURCE("PUT"),
-        /** Typed protocol handlers inherited from AbstractBulkGovernedResourceController. */
+        /** Typed protocol handlers inherited from AbstractBulkGovernedResourceController or opt-in create controllers. */
         UNIFORM_EVALUATION("POST"), UNIFORM_CONFIRMATION("POST"),
-        ITEM_EVALUATION("POST"), ITEM_CONFIRMATION("POST");
+        ITEM_EVALUATION("POST"), ITEM_CONFIRMATION("POST"),
+        CREATE_EVALUATION("POST"), CREATE_CONFIRMATION("POST");
 
         private final String httpMethod;
 

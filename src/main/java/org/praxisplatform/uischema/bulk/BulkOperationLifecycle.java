@@ -218,7 +218,7 @@ public final class BulkOperationLifecycle {
                     descriptor.structural().resourceKey(),
                     descriptor.structural().operation(BulkOperationStructuralDescriptor.Role.CONFIRMATION).reference(),
                     descriptor.asynchronousCapacityBinding(), descriptor.codecId(),
-                    descriptor.structural().mode() == BulkMode.DOMAIN_COMMAND ? null : descriptor.structural().update().editableFields());
+                    descriptor.structural().mode().requiresUpdateSource() ? descriptor.structural().update().editableFields() : null);
         });
     }
 

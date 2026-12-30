@@ -1,0 +1,12 @@
+{
+  "label": "Foto cadastral",
+  "name": "photoFileId",
+  "type": "text",
+  "controlType": "upload",
+  "fileBinding": {
+    "uploadEndpoint": "/api/files/upload",
+    "previewMode": "thumbnail",
+    "valueMode": "blob",
+    "stagingMode": "immediate"
+  }
+}

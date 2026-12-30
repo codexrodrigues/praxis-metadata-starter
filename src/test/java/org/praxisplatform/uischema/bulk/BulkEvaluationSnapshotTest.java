@@ -20,10 +20,11 @@ class BulkEvaluationSnapshotTest {
     }
     static BulkEvaluationSnapshot evaluation(BulkStoredProposal proposal) {
         var intent=proposal.snapshot().intent();
-        var selected=proposal.snapshot().mode()==BulkMode.PER_ITEM_UPDATE ? intent.get("items") : intent.at("/selection/targets");
-        var codec=BulkSnapshotStorageCodec.codec(proposal.snapshot().codecId());
+        boolean createMode=proposal.snapshot().mode()==BulkMode.BULK_CREATE;
+        var selected=(proposal.snapshot().mode()==BulkMode.PER_ITEM_UPDATE || createMode) ? intent.get("items") : intent.at("/selection/targets");
+        var codec=createMode ? BulkIdentityCodecs.strings() : BulkSnapshotStorageCodec.codec(proposal.snapshot().codecId());
         var targets=new ArrayList<BulkTargetEvidence<?>>();
-        for(var target:selected) targets.add(new BulkTargetEvidence<>(new BulkTarget<>(codec.readWire(target.get("id")),target.get("expectedVersion").asText()),
+        for(var target:selected) targets.add(new BulkTargetEvidence<>(new BulkTarget<>(codec.readWire(target.get(createMode ? "clientItemId" : "id")), createMode ? "new" : target.get("expectedVersion").asText()),
                 "observed-v2", JSON.objectNode().put("dependentRevision","r7"), JSON.objectNode().put("amount",new BigDecimal("1.0")), BulkTargetEligibility.executable()));
         return new BulkEvaluationSnapshot(proposal,proposal.createdAt().plusSeconds(1),targets, governance());
     }
