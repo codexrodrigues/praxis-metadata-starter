@@ -8,7 +8,7 @@ Este guia descreve como declarar e operar **receitas analíticas verificadas** (
 
 | Se você precisa... | Vá direto para |
 | --- | --- |
-| Entender o fluxo JVM ↔ Python (`praxis.intelligence/v1`), zero PII e taxonomia epistêmica | [Arquitetura da Extensão Poliglota (`praxis.intelligence/v1`)](#arquitetura-da-extensão-poliglota-praxisintelligencev1) |
+| Entender o fluxo JVM ↔ Python (`praxis.intelligence/v1`), minimização de dados e taxonomia epistêmica | [Arquitetura da Extensão Poliglota (`praxis.intelligence/v1`)](#arquitetura-da-extensão-poliglota-praxisintelligencev1) |
 | Declarar `@VerifiedAnalyticalRecipe` com critérios travados e parâmetros limitados | [1. Receitas Analíticas Verificadas (`@VerifiedAnalyticalRecipe`)](#1-receitas-analíticas-verificadas-verifiedanalyticalrecipe) |
 | Consultar descoberta e execução *fail-closed* em `/stats/recipes` | [2. Descoberta e Execução Fail-Closed (`/stats/recipes`)](#2-descoberta-e-execução-fail-closed-statsrecipes) |
 | Habilitar inferência estatística e varredura de anomalias | [3. Inferência Estatística e Varredura de Anomalias (`/stats/inference` e `/stats/anomalies`)](#3-inferência-estatística-e-varredura-de-anomalias-statsinference-e-statsanomalies) |
@@ -18,7 +18,7 @@ Este guia descreve como declarar e operar **receitas analíticas verificadas** (
 
 ## Arquitetura da Extensão Poliglota (`praxis.intelligence/v1`)
 
-Os recursos expostos pelo **`praxis-metadata-starter`** integram três componentes dedicados quando a inteligência estatística *opt-in* é habilitada (`praxis.intelligence.enabled=true` e `StatsSupportMode.AUTO` / `ENABLED`):
+Os recursos expostos pelo **`praxis-metadata-starter`** integram três componentes dedicados quando a inteligência estatística *opt-in* é habilitada (`praxis.intelligence.enabled=true` e `StatsSupportMode.AUTO` no eixo correspondente):
 
 ```mermaid
 flowchart LR
@@ -28,7 +28,7 @@ flowchart LR
     starter -->|"4. Gate Contrafactual Fail-Closed"| rules["praxis-rules-engine + RuleValidatedCounterfactualService"]
 ```
 
-- **Zero PII e Integridade (`praxis-intelligence-starter`):** pseudonimização efêmera `HMAC-SHA256` de 256 bits por requisição (chave descartada em memória no `finally`), streaming `ndjson+gzip` em memória constante apenas das colunas de allowlist, verificação estrita do `dataSnapshotSha256` e supressão idempotente por *k*-anonimato (`KAnonymitySuppressionGuard`).
+- **Minimização de Dados e Integridade (`praxis-intelligence-starter`):** inferência e anomalias enviam por streaming `ndjson+gzip` apenas as colunas de allowlist, com chaves de entidade pseudonimizadas por `HMAC-SHA256` (chave efêmera de 256 bits descartada ao final, tokens truncados em 128 bits), e a JVM compara o `dataSnapshotSha256` devolvido com o hash do fluxo enviado. Simulação e busca contrafactual enviam JSON com agregados, premissas ou alavancas, sem linhas individuais; nesses motores o hash é calculado pelo Python sobre a entrada recebida. A supressão por *k*-anonimato (`KAnonymitySuppressionGuard`) aplica-se a inferência, anomalias e simulação.
 - **Taxonomia Epistêmica & Proveniência (`praxis-intelligence-contracts`):** todo resultado declara uma das 5 classes fechadas de `EpistemicKind` (`DETERMINISTIC_LAW`, `CALIBRATED_PROBABILITY`, `STOCHASTIC_SIMULATION`, `CAUSAL_HYPOTHESIS`, `OPTIMIZATION_RESULT`), `AnalyticalProvenance` (`dataSnapshotSha256`, `assumptionsSha256`, `dependencyLockSha256`, `seed`, `modelCardId`) e `ModelCardDescriptor`.
 - **Contrafactuais Somente com Aprovação por Regras (`praxis-rules-engine`):** candidatos emitidos pelo otimizador Python nascem como `CANDIDATE_UNVERIFIED` e só se tornam visíveis à UI ou ao assistente (`praxis-config-starter`) após aprovação determinística como `VALIDATED_BY_RULES_ENGINE`.
 
@@ -137,7 +137,7 @@ Por padrão *fail-closed*, `AbstractBaseQueryResourceService` também mantém `s
 
 1. **`ResourceFilterAccessScope.Mode.DENIED` falha fechado com `403 Forbidden`** antes de derivar pontos ou iniciar orquestração.
 2. **Derivação no servidor (`resolveSimulationModelPoints` / `resolveCounterfactualRequest`):** executa dentro de transação curta somente leitura (`resolveReadOnlyStatsTransactionTemplate()`) antes de chamadas remotas. Quando `resolveSimulationModelPoints` retorna lista vazia não nula, o serviço lança `INSUFFICIENT_SAMPLE_SIZE` (`422`) e nunca aceita fallback para `modelPoints` do cliente.
-3. **Revalidação determinística (`0.02d` = 2%):** tanto na orquestração via `StochasticRevalidationPolicy` quanto na revalidação inline, qualquer célula suprimida por k-anonimato bloqueia revalidação exata (`K_ANONYMITY_SUPPRESSED`, `422`), âncoras não revalidadas são rejeitadas (`CONTRACT_VERSION_MISMATCH`, `503`), e `getFailOnAnchorDriftExceeded() == true` abre o circuito com `DRIFT_CIRCUIT_OPEN` (`409`).
+3. **Revalidação determinística (`0.02d` = 2%):** tanto na orquestração via `StochasticRevalidationPolicy` quanto na revalidação inline, o desvio excedente marca a âncora como `REVALIDATED_DRIFT_EXCEEDED`. Na revalidação inline, sem `StochasticSimulationOrchestrator`, qualquer célula suprimida por k-anonimato bloqueia a revalidação exata (`K_ANONYMITY_SUPPRESSED`, `422`); com o orquestrador, a revalidação usa os *model points* já saneados. Com `AnchorScenarioRevalidator` configurado, âncoras devolvidas pelo orquestrador sem revalidação são rejeitadas (`CONTRACT_VERSION_MISMATCH`, `503`), e `getFailOnAnchorDriftExceeded() == true` abre o circuito com `DRIFT_CIRCUIT_OPEN` (`409`).
 4. **Endpoints stateful de jobs vs CSRF:** rotas `/stats/simulation/jobs` e `/stats/counterfactual/jobs` criam estado e pertencem a `PraxisMetadataRequestMatchers.intelligenceJobPostPatterns(...)` (e `/api/praxis/intelligence/jobs/*` em `intelligenceJobPollAndCancelPatterns(...)`), nunca misturadas em `readOnlyPostPatterns()`.
 
 ---
@@ -167,7 +167,7 @@ Para visualizações de decomposição estrutural (`sunburst`, `treemap`) e de t
 | **SDC (*Statistical Disclosure Control*) / *k*-anonimato** | Técnica de privacidade estatística que suprime células, folhas ou arestas com contagem abaixo de `minBucketCount` para impedir reidentificação de indivíduos (inclusive por subtração em hierarquias). |
 | **`EpistemicKind`** | Taxonomia fechada de 5 níveis (`DETERMINISTIC_LAW`, `CALIBRATED_PROBABILITY`, `STOCHASTIC_SIMULATION`, `CAUSAL_HYPOTHESIS`, `OPTIMIZATION_RESULT`) que distingue fatos determinísticos de estimativas estatísticas. |
 | **Busca contrafactual** | Exploração de alterações mínimas nos atributos de entrada para atingir um desfecho alvo — sujeita a validação determinística obrigatória no `praxis-rules-engine` antes de ser exibida (`VALIDATED_BY_RULES_ENGINE`). |
-| **Pseudonimização `HMAC-SHA256` efêmera** | Substituição determinística de identificadores por chave de 256 bits gerada por requisição ([RFC 2104](https://datatracker.ietf.org/doc/html/rfc2104)) e descartada no `finally`, garantindo zero PII no processo Python. |
+| **Pseudonimização `HMAC-SHA256` efêmera** | Substituição determinística de chaves de entidade com chave secreta de 256 bits gerada por requisição ([RFC 2104](https://datatracker.ietf.org/doc/html/rfc2104)) e descartada ao final, de modo que o identificador original não chega ao processo Python. As demais colunas permitidas não são pseudonimizadas. |
 | **`ndjson+gzip`** | Fluxo de JSON delimitado por quebra de linha (*Newline-Delimited JSON*) comprimido com gzip ([RFC 1952](https://datatracker.ietf.org/doc/html/rfc1952)) para transferência tabular em memória constante. |
 
 ## Referências
