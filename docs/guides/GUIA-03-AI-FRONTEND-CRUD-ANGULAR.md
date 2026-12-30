@@ -25,7 +25,7 @@ O objetivo não é montar "qualquer tela Angular que compile". O objetivo é ger
 | --- | --- | --- |
 | **Tabela, colunas e filtros** | Colunas, formatação monetária e componentes de filtro codificados à mão em cada página | `@praxisui/table` lê `x-ui` de `/schemas/filtered` e materializa colunas, `@MicroVisualization`, `@QuickFilter` e filtros |
 | **Formulários e validações** | `FormGroup` + HTML repetidos para dezenas de campos, grupos e condicionais | `@praxisui/dynamic-form` (`layoutPolicy.source = 'schema'`) monta campos, grupos, presets, `@FormLayout` e validações |
-| **Fluxo completo (CRUD)** | Modais/drawers, roteamento e checagem de permissões duplicados no TypeScript | `@praxisui/crud` orquestra listagem, criação, visualização, edição (`drawer`/`modal`/`route`) e ações via `/capabilities` |
+| **Fluxo completo do recurso** | Modais/drawers, roteamento e checagem de permissões duplicados no TypeScript | `@praxisui/crud` orquestra listagem, criação, visualização, edição (`drawer`/`modal`/`route`) e ações via `/capabilities` |
 | **Concorrência otimista** | Sobrescrita silenciosa no `PUT` ou lógica manual de versão por tela | `GenericCrudService` e `SchemaMetadataClient` gerenciam `ETag`, `If-Match`, `If-None-Match` e `X-Schema-Hash` |
 
 Resumo dos componentes canônicos abordados neste guia:

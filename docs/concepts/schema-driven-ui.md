@@ -25,7 +25,7 @@ Uma preocupação comum ao adotar UI guiada por schema é perder flexibilidade q
 
 | Nível | Como Funciona | Pacotes / Superfícies Principais |
 | --- | --- | --- |
-| **Nível 1 — Automático Completo** | Renderiza CRUDs completos, tabelas com `@MicroVisualization`, barras de filtro inline, `@QuickFilter`, paginação cursor, exportação e ações em lote diretamente de `resourcePath` + `/schemas/filtered`. | `@praxisui/crud`, `@praxisui/table`, `@praxisui/dynamic-form`, `@praxisui/list`, `@praxisui/charts` |
+| **Nível 1 — Automático Completo** | Renderiza fluxos completos de recurso, tabelas com `@MicroVisualization`, barras de filtro inline, `@QuickFilter`, paginação cursor, exportação e ações em lote diretamente de `resourcePath` + `/schemas/filtered`. | `@praxisui/crud`, `@praxisui/table`, `@praxisui/dynamic-form`, `@praxisui/list`, `@praxisui/charts` |
 | **Nível 2 — Composição & Jornadas** | Compõe cockpits executivos, portais multi-widget com conexões entre portas, assistentes multi-etapas e formulários editoriais guiados sem reescrever infraestrutura HTTP. | `@praxisui/page-builder`, `@praxisui/stepper`, `@praxisui/editorial-forms`, `@praxisui/tabs`, `@praxisui/expansion` |
 | **Nível 3 — HTML/CSS Manual com Ponte Semântica** | O desenvolvedor escreve o template HTML/CSS sob medida, mas herda validações, máscaras, `optionSource`, labels e persistência de metadados do schema publicado. | `@praxisui/manual-form` + `@praxisui/metadata-editor` |
 | **Nível 4 — Telas & Dossiês Customizados** | Visões altamente especializadas (como dossiês 360°, linhas do tempo, grafos e organogramas) consomem diretamente `GenericCrudService`, `SchemaMetadataClient`, `ResourceDiscoveryService` e `capabilities`. | `@praxisui/core` + componentes de domínio |

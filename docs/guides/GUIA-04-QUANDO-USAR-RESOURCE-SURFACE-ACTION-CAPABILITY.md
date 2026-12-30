@@ -42,8 +42,8 @@ Antes de criar um novo endpoint ou adicionar uma anotação ao controller, consu
 
 ```mermaid
 flowchart TD
-    Q1{"A operação lê ou edita o recurso no contrato CRUD?"}
-    Q1 -- "Sim (CRUD / filtro / export)" --> R["resource (AbstractResourceController)"]
+    Q1{"A operação lê ou edita o recurso no contrato canônico?"}
+    Q1 -- "Sim (consulta / manutenção / export)" --> R["resource (AbstractResourceController)"]
     Q1 -- "Sim (edição parcial focada)" --> RI["resource + @ResourceIntent (PATCH) + @UiSurface (PARTIAL_FORM)"]
     Q1 -- "Não" --> Q2{"É uma visão ou experiência visual descobrível?"}
     Q2 -- "Sim (360°, tabela filha, gráfico, árvore)" --> US["@UiSurface (VIEW / READ_PROJECTION / CHART / HIERARCHY_TREE)"]

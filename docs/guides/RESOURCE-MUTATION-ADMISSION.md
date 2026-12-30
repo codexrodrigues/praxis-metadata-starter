@@ -7,7 +7,7 @@ Ele trabalha em conjunto com os seguintes guias complementares:
 - [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md) — `PraxisRuleViolationException`, envelopes `409`/`422` e integração com `praxis-rules-engine`;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — ciclo transacional completo de `AbstractBaseResourceService`, locks e versionamento;
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md) — propostas duráveis, `UNIFORM_UPDATE`, `PER_ITEM_UPDATE` e diagnósticos públicos;
-- [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — criação e evolução de recursos canônicos.
+- [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — criação e evolução de recursos canônicos.
 
 ### Como ler este guia
 
@@ -304,7 +304,7 @@ O construtor compacto de `ResourceMutationContext` rejeita com `IllegalArgumentE
 - [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md) — integração com `praxis-rules-engine` e envelopes `409`/`422`;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — `AbstractBaseResourceService`, locks e comandos versionados;
 - [Motor Declarativo de Operações em Lote](BULK-DECLARATIVE-RESOURCE-ENGINE.md) — propostas duráveis, modos de lote e diagnósticos públicos;
-- [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — criação e evolução de recursos canônicos;
+- [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — criação e evolução de recursos canônicos;
 - [Status de Lote e Release Candidates](../technical/BULK-AND-RELEASE-CANDIDATES-STATUS.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).
 
 ### Padrões Abertos e Referências de Mercado Adotados neste Guia

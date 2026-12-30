@@ -130,7 +130,7 @@ flowchart TB
     subgraph corp_zone["Zona corporativa avançada"]
         DD["AbstractDuplicateDraftResourceController (37)<br/>+ POST /{id}/duplicate-draft"]
         BG["AbstractBulkGovernedResourceController (45)<br/>+ 9 rotas de lote em 2 fases"]
-        BGD["AbstractBulkGovernedDuplicateDraftResourceController (46)<br/>CRUD + lote em 2 fases + rascunho"]
+        BGD["AbstractBulkGovernedDuplicateDraftResourceController (46)<br/>Ciclo completo do recurso + lote em 2 fases + rascunho"]
     end
     Q --> RO & CMD
     Q --> CR --> CU --> UD --> RC

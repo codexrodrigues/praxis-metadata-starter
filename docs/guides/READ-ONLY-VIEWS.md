@@ -13,13 +13,13 @@ O foco aqui é **modelar e publicar um recurso estritamente de consulta ponta a 
 
 | Se você quer... | Vá direto para |
 |---|---|
-| Entender por que "bloquear escrita na mão" em um CRUD quebra o contrato | [1. O problema: views SQL espremidas em controllers mutáveis](#1-o-problema-views-sql-espremidas-em-controllers-mutáveis) |
+| Entender por que "bloquear escrita na mão" em um recurso mutável quebra o contrato | [1. O problema: views SQL espremidas em controllers mutáveis](#1-o-problema-views-sql-espremidas-em-controllers-mutáveis) |
 | Guardar os princípios antes de escrever código | [2. As quatro regras essenciais](#2-as-quatro-regras-essenciais) |
-| Ver o contraste entre o anti-padrão e o trilho *query-only* | [3. Antes e depois: CRUD bloqueado vs. trilho somente leitura](#3-antes-e-depois-crud-bloqueado-vs-trilho-somente-leitura) |
+| Ver o contraste entre o anti-padrão e o trilho *query-only* | [3. Antes e depois: escrita bloqueada vs. trilho somente leitura](#3-antes-e-depois-escrita-bloqueada-vs-trilho-somente-leitura) |
 | Copiar uma fatia vertical completa (7 classes Java que compilam de primeira) | [4. Passo a passo completo: fatia vertical compilável](#4-passo-a-passo-completo-fatia-vertical-compilável) |
 | Aplicar sigilo (*k-anonymity*), isolamento por linha e consumo correto no Angular | [5. Boas práticas de produção: filtros, ordenação, sigilo e UI](#5-boas-práticas-de-produção-filtros-ordenação-sigilo-e-ui) |
 | Consultar todas as rotas herdadas e as assinaturas genéricas | [6. Referência: superfície HTTP e assinaturas genéricas](#6-referência-superfície-http-e-assinaturas-genéricas) |
-| Escolher entre somente leitura, escrita parcial e CRUD completo | [7. Quando usar vs. quando não usar](#7-quando-usar-vs-quando-não-usar) |
+| Escolher entre somente leitura, escrita parcial e ciclo de vida completo | [7. Quando usar vs. quando não usar](#7-quando-usar-vs-quando-não-usar) |
 | Revisar um PR e saber o que o revisor automático já confere | [8. Lista de verificação para revisão](#8-lista-de-verificação-para-revisão) |
 
 Os termos em inglês usados neste guia estão explicados no [Glossário](#9-glossário).
@@ -32,7 +32,7 @@ Imagine que a diretoria comercial peça uma nova tela de **Resumo Consolidado de
 
 Quando um time enfrenta esse pedido sem conhecer o trilho somente leitura do starter, costuma cair em um de dois extremos — ambos problemáticos:
 
-1. **Extremo A — Estender `AbstractResourceController` e "bloquear a escrita na mão":** o desenvolvedor herda o controller de CRUD completo e sobrescreve `create`, `update` e `delete` lançando `UnsupportedOperationException` ou retornando `405 Method Not Allowed`.
+1. **Extremo A — Estender `AbstractResourceController` e "bloquear a escrita na mão":** o desenvolvedor herda o controller de ciclo de vida completo e sobrescreve `create`, `update` e `delete` lançando `UnsupportedOperationException` ou retornando `405 Method Not Allowed`.
    - **O que dá errado:** o Spring MVC e o OpenAPI **continuam publicando** `POST /`, `PUT /{id}`, `DELETE /{id}` e `DELETE /batch`. O `/schemas/catalog` anuncia o recurso como editável, o assistente de IA tenta sugerir criação/alteração de registros em uma view SQL, e o frontend pode renderizar botões de escrita que só falham depois que o usuário clica.
 2. **Extremo B — Escrever um `@RestController` avulso com `@GetMapping("/relatorio")`:** para evitar herdar escrita, o time cria um controller manual fora da hierarquia Praxis.
    - **O que dá errado:** perde de imediato filtragem declarativa (`@Filterable`), paginação por cursor, `locate`, `/options/filter`, exportação governada (`/export`), estatísticas (`/stats/*`), `/capabilities` e `/schemas/filtered` — obrigando o frontend a construir telas manuais desconectadas de `@praxisui/crud` e `@praxisui/charts`.
@@ -86,9 +86,9 @@ Para recursos remotos somente leitura, **não** configure `interactionMode: 'ins
 
 ---
 
-## 3. Antes e depois: CRUD bloqueado vs. trilho somente leitura
+## 3. Antes e depois: escrita bloqueada vs. trilho somente leitura
 
-Compare o jeito frágil (estender um controller de CRUD e tentar bloquear a escrita) com o trilho canônico somente leitura.
+Compare o jeito frágil (estender um controller mutável e tentar bloquear a escrita) com o trilho canônico somente leitura.
 
 ### Antes (anti-padrão — polui OpenAPI, IA e UI com rotas de escrita falsas)
 
@@ -128,7 +128,7 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
 
 ### O que muda na prática
 
-| Aspecto | Antes (CRUD bloqueado na mão) | Depois (`AbstractReadOnlyResourceController`) |
+| Aspecto | Antes (escrita bloqueada na mão) | Depois (`AbstractReadOnlyResourceController`) |
 |---|---|---|
 | **Rotas no Spring MVC e OpenAPI** | Publica `POST /`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch` | Apenas rotas de consulta, *options*, exportação, `/stats/*` e descoberta |
 | **Links de schema (`_links.schema`)** | Aponta para `readOnly=false` | Publica `readOnly=true` automaticamente (`isReadOnlyResource() = true`) |
@@ -620,8 +620,8 @@ Ao estender `AbstractReadOnlyResourceController` (subclasse de `AbstractResource
 | Recurso que só aceita criação (ex.: log append-only ou protocolo) | **`AbstractCreateResourceController`** | Expõe consulta + `POST /`, sem `PUT` nem `DELETE`. |
 | Recurso com criação e edição, mas sem exclusão física | **`AbstractCreateUpdateResourceController`** | Expõe consulta + `POST /` + `PUT /{id}`, sem `DELETE`. |
 | Recurso com exclusão unitária aprovada, mas sem exclusão em lote | **`AbstractUnitDeleteResourceController`** | Adiciona `DELETE /{id}` sem abrir `DELETE /batch`. |
-| Recurso transacional completo (CRUD + lote) | **`AbstractResourceController` + `AbstractBaseResourceService`** | Superfície completa de leitura, escrita e exclusão em lote. |
-| Processo de coleção puramente orientado a comandos (sem listagem/CRUD próprio) | **`AbstractCollectionCommandResourceController`** | Expõe apenas `/actions`, `/capabilities` e os `@WorkflowAction` declarados. |
+| Recurso transacional completo (consulta, manutenção e lote) | **`AbstractResourceController` + `AbstractBaseResourceService`** | Superfície completa de leitura, escrita e exclusão em lote. |
+| Processo de coleção puramente orientado a comandos (sem listagem nem manutenção próprias) | **`AbstractCollectionCommandResourceController`** | Expõe apenas `/actions`, `/capabilities` e os `@WorkflowAction` declarados. |
 
 ---
 

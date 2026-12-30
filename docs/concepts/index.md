@@ -34,7 +34,7 @@ Em vez de colar IA ao lado de APIs opacas, estes **17 conceitos arquiteturais** 
 | [Schema-driven UI](schema-driven-ui.md) | Resolução contextual por operação (`/schemas/filtered`), os **4 níveis progressivos** do runtime `@praxisui/*`, precedência de layout, `ETag`/`X-Schema-Hash`/`Vary` e A2UI. |
 | [Dynamic Component Rendering](dynamic-component-rendering.md) | Materialização em runtime de `ENTITY_LOOKUP`, família `INLINE_*`, `valuePresentation`, `presentationRules`, `@MicroVisualization`, `@CalculationMemory`, `x-ui.chart`, `Page Builder` e `/praxis/cockpit`. |
 | [Headless UI e Tokens Semânticos](headless-ui-and-design-systems.md) | Vocabulário agnóstico de CSS (`PresentationTone`, `QuickFilterTone`, `PresentationAppearance`, ícones em `snake_case`, `fallbackText`) e os 4 materializadores sobre o mesmo contrato. |
-| [Metadata-driven e Backend-agnostic](metadata-driven-backend-agnostic.md) | A pilha de padrões abertos de borda (OpenAPI 3.0, JSON Schema Draft 2020-12, JSON Logic, RFC 9110, RFC 7807, HATEOAS, OPA Rego v1, MCP, A2UI v1.0 e `praxis.intelligence/v1`). |
+| [Metadata-driven e Backend-agnostic](metadata-driven-backend-agnostic.md) | A pilha de padrões abertos de borda (OpenAPI 3.0, JSON Schema Draft 2020-12, JSON Logic, RFC 9110, RFC 9457, HATEOAS, OPA Rego v1, MCP, A2UI v1.0 e `praxis.intelligence/v1`). |
 
 ---
 
@@ -53,7 +53,7 @@ Em vez de colar IA ao lado de APIs opacas, estes **17 conceitos arquiteturais** 
 
 | Conceito | O Que Esclarece |
 | --- | --- |
-| [Ontologia de Domínio e Arquitetura AI-Native](ai-native-domain-ontology-and-grounding.md) | `/schemas/domain` (`praxis.domain-catalog/v0.2`), `@ResourceFact`, `@ContextScopeBinding`, `TurnScopedPiiVault`, `AgentSecurityGuard`, **MCP**, **A2UI v1.0** e aprovação humana 4-olhos. |
+| [Ontologia de Domínio e Arquitetura AI-Native](ai-native-domain-ontology-and-grounding.md) | `/schemas/domain` (`praxis.domain-catalog/v0.2`), `@ResourceFact`, `@ContextScopeBinding`, `TurnScopedPiiVault`, `AgentSecurityGuard`, **MCP**, **A2UI v1.0** e confirmação humana, com `FOUR_EYES` conforme risco ou política. |
 | [Analytics Governado e Inteligência Epistêmica](analytics-explainability-and-epistemic-intelligence.md) | A escada analítica de 5 degraus: `@MicroVisualization`, `@CalculationMemory`, `/stats/*` + `CollectionExport`, `@VerifiedAnalyticalRecipe` e `praxis.intelligence/v1` (Java ↔ Python, QMC Sobol + `BigDecimal`, *k*-anonimato e **Taxonomia Epistêmica de 5 Classes**). |
 | [Verificação Estática e Prova Viva de Contratos](semantic-contract-verification.md) | Gates *shift-left* e *fail-closed*: `SemanticMetadataReviewer`, `PraxisExpressionStaticValidator`, `XUiFieldSchemaRegistry`, `OptionSourcePublicationDiagnostics`, `FilterableIndexAdvisor`, `?strict=true` e `/praxis/cockpit`. |
 

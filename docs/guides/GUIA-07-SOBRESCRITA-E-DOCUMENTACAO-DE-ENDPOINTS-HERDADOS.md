@@ -61,7 +61,7 @@ Estes são os métodos que impactam diretamente o `SemanticMetadataReviewer`, o 
 
 ### Nível 2 — Sobrescrita recomendada para máxima qualidade em RAG e catálogo OpenAPI
 
-Sobrescreva estes métodos quando o recurso é consumido ativamente por consultores de API, pipelines RAG (`api_metadata`) ou integradores externos que dependem de documentação OpenAPI em linguagem de domínio para **todas** as operações CRUD/consulta:
+Sobrescreva estes métodos quando o recurso é consumido ativamente por consultores de API, pipelines RAG (`api_metadata`) ou integradores externos que dependem de documentação OpenAPI em linguagem de domínio para **todas** as operações de consulta e manutenção:
 
 | Método herdado | Rota | Quando vale a pena sobrescrever |
 |---|---|---|
