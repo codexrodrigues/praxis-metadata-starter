@@ -8,7 +8,7 @@ Este guia descreve como adotar o baseline canônico do `praxis-metadata-starter`
 
 O objetivo é publicar um recurso pequeno, observável e representativo apoiado em padrões abertos (**[OpenAPI 3.0](https://spec.openapis.org/oas/v3.0.3)**, **[JSON Schema](https://json-schema.org/)**, **[RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)** e **HATEOAS** do **[Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)**), cobrindo os quatro eixos da plataforma:
 
-- `resource-oriented` (CRUD, paginação, filtros e ordenação *fail-closed*)
+- `resource-oriented` (operações canônicas, paginação, filtros e ordenação *fail-closed*)
 - `surfaces` (`@UiSurface` para projeções de leitura, formulários parciais e detalhe)
 - `actions` (`@WorkflowAction` para transições explícitas de negócio)
 - `capabilities` (`/capabilities` agregando o que é permitido no contexto atual)
@@ -33,7 +33,7 @@ Referências obrigatórias:
 - [Guia 01 — Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md)
 - [Guia 02 — Recurso Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - [Guia 03 — Frontend Angular](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md)
-- [Guia 04 — Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) · [Guia 05 — Do CRUD ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
+- [Guia 04 — Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) · [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 - [Guia 06 — Redação Semântica de Annotations](GUIA-06-REDACAO-SEMANTICA-DE-ANNOTATIONS-PARA-IA.md) · [Guia 07 — Sobrescrita de Endpoints Herdados](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md) · [Guia 08 — Determinações Reativas](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md)
 - [Checklist de Validação — Código Gerado por IA](CHECKLIST-VALIDACAO-IA.md)
 - [Checklist de Prontidão do Piloto](../technical/PILOT-READINESS-CHECKLIST.md)
@@ -182,7 +182,7 @@ O rollback deve ser reversão operacional limpa da mudança, sem introduzir cont
 ### Documentação Interna da Praxis Platform
 
 - [Guia 00 — Blueprint Completo (20 Pilares)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md) · [Guia 01 — Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) · [Guia 02 — Recurso Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
-- [Guia 03 — Frontend Angular](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md) · [Guia 04 — Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) · [Guia 05 — Do CRUD ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
+- [Guia 03 — Frontend Angular](GUIA-03-AI-FRONTEND-CRUD-ANGULAR.md) · [Guia 04 — Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) · [Guia 05 — Do Cadastro Básico ao Contrato Semântico](GUIA-05-DO-CRUD-AO-CONTRATO-SEMANTICO.md)
 - [Checklist de Validação — Código Gerado por IA](CHECKLIST-VALIDACAO-IA.md) · [Checklist de Prontidão do Piloto](../technical/PILOT-READINESS-CHECKLIST.md) · [Rollback e Observabilidade do Piloto](../technical/ROLLBACK-E-OBSERVABILIDADE-DO-PILOTO.md)
 
 ### Padrões Abertos e Referências de Mercado Adotados neste Guia

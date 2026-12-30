@@ -497,14 +497,14 @@ O `praxis-metadata-starter` é a vitrine e fundação semântica pública de uma
 ```mermaid
 flowchart TB
     host["Host Corporativo Spring Boot (Java 21)"] --> meta["Plano 1: praxis-metadata-starter\nContratos x-ui, /schemas/*, Discovery, Bulk, /stats/*, Cockpit"]
-    meta --> ui["Plano 7: @praxisui/* (Runtime Angular em 4 Níveis)\nCRUD, Charts, Drawer 360°, Memória de Cálculo, Badges Epistêmicos"]
+    meta --> ui["Plano 7: @praxisui/* (Runtime Angular em 4 Níveis)\nRecursos, Charts, Drawer 360°, Memória de Cálculo, Badges Epistêmicos"]
     meta -->|"Introspecção Zero-Blueprint"| authz["Plano 4: praxis-authz-* (OPA Rego v1 + PEP 15 Etapas)\nRLS SQL, FIELD_WRITE, Mascaramento LGPD em 7 Estratégias"]
     meta --> rules["Plano 3: praxis-rules-engine\nMotor Determinístico de 5 Estados (JSON Logic + DAG)"]
     meta --> cfg["Plano 5: praxis-config-starter & praxis-config-contracts\nPAP 4-Olhos, Agente IA, PII Vault, Model Armor, A2UI v1.0, MCP"]
     cfg --> studio["Plano 6: praxis-policy-studio\nEstúdio Visual de Regras de Negócio e Proteção de Dados"]
     meta -->|"Streaming tabular allowlist + HMAC-SHA256"| intel["Plano 2: Praxis Intelligence Platform (praxis.intelligence/v1)\npraxis-intelligence-contracts + starter JVM + sidecar Python 3.12"]
     intel -->|"Validação fail-closed de contrafactuais"| rules
-    intel -->|"Propostas revisáveis em 4 olhos"| cfg
+    intel -->|"Propostas com confirmação humana"| cfg
 ```
 
 | Plano Arquitetural / Responsabilidade | Módulos Canônicos | Papel no Ecossistema |

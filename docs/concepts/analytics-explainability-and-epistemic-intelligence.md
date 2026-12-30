@@ -23,7 +23,7 @@ Campos quantitativos ou proporcionais reais em `ResponseDTO` declaram `@MicroVis
 Recursos com apurações auditáveis (remuneração, impostos, benefícios, tetos, progressões, SLAs) declaram `@CalculationMemory` (`@CalculationTrail` e `@CalculationStep`, incluindo trilhas de distribuição/quantis) no `ResponseDTO`. O starter publica `x-ui.calculationMemory` em `/schemas/filtered` (`schemaType=response`) e valida as expressões estaticamente, permitindo à UI abrir automaticamente a decomposição em *waterfall* na gaveta analítica.
 
 ### Degrau 3 — Agregações Governadas & Exportação (`StatsFieldRegistry` + `@UiAnalytics` + `CollectionExport`)
-- **`/stats/{group-by,timeseries,distribution,comparison}`:** executam *pushdown* SQL governado por `StatsFieldRegistry` e `StatsSupportConfig` (iniciando em `StatsSupportMode.DISABLED` *opt-in*), separando `key` e `label` de buckets, aplicando limites de `StatsProperties` e supressão por *k*-anonimato (`minBucketCount`), e expondo descoberta em `/stats/capabilities`.
+- **`/stats/{group-by,timeseries,distribution,comparison}`:** executam *pushdown* SQL governado por `StatsFieldRegistry` e `StatsSupportConfig` (em `AUTO` por padrão quando há campos registrados e `DISABLED` caso contrário), separando `key` e `label` de buckets, aplicando limites de `StatsProperties` e supressão por *k*-anonimato (`minBucketCount`), e expondo descoberta em `/stats/capabilities`.
 - **`@UiAnalytics` (`@AnalyticsProjection`):** publica `x-ui.analytics` com *cross-filter* tipado (`keyFilterField`), abertura de registro 360° (`recordOpen` via `resourceKey + surfaceId`) e `governance.policyRefs`.
 - **`POST /{resource}/export`:** exportação governada em `CSV`, `JSON` e `EXCEL` (5 escopos, síncrona com headers `X-Export-*` ou diferida `202 Accepted`), com allowlist derivada de `@DomainGovernance`, proteção contra *formula injection* e `CollectionExportFieldPresentation`.
 
@@ -33,18 +33,18 @@ Recursos com apurações auditáveis (remuneração, impostos, benefícios, teto
 ### Degrau 5 — Praxis Intelligence Platform (`praxis.intelligence/v1`, *Opt-In Fail-Closed*)
 Para decisões quantitativas avançadas, a plataforma conecta a JVM (`praxis-intelligence-contracts` + `praxis-intelligence-starter`) ao sidecar *stateless* `praxis-intelligence-python` (`Polars`, `NumPy`, `SciPy`, `Statsmodels`):
 
-- **Zero PII no fio e integridade criptográfica:** apenas colunas em allowlist (`TabularFrameSource.columns()`) fluem por streaming `ndjson+gzip` em memória constante; identificadores recebem pseudonimização efêmera `HMAC-SHA256` zerada no `finally`; toda resposta valida `dataSnapshotSha256`, `ModelCardDescriptor` e `KAnonymitySuppressionGuard` (primário e complementar).
+- **Minimização de dados e integridade criptográfica:** em inferência e anomalias, apenas colunas em allowlist (`TabularFrameSource.columns()`) fluem por streaming `ndjson+gzip`, com chaves de entidade pseudonimizadas por `HMAC-SHA256` (chave efêmera zerada ao final), e a JVM compara o `dataSnapshotSha256` devolvido com o hash do fluxo enviado. Simulação e busca contrafactual enviam agregados, premissas e alavancas. `KAnonymitySuppressionGuard` aplica supressão primária e complementar em inferência, anomalias e simulação.
 - **4 motores analíticos:**
   1. **Inferência calibrada (`/stats/inference`):** 7 famílias de testes com ajuste Benjamini-Hochberg FDR por família.
   2. **Varredura de anomalias (`/stats/anomalies`):** 5 detectores robustos (incluindo MAD robusto, Grubbs ESD, Benford/Nigrini com guarda amostral e Empirical Bayes de Kleinman).
-  3. **Simulação estocástica em 2 camadas (`/stats/simulation`):** surrogate vetorial QMC Sobol + cópula Iman-Conover em Python seguido de **revalidação determinística em `BigDecimal` na JVM** sobre cenários-âncora — abrindo disjuntor *fail-closed* `HTTP 409 DRIFT_CIRCUIT_OPEN` se o desvio superar a tolerância.
-  4. **Busca contrafactual validada por regras (`/stats/counterfactual`):** candidatos gerados em Python nascem rotulados como `CANDIDATE_UNVERIFIED` e só chegam ao cliente após filtragem no `praxis-rules-engine` (`VALIDATED_BY_RULES_ENGINE`), gerando propostas humanas com aprovação 4-olhos.
+  3. **Simulação estocástica em 2 camadas (`/stats/simulation`):** surrogate vetorial QMC Sobol + correlação de postos por Iman-Conover em Python seguido de **revalidação determinística em `BigDecimal` na JVM** sobre cenários-âncora, quando o recurso fornece `AnchorScenarioRevalidator`. O desvio acima da tolerância marca a âncora como `REVALIDATED_DRIFT_EXCEEDED` e, se o disjuntor estiver habilitado (*opt-in*), interrompe a execução com `409 DRIFT_CIRCUIT_OPEN`.
+  4. **Busca contrafactual validada por regras (`/stats/counterfactual`):** candidatos gerados em Python nascem rotulados como `CANDIDATE_UNVERIFIED` e só chegam ao cliente após filtragem no `praxis-rules-engine` (`VALIDATED_BY_RULES_ENGINE`), podendo originar propostas sujeitas a confirmação humana, com `FOUR_EYES` quando o risco (padrão: `CRITICAL`) ou a política publicada exigir.
 
 ---
 
 ## Taxonomia Epistêmica de 5 Classes (`EpistemicKind`)
 
-Todo resultado da extensão `praxis.intelligence/v1` carrega um `EpistemicEnvelope` com classificação fechada:
+Todo resultado da extensão `praxis.intelligence/v1` declara um `EpistemicKind` em `AnalyticalProvenance`, a partir do qual os consumidores derivam o `EpistemicEnvelope`. Os quatro motores emitem `CALIBRATED_PROBABILITY`, `STOCHASTIC_SIMULATION` e `OPTIMIZATION_RESULT`; as outras duas classes são usadas na rotulagem do agente operacional:
 
 | Classe (`EpistemicKind`) | Natureza | Regra de Interpretação na UI e em Agentes |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Todo resultado da extensão `praxis.intelligence/v1` carrega um `EpistemicEnvelo
 | **`CALIBRATED_PROBABILITY`** | Teste estatístico ou detector com erro controlado (`qValueFdr`) | Exibe tamanho amostral e limite de confiança; não afirma causalidade. |
 | **`STOCHASTIC_SIMULATION`** | Projeção probabilística de cenários (`P05`–`P95`, `CVaR95`) | Exibe semente, âncoras revalidadas e aviso contra *drift*. |
 | **`CAUSAL_HYPOTHESIS`** | Hipótese exploratória sob premissas declaradas | Exige corroboração empírica e revisão humana antes de decisão. |
-| **`OPTIMIZATION_RESULT`** | Recomendação contrafactual ou alocação sob restrições | Exige `VALIDATED_BY_RULES_ENGINE` e aprovação humana 4-olhos. |
+| **`OPTIMIZATION_RESULT`** | Recomendação contrafactual ou alocação sob restrições | Exige `VALIDATED_BY_RULES_ENGINE` e confirmação humana, com `FOUR_EYES` conforme risco ou política. |
 
 ---
 

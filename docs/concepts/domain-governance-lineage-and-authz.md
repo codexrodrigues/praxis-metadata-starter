@@ -5,7 +5,7 @@
 Em aplicações corporativas reguladas (LGPD, GDPR, LAI e políticas internas de sigilo), proteger dados não pode depender de verificações manuais espalhadas em cada endpoint nem da manutenção de um catálogo paralelo de segurança desconectado dos DTOs. A **Praxis Platform** resolve isso em dois níveis integrados:
 
 1. **Classificação e Linhagem Semântica no Contrato (`praxis-metadata-starter`)**: todo DTO declara visibilidade, finalidade legal, elegibilidade de exportação, política de uso por IA e linhagem de atributo.
-2. **Autorização e Privacidade *Fail-Closed* via Introspecção Zero-Blueprint (`praxis-authz-*` + OPA Rego v1)**: um pipeline PEP de 15 etapas deriva seus descritores de decisão diretamente das anotações do starter, aplicando pushdown SQL/RLS e mascaramento LGPD uniformemente em leituras, filtros, lookups, analytics, exportação, determinações e lotes.
+2. **Autorização e Privacidade *Fail-Closed* via Introspecção Zero-Blueprint (`praxis-authz-*` + OPA Rego v1)**: um pipeline PEP de 15 etapas deriva seus descritores de decisão diretamente das anotações do starter, aplicando pushdown do escopo de dados em SQL e mascaramento LGPD uniformemente em leituras, filtros, lookups, analytics, exportação, determinações e lotes.
 
 ---
 
@@ -42,7 +42,7 @@ flowchart TB
 
 ### Garantias Estruturais do Pipeline
 - **Introspecção Zero-Blueprint:** `AuthzResourceGovernanceSpec.fromAnnotatedResource(...)` lê diretamente `@ApiResource`, `@Filterable`, `@DomainGovernance`, `@DomainLineage`, `@UiSurface` e `@WorkflowAction` do `praxis-metadata-starter`, gerando `DecisionPointDescriptor` e `FactContract` sem duplicar mapas manuais de segurança.
-- **Pushdown SQL/RLS com lógica de 3 valores (Kleene 3VL):** `JpaDataScopeAdapter` traduz `DataScopePlan` em predicados JPA combinados por `AND` com o `hardScope` do serviço (além de isolamento de sessão PostgreSQL RLS com limpeza garantida em `finally`).
+- **Pushdown do escopo de dados em SQL com lógica de 3 valores (Kleene 3VL):** `JpaDataScopeAdapter` traduz `DataScopePlan` em predicados JPA combinados por `AND` com o `hardScope` do serviço (a *Row-Level Security* do PostgreSQL é uma camada separada, com isolamento de sessão e limpeza em `finally`).
 - **Bloqueio pré-hidratação (`FIELD_USE` / `FIELD_WRITE`):** impede inferência indireta via filtros, ordenação ou agrupamentos em `/stats/*` sobre atributos aos quais o usuário não tem acesso, e impede alteração não autorizada de campos antes da persistência.
 - **Mascaramento desanexado (`DetachedDtoMaskingProcessor`):** aplica 7 estratégias de mascaramento LGPD (`OMIT`, `NULLIFY`, `REDACT_CONSTANT`, `HASH_TOKEN_KEYED`, `SUMMARY_ONLY`, `CPF_CNPJ_PARTIAL`, `PARTIAL_MASK`) sobre cópias desanexadas na borda de saída, garantindo que a entidade JPA nunca seja corrompida nem que regras de negócio (Passo 12) avaliem valores mascarados.
 - **Cobertura uniforme de vetores laterais:** a mesma governança protege `CollectionExport` (`GovernedCollectionExportGuard`), `OptionSource` (mascarando `OptionDTO.extra` sem vazar documentos), `Stats`, `ReactiveDetermination`, `Bulk` (`BulkAuthorizationGuard`) e `ResourceIntelligence` (`wrapResourceIntelligenceExecutor`).

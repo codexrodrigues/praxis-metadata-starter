@@ -15,7 +15,7 @@ sequenceDiagram
     participant Rules as "Passo 12: praxis-rules-engine (BUSINESS)"
     participant Mask as "Passos 13-15: Outbox + Mascaramento LGPD"
 
-    Req->>PEP: "1-11: Admissão, FIELD_USE, DATA_SCOPE (SQL RLS), ACCESS e FIELD_WRITE"
+    Req->>PEP: "1-11: Admissão, FIELD_USE, DATA_SCOPE (predicado SQL), ACCESS e FIELD_WRITE"
     PEP->>Rules: "12: Hidratação + PraxisRulesEngine sobre estado real NÃO mascarado"
     Rules-->>PEP: "ALLOW / DENY / NOT_APPLICABLE / INCONCLUSIVE / TECHNICAL_ERROR"
     PEP->>Mask: "13-15: Persistência, BEFORE_COMMIT_OUTBOX e DetachedDtoMaskingProcessor"
@@ -23,7 +23,7 @@ sequenceDiagram
 ```
 
 Misturar regras de negócio com segurança gera vazamentos por mensagem de erro (*side-channel*) e falhas quando uma regra tenta ler um campo mascarado por LGPD. Na Praxis:
-- **`decisionKind = AUTHORIZATION`** (`praxis-authz-*` + OPA Rego v1) decide *quem* pode ver/filtrar/escrever e aplica pushdown SQL/RLS e mascaramento pós-leitura.
+- **`decisionKind = AUTHORIZATION`** (`praxis-authz-*` + OPA Rego v1) decide *quem* pode ver/filtrar/escrever e aplica pushdown do escopo de dados em SQL e mascaramento pós-leitura.
 - **`decisionKind = BUSINESS`** (`praxis-rules-engine`) executa exatamente no **Passo 12** sobre o **estado real não mascarado**, decidindo *se a operação de domínio é válida*.
 
 ---
@@ -33,7 +33,7 @@ Misturar regras de negócio com segurança gera vazamentos por mensagem de erro 
 - **Cinco estados fechados (sem colapso em boolean):** toda avaliação em DAG (`RuleSetDefinition` / `PublishedRuleSnapshot` + `DecisionBinding`) retorna `ALLOW`, `DENY`, `NOT_APPLICABLE`, `INCONCLUSIVE` ou `TECHNICAL_ERROR` com `planDigest` e `factsDigest`.
 - **Grafo Ontológico de Fatos nas 5 raízes canônicas (`PraxisFactTreeBuilder`):** em vez de sacos achatados `facts.*`, os fatos são estruturados nas raízes **`draft`**, **`current`**, **`<conceito>`**, **`neighborhood`** e **`context`**, derivando automaticamente `availableRoots` e `requiredFactPaths` da AST JSON Logic.
 - **Ponte de erros e *Clean Core*:** `GovernedRuleEngineTemplate` / `GovernedHostRuleBundleRuntime` (com *CommitFence*) integram `RuleErrorCatalog` para traduzir violações em HTTP `409 Conflict` ou `422 Unprocessable Entity` com `fieldErrors` e proveniência segura. Com `praxis-config-starter` e **Praxis Policy Studio (`praxis-policy-studio`)**, hosts aplicam o padrão ***Clean Core*** (baseline de produto + overlay por tenant sem fork).
-- **Suporte temporal e calculadoras paramétricas determinísticas:** para vigências inclusivas no ciclo CRUD, o `praxis-metadata-starter` fornece `EffectiveDatedResourceSupport`; já para tabelas progressivas, limites de teto e overrides tri-estado em apurações históricas/retroativas, o `praxis-rules-engine` fornece `EffectiveDatedBracketTable`, `ProgressiveBracketAndCapCalculator` e `TriStateOverrideResolver`.
+- **Suporte temporal e calculadoras paramétricas determinísticas:** para vigências inclusivas no ciclo de vida do recurso, o `praxis-metadata-starter` fornece `EffectiveDatedResourceSupport`; já para tabelas progressivas, limites de teto e overrides tri-estado em apurações históricas/retroativas, o `praxis-rules-engine` fornece `EffectiveDatedBracketTable`, `ProgressiveBracketAndCapCalculator` e `TriStateOverrideResolver`.
 
 ---
 

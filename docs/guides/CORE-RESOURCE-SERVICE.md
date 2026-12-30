@@ -5,7 +5,7 @@ Este guia detalha o funcionamento interno, os hooks de domínio e as garantias t
 Ele trabalha em conjunto com os seguintes guias complementares:
 
 - [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) — criação passo a passo do primeiro recurso completo;
-- [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers, DTOs e operações herdadas;
+- [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers, DTOs e operações herdadas;
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — contrato HTTP de `/filter`, `/filter/cursor`, `/locate` e `@Filterable`;
 - [Exportação de Coleções](COLLECTION-EXPORT.md) — contrato completo de `POST /export`, formatos e headers HTTP;
 - [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md) — `CustomFieldValidator`, raízes JSON Logic e envelope de erros `400`/`409`/`422`;
@@ -425,7 +425,7 @@ sequenceDiagram
 ### Documentação Interna da Praxis Platform
 
 - [Guia 01 — Backend para Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) — criação de um recurso completo do zero;
-- [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — endpoints herdados e contratos de controller;
+- [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — endpoints herdados e contratos de controller;
 - [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — `/filter`, `/filter/cursor`, `/locate` e `@Filterable`;
 - [Exportação de Coleções](COLLECTION-EXPORT.md) — contrato HTTP de `POST /export`, formatos e headers;
 - [Ponte de Regras Governadas e Campos Dinâmicos](GOVERNED-RULE-BRIDGE.md) — validação de `@CustomFields` e erros `400`/`409`/`422`;

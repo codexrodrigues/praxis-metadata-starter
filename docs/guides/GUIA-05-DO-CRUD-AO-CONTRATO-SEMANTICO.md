@@ -1,6 +1,6 @@
 # Guia 05 — Do Cadastro Básico ao Contrato Semântico
 
-> **Relação com os demais guias:** o [Guia 01](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e o [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md) ensinam a construir um recurso canônico com CRUD completo. O [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) traz a **matriz de decisão** entre `resource`, `surface`, `action` e `capability`. Este **Guia 05** mostra, **na prática e com código compilável**, como evoluir um cadastro básico para o contrato semântico completo — cobrindo escrita parcial (`PATCH` com `@ResourceIntent` + `@UiSurface`), projeções 360° e coleções filhas (`filterRelatedChildResource`), comandos de negócio (`@WorkflowAction` com `If-Match` e `Idempotency-Key`) e o snapshot real de `/capabilities`.
+> **Relação com os demais guias:** o [Guia 01](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e o [Guia 02](GUIA-02-AI-BACKEND-CRUD-METADATA.md) ensinam a construir um recurso canônico com ciclo de vida completo. O [Guia 04](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md) traz a **matriz de decisão** entre `resource`, `surface`, `action` e `capability`. Este **Guia 05** mostra, **na prática e com código compilável**, como evoluir um cadastro básico para o contrato semântico completo — cobrindo escrita parcial (`PATCH` com `@ResourceIntent` + `@UiSurface`), projeções 360° e coleções filhas (`filterRelatedChildResource`), comandos de negócio (`@WorkflowAction` com `If-Match` e `Idempotency-Key`) e o snapshot real de `/capabilities`.
 
 ## Como ler este guia
 
@@ -610,7 +610,7 @@ Repare em quatro detalhes reais do record `CapabilitySnapshot`:
 
 ## Mapa completo de evolução de um recurso
 
-Considere o recurso `human-resources.employees` em `/api/human-resources/employees` evoluindo do CRUD básico ao contrato semântico completo:
+Considere o recurso `human-resources.employees` em `/api/human-resources/employees` evoluindo do cadastro básico ao contrato semântico completo:
 
 | Operação HTTP | Camada semântica | Papel no produto |
 |---|---|---|
@@ -644,7 +644,7 @@ Considere o recurso `human-resources.employees` em `/api/human-resources/employe
 ### Prompt recomendado para IA
 
 ```text
-Evolua o recurso Praxis existente do CRUD básico para o contrato semântico completo do praxis-metadata-starter:
+Evolua o recurso Praxis existente do cadastro básico para o contrato semântico completo do praxis-metadata-starter:
 
 1. Para edições parciais do mesmo recurso (ex.: perfil, contato, dados bancários):
    - crie um DTO parcial focado (com @Schema, @UISchema e @DomainGovernance);
@@ -680,7 +680,7 @@ Evolua o recurso Praxis existente do CRUD básico para o contrato semântico com
 ### Documentação Interna da Praxis Platform
 
 - **Decisão semântica (`resource` vs `surface` vs `action` vs `capability`):** [Guia 04 — Quando usar Resource, Surface, Action e Capability](GUIA-04-QUANDO-USAR-RESOURCE-SURFACE-ACTION-CAPABILITY.md)
-- **Recurso CRUD completo e concorrência otimista (`@Version` / `ETag`):** [Guia 02 — IA Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
+- **Recurso completo e concorrência otimista (`@Version` / `ETag`):** [Guia 02 — IA Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md)
 - **Sobrescrita segura de endpoints herdados:** [Guia 07 — Sobrescrita e Enriquecimento de Endpoints Herdados no Controller](GUIA-07-SOBRESCRITA-E-DOCUMENTACAO-DE-ENDPOINTS-HERDADOS.md)
 - **Determinações reativas e fórmulas em formulários (`CREATE`/`EDIT`/`PATCH`):** [Guia 08 — Determinações Reativas, Fórmulas e Preenchimento Automático](GUIA-08-DETERMINACOES-REATIVAS-E-FORMULAS.md)
 - **Disponibilidade contextual corporativa:** [Enterprise Availability Adoption](ENTERPRISE-AVAILABILITY-ADOPTION.md)

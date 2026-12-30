@@ -5,7 +5,7 @@ Este guia ensina a publicar **views SQL**, **projeções analíticas** e entidad
 O foco aqui é **modelar e publicar um recurso estritamente de consulta ponta a ponta**. Para assuntos complementares, use os guias irmãos:
 
 - [Guia 01 — Backend: Aplicação Nova](GUIA-01-AI-BACKEND-APLICACAO-NOVA.md) e [Guia 02 — Backend: Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — quando o recurso precisa de criação, edição ou exclusão;
-- [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — catálogo completo das 27 operações de `@Filterable`, *row-level security* (`ResourceFilterAccessScope`) e otimização SQL;
+- [Filtros e Paginação](FILTROS-E-PAGINACAO.md) — catálogo completo das 27 operações de `@Filterable`, escopo de dados (`ResourceFilterAccessScope`) e otimização SQL;
 - [Exportação de Coleções (*Collection Export*)](COLLECTION-EXPORT.md) — governança de `POST /{resource}/export` em CSV, JSON e Excel;
 - [Receitas Analíticas Verificadas e Inteligência Estatística](VERIFIED-ANALYTICAL-RECIPES-AND-STATISTICAL-INTELLIGENCE.md) — endpoints avançados de `/stats/*`, inferência, anomalias e simulação.
 
@@ -13,13 +13,13 @@ O foco aqui é **modelar e publicar um recurso estritamente de consulta ponta a 
 
 | Se você quer... | Vá direto para |
 |---|---|
-| Entender por que "bloquear escrita na mão" em um CRUD quebra o contrato | [1. O problema: views SQL espremidas em controllers mutáveis](#1-o-problema-views-sql-espremidas-em-controllers-mutáveis) |
+| Entender por que "bloquear escrita na mão" em um recurso mutável quebra o contrato | [1. O problema: views SQL espremidas em controllers mutáveis](#1-o-problema-views-sql-espremidas-em-controllers-mutáveis) |
 | Guardar os princípios antes de escrever código | [2. As quatro regras essenciais](#2-as-quatro-regras-essenciais) |
-| Ver o contraste entre o anti-padrão e o trilho *query-only* | [3. Antes e depois: CRUD bloqueado vs. trilho somente leitura](#3-antes-e-depois-crud-bloqueado-vs-trilho-somente-leitura) |
+| Ver o contraste entre o anti-padrão e o trilho *query-only* | [3. Antes e depois: escrita bloqueada vs. trilho somente leitura](#3-antes-e-depois-escrita-bloqueada-vs-trilho-somente-leitura) |
 | Copiar uma fatia vertical completa (7 classes Java que compilam de primeira) | [4. Passo a passo completo: fatia vertical compilável](#4-passo-a-passo-completo-fatia-vertical-compilável) |
 | Aplicar sigilo (*k-anonymity*), isolamento por linha e consumo correto no Angular | [5. Boas práticas de produção: filtros, ordenação, sigilo e UI](#5-boas-práticas-de-produção-filtros-ordenação-sigilo-e-ui) |
 | Consultar todas as rotas herdadas e as assinaturas genéricas | [6. Referência: superfície HTTP e assinaturas genéricas](#6-referência-superfície-http-e-assinaturas-genéricas) |
-| Escolher entre somente leitura, escrita parcial e CRUD completo | [7. Quando usar vs. quando não usar](#7-quando-usar-vs-quando-não-usar) |
+| Escolher entre somente leitura, escrita parcial e ciclo de vida completo | [7. Quando usar vs. quando não usar](#7-quando-usar-vs-quando-não-usar) |
 | Revisar um PR e saber o que o revisor automático já confere | [8. Lista de verificação para revisão](#8-lista-de-verificação-para-revisão) |
 
 Os termos em inglês usados neste guia estão explicados no [Glossário](#9-glossário).
@@ -32,7 +32,7 @@ Imagine que a diretoria comercial peça uma nova tela de **Resumo Consolidado de
 
 Quando um time enfrenta esse pedido sem conhecer o trilho somente leitura do starter, costuma cair em um de dois extremos — ambos problemáticos:
 
-1. **Extremo A — Estender `AbstractResourceController` e "bloquear a escrita na mão":** o desenvolvedor herda o controller de CRUD completo e sobrescreve `create`, `update` e `delete` lançando `UnsupportedOperationException` ou retornando `405 Method Not Allowed`.
+1. **Extremo A — Estender `AbstractResourceController` e "bloquear a escrita na mão":** o desenvolvedor herda o controller de ciclo de vida completo e sobrescreve `create`, `update` e `delete` lançando `UnsupportedOperationException` ou retornando `405 Method Not Allowed`.
    - **O que dá errado:** o Spring MVC e o OpenAPI **continuam publicando** `POST /`, `PUT /{id}`, `DELETE /{id}` e `DELETE /batch`. O `/schemas/catalog` anuncia o recurso como editável, o assistente de IA tenta sugerir criação/alteração de registros em uma view SQL, e o frontend pode renderizar botões de escrita que só falham depois que o usuário clica.
 2. **Extremo B — Escrever um `@RestController` avulso com `@GetMapping("/relatorio")`:** para evitar herdar escrita, o time cria um controller manual fora da hierarquia Praxis.
    - **O que dá errado:** perde de imediato filtragem declarativa (`@Filterable`), paginação por cursor, `locate`, `/options/filter`, exportação governada (`/export`), estatísticas (`/stats/*`), `/capabilities` e `/schemas/filtered` — obrigando o frontend a construir telas manuais desconectadas de `@praxisui/crud` e `@praxisui/charts`.
@@ -43,14 +43,14 @@ O `praxis-metadata-starter` resolve esse dilema aplicando **[CQRS (Martin Fowler
 
 - **Segurança por construção:** `AbstractReadOnlyResourceController` herda diretamente de `AbstractResourceQueryController` e define `isReadOnlyResource() = true`. Nenhuma rota de mutação (`POST /`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch`) sequer é mapeada no Spring MVC, evitando bloqueios tardios (`405`).
 - **Contrato coerente em toda a pilha:** os links `schema` já saem com `readOnly=true`, o `/capabilities` (HATEOAS — [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)) informa com honestidade que o recurso não suporta mutação, e o `@praxisui/crud` remove automaticamente os botões de escrita mantendo filtros, ordenação, exportação e ficha 360° ativos.
-- **Consulta, segurança e analytics completos de graça:** sobre **[Jakarta Persistence](https://jakarta.ee/specifications/persistence/)** + `@Immutable`, a view ganha paginação *offset*/cursor, busca por IDs, *options*, *Row-Level Security* ([OWASP API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)), exportação CSV/JSON/XLSX e `/stats/*` com *k-anonymity* opcional.
+- **Consulta, segurança e analytics completos de graça:** sobre **[Jakarta Persistence](https://jakarta.ee/specifications/persistence/)** + `@Immutable`, a view ganha paginação *offset*/cursor, busca por IDs, *options*, escopo de dados no servidor ([OWASP API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)), exportação CSV/JSON/XLSX e `/stats/*` com *k-anonymity* opcional.
 
 ### De onde o dado sai e para onde vai
 
 ```mermaid
 flowchart LR
     VIEW["View SQL / Entidade @Immutable (vw_vendas_resumo)"] --> REPO["BaseResourceRepository"]
-    REPO --> SVC["AbstractReadOnlyResourceService (RLS + @Filterable + Stats/k-anonymity + Export)"]
+    REPO --> SVC["AbstractReadOnlyResourceService (Escopo de dados + @Filterable + Stats/k-anonymity + Export)"]
     SVC --> CTRL["AbstractReadOnlyResourceController (isReadOnlyResource = true)"]
     CTRL --> QRY["Rotas query-only (/filter, /filter/cursor, /locate, /all, /{id}, /options/*, /export, /stats/*)"]
     CTRL --> DISC["Descoberta (/capabilities, /{id}/capabilities, /{id}/surfaces, /schemas → /schemas/filtered?...&readOnly=true)"]
@@ -86,9 +86,9 @@ Para recursos remotos somente leitura, **não** configure `interactionMode: 'ins
 
 ---
 
-## 3. Antes e depois: CRUD bloqueado vs. trilho somente leitura
+## 3. Antes e depois: escrita bloqueada vs. trilho somente leitura
 
-Compare o jeito frágil (estender um controller de CRUD e tentar bloquear a escrita) com o trilho canônico somente leitura.
+Compare o jeito frágil (estender um controller mutável e tentar bloquear a escrita) com o trilho canônico somente leitura.
 
 ### Antes (anti-padrão — polui OpenAPI, IA e UI com rotas de escrita falsas)
 
@@ -128,7 +128,7 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
 
 ### O que muda na prática
 
-| Aspecto | Antes (CRUD bloqueado na mão) | Depois (`AbstractReadOnlyResourceController`) |
+| Aspecto | Antes (escrita bloqueada na mão) | Depois (`AbstractReadOnlyResourceController`) |
 |---|---|---|
 | **Rotas no Spring MVC e OpenAPI** | Publica `POST /`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch` | Apenas rotas de consulta, *options*, exportação, `/stats/*` e descoberta |
 | **Links de schema (`_links.schema`)** | Aponta para `readOnly=false` | Publica `readOnly=true` automaticamente (`isReadOnlyResource() = true`) |
@@ -565,7 +565,7 @@ public class VendaResumoController extends AbstractReadOnlyResourceController<
       .build();
   ```
   Veja os detalhes completos em [Declarative `k-anonymity`](../technical/READ-ONLY-K-ANONYMITY-RFC.md).
-- **Isolamento por linha (*row-level security*):** `AbstractReadOnlyResourceService` herda `resolveResourceFilterAccessScope()` — sobrescreva-o sempre que a view precisar restringir linhas por tenant, unidade ou perfil autenticado (veja [Filtros e Paginação](FILTROS-E-PAGINACAO.md#escopo-de-acesso-server-side-resourcefilteraccessscope)).
+- **Isolamento por linha (escopo de dados):** `AbstractReadOnlyResourceService` herda `resolveResourceFilterAccessScope()` — sobrescreva-o sempre que a view precisar restringir linhas por tenant, unidade ou perfil autenticado (veja [Filtros e Paginação](FILTROS-E-PAGINACAO.md#escopo-de-acesso-server-side-resourcefilteraccessscope)).
 - **Anti-duplicação em projeções `1:N` (`LEFT JOIN LATERAL`):** em views `@Immutable` que projetam uma linha operacional por registro combinando tabelas filhas `1:N` (por exemplo, titular vigente ou evento mais recente), prefira `LEFT JOIN LATERAL (... ORDER BY ... LIMIT 1)` ou CTE pré-agregada para evitar multiplicação de linhas (*double-counting*) em `POST /stats/*` e `/filter`.
 - **Views hierárquicas e escalas temporais paralelas:** anote o `ResponseDTO` com `@ResourceHierarchy` (`x-ui.hierarchy`) ou `@ResourceTimelineLanes` (`x-ui.timelineLanes`) e habilite opt-in `.hierarchy(StatsSupportMode.AUTO)` / `.flow(StatsSupportMode.AUTO)` em `getStatsSupportConfig()` quando o recurso alimentar organogramas, raias temporais, Sunburst/Treemap ou Sankey/Chord.
 - **Consumo no Angular (`@praxisui/crud`):** para telas somente leitura alimentadas por recursos remotos, mantenha `interactionMode: 'interactive'` (nunca `'inspect-only'` sem dados locais), permitindo que filtros, paginação, exportação e Quick View 360° funcionem normalmente enquanto os botões de escrita ficam ausentes pelo próprio `/capabilities`.
@@ -620,8 +620,8 @@ Ao estender `AbstractReadOnlyResourceController` (subclasse de `AbstractResource
 | Recurso que só aceita criação (ex.: log append-only ou protocolo) | **`AbstractCreateResourceController`** | Expõe consulta + `POST /`, sem `PUT` nem `DELETE`. |
 | Recurso com criação e edição, mas sem exclusão física | **`AbstractCreateUpdateResourceController`** | Expõe consulta + `POST /` + `PUT /{id}`, sem `DELETE`. |
 | Recurso com exclusão unitária aprovada, mas sem exclusão em lote | **`AbstractUnitDeleteResourceController`** | Adiciona `DELETE /{id}` sem abrir `DELETE /batch`. |
-| Recurso transacional completo (CRUD + lote) | **`AbstractResourceController` + `AbstractBaseResourceService`** | Superfície completa de leitura, escrita e exclusão em lote. |
-| Processo de coleção puramente orientado a comandos (sem listagem/CRUD próprio) | **`AbstractCollectionCommandResourceController`** | Expõe apenas `/actions`, `/capabilities` e os `@WorkflowAction` declarados. |
+| Recurso transacional completo (consulta, manutenção e lote) | **`AbstractResourceController` + `AbstractBaseResourceService`** | Superfície completa de leitura, escrita e exclusão em lote. |
+| Processo de coleção puramente orientado a comandos (sem listagem nem manutenção próprias) | **`AbstractCollectionCommandResourceController`** | Expõe apenas `/actions`, `/capabilities` e os `@WorkflowAction` declarados. |
 
 ---
 
@@ -643,7 +643,7 @@ Use esta lista ao revisar um PR que publique uma view ou projeção somente leit
 
 | Conferido automaticamente (`SemanticMetadataReviewer` / compilação) | Depende de revisão humana |
 |---|---|
-| Presença de `@UiSurface` de detalhe de item (`item-detail-surface-missing`), coerência de `@ResourceIdentity` e `@ResourceReference`, validade dos `@QuickFilter` e `@FilterCriterion`, descrições de `@Schema`, compatibilidade de `@UISchema`/`@UiFormat` e assinaturas genéricas em compilação. | Unicidade real da coluna `@Id` na view SQL, existência de índices no banco para colunas filtráveis/ordenáveis, necessidade de `resolveResourceFilterAccessScope()` (RLS), definição do limiar `minBucketCount` de *k-anonymity* e escolha de `interactionMode: 'interactive'` no Angular. |
+| Presença de `@UiSurface` de detalhe de item (`item-detail-surface-missing`), coerência de `@ResourceIdentity` e `@ResourceReference`, validade dos `@QuickFilter` e `@FilterCriterion`, descrições de `@Schema`, compatibilidade de `@UISchema`/`@UiFormat` e assinaturas genéricas em compilação. | Unicidade real da coluna `@Id` na view SQL, existência de índices no banco para colunas filtráveis/ordenáveis, necessidade de `resolveResourceFilterAccessScope()` (escopo de dados), definição do limiar `minBucketCount` de *k-anonymity* e escolha de `interactionMode: 'interactive'` no Angular. |
 
 ---
 
@@ -655,7 +655,7 @@ Use esta lista ao revisar um PR que publique uma view ou projeção somente leit
 | ***Query-only*** | Fronteira arquitetural em que o recurso expõe apenas operações de consulta, analytics e descoberta, sem nenhuma rota de escrita |
 | **Fatia vertical** | Conjunto completo e mínimo de classes de ponta a ponta (Entidade, DTOs, Repository, Mapper, Service e Controller) que compila e funciona em conjunto |
 | ***k-anonymity* (`minBucketCount`)** | Regra de sigilo agregacional que suprime grupos estatísticos com contagem menor que um limiar mínimo para impedir reidentificação de indivíduos |
-| ***Row-level security* (RLS)** | Isolamento obrigatório por linha aplicado no servidor (`resolveResourceFilterAccessScope()`) independentemente dos filtros enviados pelo cliente |
+| **Escopo de dados** | Isolamento obrigatório por linha aplicado no servidor (`resolveResourceFilterAccessScope()`) independentemente dos filtros enviados pelo cliente. Distinto da *Row-Level Security* (RLS) do PostgreSQL, que é aplicada pelo próprio banco e pode ser usada como camada adicional |
 | **Quick View 360°** | Painel de visualização rápida de um registro no runtime Angular, alimentado por `@ResourceIdentity`, `@ResourceReference` e `@UiSurface(id = "detail")` |
 | ***Keyset* / cursor** | Paginação estável baseada em marcador de posição (`POST /filter/cursor`), mais consistente e eficiente do que `OFFSET` em volumes grandes |
 

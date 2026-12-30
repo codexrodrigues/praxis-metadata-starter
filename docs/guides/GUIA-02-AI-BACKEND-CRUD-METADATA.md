@@ -36,7 +36,7 @@ Este guia foca o cenário mais frequente do dia a dia: a aplicação Spring Boot
 | Separar os 4 DTOs canônicos (segurança, validação) e planejar os 20 Pilares | [3. Estrutura de arquivos e DTOs canônicos](#3-estrutura-de-arquivos-e-dtos-canônicos) |
 | Criar o repository e escolher entre ID simples e `@EmbeddedId` (`CompositeResourceId`) | [4. Repository e chaves primárias (simples vs. composta)](#4-repository-e-chaves-primárias-simples-vs-composta) |
 | Implementar `ResourceMapper`, `Service` (mutável ou read-only) e `Controller` | [5. Mapper, Service e Controller canônicos](#5-mapper-service-e-controller-canônicos) |
-| Saber quando ir além do CRUD com `@ResourceIntent`, `@UiSurface` e `@WorkflowAction` | [6. Evoluindo com `@ResourceIntent`, `@UiSurface` e `@WorkflowAction`](#6-evoluindo-com-resourceintent-uisurface-e-workflowaction) |
+| Saber quando ir além das operações canônicas com `@ResourceIntent`, `@UiSurface` e `@WorkflowAction` | [6. Evoluindo com `@ResourceIntent`, `@UiSurface` e `@WorkflowAction`](#6-evoluindo-com-resourceintent-uisurface-e-workflowaction) |
 | Conferir e entender os ~30 endpoints herdados automaticamente | [7. Endpoints expostos pelo recurso](#7-endpoints-expostos-pelo-recurso) |
 | Evitar perda de alterações simultâneas com `@Version`, `ETag` e `If-Match` | [8. Concorrência otimista (`@Version` e `VersionedCreateUpdateResourceService`)](#8-concorrência-otimista-version-e-versionedcreateupdateresourceservice) |
 | Adicionar campos por cliente (`@CustomFields`), fatos (`/schemas/domain`) e simulações reativas | [9. Extensibilidade multi-tenant, fatos e determinações reativas](#9-extensibilidade-multi-tenant-fatos-e-determinações-reativas) |
@@ -58,7 +58,7 @@ Antes de escrever a primeira classe — ou antes de pedir para uma LLM gerar o r
 4. **`resourceKey` semântico:** a identidade lógica estável do recurso na plataforma (ex.: `human-resources.employees`).
 5. **Grupo OpenAPI (`@ApiGroup`):** o nome do agrupamento lógico usado pelo Springdoc OpenAPI (Swagger) para organizar endpoints e gerar documentação filtrada por módulo.
 6. **Pacote base do módulo:** o namespace Java que garante organização modular (*Separation of Concerns*).
-7. **Perfil de mutabilidade:** define se o recurso permite **CRUD completo** (criar, ler, atualizar e excluir), **criação/edição sem exclusão** ou se é **somente leitura** (*read-only*, ideal para views analíticas e relatórios).
+7. **Perfil de mutabilidade:** define se o recurso permite **ciclo de vida completo** (criar, consultar, atualizar e excluir), **criação/edição sem exclusão** ou se é **somente leitura** (*read-only*, ideal para views analíticas e relatórios).
 
 Exemplo de entrada:
 
@@ -170,7 +170,7 @@ A entidade JPA orienta nomes, tipos e relacionamentos, mas não deve ser copiada
 
 ### Profundidade funcional e entrega progressiva (Blueprint de 20 Pilares em 3 Fases)
 
-Um erro comum ao usar IA para gerar CRUDs corporativos é receber **telas esqueléticas**: o sistema amputa 70%–80% das colunas da entidade e entrega filtros com 2 ou 3 campos, forçando retrabalho manual depois. Ao mesmo tempo, tentar gerar todas as regras avançadas de uma só vez gera código superficial.
+Um erro comum ao usar IA para gerar recursos corporativos é receber **telas esqueléticas**: o sistema amputa 70%–80% das colunas da entidade e entrega filtros com 2 ou 3 campos, forçando retrabalho manual depois. Ao mesmo tempo, tentar gerar todas as regras avançadas de uma só vez gera código superficial.
 
 A solução canônica da Praxis é dividir o recurso em **3 fases verticais de profundidade 100%** (detalhadas no [Guia 00 — Blueprint Completo (20 Pilares)](GUIA-00-BLUEPRINT-COMPLETO-RECURSO-PRAXIS.md), também embarcado no `.jar` em `META-INF/praxis/AI-RESOURCE-BLUEPRINT.md`):
 
@@ -458,14 +458,14 @@ public class EmployeeController extends AbstractResourceController<
 
 | Classe base do Controller | Operações HTTP publicadas | Quando escolher |
 | --- | --- | --- |
-| `AbstractResourceController` | Consultas + `POST`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch` | CRUD completo padrão com exclusão unitária e em lote. |
+| `AbstractResourceController` | Consultas + `POST`, `PUT /{id}`, `DELETE /{id}`, `DELETE /batch` | Ciclo de vida completo com exclusão unitária e em lote. |
 | `AbstractDuplicateDraftResourceController` | Tudo de `AbstractResourceController` + `POST /{id}/duplicate-draft` | Quando o usuário precisa clonar um registro existente como rascunho no formulário (compatível com `@DraftCleared` para zerar campos únicos antes de confirmar o `POST`). |
 | `AbstractBulkGovernedResourceController` e `AbstractBulkGovernedDuplicateDraftResourceController` | Estendem as bases acima com o protocolo completo de operações em lote governadas (`@BulkResourceOperations`) | Recursos corporativos com alteração em lote em 2 fases (`evaluation → proposal → confirm → execution`: primeiro avalia e congela os itens afetados em uma proposta; só depois o usuário confirma a gravação em lote). |
 | `AbstractUnitDeleteResourceController` | Consultas + `POST` + `PUT /{id}` + `DELETE /{id}` (sem `DELETE /batch`) | Quando a exclusão deve ser permitida apenas item a item, bloqueando exclusões em massa. |
 | `AbstractCreateUpdateResourceController` | Consultas + `POST` e `PUT /{id}` (sem endpoints nem links de `DELETE`) | Cadastros auditáveis que podem ser editados, mas nunca excluídos (apenas inativados ou cancelados via `@WorkflowAction`). |
 | `AbstractCreateResourceController` | Consultas + `POST` de criação (sem `PUT` nem `DELETE`) | Registros imutáveis após criação (ex.: lançamentos ou protocolos). |
 | `AbstractReadOnlyResourceController` | Estritamente consulta, filtros, options, stats, exportação e discovery | Views consolidadas, relatórios e projeções analíticas sem escrita. |
-| `AbstractCollectionCommandResourceController` | Apenas `@WorkflowAction` de coleção (sem CRUD nem consultas por ID) | Endpoints executores de processos/comandos em nível de coleção. |
+| `AbstractCollectionCommandResourceController` | Apenas `@WorkflowAction` de coleção (sem manutenção de registros nem consultas por ID) | Endpoints executores de processos/comandos em nível de coleção. |
 
 ### 5. Controller canônico *read-only*
 
@@ -504,7 +504,7 @@ public class PayrollViewController extends AbstractReadOnlyResourceController<
 
 ## 6. Evoluindo com `@ResourceIntent`, `@UiSurface` e `@WorkflowAction`
 
-### O que é e qual problema resolve (UI orientada a tarefas vs. CRUD genérico)
+### O que é e qual problema resolve (UI orientada a tarefas vs. atualização genérica)
 
 Em sistemas corporativos reais, nem toda mudança de dados deveria ser um `PUT` gigante sobrescrevendo o cadastro inteiro. Pense em duas situações comuns:
 1. O usuário quer atualizar apenas **endereço e telefone** sem ter permissão ou risco de mexer em remuneração ou cargo.
@@ -514,7 +514,7 @@ Na literatura de arquitetura ([Task-Based UI / CQRS](https://martinfowler.com/bl
 
 | Mecanismo | Verbo / Rota típica | Papel semântico | Quando usar |
 | --- | --- | --- | --- |
-| **CRUD (`UpdateDTO`)** | `PUT /{id}` | Atualização cadastral geral | Edição padrão dos dados mutáveis da ficha do recurso. |
+| **Atualização completa (`UpdateDTO`)** | `PUT /{id}` | Atualização cadastral geral | Edição padrão dos dados mutáveis da ficha do recurso. |
 | **`@ResourceIntent`** | `PATCH /{id}/{intent}` | Manutenção parcial com intenção própria ([RFC 5789](https://datatracker.ietf.org/doc/html/rfc5789)) | Alterar um subbloco específico (ex.: perfil, dados bancários) com DTO menor e validação focada. |
 | **`@UiSurface`** | `GET` ou junto com `PATCH` | Declaração de experiência visual descobrível em `/schemas/surfaces` | Para que `@praxisui/*` ou agentes descubram formulários parciais, visões 360°, gráficos ou coleções filhas. |
 | **`@WorkflowAction`** | `POST /{id}/actions/{action}` | Comando explícito de negócio / transição de estado | Ações como `approve`, `cancel`, `submit`, `reopen`, com estado permitido, controle de versão (`If-Match`) e idempotência. |

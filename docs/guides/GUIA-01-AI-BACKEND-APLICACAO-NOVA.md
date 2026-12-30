@@ -18,7 +18,7 @@ Este guia ensina como criar, do zero, uma **nova aplicação Spring Boot** sobre
 | Entender estrutura de pacotes, ordem de geração e `resourcePath` vs `resourceKey` | [Estrutura, ordem e identidade](#estrutura-ordem-e-identidade) |
 | Copiar um primeiro recurso mutável compilável e entender cada camada | [Baseline mínimo compilável](#baseline-mínimo-compilável) |
 | Ver todos os endpoints REST, envelopes e hooks herdados automaticamente | [O que `AbstractResourceController` publica automaticamente](#o-que-abstractresourcecontroller-publica-automaticamente) |
-| Escolher entre recurso somente leitura, escrita parcial ou CRUD completo | [Variante somente leitura e escada de herança](#variante-somente-leitura-e-escada-de-herança) |
+| Escolher entre recurso somente leitura, escrita parcial ou ciclo de vida completo | [Variante somente leitura e escada de herança](#variante-somente-leitura-e-escada-de-herança) |
 | Conferir a superfície de discovery e evitar erros clássicos de LLM | [Discovery que a aplicação nova deve publicar](#discovery-que-a-aplicação-nova-deve-publicar) |
 | Usar um prompt pronto e o checklist de validação final | [Prompt recomendado para IA](#prompt-recomendado-para-ia) |
 | Descobrir os recursos avançados da plataforma após o bootstrap (`PATCH`, CEP/fórmulas, bulk, etc.) | [Para onde ir depois do bootstrap](#para-onde-ir-depois-do-bootstrap) |
@@ -520,7 +520,7 @@ public interface EmployeeRepository extends BaseResourceRepository<Employee, Lon
 ```
 
 **Por que a interface fica vazia e ainda assim funciona?**
-`BaseResourceRepository<E, ID>` estende `JpaRepository<E, ID>` e `JpaSpecificationExecutor<E>`. Só com essa linha, o service já herda CRUD JPA, paginação, ordenação dinâmica e execução de `Specification<Employee>` geradas automaticamente a partir do `EmployeeFilterDTO`. Você só adiciona métodos aqui quando precisar de consultas de regra de negócio específicas (por exemplo, `boolean existsByEmailIgnoreCase(String email)`).
+`BaseResourceRepository<E, ID>` estende `JpaRepository<E, ID>` e `JpaSpecificationExecutor<E>`. Só com essa linha, o service já herda persistência JPA, paginação, ordenação dinâmica e execução de `Specification<Employee>` geradas automaticamente a partir do `EmployeeFilterDTO`. Você só adiciona métodos aqui quando precisar de consultas de regra de negócio específicas (por exemplo, `boolean existsByEmailIgnoreCase(String email)`).
 
 ### 4. DTOs separados (`ResponseDTO`, `CreateDTO`, `UpdateDTO` e `FilterDTO`)
 
@@ -1023,14 +1023,14 @@ Quem vem do Spring Boot tradicional costuma estranhar um `EmployeeService` sem m
 - **Consultas prontas:** `findAll()`, `findById(id)`, `findAllById(ids)`, `filter(filterDto, pageable, includeIds)`, `filterByCursor(...)`, `locate(...)`, `filterOptions(...)` (usando `@OptionLabel`), `exportCollection(...)` e execução das estatísticas declaradas em `StatsFieldRegistry` — respeitando `@DefaultSortColumn` e limites de paginação configurados.
 - **Escritas transacionais prontas:** `create(createDto)`, `update(id, updateDto)` (com suporte a precondições otimistas `If-Match` quando o recurso for versionado), `deleteById(id)` e `deleteAllById(ids)` — orquestrando automaticamente o `ResourceMapper`, validações de campos customizados e tratamento de `EntityNotFoundException`.
 
-Quando o domínio exigir regras de negócio próprias, **não reescreva o CRUD do zero**: sobrescreva apenas os *hooks* específicos da classe base:
+Quando o domínio exigir regras de negócio próprias, **não reescreva as operações herdadas**: sobrescreva apenas os *hooks* específicos da classe base:
 
 | Necessidade no domínio | Hooks disponíveis para sobrescrever no Service |
 |---|---|
 | Validar invariantes de negócio (`409`/`422`) antes de persistir | `validateCreate(...)`, `validateUpdate(...)`, `validateDelete(...)` |
 | Executar lógica antes ou depois de criar, atualizar ou excluir | `beforeCreate` / `afterCreate`, `beforeUpdate` / `afterUpdate`, `beforeDelete` / `afterDelete`, `beforeDeleteAllById` / `afterDeleteAllById` |
 | Enriquecer DTOs de resposta após o mapeamento (campos derivados/agregados) | `enrichResponses(List<ResponseDTO>)` e `enrichSingleResponse(ResponseDTO)` |
-| Restringir registros por tenant, unidade ou perfil no servidor (RLS) | `resolveResourceFilterAccessScope()` |
+| Restringir registros por tenant, unidade ou perfil no servidor (escopo de dados) | `resolveResourceFilterAccessScope()` |
 | Ajustar ordenação padrão ou mapear aliases de ordenação | `getDefaultSort()` e `getSortPropertyAliases()` |
 | Registrar fontes de opções adicionais, analytics ou colunas de exportação | `getOptionSourceRegistry()`, `getStatsFieldRegistry()`, `getStatsSupportConfig()`, `exportFields()`, `getDatasetVersion()` |
 
@@ -1224,7 +1224,7 @@ O Praxis separa explicitamente o nível de mutação do recurso na própria hier
 | `AbstractReadOnlyResourceController` | `AbstractReadOnlyResourceService` | **Somente leitura:** `GET /all`, `GET /{id}`, `GET /by-ids`, `POST /filter`, `POST /filter/cursor`, `POST /locate`, `/options/*`, `/stats/*`, `POST /export`, `/schemas`, `/capabilities`, `/surfaces`, `/actions`. **Não publica** `POST`, `PUT`, `DELETE`, `DELETE /batch` nem surfaces/links `create`/`edit`. |
 | `AbstractCreateUpdateResourceController` | `AbstractBaseResourceService` | Tudo do nível anterior **+** `POST` (criar) e `PUT /{id}` (atualizar). Sem endpoints nem links de exclusão. |
 | `AbstractUnitDeleteResourceController` | `AbstractBaseResourceService` | Tudo do nível anterior **+** `DELETE /{id}` (exclusão unitária). Sem exclusão em lote. |
-| `AbstractResourceController` | `AbstractBaseResourceService` | CRUD completo: tudo do nível anterior **+** `DELETE /batch` (exclusão em lote). |
+| `AbstractResourceController` | `AbstractBaseResourceService` | Ciclo de vida completo: tudo do nível anterior **+** `DELETE /batch` (exclusão em lote). |
 
 Para um recurso estritamente somente leitura (como uma consulta consolidada ou view de banco):
 
@@ -1335,7 +1335,7 @@ No baseline atual, um host novo expõe automaticamente a superfície completa de
 
 | Endpoint | Papel na plataforma |
 |---|---|
-| `GET /schemas/filtered?path={path}&operation={method}&schemaType={request\|response}` | Fonte estrutural canônica consumida por formulários, tabelas, CRUD e IA (use caminhos de operação reais, como `{resourcePath}/all`, `{resourcePath}/filter` ou `{resourcePath}/{id}`; o atalho `GET /{resource}/schemas` redireciona para `path={resourcePath}/all&operation=get&schemaType=response`) |
+| `GET /schemas/filtered?path={path}&operation={method}&schemaType={request\|response}` | Fonte estrutural canônica consumida por formulários, tabelas, fluxos de recurso e IA (use caminhos de operação reais, como `{resourcePath}/all`, `{resourcePath}/filter` ou `{resourcePath}/{id}`; o atalho `GET /{resource}/schemas` redireciona para `path={resourcePath}/all&operation=get&schemaType=response`) |
 | `GET /schemas/catalog` | Índice documental de grupos e operações (não substitui `/schemas/filtered`) |
 | `GET /schemas/domain?resource={resourceKey}` (ou `?group={grupo}`) | Catálogo semântico de domínio e governança (`@DomainGovernance`) — exige exatamente um entre `resource`/`resourceKey` ou `group` (chamar sem parâmetro retorna `400`) |
 | `GET /schemas/surfaces?resource={resourceKey}` | Superfícies de UI do recurso (`list` e `detail` em todo controller canônico; `create` e `edit` apenas em recursos mutáveis; mais surfaces explícitas via `@UiSurface`) |

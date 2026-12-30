@@ -6,7 +6,7 @@ Ele trabalha em conjunto com os seguintes documentos complementares:
 
 - [Nota Técnica: Suporte Estrutural de `duplicate-draft`](../technical/DUPLICATE-DRAFT-STRUCTURAL-SUPPORT.md) — derivação de `ResourceStructuralCapabilities.duplicateDraft()` e conflitos `409 DATA_INTEGRITY_VIOLATION`;
 - [Nota Técnica: Disponibilidade de `duplicate-draft`](../technical/DUPLICATE-DRAFT-AVAILABILITY.md) — composição de 5 etapas em `ResourceOperationAvailabilityEvaluator` e wiring de `ActionCatalogService`;
-- [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers e contratos canônicos de criação;
+- [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers e contratos canônicos de criação;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — hooks de serviço, autorização por linha e transações;
 - [Adoção de Disponibilidade Corporativa](ENTERPRISE-AVAILABILITY-ADOPTION.md) — `ResourceStateSnapshotScope` e regras contextuais de disponibilidade;
 - [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) — uso de `@DraftCleared` no `ResponseDTO`.
@@ -36,7 +36,7 @@ Quando essa necessidade é resolvida sem contrato canônico, aparecem três falh
 
 ```mermaid
 sequenceDiagram
-    participant UI as Angular<br/>CRUD + Form
+    participant UI as Angular<br/>Recurso + Form
     participant Ctrl as DuplicateDraft<br/>Controller
     participant Cap as Capability<br/>Service
     participant Svc as DuplicateDraft<br/>Service
@@ -403,7 +403,7 @@ Nenhuma adoção de `duplicate-draft` deve ser considerada pronta sem cobrir est
 
 - [Nota Técnica: Suporte Estrutural de `duplicate-draft`](../technical/DUPLICATE-DRAFT-STRUCTURAL-SUPPORT.md) — derivação de `ResourceStructuralCapabilities` e conflitos `409`;
 - [Nota Técnica: Disponibilidade de `duplicate-draft`](../technical/DUPLICATE-DRAFT-AVAILABILITY.md) — composição de disponibilidade e wiring do `ActionCatalogService`;
-- [Guia 02 — CRUD e Metadados](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers e contratos canônicos;
+- [Guia 02 — Recurso Semântico Metadata-Driven](GUIA-02-AI-BACKEND-CRUD-METADATA.md) — hierarquia de controllers e contratos canônicos;
 - [Core Resource Service, Exportação e Comandos Versionados](CORE-RESOURCE-SERVICE.md) — ciclo de serviço, autorização e comandos versionados;
 - [Adoção de Disponibilidade Corporativa](ENTERPRISE-AVAILABILITY-ADOPTION.md) — `ResourceStateSnapshotScope` e avaliação contextual;
 - [Quick View 360° e Curadoria Executiva](QUICK-VIEW-360-E-CURADORIA-EXECUTIVA.md) · [Hub de Conceitos Fundamentais](../concepts/index.md).

@@ -44,7 +44,7 @@ No `praxis-metadata-starter`, você declara os critérios **uma única vez** no 
 
 - O **`RangePayloadNormalizer`** e o **`RelativePeriodPayloadNormalizer`** normalizam intervalos e presets relativos antes da desserialização, rejeitando formatos inválidos com `400` (`FILTER_PAYLOAD_INVALID`, conforme [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110)).
 - O **`GenericSpecificationsBuilder`** gera `Specification` JPA *lazy*, reutiliza `LEFT JOIN`s, compila coleções em subqueries `EXISTS` (sem multiplicar linhas) e preserva *SARGability* temporal.
-- O **`resolveResourceFilterAccessScope()`** aplica *Row-Level Security* (defesa contra *Broken Object Level Authorization* — [OWASP API Security Top 10 API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)) injetando o isolamento por tenant/unidade diretamente no SQL em **todas** as superfícies (`/filter`, `/filter/cursor`, `/locate`, `/all`, `/export`, `/options/filter` e `/stats/*`).
+- O **`resolveResourceFilterAccessScope()`** aplica o escopo de dados no servidor (defesa contra *Broken Object Level Authorization* — [OWASP API Security Top 10 API1:2023](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)) injetando o isolamento por tenant/unidade diretamente no SQL em **todas** as superfícies (`/filter`, `/filter/cursor`, `/locate`, `/all`, `/export`, `/options/filter` e `/stats/*`).
 - O **`FilterableIndexAdvisor`** audita seus filtros contra a entidade JPA e gera o DDL de índices B-Tree e GIN (**[PostgreSQL `pg_trgm`](https://www.postgresql.org/docs/current/pgtrgm.html)**) pronto para migração.
 
 ### De onde o filtro sai e para onde vai
@@ -54,7 +54,7 @@ flowchart LR
     REQ["Requisição HTTP (/filter, /filter/cursor, /locate, /export, /options/filter, /stats/*)"] --> NORM["RangePayloadNormalizer + RelativePeriodPayloadNormalizer"]
     NORM -->|"Inválido"| ERR["400 FILTER_PAYLOAD_INVALID"]
     NORM -->|"Canônico"| DTO["GenericFilterDTO (@Filterable + FilterFieldIntrospector)"]
-    DTO --> SPEC["GenericSpecificationsBuilder + ResourceFilterAccessScope (RLS) + ResourceSortRegistry"]
+    DTO --> SPEC["GenericSpecificationsBuilder + ResourceFilterAccessScope (escopo de dados) + ResourceSortRegistry"]
     SPEC --> SQL["SQL SARGable + EXISTS (@OneToMany) + Offset (teto 200) ou Cursor"]
     SQL --> OUT["Page / CursorPage / Export / Stats + /schemas/filtered"]
 ```
@@ -304,7 +304,7 @@ private List<LocalDate> issuedAtBetween;
 
 ### Escopo de acesso *server-side* (`ResourceFilterAccessScope`)
 
-Quando o recurso possui isolamento por tenant, unidade ou autorização por linha (*row-level security*), sobrescreva `resolveResourceFilterAccessScope()` no Service proprietário do recurso. O escopo deve ser derivado **exclusivamente do contexto autenticado do servidor** — nunca de campos do `FilterDTO`, `includeIds`, aliases ou texto enviado pelo cliente.
+Quando o recurso possui isolamento por tenant, unidade ou autorização por linha, sobrescreva `resolveResourceFilterAccessScope()` no Service proprietário do recurso. O escopo deve ser derivado **exclusivamente do contexto autenticado do servidor** — nunca de campos do `FilterDTO`, `includeIds`, aliases ou texto enviado pelo cliente.
 
 ```java
 package com.example.sales.order.service;
@@ -496,7 +496,7 @@ Use esta lista ao revisar um PR que crie ou evolua um `GenericFilterDTO`:
 
 | Conferido automaticamente | Depende de revisão humana |
 |---|---|
-| Rejeição de intervalos escalares, conflitos de preset e `BETWEEN_EXCLUSIVE` incompleto (`RangePayloadNormalizer` / `RelativePeriodPayloadNormalizer` → `400 FILTER_PAYLOAD_INVALID`), propriedades de ordenação não registradas (`ResourceSortRegistry` → `400 INVALID_SORT_FIELD`), teto `praxis.pagination.max-size` (`422`), `EFFECTIVE_ON_DATE` inválido, caminhos inválidos e lacunas de índice (`FilterableIndexAdvisor`) e descrições/regras de `SemanticMetadataReviewer`. | Decidir se um recurso precisa de `resolveResourceFilterAccessScope()` (RLS), escolher entre *offset* e cursor conforme o volume real de produção, revisar se o filtro booleano deve ser tri-estado (`EQUAL`) e aplicar o DDL gerado pelo `FilterableIndexAdvisor` no Flyway/Liquibase. |
+| Rejeição de intervalos escalares, conflitos de preset e `BETWEEN_EXCLUSIVE` incompleto (`RangePayloadNormalizer` / `RelativePeriodPayloadNormalizer` → `400 FILTER_PAYLOAD_INVALID`), propriedades de ordenação não registradas (`ResourceSortRegistry` → `400 INVALID_SORT_FIELD`), teto `praxis.pagination.max-size` (`422`), `EFFECTIVE_ON_DATE` inválido, caminhos inválidos e lacunas de índice (`FilterableIndexAdvisor`) e descrições/regras de `SemanticMetadataReviewer`. | Decidir se um recurso precisa de `resolveResourceFilterAccessScope()` (escopo de dados), escolher entre *offset* e cursor conforme o volume real de produção, revisar se o filtro booleano deve ser tri-estado (`EQUAL`) e aplicar o DDL gerado pelo `FilterableIndexAdvisor` no Flyway/Liquibase. |
 
 ---
 
@@ -510,7 +510,7 @@ Use esta lista ao revisar um PR que crie ou evolua um `GenericFilterDTO`:
 | **Trigram (`pg_trgm`)** | Extensão do PostgreSQL que permite acelerar buscas `LIKE` / `ENDS_WITH` com índices `GIN (LOWER(col) gin_trgm_ops)` |
 | ***Keyset* / cursor** | Paginação baseada nos valores da última linha lida (`after`/`before`) com desempate pela chave primária, evitando `OFFSET` linear |
 | **`includeIds`** | Parâmetro de `POST /filter` que prioriza IDs selecionados na página inicial, sempre filtrados por `ResourceFilterAccessScope` |
-| ***Row-level security* (RLS)** | Restrição obrigatória de linhas imposta no SQL pelo servidor (`resolveResourceFilterAccessScope()`), independente do filtro enviado pelo cliente |
+| **Escopo de dados** | Restrição obrigatória de linhas imposta no SQL pelo servidor (`resolveResourceFilterAccessScope()`), independente do filtro enviado pelo cliente. Distinto da *Row-Level Security* (RLS) do PostgreSQL, que é aplicada pelo próprio banco e pode ser usada como camada adicional |
 | **`ResourceSortRegistry`** | Registro *fail-closed* de propriedades ordenáveis e caminhos de `LEFT JOIN` sort de um recurso |
 
 ---

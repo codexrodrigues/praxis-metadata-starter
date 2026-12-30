@@ -360,7 +360,7 @@ Para fechar o contrato de UX no host (testes integrados HTTP/browser além dos u
 | Regra corporativa versionada, auditável, com 5 estágios, aprovação 4-olhos ou contexto temporal (`now`/`daysSince`) | **`RuleSetDefinition` + `GovernedRuleEngineTemplate.enforce`** | Executa no `praxis-rules-engine`, publica na ontologia `/schemas/domain` e traduz em `409`/`422` com proveniência |
 | Restrição simples por tenant em campo dinâmico JSONB (ex.: `value <= draft.limit`, sem relógio implícito) | **`CustomFieldDescriptor.validationRules` (`jsonLogic`)** | Admissão validada por `CustomFieldValidationRules.validate`, `x-ui.validationMode: json-logic` e erro `400` em `customFields.<key>` |
 | Validação estrutural básica de campo fixo de DTO (`@NotBlank`, `@Size`, `@Min`) | **Jakarta Bean Validation** | Validado automaticamente em `400 Bad Request` antes de regras de domínio |
-| Controle de acesso, filtro RLS multi-organização ou mascaramento LGPD | **Trilha `AUTHORIZATION` (`praxis-authz-*` / OPA)** | Pertence ao pipeline PEP de 15 etapas, jamais misturado à ponte `BUSINESS` |
+| Controle de acesso, escopo de dados multi-organização ou mascaramento LGPD | **Trilha `AUTHORIZATION` (`praxis-authz-*` / OPA)** | Pertence ao pipeline PEP de 15 etapas, jamais misturado à ponte `BUSINESS` |
 
 ---
 

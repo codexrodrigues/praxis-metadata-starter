@@ -7,7 +7,7 @@ Esta pasta reúne os guias operacionais do `praxis-metadata-starter` para uso po
 ```mermaid
 flowchart LR
     G0["Guia 00: Blueprint (20 Pilares)"] --> G1["Guia 01: App Nova"]
-    G1 --> G2["Guia 02: Recurso CRUD + ETag"]
+    G1 --> G2["Guia 02: Recurso Semântico + ETag"]
     G2 --> G4["Guia 04–05: Surfaces, Actions e Capabilities"]
     G4 --> G6["Guia 06–07: Textos IA e Sobrescritas"]
     G6 --> G8["Guia 08: Determinações Reativas"]
