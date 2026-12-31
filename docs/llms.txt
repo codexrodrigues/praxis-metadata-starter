@@ -15,6 +15,7 @@
 - [Visão Arquitetural](https://codexrodrigues.github.io/praxis-metadata-starter/architecture-overview.html): Canonical endpoints (`/schemas/filtered`, `/schemas/catalog`, `/schemas/domain`, `/schemas/surfaces`, `/schemas/actions`, `/{resource}/capabilities`, `/praxis/cockpit`), Spring Boot auto-configurations, and platform boundaries.
 - [Visão Geral Funcional](https://codexrodrigues.github.io/praxis-metadata-starter/overview/VISAO-GERAL.html): Executive summary of problem, self-describing API approach, and five canonical pillars.
 - [Mapa de Pacotes Java](https://codexrodrigues.github.io/praxis-metadata-starter/packages-overview.html): Java package map and extension points across the starter.
+- [Análise de Viabilidade — Backend Praxis em Node.js](https://codexrodrigues.github.io/praxis-metadata-starter/technical/ANALISE-VIABILIDADE-BACKEND-NODE.html): Architectural feasibility study contrasting backend-agnostic edge contract compliance with full 7-plane corporate runtime guarantees (exact decimal rules, multi-tenant and SQL data-scope isolation, 15-stage PEP/LGPD masking, 2-phase durable bulk, and acceptance criteria).
 
 ## Core Platform Concepts (17 Architecture Articles)
 

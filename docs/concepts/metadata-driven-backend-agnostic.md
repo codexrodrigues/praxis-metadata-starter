@@ -39,4 +39,5 @@ Todo contrato publicado na borda HTTP da plataforma apoia-se em especificações
 - [Visão Arquitetural](../architecture-overview.md)
 - [Ontologia de Domínio e Arquitetura AI-Native](ai-native-domain-ontology-and-grounding.md)
 - [Conformidade da Especificação (`CONFORMANCE`)](../spec/CONFORMANCE.md)
+- [Análise de Viabilidade: Backend Praxis em Node.js (Borda vs. Runtime Completo)](../technical/ANALISE-VIABILIDADE-BACKEND-NODE.md)
 - [Referências públicas: OpenAPI Initiative](https://www.openapis.org/) · [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html)

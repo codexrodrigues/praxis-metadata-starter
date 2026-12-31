@@ -18,6 +18,7 @@ Material técnico e de engenharia do `praxis-metadata-starter`.
 - [Status consolidado do SDK Bulk e candidatos de release](BULK-AND-RELEASE-CANDIDATES-STATUS.md)
 - [Estudo de mercado e roadmap competitivo](ESTUDO-MERCADO-ROADMAP-METADATA-STARTER.md)
 - [Estudo complementar - Praxis UI Angular metadata-driven](ESTUDO-PRAXIS-UI-ANGULAR-METADATA-DRIVEN.md)
+- [Análise de viabilidade — Backend Praxis em Node.js para aplicações corporativas](ANALISE-VIABILIDADE-BACKEND-NODE.md)
 - [Roadmap reconciliado de Skills Java e Praxis](CODEX-SKILLS-JAVA-PRAXIS-ROADMAP.md)
 - [Roadmap de filtros](FILTROS-ROADMAP.md)
 - [RFC - GraphQL Support](GRAPHQL-SUPPORT-RFC.md)

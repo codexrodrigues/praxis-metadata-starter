@@ -8,6 +8,7 @@ Classificacao da mudanca: `docs-apenas`.
 - Arquitetura pública: [Visão Arquitetural](../architecture-overview.md)
 - Hub conceitual: [Conceitos Fundamentais da Plataforma Praxis](../concepts/index.md)
 - Estudo complementar de runtime: [Praxis UI Angular como runtime metadata-driven](ESTUDO-PRAXIS-UI-ANGULAR-METADATA-DRIVEN.md)
+- Estudo complementar de viabilidade multi-backend: [Análise de viabilidade — Backend Praxis em Node.js](ANALISE-VIABILIDADE-BACKEND-NODE.md)
 
 ## Objetivo
 
@@ -269,7 +270,7 @@ Empilhar 5 ou 6 bibliotecas desconexas (`@nestjs/swagger` + `nestjs-paginate` + 
 1. **Publicação e abertura progressiva do ecossistema:** hoje apenas `praxis-metadata-starter` está aberto no GitHub público; consolidar o posicionamento na vitrine pública (docs + conceitos + landing) enquanto os demais módulos evoluem rumo à publicação reduz o atrito de adoção.
 2. **Semantic Diff & Conformance Report como produto self-service:** transformar a comparação entre snapshots (`/schemas/domain`, `/schemas/filtered`, `/schemas/catalog`) em relatório legível por máquina de impacto (*non-breaking*, *additive*, *breaking*).
 3. **Empacotamento comercial por verticais:** expor demonstrações verticais reproduzíveis no `praxis-api-quickstart` que atravessem os 7 planos (Metadata + Rules + Authz + Intelligence + Config + Angular) de ponta a ponta.
-4. **Certificação multi-backend (`Node.js/NestJS` / `.NET/ASP.NET Core` / `Python/FastAPI`):** consolidar provas de conformidade agnósticas via JSON Schema (`docs/spec/*.schema.json`) para backends não-Java.
+4. **Certificação multi-backend (`Node.js/NestJS` / `.NET/ASP.NET Core` / `Python/FastAPI`):** consolidar provas de conformidade agnósticas via JSON Schema (`docs/spec/*.schema.json`) para backends não-Java (ver [critérios de viabilidade e aceite para Node.js](ANALISE-VIABILIDADE-BACKEND-NODE.md)).
 
 ## Roadmap recomendado
 
