@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.praxisplatform.intelligence.contracts.error.IntelligenceErrorCode;
 import org.praxisplatform.intelligence.contracts.error.IntelligenceExecutionException;
 import org.praxisplatform.uischema.bulk.BulkProtocolPayloadException;
+import org.praxisplatform.uischema.command.InvalidIdempotencyKeyException;
 import org.praxisplatform.uischema.openapi.GovernedOpenApiPublicationUnavailableException;
 import org.praxisplatform.uischema.rest.exceptionhandler.exception.BusinessException;
 import org.praxisplatform.uischema.rest.exceptionhandler.exception.InvalidFilterPayloadException;
@@ -447,6 +448,15 @@ public class GlobalExceptionHandler {
 
         log.error("[GlobalExceptionHandler] IllegalArgumentException fora do fluxo de validaÃ§Ã£o explÃ­cita", ex);
         return buildInternalServerErrorResponse(request);
+    }
+
+    @ExceptionHandler(InvalidIdempotencyKeyException.class)
+    public ResponseEntity<RestApiResponse<Object>> handleInvalidIdempotencyKey(
+            InvalidIdempotencyKeyException ex,
+            WebRequest request
+    ) {
+        return buildValidationErrorResponse(ex.getMessage(), "Invalid request header", request,
+                InvalidIdempotencyKeyException.CODE);
     }
 
     @ExceptionHandler(InvalidFilterPayloadException.class)

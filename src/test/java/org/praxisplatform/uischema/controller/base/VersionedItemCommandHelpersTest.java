@@ -2,6 +2,8 @@ package org.praxisplatform.uischema.controller.base;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.praxisplatform.uischema.annotation.ApiResource;
 import org.praxisplatform.uischema.capability.*;
 import org.praxisplatform.uischema.command.*;
@@ -88,6 +90,50 @@ class VersionedItemCommandHelpersTest {
                 .andExpect(status().isForbidden());
     }
 
+    @ParameterizedTest @ValueSource(strings = {"approve", "approve-direct"})
+    void blankOrOversizedIdempotencyKeyIsRejectedAsClientErrorWithoutMutating(String command) throws Exception {
+        String url = "/helper-items/1/" + command;
+        for (boolean storeConfigured : new boolean[]{false, true}) {
+            ResourceCommandIdempotencyStore store = storeConfigured ? spy(new InMemoryReceipts()) : null;
+            ReflectionTestUtils.setField(controller, "resourceCommandIdempotencyStore", store);
+            for (String key : List.of("", "   ", "k".repeat(257))) {
+                String expected = key.isBlank()
+                        ? "Idempotency-Key must not be blank." : "Idempotency-Key must not exceed 256 characters.";
+                mvc.perform(post(url).header("If-Match", token(0)).header("Idempotency-Key", key))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.status").value("failure"))
+                        .andExpect(jsonPath("$.message").value(expected))
+                        .andExpect(jsonPath("$.errors.length()").value(1))
+                        .andExpect(jsonPath("$.errors[0].status").value(400))
+                        .andExpect(jsonPath("$.errors[0].category").value("VALIDATION"))
+                        .andExpect(jsonPath("$.errors[0].code").value("INVALID_IDEMPOTENCY_KEY"));
+            }
+            if (store != null) verifyNoInteractions(store);
+        }
+        assertEquals(0, controller.mutations);
+        verify(controller.service, never()).findById(anyLong());
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"approve", "approve-direct"})
+    void absentAndValidIdempotencyKeysKeepTheirOutcomes(String command) throws Exception {
+        String url = "/helper-items/1/" + command;
+        String longest = "k".repeat(256);
+        mvc.perform(post(url).header("If-Match", token(0)).header("Idempotency-Key", longest))
+                .andExpect(status().isServiceUnavailable());
+        assertEquals(0, controller.mutations);
+        mvc.perform(post(url).header("If-Match", token(0))).andExpect(status().isOk());
+        assertEquals(1, controller.mutations);
+
+        ReflectionTestUtils.setField(controller, "resourceCommandIdempotencyStore", new InMemoryReceipts());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post(url).header("If-Match", token(1)).header("Idempotency-Key", longest))
+                    .andExpect(status().isOk()).andExpect(header().string("ETag", token(2)));
+        }
+        mvc.perform(post(url).header("If-Match", token(2)).header("Idempotency-Key", longest))
+                .andExpect(status().isConflict());
+        assertEquals(2, controller.mutations);
+    }
+
     @Test void relatedChildHelperAuthorizesParentBindsFilterAndLimitsPage() {
         when(controller.child.getDefaultSort()).thenReturn(Sort.by("name"));
         when(controller.child.getDatasetVersion()).thenReturn(Optional.of("children-v2"));
@@ -123,6 +169,11 @@ class VersionedItemCommandHelpersTest {
                 @RequestHeader(value = "Idempotency-Key", required = false) String key) {
             return executeVersionedItemCommand("approve", id, ifMatch, key, Map.of("approved", true), condition -> mutate(condition, "APPROVED"));
         }
+        @PostMapping("/{id}/approve-direct") ResponseEntity<Body> approveDirect(@PathVariable Long id,
+                @RequestHeader(value = "If-Match", required = false) String ifMatch,
+                @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+            return executeVersionedItemCommandDirect("approve", id, ifMatch, key, Map.of("approved", true), condition -> mutate(condition, "APPROVED"));
+        }
         @PatchMapping("/{id}/reopen") ResponseEntity<?> reopen(@PathVariable Long id,
                 @RequestHeader(value = "If-Match", required = false) String ifMatch) {
             return executeVersionedItemPatch("reopen", id, ifMatch, condition -> mutate(condition, "OPEN"));
@@ -156,12 +207,16 @@ class VersionedItemCommandHelpersTest {
 
     static class InMemoryReceipts implements ResourceCommandIdempotencyStore {
         private final Map<Identity, ResourceRepresentationResult<?>> receipts = new HashMap<>();
+        private final Map<Identity, String> fingerprints = new HashMap<>();
         @Override @SuppressWarnings("unchecked") public <T> ResourceRepresentationResult<T> execute(Identity identity, String fingerprint, Class<T> type, Runnable authorize,
                 Supplier<ResourceRepresentationResult<T>> mutation) {
             boolean active = org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive();
             org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(true);
             try {
                 authorize.run();
+                if (!fingerprints.getOrDefault(identity, fingerprint).equals(fingerprint))
+                    throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT);
+                fingerprints.put(identity, fingerprint);
                 return (ResourceRepresentationResult<T>) receipts.computeIfAbsent(identity, ignored -> mutation.get());
             } finally {
                 org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(active);
