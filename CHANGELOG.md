@@ -1,5 +1,9 @@
 # Changelog - praxis-metadata-starter
 
+## Não publicado — `Idempotency-Key` inválida responde `400`
+
+- **`executeVersionedItemCommand` e `executeVersionedItemCommandDirect`**: `Idempotency-Key` em branco ou com mais de 256 caracteres passa a responder `400 Bad Request` no envelope canônico (`category = VALIDATION`, `code = INVALID_IDEMPOTENCY_KEY`), em vez de `500`. A nova `InvalidIdempotencyKeyException` é lançada antes de consultar o store, autorizar ou executar a mutação; por isso, uma chave longa demais em host sem `ResourceCommandIdempotencyStore` também responde `400`, e não mais `503`. Chave ausente, chave válida, `503` sem store e `409` por reutilização com outro conteúdo não mudam, nem o mapeamento global de `IllegalArgumentException`.
+
 ## Não publicado — Evolução de contratos de arquivos (`@UiFileAttachment` / `@UiFileBinding`) e criação em lote (`BulkMode.BULK_CREATE` + dupla alçada)
 
 - **Extensão de `@UiFileAttachment` e `@UiFileBinding` (`FilePreviewMode`, `FileValueMode`, `FileStagingMode`)**: Adicionados os atributos opcionais `previewMode` (`AVATAR`, `IMAGE`, `DOCUMENT`), `valueMode` (`AUTO`, `ID`, `METADATA`, `ID_LIST`, `METADATA_LIST`) e `stagingMode` (`AUTO`, `ON_SELECT`, `ON_SUBMIT`) diretamente sobre as anotações existentes, emitidos em `x-ui.fileAttachment` e `x-ui.fileBinding` via `CustomOpenApiResolver` e refletidos em `docs/spec/x-ui-field.schema.json` e exemplos. Para campos `String` anotados com `@UiFileBinding`, `valueMode = FileValueMode.AUTO` resolve automaticamente para `"id"`.

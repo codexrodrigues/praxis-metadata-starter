@@ -39,6 +39,7 @@ import org.praxisplatform.uischema.capability.CapabilitySnapshot;
 import org.praxisplatform.uischema.capability.ResourceStructuralCapabilities;
 import org.praxisplatform.uischema.capability.ResourceOperationAvailabilityContext;
 import org.praxisplatform.uischema.command.GovernedResourceCommandExecutor;
+import org.praxisplatform.uischema.command.InvalidIdempotencyKeyException;
 import org.praxisplatform.uischema.command.ResourceCommandIdempotencyStore;
 import org.praxisplatform.uischema.command.ResourceCommandFingerprint;
 import org.praxisplatform.uischema.command.ResourceCommandExecutionResult;
@@ -2406,9 +2407,7 @@ public abstract class AbstractResourceQueryController<ResponseDTO, ID, FD extend
             Function<ResourceVersionUpdatePrecondition<ID>, ResourceRepresentationResult<B>> mutation
     ) {
         Objects.requireNonNull(mutation, "mutation");
-        if (idempotencyKey != null && !StringUtils.hasText(idempotencyKey)) {
-            throw new IllegalArgumentException("Idempotency-Key must not be blank");
-        }
+        InvalidIdempotencyKeyException.requireValidOrAbsent(idempotencyKey);
         var precondition = resourceVersionUpdatePrecondition(id, ifMatch);
         var request = new ResourceCommandExecutionRequest(getResourceKey(), getBasePath(), actionId,
                 ResourceCommandScope.ITEM, id, payload, ResourceCommandResponsePolicy.RETURN_COMMAND_RESULT, Map.of());
